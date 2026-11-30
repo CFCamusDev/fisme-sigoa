@@ -288,4 +288,57 @@ describe('affected package.json rules (T-086-08b, CA6)', () => {
     expect(res.allReason?.code).toBe('base-tool');
     expect(res.allReason?.file).toBe('package.json');
   });
+
+  it('propagates dependency changes across composition roots to public routes and entrypoints', () => {
+    const files = {
+      'apps/backend/src/modules/auth/signer.ts': `
+        import * as jose from 'jose';
+        export const sign = () => jose;
+      `,
+      'apps/backend/src/routes.ts': `
+        import { sign } from './modules/auth/signer';
+        export const routes = [sign];
+      `,
+      'apps/backend/src/routes.test.ts': `
+        import { routes } from './routes';
+        export const t = routes;
+      `,
+      'apps/backend/src/modules/auth/public.routes.integration.test.ts': `
+        import { routes } from '../../routes';
+        export const t = routes;
+      `,
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+    const contentReader = createVirtualContentReader({
+      base: {
+        'apps/backend/package.json': JSON.stringify({
+          name: 'backend',
+          dependencies: { jose: '6.2.17' },
+        }),
+      },
+      head: {
+        'apps/backend/package.json': JSON.stringify({
+          name: 'backend',
+          dependencies: { jose: '6.2.18' },
+        }),
+      },
+    });
+
+    const res = selectAffected({
+      changedFiles: ['apps/backend/package.json'],
+      graph,
+      rules,
+      contentReader,
+    });
+
+    expect(res.mode).toBe('affected');
+    expect(res.selection.backendUnit).toContain('apps/backend/src/routes.test.ts');
+    expect(res.selection.backendIntegration).toContain(
+      'apps/backend/src/modules/auth/public.routes.integration.test.ts',
+    );
+  });
 });

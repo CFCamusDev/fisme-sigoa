@@ -487,8 +487,10 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
 
         if (!visited.has(dep)) {
           visited.add(dep);
-          // Si `dep` es una raíz de composición como nodo intermedio, corta la propagación (D3).
-          if (!isCompositionRoot(dep, rules)) {
+          // Si `dep` es una raíz de composición como nodo intermedio, corta la propagación (D3),
+          // salvo en cambios de dependencia (`package.json`), donde un paquete roto impacta a
+          // todos sus importadores transitivos incluido el arranque desde routes/app/server.
+          if (kind === 'dependency' || !isCompositionRoot(dep, rules)) {
             queue.push({ node: dep, depth: depth + 1 });
           }
         }
