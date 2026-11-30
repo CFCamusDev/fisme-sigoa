@@ -141,13 +141,37 @@ function isStaticCodeFile(filePath) {
   return CODE_EXTENSIONS.has(path.posix.extname(filePath).toLowerCase());
 }
 
+function reachesE2eByGraph(file, graph, rules) {
+  if (!graph?.reverse) return false;
+  const cat = classifyTestFile(file, rules);
+  if (cat && cat !== 'e2e') return false;
+  if (isInertFile(file, rules)) return false;
+
+  const queue = [file];
+  const visited = new Set([file]);
+  while (queue.length > 0) {
+    const node = queue.shift();
+    const deps = graph.reverse.get(node);
+    if (!deps) continue;
+    for (const dep of deps) {
+      if (dep.startsWith('apps/frontend/e2e/')) return true;
+      if (!visited.has(dep)) {
+        visited.add(dep);
+        queue.push(dep);
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Decide el alcance de E2E (`full` o `none`) según las reglas de disparadores y archivos inertes.
  * @param {string[]} changedFiles
  * @param {ReturnType<typeof loadRules>} rules
+ * @param {ReturnType<typeof buildGraph> | null} [graph]
  * @returns {{ scope: 'full' | 'none', reason: string }}
  */
-export function decideE2eScope(changedFiles, rules = loadRules()) {
+export function decideE2eScope(changedFiles, rules = loadRules(), graph = null) {
   if (!changedFiles || changedFiles.length === 0) {
     return { scope: 'none', reason: 'No hay archivos cambiados' };
   }
@@ -156,7 +180,9 @@ export function decideE2eScope(changedFiles, rules = loadRules()) {
     return { scope: 'none', reason: 'Solo cambiaron archivos de documentación o inertes' };
   }
 
-  const triggers = changedFiles.filter((file) => matchesE2eFullTrigger(file, rules));
+  const triggers = changedFiles.filter(
+    (file) => matchesE2eFullTrigger(file, rules) || (graph && reachesE2eByGraph(file, graph, rules)),
+  );
   if (triggers.length > 0) {
     return { scope: 'full', reason: `Cambios que afectan E2E: ${triggers.join(', ')}` };
   }
@@ -295,6 +321,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
   const explainMap = new Map();
   const staticFiles = new Set();
   const scopes = buildDefaultScopes();
+  const expandedStartupApps = new Set();
 
   function addSelectedTest(testFile, category, reason, via, direct = false, kind = undefined) {
     if (!selectedSets[category]) return;
@@ -311,6 +338,26 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       });
     } else if (direct && !existing.direct) {
       existing.direct = true;
+    }
+  }
+
+  function addStartupAppTests(appScope, sourceFile, reachedStartupFile) {
+    if (!appScope || expandedStartupApps.has(appScope)) return;
+    expandedStartupApps.add(appScope);
+    const reason = reachedStartupFile
+      ? `alcanza archivo de arranque ${reachedStartupFile} (cambio en ${sourceFile})`
+      : `archivo de arranque de ${appScope} (${sourceFile})`;
+    if (appScope === 'frontend') {
+      for (const testFile of allTests.frontend) {
+        addSelectedTest(testFile, 'frontend', reason, sourceFile, false, 'startup');
+      }
+    } else if (appScope === 'backend') {
+      for (const testFile of allTests.backendUnit) {
+        addSelectedTest(testFile, 'backendUnit', reason, sourceFile, false, 'startup');
+      }
+      for (const testFile of allTests.backendIntegration) {
+        addSelectedTest(testFile, 'backendIntegration', reason, sourceFile, false, 'startup');
+      }
     }
   }
 
@@ -337,6 +384,11 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       if (!dependents) continue;
 
       for (const dep of dependents) {
+        const depClass = classifyFile(dep, rules);
+        if (depClass.kind === 'startup') {
+          addStartupAppTests(depClass.scope, sourceFile, dep);
+        }
+
         const depCat = classifyTestFile(dep, rules);
         if (depCat && depCat !== 'e2e') {
           const reason =
@@ -403,6 +455,11 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       continue;
     }
 
+    if (classification.kind === 'startup') {
+      addStartupAppTests(classification.scope, file, null);
+      continue;
+    }
+
     if (classification.kind === 'test' && classification.scope !== 'e2e') {
       addSelectedTest(file, classification.scope, 'prueba modificada directamente', file, true);
       continue;
@@ -425,7 +482,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
-  const e2eScope = decideE2eScope(normalizedChanged, rules);
+  const e2eScope = decideE2eScope(normalizedChanged, rules, graph);
   const selection = {
     backendUnit: Array.from(selectedSets.backendUnit).sort(),
     backendIntegration: Array.from(selectedSets.backendIntegration).sort(),

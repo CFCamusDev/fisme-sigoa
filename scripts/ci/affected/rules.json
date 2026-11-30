@@ -28,8 +28,6 @@
       "pattern": "apps/backend/prisma.config.ts",
       "reason": "Define rutas de esquema, migraciones y base de datos de Prisma"
     },
-    { "pattern": "apps/backend/src/test/**", "reason": "Ayudantes de prueba del backend" },
-    { "pattern": "apps/frontend/src/test/**", "reason": "Ayudantes de prueba del frontend" },
     { "pattern": ".github/workflows/**", "reason": "Workflows de integración continua" },
     {
       "pattern": "apps/frontend/playwright.config.*",
@@ -93,6 +91,20 @@
     "scripts/**/*.sh",
     "scripts/**/*.yml"
   ],
+  "startupTriggers": [
+    {
+      "pattern": "apps/frontend/src/test/setup*.ts",
+      "app": "frontend",
+      "tests": false,
+      "reason": "Archivo de arranque de Vitest en el frontend"
+    },
+    {
+      "pattern": "apps/backend/src/test/db/**",
+      "app": "backend",
+      "tests": false,
+      "reason": "Infraestructura de base de datos de pruebas del backend"
+    }
+  ],
   "moduleAffinity": {
     "modulePrefix": "apps/backend/src/modules/",
     "rootIntegrationPrefix": "apps/backend/src/"
@@ -105,8 +117,10 @@
     "apps/backend/src/modules/auth/**",
     "apps/frontend/src/features/auth/**",
     "apps/backend/prisma/**",
+    "apps/backend/src/test/e2e/**",
     "apps/frontend/e2e/**"
   ],
+  "e2eExclude": ["apps/frontend/src/test/**"],
   "knownCodePatterns": [
     "apps/backend/src/**",
     "apps/frontend/src/**",

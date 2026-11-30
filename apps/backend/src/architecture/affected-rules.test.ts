@@ -127,8 +127,6 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       'apps/frontend/vitest.config.ts',
       'apps/frontend/vitest-projects.json',
       'apps/backend/prisma/schema.prisma',
-      'apps/backend/src/test/factories.ts',
-      'apps/frontend/src/test/setup.ts',
       '.github/workflows/pr-checks.yml',
       'apps/frontend/playwright.config.ts',
     ];
@@ -136,6 +134,15 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
     for (const file of triggers) {
       expect(isGlobalTrigger(file, rules), `Expected global trigger: ${file}`).toBe(true);
     }
+
+    expect(isGlobalTrigger('apps/backend/src/test/factories.ts', rules)).toBe(false);
+    expect(classifyFile('apps/backend/src/test/factories.ts', rules).kind).toBe('code');
+    expect(isGlobalTrigger('apps/frontend/src/test/setup.ts', rules)).toBe(false);
+    expect(classifyFile('apps/frontend/src/test/setup.ts', rules)).toEqual({
+      kind: 'startup',
+      scope: 'frontend',
+      reason: expect.any(String),
+    });
   });
 
   it('treats an unknown file as non-inert and outside known code', () => {

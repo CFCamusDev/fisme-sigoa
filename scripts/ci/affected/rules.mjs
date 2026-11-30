@@ -298,6 +298,9 @@ export function matchesE2eFullTrigger(filePath, rules) {
   if (category === 'frontend' || category === 'backendUnit' || category === 'backendIntegration' || category === 'shared') {
     return false;
   }
+  if (matchesAnyGlob(rel, rules.e2eExclude ?? [])) {
+    return false;
+  }
   const classification = classifyFile(rel, rules);
   if (classification.kind === 'frontend') {
     return true;
