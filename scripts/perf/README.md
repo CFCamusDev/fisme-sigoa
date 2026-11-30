@@ -212,3 +212,13 @@ _Notas:_
   - **Promedio configuración final (5 corridas):** espera **325.2 s** (`-65.7 %` vs `948.9 s`), máquina **20.69 min exactos** (`≤ 21.3 min`) y **27.0 min facturados** (`Calidad · Integración` promedió `209.6 s` sin superar `240 s`, pero el promedio facturado global quedó en `27.0 min`).
 - **Puerta local (`pnpm verify:pr:full --repeat 3`):** **395.5 s** frente a `531.8 s` de línea base (meta `≤ 425 s`).
 - **Conteo y cobertura:** **4 698 pruebas** ejecutadas (`≥ 4 648`) y cobertura unitaria **97.09 %** en backend y **93.96 %** en frontend (`≥ 80 %`).
+
+## Arnés de validación de pruebas afectadas (HU-085 / HU-086)
+
+```bash
+node scripts/perf/affected-harness.mjs --mode diffs --count 25
+node scripts/perf/affected-harness.mjs --mode inject --with-integration
+```
+
+- `--mode diffs --count 25`: evalúa los últimos 25 commits de HU (`feat|fix|refactor|test|perf`) sobre el primer padre de `develop`, lee el contenido de cada commit (`sha^1` vs `sha`), registra el `allReason` de cada ejecución en modo `todo`, comprueba las metas de CA10 (`<= 5` en `todo`, `0` por archivo desconocido, `0` pruebas cambiadas fuera de la selección) y genera `tmp/perf-affected/harness-report.json` y `tmp/perf-affected/harness-summary.md`.
+- `--mode inject --with-integration`: requiere el árbol limpio y ejecuta inyecciones de fallo en muestras representativas (`source`, `factory`, `msw`, `prisma-model`, `dependency`, `data-file`) verificando que toda prueba que falla está en la selección y que la inyección realmente provoca fallos.

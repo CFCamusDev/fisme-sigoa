@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
-import { toPosixPath } from '../ci/affected/graph.mjs';
+import { createContentReader } from '../ci/affected/content-reader.mjs';
+import { buildGraph, toPosixPath } from '../ci/affected/graph.mjs';
 import { classifyTestFile, loadRules } from '../ci/affected/rules.mjs';
-import { runSelection } from '../ci/affected/select.mjs';
+import { runSelection, selectAffected } from '../ci/affected/select.mjs';
+import { refineSharedEdges } from '../ci/affected/symbols.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_SAMPLES_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'affected-harness.samples.json');
@@ -89,8 +91,10 @@ export function checkDiffInvariants({ changedFiles, selectionResult, rules = loa
   }
 
   const unknownReason =
-    selectionResult.mode === 'all' && /Archivo desconocido/i.test(selectionResult.reason ?? '')
-      ? selectionResult.reason
+    selectionResult.mode === 'all' &&
+    (selectionResult.allReason?.code === 'unknown-file' ||
+      /Archivo desconocido/i.test(selectionResult.reason ?? ''))
+      ? (selectionResult.allReason?.detail ?? selectionResult.reason)
       : null;
 
   return {
@@ -215,6 +219,10 @@ export function runDiffsMode(args = {}) {
     };
   }
 
+  const rules = loadRules();
+  const graph = buildGraph({ root });
+  refineSharedEdges(graph);
+
   const items = [];
   let hasFailures = false;
 
@@ -244,8 +252,27 @@ export function runDiffsMode(args = {}) {
       .map((f) => toPosixPath(f))
       .filter(Boolean);
 
-    const selectionResult = runSelection({ root, changedFiles: diffFiles });
-    const inv = checkDiffInvariants({ changedFiles: diffFiles, selectionResult });
+    const baseReader = createContentReader({
+      root,
+      baseRef: parentCount >= 1 ? `${sha}^1` : sha,
+      headRef: sha,
+      exec: execFn,
+    });
+    const contentReader =
+      parentCount >= 1
+        ? baseReader
+        : {
+            readBase: () => null,
+            readHead: (filePath) => baseReader.readHead(filePath),
+          };
+
+    const selectionResult = selectAffected({
+      changedFiles: diffFiles,
+      graph,
+      rules,
+      contentReader,
+    });
+    const inv = checkDiffInvariants({ changedFiles: diffFiles, selectionResult, rules });
     if (!inv.ok) hasFailures = true;
 
     const t = selectionResult.totals;
@@ -259,6 +286,9 @@ export function runDiffsMode(args = {}) {
       subject,
       changedCount: diffFiles.length,
       mode: selectionResult.mode,
+      reason: selectionResult.reason,
+      allReason: selectionResult.allReason ?? null,
+      scopes: selectionResult.scopes ?? null,
       selectedTotal,
       suiteTotal,
       e2eScope: selectionResult.selection.e2e.scope,
@@ -266,13 +296,99 @@ export function runDiffsMode(args = {}) {
     });
   }
 
+  const allItems = items.filter((item) => item.mode === 'all');
+  const allByUnknown = allItems.filter((item) => item.allReason?.code === 'unknown-file');
+  const allByGlobal = allItems.filter((item) => item.allReason?.code !== 'unknown-file');
+  const missingChangedTestsCount = items.reduce(
+    (acc, item) => acc + item.missingChangedTests.length,
+    0,
+  );
+  const summary = {
+    totalCommits: items.length,
+    affectedCount: items.length - allItems.length,
+    allCount: allItems.length,
+    allByGlobalCount: allByGlobal.length,
+    allByUnknownCount: allByUnknown.length,
+    missingChangedTestsCount,
+    globalReasons: allByGlobal.map((item) => ({
+      commit: item.commit,
+      subject: item.subject,
+      code: item.allReason?.code ?? 'global-trigger',
+      file: item.allReason?.file ?? null,
+      detail: item.allReason?.detail ?? item.reason,
+    })),
+    unknownReasons: allByUnknown.map((item) => ({
+      commit: item.commit,
+      subject: item.subject,
+      file: item.allReason?.file ?? null,
+      detail: item.allReason?.detail ?? item.unknownReason,
+    })),
+    ca10Goals: {
+      maxAllCount: 5,
+      maxUnknownCount: 0,
+      maxMissingChangedTests: 0,
+      passed:
+        allItems.length <= 5 && allByUnknown.length === 0 && missingChangedTestsCount === 0,
+    },
+  };
+
   return {
     mode: 'diffs',
     checkedAt: new Date().toISOString(),
     commitsAnalyzed: items.length,
     ok: !hasFailures,
+    summary,
     items,
   };
+}
+
+/**
+ * Formatea un resumen en Markdown con los motivos de «todo» y las metas de CA10.
+ * @param {ReturnType<typeof runDiffsMode>} report
+ * @returns {string}
+ */
+export function formatDiffsMarkdownSummary(report) {
+  const s = report.summary ?? {};
+  const lines = [];
+  lines.push('# Resumen del arnés de diffs (CA10)');
+  lines.push('');
+  lines.push(`- Fecha: ${report.checkedAt}`);
+  lines.push(`- Commits analizados: ${report.commitsAnalyzed}`);
+  lines.push(`- Modo afectadas: ${s.affectedCount ?? 0} · Modo todo: ${s.allCount ?? 0}`);
+  lines.push(`- Todo por disparador global / regla: ${s.allByGlobalCount ?? 0}`);
+  lines.push(`- Todo por archivo desconocido: ${s.allByUnknownCount ?? 0}`);
+  lines.push(`- Pruebas cambiadas fuera de la selección: ${s.missingChangedTestsCount ?? 0}`);
+  lines.push(
+    `- Metas CA10 (<= 5 todo, 0 desconocido, 0 fuera de selección): ${s.ca10Goals?.passed ? 'CUMPLE' : 'NO CUMPLE'}`,
+  );
+  lines.push('');
+
+  if ((s.globalReasons ?? []).length > 0 || (s.unknownReasons ?? []).length > 0) {
+    lines.push('## Commits en modo «todo»');
+    lines.push('');
+    lines.push('| Commit | Código | Archivo | Motivo | Asunto |');
+    lines.push('|---|---|---|---|---|');
+    for (const g of s.globalReasons ?? []) {
+      lines.push(`| ${g.commit} | ${g.code} | ${g.file ?? '—'} | ${g.detail} | ${g.subject} |`);
+    }
+    for (const u of s.unknownReasons ?? []) {
+      lines.push(`| ${u.commit} | unknown-file | ${u.file ?? '—'} | ${u.detail} | ${u.subject} |`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Detalle de commits');
+  lines.push('');
+  lines.push('| Commit | Modo | Seleccionadas | E2E | Motivo | Asunto |');
+  lines.push('|---|---|---|---|---|---|');
+  for (const item of report.items ?? []) {
+    const ratio = `${item.selectedTotal}/${item.suiteTotal}`;
+    lines.push(
+      `| ${item.commit} | ${item.mode} | ${ratio} | ${item.e2eScope} | ${item.allReason?.detail ?? item.reason ?? ''} | ${item.subject} |`,
+    );
+  }
+  lines.push('');
+  return lines.join('\n');
 }
 
 function runVitestJson(commandArgs, outJsonPath) {
@@ -389,6 +505,12 @@ function main() {
 
   fs.mkdirSync(path.dirname(args.outPath), { recursive: true });
   fs.writeFileSync(args.outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+
+  if (report.mode === 'diffs' && report.commitsAnalyzed > 0) {
+    const summaryPath = path.join(path.dirname(args.outPath), 'harness-summary.md');
+    fs.writeFileSync(summaryPath, formatDiffsMarkdownSummary(report), 'utf8');
+    console.log(`Resumen Markdown guardado en ${path.relative(repoRoot, summaryPath)}`);
+  }
 
   console.log(`Informe del arnés (${report.mode}) guardado en ${path.relative(repoRoot, args.outPath)}`);
   if (report.error) {

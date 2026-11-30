@@ -28,6 +28,7 @@ import {
 import {
   checkDiffInvariants,
   compareInjectFailureWithSelection,
+  formatDiffsMarkdownSummary,
   injectThrowIntoSource,
   restoreFileWithGit,
   runDiffsMode,
@@ -278,6 +279,67 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
       expect(res.commitsAnalyzed).toBe(1);
       expect(res.ok).toBe(true);
       expect(res.items[0]?.changedCount).toBe(2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports the reason and file of each everything case and summarizes the CA10 goals (T-086-12a)', () => {
+    const { dir, git } = initTempRepo();
+    try {
+      const write = (rel: string, content: string) => {
+        const abs = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, content, 'utf8');
+      };
+
+      write('docs/init.md', '# Init\n');
+      git(['add', 'docs/init.md']);
+      git(['commit', '-m', 'chore: init']);
+
+      write('apps/backend/src/modules/alpha/a.ts', 'export const a = 1;\n');
+      write(
+        'apps/backend/src/modules/alpha/a.test.ts',
+        "import { a } from './a'; export const t = a;\n",
+      );
+      git([
+        'add',
+        'apps/backend/src/modules/alpha/a.ts',
+        'apps/backend/src/modules/alpha/a.test.ts',
+      ]);
+      git(['commit', '-m', 'feat(alpha): add alpha']);
+
+      write('tsconfig.base.json', '{"compilerOptions":{}}\n');
+      git(['add', 'tsconfig.base.json']);
+      git(['commit', '-m', 'fix(ci): update tsconfig']);
+
+      write('custom-unknown.cfg', 'x=1\n');
+      git(['add', 'custom-unknown.cfg']);
+      git(['commit', '-m', 'feat(ci): add unknown file']);
+
+      const res = runDiffsMode({ root: dir, baseRef: 'develop', count: 10 });
+      expect(res.commitsAnalyzed).toBe(3);
+      expect(res.summary.allCount).toBe(2);
+      expect(res.summary.allByGlobalCount).toBe(1);
+      expect(res.summary.allByUnknownCount).toBe(1);
+      expect(res.summary.missingChangedTestsCount).toBe(0);
+      expect(res.summary.ca10Goals.passed).toBe(false);
+      expect(res.summary.globalReasons).toEqual([
+        expect.objectContaining({
+          code: 'global-trigger',
+          file: 'tsconfig.base.json',
+        }),
+      ]);
+      expect(res.summary.unknownReasons).toEqual([
+        expect.objectContaining({
+          file: 'custom-unknown.cfg',
+        }),
+      ]);
+
+      const md = formatDiffsMarkdownSummary(res);
+      expect(md).toContain('tsconfig.base.json');
+      expect(md).toContain('custom-unknown.cfg');
+      expect(md).toContain('CA10');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
