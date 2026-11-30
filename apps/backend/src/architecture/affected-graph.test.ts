@@ -207,4 +207,28 @@ describe('affected graph builder (T-085-16)', () => {
     expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.test.mjs');
     expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.mjs');
   });
+
+  it('extracts string literals, template spans and joined path arguments without comments (T-086-04)', () => {
+    const files = {
+      'apps/backend/src/sample.test.ts': `
+        // 'ignored-comment.json'
+        import path from 'node:path';
+        export const a = 'openapi.json';
+        export const b = \`prefix/\${a}/suffix.yml\`;
+        export const c = path.posix.join(root, '.github', 'workflows', 'pr-checks.yml');
+      `,
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+
+    const literals = graph.literals.get('apps/backend/src/sample.test.ts') ?? [];
+    expect(literals).toContain('openapi.json');
+    expect(literals).toContain('prefix/');
+    expect(literals).toContain('/suffix.yml');
+    expect(literals).toContain('.github/workflows/pr-checks.yml');
+    expect(literals).not.toContain('ignored-comment.json');
+  });
 });

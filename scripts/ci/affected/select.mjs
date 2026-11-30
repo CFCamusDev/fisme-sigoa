@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildGraph, toPosixPath } from './graph.mjs';
+import { findTextReferenceMatches } from './references.mjs';
 import {
   classifyFile,
   classifyTestFile,
@@ -312,6 +313,19 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
+  function addTextReferenceMatches(file) {
+    for (const refMatch of findTextReferenceMatches(file, graph, rules)) {
+      addSelectedTest(
+        refMatch.testFile,
+        refMatch.category,
+        `referencia por texto (${refMatch.matchedLiteral}) al archivo ${file}`,
+        file,
+        true,
+        'text-reference',
+      );
+    }
+  }
+
   for (const { file, classification } of classifiedChanged) {
     if (classification.kind === 'inert') {
       continue;
@@ -323,22 +337,31 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
 
     if (classification.kind === 'static') {
       scopes.staticFull = true;
+      addTextReferenceMatches(file);
       continue;
     }
 
     if (classification.kind === 'deploy') {
       scopes.deploy = true;
+      addTextReferenceMatches(file);
       continue;
     }
 
     if (classification.kind === 'frontend') {
       scopes.frontend = true;
+      addTextReferenceMatches(file);
       continue;
     }
 
     if (classification.kind === 'workflows') {
       scopes.workflows = true;
       scopes.staticFull = true;
+      addTextReferenceMatches(file);
+      continue;
+    }
+
+    if (classification.kind === 'referenceData') {
+      addTextReferenceMatches(file);
       continue;
     }
 

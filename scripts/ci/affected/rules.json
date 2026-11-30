@@ -77,6 +77,17 @@
       "apps/frontend/scripts/**"
     ]
   },
+  "referenceData": [
+    "apps/backend/openapi/openapi.json",
+    ".env.example",
+    "apps/backend/.env.example",
+    "apps/frontend/.env.example",
+    "deploy/stack.env.example",
+    "apps/backend/test-fixtures/**",
+    "scripts/**/*.json",
+    "scripts/**/*.sh",
+    "scripts/**/*.yml"
+  ],
   "moduleAffinity": {
     "modulePrefix": "apps/backend/src/modules/",
     "rootIntegrationPrefix": "apps/backend/src/"

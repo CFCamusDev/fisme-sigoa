@@ -283,6 +283,7 @@ export function extractModuleSyntax(sourceFile) {
   const imports = [];
   const localExports = new Set();
   const reexports = [];
+  const literals = new Set();
   let hasDefaultExport = false;
 
   function addNamedBinding(specifier, node) {
@@ -321,7 +322,42 @@ export function extractModuleSyntax(sourceFile) {
     );
   }
 
+  function collectCallPathLiterals(args) {
+    if (!args || args.length < 2) return;
+    let run = [];
+    const flush = () => {
+      if (run.length >= 2 && run.every((seg) => !seg.includes('\n') && !seg.includes('\r'))) {
+        const joined = path.posix.join(...run);
+        if (joined && joined !== '.') {
+          literals.add(joined);
+        }
+      }
+      run = [];
+    };
+    for (const arg of args) {
+      if (ts.isStringLiteralLike(arg)) {
+        run.push(arg.text);
+      } else {
+        flush();
+      }
+    }
+    flush();
+  }
+
   function visit(node) {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (node.text) literals.add(node.text);
+    } else if (ts.isTemplateExpression(node)) {
+      if (node.head.text) literals.add(node.head.text);
+      for (const span of node.templateSpans) {
+        if (span.literal.text) literals.add(span.literal.text);
+      }
+    }
+
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+      collectCallPathLiterals(node.arguments);
+    }
+
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       addNamedBinding(node.moduleSpecifier.text, node);
     } else if (ts.isExportDeclaration(node)) {
@@ -429,7 +465,7 @@ export function extractModuleSyntax(sourceFile) {
   }
 
   visit(sourceFile);
-  return { imports, localExports, reexports, hasDefaultExport };
+  return { imports, localExports, reexports, hasDefaultExport, literals: Array.from(literals) };
 }
 
 /**
@@ -446,6 +482,7 @@ export function buildGraph(options = {}) {
   const reverse = new Map();
   const imports = new Map();
   const exportsMap = new Map();
+  const literals = new Map();
   const unresolved = [];
 
   for (const raw of rawFiles) {
@@ -509,6 +546,7 @@ export function buildGraph(options = {}) {
       reexports: resolvedReexports,
       hasDefaultExport: syntax.hasDefaultExport,
     });
+    literals.set(rel, syntax.literals);
   }
 
   return {
@@ -518,6 +556,7 @@ export function buildGraph(options = {}) {
     reverse,
     imports,
     exports: exportsMap,
+    literals,
     unresolved,
   };
 }
