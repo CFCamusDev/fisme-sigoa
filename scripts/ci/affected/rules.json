@@ -28,7 +28,6 @@
       "pattern": "apps/backend/prisma.config.ts",
       "reason": "Define rutas de esquema, migraciones y base de datos de Prisma"
     },
-    { "pattern": ".github/workflows/**", "reason": "Workflows de integración continua" },
     {
       "pattern": "apps/frontend/playwright.config.*",
       "reason": "Configuración global de Playwright E2E"
@@ -78,7 +77,8 @@
       "apps/frontend/index.html",
       "apps/frontend/components.json",
       "apps/frontend/scripts/**"
-    ]
+    ],
+    "workflows": [".github/workflows/**"]
   },
   "referenceData": [
     "package.json",

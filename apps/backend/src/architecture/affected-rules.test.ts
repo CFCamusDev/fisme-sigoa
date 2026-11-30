@@ -126,13 +126,18 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       'apps/frontend/vitest-projects.json',
       'apps/backend/prisma/migrations/migration_lock.toml',
       'apps/backend/prisma.config.ts',
-      '.github/workflows/pr-checks.yml',
       'apps/frontend/playwright.config.ts',
     ];
 
     for (const file of triggers) {
       expect(isGlobalTrigger(file, rules), `Expected global trigger: ${file}`).toBe(true);
     }
+
+    expect(isGlobalTrigger('.github/workflows/pr-checks.yml', rules)).toBe(false);
+    expect(classifyFile('.github/workflows/pr-checks.yml', rules)).toEqual({
+      kind: 'workflows',
+      scope: 'workflows',
+    });
 
     expect(isGlobalTrigger('package.json', rules)).toBe(false);
     expect(classifyFile('package.json', rules).kind).toBe('package');

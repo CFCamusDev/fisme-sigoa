@@ -2009,6 +2009,25 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         }),
       );
       expect(reportText).toContain('imágenes y despliegue');
+
+      const workflowSelection = {
+        ...staticSelection,
+        scopes: { ...staticSelection.scopes, workflows: true, staticFull: true, tests: true },
+        selection: {
+          ...staticSelection.selection,
+          backendUnit: ['apps/backend/src/architecture/pr-checks-workflow.test.ts'],
+          staticFiles: [],
+        },
+      };
+      const workflowPlan = applyScopeToPlan(basePlan, workflowSelection, {
+        changedFiles: ['.github/workflows/pr-checks.yml'],
+      });
+      expect(
+        workflowPlan.find((s: { id: string }) => s.id === 'format')?.skippedByScope,
+      ).toBeFalsy();
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'lint')?.skippedByScope).toBeFalsy();
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope).toBe(true);
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBe(true);
     });
   });
 });

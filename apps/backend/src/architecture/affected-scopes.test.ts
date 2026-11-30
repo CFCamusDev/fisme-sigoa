@@ -179,4 +179,55 @@ describe('affected scopes rules (T-086-02, CA3)', () => {
       prismaTypes: false,
     });
   });
+
+  it('runs static checks and workflow referencing tests for workflow changes (T-086-09, CA7)', () => {
+    const files = {
+      'apps/backend/src/architecture/pr-checks-workflow.test.ts': `
+        import path from 'node:path';
+        export const wf = path.posix.join(repoRoot, '.github', 'workflows', 'pr-checks.yml');
+      `,
+      'apps/backend/src/modules/users/users.test.ts': 'export const ok = true;',
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+
+    expect(classifyFile('.github/workflows/pr-checks.yml', rules)).toEqual({
+      kind: 'workflows',
+      scope: 'workflows',
+    });
+
+    const res = selectAffected({
+      changedFiles: ['.github/workflows/pr-checks.yml'],
+      graph,
+      rules,
+    });
+
+    expect(res.mode).toBe('affected');
+    expect(res.allReason).toBeNull();
+    expect(res.scopes.workflows).toBe(true);
+    expect(res.scopes.staticFull).toBe(true);
+    expect(res.selection.backendUnit).toEqual([
+      'apps/backend/src/architecture/pr-checks-workflow.test.ts',
+    ]);
+    expect(res.selection.e2e.scope).toBe('none');
+  });
+
+  it('runs everything when a workflow changes with a global trigger (T-086-09)', () => {
+    const graph = buildSampleGraph();
+    const res = selectAffected({
+      changedFiles: ['.github/workflows/pr-checks.yml', 'tsconfig.base.json'],
+      graph,
+      rules,
+    });
+
+    expect(res.mode).toBe('all');
+    expect(res.allReason).toEqual({
+      code: 'global-trigger',
+      file: 'tsconfig.base.json',
+      detail: expect.stringContaining('tsconfig.base.json'),
+    });
+  });
 });
