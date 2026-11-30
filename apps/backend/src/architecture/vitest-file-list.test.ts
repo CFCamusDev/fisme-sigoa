@@ -10,7 +10,6 @@ import {
   narrowInclude,
   resetFileListExitHandlersForTests,
   writeFileList,
-  // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/vitest-file-list.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
