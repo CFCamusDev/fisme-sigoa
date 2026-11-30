@@ -374,7 +374,7 @@ export function buildExecutionPlan(mode, options = {}) {
       name: 'Pruebas unitarias con cobertura >= 80%',
       group: 'calidad',
       command: 'pnpm test:coverage',
-      parallelCommand: 'pnpm -r --if-present test:coverage',
+      parallelCommand: 'pnpm -r --workspace-concurrency=1 --if-present test:coverage',
       actionSuggestion: 'Añade pruebas para alcanzar el umbral mínimo del 80% de cobertura.',
       timeoutMs: 300_000,
     });

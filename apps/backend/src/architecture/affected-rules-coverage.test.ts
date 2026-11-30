@@ -63,9 +63,17 @@ describe('affected rules coverage check (T-086-01, CA1)', () => {
     expect(classifyFile('scripts/ci/affected/select.mjs', rules).kind).toBe('code');
   });
 
+  const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+  let cachedTrackedFiles: string[] | null = null;
+  const getTrackedFiles = () => {
+    if (!cachedTrackedFiles) {
+      cachedTrackedFiles = collectTrackedFiles({ root: repoRoot });
+    }
+    return cachedTrackedFiles;
+  };
+
   it('classifies every tracked file', () => {
-    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-    const result = runCoverageCheck({ root: repoRoot, rules });
+    const result = runCoverageCheck({ files: getTrackedFiles(), rules });
 
     expect(result.totalFiles).toBeGreaterThan(0);
     expect(result.unclassified).toEqual([]);
@@ -73,8 +81,7 @@ describe('affected rules coverage check (T-086-01, CA1)', () => {
   });
 
   it('fails naming the file and the missing rule for an unknown type', () => {
-    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-    const tracked = collectTrackedFiles({ root: repoRoot });
+    const tracked = getTrackedFiles();
     const result = runCoverageCheck({
       files: [...tracked, 'custom-unclassified/unknown-file.toml'],
       rules,

@@ -12,10 +12,12 @@ import {
 function initTempRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigoa-content-reader-'));
   const git = (args: string[]) =>
-    execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync(
+      'git',
+      ['-c', 'user.email=test@example.com', '-c', 'user.name=Test User', ...args],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
   git(['init', '-b', 'develop']);
-  git(['config', 'user.email', 'test@example.com']);
-  git(['config', 'user.name', 'Test User']);
   return { dir, git };
 }
 
@@ -48,7 +50,7 @@ describe('content-reader (T-086-07a)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   it('throws on invalid git refs and supports virtual content readers', () => {
     const { dir, git } = initTempRepo();
@@ -70,5 +72,5 @@ describe('content-reader (T-086-07a)', () => {
     expect(virtual.readBase('package.json')).toBe('{"a":1}');
     expect(virtual.readHead('package.json')).toBe('{"a":2}');
     expect(virtual.readBase('other.json')).toBeNull();
-  });
+  }, 15_000);
 });

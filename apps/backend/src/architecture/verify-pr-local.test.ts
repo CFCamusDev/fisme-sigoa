@@ -1655,9 +1655,12 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
     it('keeps the full commands in the execution plan', () => {
       const plan = buildExecutionPlan('full');
       const integration = plan.find((s: { id: string }) => s.id === 'integration-tests');
-      const coverage = plan.find((s: { id: string }) => s.id === 'test-coverage');
+      const coverage = plan.find(
+        (s: { id: string; parallelCommand?: string }) => s.id === 'test-coverage',
+      );
       expect(integration?.command).toBe('pnpm --filter backend test:integration');
       expect(coverage?.command).toBe('pnpm test:coverage');
+      expect(coverage?.parallelCommand).toContain('--workspace-concurrency=1');
     });
 
     it('adds scoped commands from the selection and prefers scopedCommand', () => {

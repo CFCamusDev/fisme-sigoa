@@ -202,10 +202,12 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
   function initTempRepo() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigoa-harness-git-'));
     const git = (args: string[]) =>
-      execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      execFileSync(
+        'git',
+        ['-c', 'user.email=test@example.com', '-c', 'user.name=Test User', ...args],
+        { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
     git(['init', '-b', 'develop']);
-    git(['config', 'user.email', 'test@example.com']);
-    git(['config', 'user.name', 'Test User']);
     return { dir, git };
   }
 
@@ -246,7 +248,7 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   it('analyzes merge commits against their first parent', () => {
     const { dir, git } = initTempRepo();
@@ -284,7 +286,7 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   it('reports the reason and file of each everything case and summarizes the CA10 goals (T-086-12a)', () => {
     const { dir, git } = initTempRepo();
@@ -345,7 +347,7 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 
   it('fails a sample that runs everything unexpectedly and flags an ineffective injection (T-086-12b)', () => {
     const allSelection = {
