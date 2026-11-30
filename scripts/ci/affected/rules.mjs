@@ -111,11 +111,36 @@ export function isCompositionRoot(filePath, rules) {
   return (rules.compositionRoots ?? []).includes(rel);
 }
 
+function extractPattern(entry) {
+  return typeof entry === 'string' ? entry : entry?.pattern ?? '';
+}
+
+function extractReason(entry) {
+  return typeof entry === 'string' ? undefined : entry?.reason;
+}
+
+/**
+ * Devuelve la entrada coincidente de `globalTriggers` (string o `{ pattern, reason }`), o `null`.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {{ pattern: string, reason?: string } | null}
+ */
+export function getGlobalTriggerMatch(filePath, rules) {
+  const rel = toPosixPath(filePath);
+  for (const entry of rules.globalTriggers ?? []) {
+    const pattern = extractPattern(entry);
+    if (pattern && matchesGlob(rel, pattern)) {
+      return { pattern, reason: extractReason(entry) };
+    }
+  }
+  return null;
+}
+
 /**
  * Indica si el archivo dispara ejecución global.
  */
 export function isGlobalTrigger(filePath, rules) {
-  return matchesAnyGlob(filePath, rules.globalTriggers ?? []);
+  return getGlobalTriggerMatch(filePath, rules) !== null;
 }
 
 /**
@@ -130,6 +155,83 @@ export function isInertFile(filePath, rules) {
  */
 export function isKnownCodeFile(filePath, rules) {
   return matchesAnyGlob(filePath, rules.knownCodePatterns ?? []);
+}
+
+/**
+ * Clasifica de forma única y pura todo archivo del repositorio según `rules.json` (D1).
+ * Precedencia fija: inerte -> prueba -> global -> alcances -> prisma -> paquete -> arranque ->
+ * dato referenciable -> código conocido -> desconocido.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {{
+ *   kind: 'inert' | 'static' | 'deploy' | 'frontend' | 'workflows' | 'referenceData' | 'test' | 'startup' | 'code' | 'prisma' | 'package' | 'global' | 'unknown',
+ *   scope?: string,
+ *   reason?: string,
+ * }}
+ */
+export function classifyFile(filePath, rules) {
+  const rel = toPosixPath(filePath);
+
+  if (isInertFile(rel, rules)) {
+    return { kind: 'inert' };
+  }
+
+  const testCategory = classifyTestFile(rel, rules);
+  if (testCategory) {
+    return { kind: 'test', scope: testCategory };
+  }
+
+  const globalMatch = getGlobalTriggerMatch(rel, rules);
+  if (globalMatch) {
+    return {
+      kind: 'global',
+      ...(globalMatch.reason ? { reason: globalMatch.reason } : {}),
+    };
+  }
+
+  const scopes = rules.scopes ?? {};
+  for (const scopeName of ['static', 'deploy', 'frontend', 'workflows']) {
+    if (matchesAnyGlob(rel, scopes[scopeName] ?? [])) {
+      return { kind: scopeName, scope: scopeName };
+    }
+  }
+
+  const prismaCfg = rules.prisma ?? {};
+  if (
+    (prismaCfg.schema && matchesGlob(rel, prismaCfg.schema)) ||
+    (prismaCfg.migrations && matchesGlob(rel, prismaCfg.migrations))
+  ) {
+    return { kind: 'prisma' };
+  }
+
+  const pkgPatterns = rules.packageRules?.manifestPatterns ?? [];
+  if (matchesAnyGlob(rel, pkgPatterns)) {
+    return { kind: 'package' };
+  }
+
+  for (const entry of rules.startupTriggers ?? []) {
+    const pattern = extractPattern(entry);
+    if (pattern && matchesGlob(rel, pattern)) {
+      return {
+        kind: 'startup',
+        ...(entry.app ? { scope: entry.app } : {}),
+        ...(entry.reason ? { reason: entry.reason } : {}),
+      };
+    }
+  }
+
+  if (matchesAnyGlob(rel, rules.referenceData ?? [])) {
+    return { kind: 'referenceData' };
+  }
+
+  if (isKnownCodeFile(rel, rules)) {
+    return { kind: 'code' };
+  }
+
+  return {
+    kind: 'unknown',
+    reason: 'Archivo sin regla en scripts/ci/affected/rules.json',
+  };
 }
 
 /**
