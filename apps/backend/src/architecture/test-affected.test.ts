@@ -149,6 +149,28 @@ describe('test-affected script (T-078-18, T-085-07)', () => {
     expect(staticScopeOnly).toEqual([]);
   });
 
+  it('uses a list file when the command is too long', () => {
+    const manyIntegrationFiles = Array.from(
+      { length: 174 },
+      (_, i) => `apps/backend/src/modules/mod-${i}/feature-${i}.integration.test.ts`,
+    );
+    const commands = buildCommandsFromSelection({
+      mode: 'affected',
+      selection: {
+        backendUnit: [],
+        backendIntegration: manyIntegrationFiles,
+        frontend: [],
+        shared: [],
+      },
+    });
+
+    expect(commands).toHaveLength(1);
+    expect(commands[0].command).toBe('pnpm --filter backend exec vitest run --project integration');
+    expect(commands[0].files).toHaveLength(174);
+    expect(commands[0].fileList?.files).toHaveLength(174);
+    expect(commands[0].fileList?.packageDir).toBe('apps/backend');
+  });
+
   it('builds nothing when no package changed', () => {
     expect(buildAffectedCommands(classifyChangedFiles(['docs/x.md']))).toEqual([]);
   });

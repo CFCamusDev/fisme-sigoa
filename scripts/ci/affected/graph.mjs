@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
+import {
+  DEFAULT_PRISMA_SCHEMA_PATH,
+  findGeneratedClientDirs,
+  isInsideGeneratedDir,
+} from './generated-client.mjs';
 
 const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'coverage', 'test-results', '.git', '.turbo', 'tmp']);
@@ -126,19 +131,24 @@ function createNormalizedHost(root, customHost) {
 /**
  * Descubre los archivos fuente y de prueba en el repositorio real.
  * @param {string} root
+ * @param {{ skipDirs?: Iterable<string> }} [options]
  * @returns {string[]}
  */
-export function discoverCodeFiles(root) {
+export function discoverCodeFiles(root, options = {}) {
   const results = [];
+  const skipDirs = new Set(Array.from(options.skipDirs ?? [], (dir) => toPosixPath(dir)).filter(Boolean));
 
   function walk(absDir, relDir) {
     if (!fs.existsSync(absDir)) return;
+    const normalizedRelDir = toPosixPath(relDir);
+    if (skipDirs.has(normalizedRelDir)) return;
     const entries = fs.readdirSync(absDir, { withFileTypes: true });
     for (const entry of entries) {
       if (IGNORED_DIRS.has(entry.name)) continue;
       const absPath = path.join(absDir, entry.name);
       const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
+        if (skipDirs.has(toPosixPath(relPath))) continue;
         walk(absPath, relPath);
       } else if (entry.isFile() && CODE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {
         results.push(relPath);
@@ -575,12 +585,21 @@ export function extractModuleSyntax(sourceFile) {
 
 /**
  * Construye el grafo de dependencias de archivos usando el compilador de TypeScript.
- * @param {{ root?: string, files?: string[], host?: { readFile?: (p: string) => string | undefined, fileExists?: (p: string) => boolean } }} [options]
+ * @param {{
+ *   root?: string,
+ *   files?: string[],
+ *   host?: { readFile?: (p: string) => string | undefined, fileExists?: (p: string) => boolean },
+ *   schemaPath?: string,
+ *   generatedDirs?: string[],
+ * }} [options]
  */
 export function buildGraph(options = {}) {
   const root = options.root ? toPosixPath(options.root) : toPosixPath(process.cwd());
   const host = createNormalizedHost(root, options.host);
-  const rawFiles = options.files ?? discoverCodeFiles(root);
+  const schemaPath = options.schemaPath ?? DEFAULT_PRISMA_SCHEMA_PATH;
+  const generatedDirs =
+    options.generatedDirs ?? findGeneratedClientDirs((p) => host.readFile(p), schemaPath);
+  const rawFiles = options.files ?? discoverCodeFiles(root, { skipDirs: generatedDirs });
 
   const nodes = new Set();
   const edges = new Map();
@@ -592,10 +611,11 @@ export function buildGraph(options = {}) {
   const externalImports = new Map();
   const externalReverse = new Map();
   const unresolved = [];
+  const generatedImports = [];
 
   for (const raw of rawFiles) {
     const rel = toRelativePosix(root, raw);
-    if (!rel) continue;
+    if (!rel || isInsideGeneratedDir(rel, generatedDirs)) continue;
     nodes.add(rel);
     if (!edges.has(rel)) edges.set(rel, new Set());
     if (!reverse.has(rel)) reverse.set(rel, new Set());
@@ -637,6 +657,10 @@ export function buildGraph(options = {}) {
 
       const target = resolveSpecifier(imp.specifier, rel, root, host, compilerOptions);
       if (target) {
+        if (isInsideGeneratedDir(target, generatedDirs)) {
+          generatedImports.push({ file: rel, specifier: imp.specifier, target });
+          continue;
+        }
         if (!nodes.has(target)) {
           nodes.add(target);
           edges.set(target, new Set());
@@ -654,7 +678,7 @@ export function buildGraph(options = {}) {
     for (const re of syntax.reexports) {
       if (!isInternalSpecifier(re.specifier)) continue;
       const target = resolveSpecifier(re.specifier, rel, root, host, compilerOptions);
-      if (target) {
+      if (target && !isInsideGeneratedDir(target, generatedDirs)) {
         resolvedReexports.push({ ...re, target });
       }
     }
@@ -682,5 +706,7 @@ export function buildGraph(options = {}) {
     externalImports,
     externalReverse,
     unresolved,
+    generatedDirs,
+    generatedImports,
   };
 }

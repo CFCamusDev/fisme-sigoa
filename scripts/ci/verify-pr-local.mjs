@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveBashPath } from './resolve-bash-path.mjs';
 import { isGlobalTrigger, loadRules } from './affected/rules.mjs';
 import { collectChangedFiles, runSelection } from './affected/select.mjs';
+import { writeFileList } from './vitest-file-list.mjs';
 
 /**
  * Valida el nombre de la rama según convenciones institucionales (AGENTS §8.1).
@@ -846,11 +847,16 @@ function stripPackagePrefix(files, prefix) {
   return files.map((file) => (file.startsWith(prefix) ? file.slice(prefix.length) : file));
 }
 
-function buildVitestScopedCommand(filter, extraArgs, relFiles, fallbackCommand, maxLen) {
-  const args = [`pnpm --filter ${filter} exec vitest run`, ...extraArgs, ...relFiles.map((f) => `"${f}"`)];
+function buildVitestScopedCommand(filter, extraArgs, relFiles, maxLen, packageDir) {
+  const base = [`pnpm --filter ${filter} exec vitest run`, ...extraArgs].join(' ');
+  const args = [base, ...relFiles.map((f) => `"${f}"`)];
   const cmd = args.join(' ');
   if (cmd.length > maxLen) {
-    return { command: fallbackCommand, tooLong: true };
+    return {
+      command: base,
+      tooLong: true,
+      fileList: { files: relFiles, packageDir },
+    };
   }
   return { command: cmd, tooLong: false };
 }
@@ -1049,7 +1055,15 @@ export function buildScopedBackendCoverageCommand(
   ];
   const cmd = args.join(' ');
   if (cmd.length > maxLen) {
-    return { command: 'pnpm --filter backend test:coverage', tooLong: true };
+    return {
+      command: 'pnpm --filter backend exec vitest run --project unit --coverage',
+      tooLong: true,
+      fileList: {
+        files: backendUnitFiles,
+        coverageInclude: coverageTargets,
+        packageDir: 'apps/backend',
+      },
+    };
   }
   return { command: cmd, tooLong: false };
 }
@@ -1214,13 +1228,15 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         'backend',
         ['--project', 'integration'],
         files,
-        step.command,
         maxLen,
+        'apps/backend',
       );
-      if (built.tooLong) {
+      if (built.fileList) {
         return {
           ...step,
-          scopeReason: 'Lista demasiado larga; se ejecuta la categoría completa.',
+          scopedCommand: built.command,
+          fileList: built.fileList,
+          scopeReason: `${files.length} prueba(s) de integración seleccionada(s) (por archivo de lista).`,
         };
       }
       return {
@@ -1250,22 +1266,32 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       }
 
       const subCommands = [];
-      let anyTooLong = false;
+      const packagesFileList = {};
+      let usesFileList = false;
 
       const covCmd = buildScopedBackendCoverageCommand(coverageTargets, backendFiles, maxLen);
       if (covCmd) {
         subCommands.push(covCmd.command);
-        if (covCmd.tooLong) anyTooLong = true;
+        if (covCmd.fileList) {
+          usesFileList = true;
+          packagesFileList['apps/backend'] = {
+            files: covCmd.fileList.files,
+            coverageInclude: covCmd.fileList.coverageInclude,
+          };
+        }
       } else if (backendFiles.length > 0) {
         const built = buildVitestScopedCommand(
           'backend',
           ['--project', 'unit'],
           backendFiles,
-          'pnpm --filter backend exec vitest run --project unit',
           maxLen,
+          'apps/backend',
         );
         subCommands.push(built.command);
-        if (built.tooLong) anyTooLong = true;
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['apps/backend'] = { files: built.fileList.files };
+        }
       }
 
       if (frontendFiles.length > 0) {
@@ -1273,32 +1299,39 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           'frontend',
           [],
           frontendFiles,
-          'pnpm --filter frontend test:coverage',
           maxLen,
+          'apps/frontend',
         );
         subCommands.push(built.command);
-        if (built.tooLong) anyTooLong = true;
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['apps/frontend'] = { files: built.fileList.files };
+        }
       }
       if (sharedFiles.length > 0) {
         const built = buildVitestScopedCommand(
           '@sigoa/shared',
           [],
           sharedFiles,
-          'pnpm --filter @sigoa/shared test',
           maxLen,
+          'packages/shared',
         );
         subCommands.push(built.command);
-        if (built.tooLong) anyTooLong = true;
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['packages/shared'] = { files: built.fileList.files };
+        }
       }
 
+      const listSuffix = usesFileList ? ' (por archivo de lista)' : '';
       return {
         ...step,
         scopedCommand: subCommands.join(' && '),
-        scopeReason: anyTooLong
-          ? 'Lista demasiado larga en algún paquete; se ejecuta completo.'
-          : coverageTargets.length > 0
-            ? `Cobertura sobre ${coverageTargets.length} archivo(s) cambiado(s) de dominio/aplicación.`
-            : 'Sin cambios en domain/application; unitarias afectadas sin umbral de cobertura.',
+        ...(usesFileList ? { fileList: { packages: packagesFileList } } : {}),
+        scopeReason:
+          coverageTargets.length > 0
+            ? `Cobertura sobre ${coverageTargets.length} archivo(s) cambiado(s) de dominio/aplicación${listSuffix}.`
+            : `Sin cambios en domain/application; unitarias afectadas sin umbral de cobertura${listSuffix}.`,
       };
     }
 
@@ -1556,6 +1589,8 @@ export function planRepeatedSteps(steps, repeatCount = 1, options = {}) {
           iteration: i,
           command,
           parallelCommand: command,
+          scopedCommand: undefined,
+          fileList: undefined,
           repeatedFiles: targets,
         });
       }
@@ -2470,12 +2505,23 @@ async function runCli() {
     // Comandos de shell externos
     const command = commandForParallelRun(check);
     if (command) {
-      const outcome = await runProcess(command, [], {
-        shell: true,
-        env,
-        timeoutMs: check.timeoutMs || 120_000,
-      });
-      return outcome.ok ? finish('ok') : finish('failed', { error: outcome.error });
+      const listHandle = check.fileList
+        ? writeFileList({
+            ...check.fileList,
+            root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'),
+          })
+        : null;
+      const stepEnv = listHandle ? { ...env, ...listHandle.env } : env;
+      try {
+        const outcome = await runProcess(command, [], {
+          shell: true,
+          env: stepEnv,
+          timeoutMs: check.timeoutMs || 120_000,
+        });
+        return outcome.ok ? finish('ok') : finish('failed', { error: outcome.error });
+      } finally {
+        listHandle?.cleanup();
+      }
     }
 
     return finish('ok');

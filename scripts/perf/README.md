@@ -222,3 +222,22 @@ node scripts/perf/affected-harness.mjs --mode inject --with-integration
 
 - `--mode diffs --count 25`: evalúa los últimos 25 commits de HU (`feat|fix|refactor|test|perf`) sobre el primer padre de `develop`, lee el contenido de cada commit (`sha^1` vs `sha`), registra el `allReason` de cada ejecución en modo `todo`, comprueba las metas de CA10 (`<= 5` en `todo`, `0` por archivo desconocido, `0` pruebas cambiadas fuera de la selección) y genera `tmp/perf-affected/harness-report.json` y `tmp/perf-affected/harness-summary.md`.
 - `--mode inject --with-integration`: requiere el árbol limpio y ejecuta inyecciones de fallo en muestras representativas (`source`, `factory`, `msw`, `prisma-model`, `dependency`, `data-file`) verificando que toda prueba que falla está en la selección y que la inyección realmente provoca fallos.
+
+### Listas largas de pruebas por archivo (`SIGOA_VITEST_FILE_LIST`, HU-087)
+
+Cuando una selección de `verify-pr-local.mjs` o `test-affected.mjs` supera `MAX_COMMAND_LENGTH` (6 000 caracteres), se escribe un archivo JSON temporal en `os.tmpdir()` y se pasa su ruta en la variable interna `SIGOA_VITEST_FILE_LIST` solo al subproceso de Vitest. Las configuraciones de Vitest de `backend`, `frontend` y `@sigoa/shared` intersectan ese listado con el `include` original de cada proyecto mediante `scripts/ci/vitest-file-list.mjs`. Sin la variable, el comportamiento es idéntico al del CI.
+
+### Piso de tiempo de la integración (HU-087, T-087-04)
+
+Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, `TEST_DB_WORKERS=4`, PostgreSQL local):
+
+| Archivos | Tests | Total (s) | Arranque+Setup (s) | Span ejecución (s) | Teardown (s) | Cota mín. teórica (s) |
+| -------: | ----: | --------: | -----------------: | -----------------: | -----------: | --------------------: |
+|        1 |     5 |       3.3 |                2.2 |                0.6 |          0.5 |                   0.6 |
+|       82 |   748 |     120.7 |                2.3 |              110.6 |          7.8 |                  56.2 |
+|      174 |  1550 |     255.4 |                2.6 |              241.7 |         11.1 |                 130.9 |
+
+- **Ajuste lineal:** tiempo fijo **1.62 s** · pendiente **1.457 s/archivo** (`R² = 1.0000`).
+- **H1 descartada:** `globalSetup` y el clonado de bases por worker toman ~2.2–2.6 s; un archivo aislado tarda 3.3 s.
+- **Causa del supuesto piso de ~170 s:** no existía un piso fijo de Vitest. En mediciones previas, las listas de 82, 77 y 174 archivos superaban `MAX_COMMAND_LENGTH` y `verify-pr-local.mjs` caía a la categoría completa (ejecutando los 174 archivos en todos los casos). Al entregar la lista por archivo (`T-087-03`), el tiempo escala de forma lineal con los archivos seleccionados.
+- **Archivos más lentos (cola de la suite completa):** `src/test/db/worker-isolation.integration.test.ts` (51.92 s), `src/modules/authorization/infrastructure/prisma/seed/authorization-seed.integration.test.ts` (18.06 s), `src/modules/catalog/infrastructure/http/catalog-objectives.routes.integration.test.ts` (17.99 s), `src/seed-database.integration.test.ts` (12.49 s) y `src/modules/resolutions/infrastructure/http/resolutions-register.routes.integration.test.ts` (10.79 s).

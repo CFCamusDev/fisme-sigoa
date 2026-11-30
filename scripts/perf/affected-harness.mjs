@@ -322,7 +322,7 @@ export function runDiffsMode(args = {}) {
   }
 
   const rules = loadRules();
-  const graph = buildGraph({ root });
+  const graph = buildGraph({ root, schemaPath: rules.prisma?.schema });
   refineSharedEdges(graph);
 
   const items = [];

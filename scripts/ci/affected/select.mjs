@@ -701,7 +701,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
 export function runSelection(options = {}) {
   const root = options.root ?? repoRoot;
   const rules = loadRules();
-  const graph = buildGraph({ root });
+  const graph = buildGraph({ root, schemaPath: rules.prisma?.schema });
   refineSharedEdges(graph);
   const base = options.base ?? 'develop';
   const changedFiles =

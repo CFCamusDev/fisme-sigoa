@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { narrowInclude } from '../../scripts/ci/vitest-file-list.mjs';
 import vitestProjects from './vitest-projects.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,7 +47,7 @@ export default defineConfig({
           pool: 'threads',
           isolate: false,
           setupFiles: ['src/test/setup-node.ts'],
-          include: nodeTestFiles,
+          include: narrowInclude(nodeTestFiles, { cwd: __dirname }),
         },
       },
       {
@@ -57,7 +58,7 @@ export default defineConfig({
           pool: 'threads',
           isolate: false,
           setupFiles: ['src/test/setup.ts'],
-          include: allTestInclude,
+          include: narrowInclude(allTestInclude, { cwd: __dirname, exclude: nodeTestFiles }),
           exclude: nodeTestFiles,
         },
       },
