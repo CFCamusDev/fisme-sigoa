@@ -221,8 +221,17 @@ export function createDependencyFaultLoader(tempDir, pkgName) {
   const registerPath = path.join(tempDir, 'harness-dep-register.mjs');
   const hooksCode = [
     `const TARGET_PKG = ${JSON.stringify(pkgName)};`,
+    'function matchesTargetPackage(specifier) {',
+    '  if (!specifier) return false;',
+    '  if (specifier === TARGET_PKG || specifier.startsWith(`${TARGET_PKG}/`)) return true;',
+    "  const norm = String(specifier).replaceAll('\\\\', '/');",
+    '  return (',
+    '    norm.includes(`/node_modules/${TARGET_PKG}/`) ||',
+    '    norm.endsWith(`/node_modules/${TARGET_PKG}`)',
+    '  );',
+    '}',
     'export async function resolve(specifier, context, nextResolve) {',
-    '  if (specifier === TARGET_PKG || specifier.startsWith(`${TARGET_PKG}/`)) {',
+    '  if (matchesTargetPackage(specifier)) {',
     '    throw new Error(`__SIGOA_HARNESS_DEP_INJECT__:${TARGET_PKG}`);',
     '  }',
     '  return nextResolve(specifier, context);',
@@ -483,6 +492,27 @@ export function formatDiffsMarkdownSummary(report) {
   return lines.join('\n');
 }
 
+function loadBackendIntegrationEnv(root) {
+  const result = {};
+  const envFile = path.join(root, 'apps', 'backend', '.env');
+  if (!fs.existsSync(envFile)) return result;
+  for (const rawLine of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    if (key !== 'TEST_DATABASE_URL' && key !== 'DATABASE_URL') continue;
+    if (process.env[key]) continue;
+    const val = line
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (val) result[key] = val;
+  }
+  return result;
+}
+
 function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
   fs.rmSync(outJsonPath, { force: true });
   const execRes = spawnSync(
@@ -502,12 +532,13 @@ function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
     );
   }
   if (!fs.existsSync(outJsonPath)) return [];
-  try {
-    const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
-    return extractFailedVitestFiles(parsed, repoRoot);
-  } catch {
-    return [];
+  const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
+  if (parsed.success === false && (parsed.numTotalTestSuites ?? 0) === 0) {
+    throw new Error(
+      `Vitest terminó sin ejecutar suites en: pnpm ${commandArgs.join(' ')} (probable fallo de globalSetup).`,
+    );
   }
+  return extractFailedVitestFiles(parsed, repoRoot);
 }
 
 function runInjectMode(args) {
@@ -523,6 +554,7 @@ function runInjectMode(args) {
   const samples = samplesConfig.samples ?? [];
   const tempDir = path.join(repoRoot, 'tmp', 'perf-affected');
   fs.mkdirSync(tempDir, { recursive: true });
+  const integrationEnv = args.withIntegration ? loadBackendIntegrationEnv(repoRoot) : {};
 
   let activeCleanup = null;
   const cleanupActive = () => {
@@ -622,7 +654,7 @@ function runInjectMode(args) {
             ...runVitestJson(
               ['--filter', 'backend', 'exec', 'vitest', 'run', '--project', 'integration'],
               path.join(tempDir, 'harness-backend-integration.json'),
-              extraEnv,
+              { ...integrationEnv, ...extraEnv },
             ),
           );
         }
