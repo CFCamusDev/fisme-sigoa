@@ -4,21 +4,21 @@ import { toPosixPath } from './graph.mjs';
 const PRISMA_ADDITIVE_CREATE_TABLE_RE =
   /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s*\(/i;
 const PRISMA_CREATE_INDEX_RE =
-  /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+ON\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/i;
+  /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+ON\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/i;
 const PRISMA_CREATE_ENUM_RE =
-  /^CREATE\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+AS\s+ENUM\s*\(/i;
+  /^CREATE\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+AS\s+ENUM\s*\(/i;
 const PRISMA_ALTER_ENUM_ADD_VALUE_RE =
-  /^ALTER\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+ADD\s+VALUE\b/i;
+  /^ALTER\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+ADD\s+VALUE\b/i;
 const PRISMA_ALTER_TABLE_RE =
-  /^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+([\s\S]+)$/i;
+  /^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
 
 const ADD_COLUMN_RE =
-  /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+([\s\S]+)$/i;
+  /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
 const ADD_FK_RE =
-  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+FOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/i;
+  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+FOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/i;
 const ADD_UNIQUE_RE =
   /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+UNIQUE\b/i;
-const REFERENCES_RE = /\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/gi;
+const REFERENCES_RE = /\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/gi;
 
 /**
  * Extrae el mapa de tablas SQL -> modelos Prisma y enums -> modelos desde `schema.prisma`.
