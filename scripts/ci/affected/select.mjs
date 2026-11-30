@@ -632,18 +632,36 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
     ...selectedSets.frontend,
     ...selectedSets.shared,
   ];
-  for (const selectedTest of currentlySelectedTests) {
-    for (const refMatch of findTextReferenceMatches(selectedTest, graph, rules, {
-      exactFileOnly: true,
-    })) {
-      addSelectedTest(
-        refMatch.testFile,
-        refMatch.category,
-        `referencia por ruta (${refMatch.matchedLiteral}) a prueba afectada ${selectedTest}`,
-        selectedTest,
-        false,
-        'composition',
-      );
+  if (currentlySelectedTests.length > 0 && graph?.literals) {
+    const TEST_LITERAL_RE = /\.(test|spec)\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+    const orchestratorNodes = [];
+    for (const node of graph.nodes) {
+      const cat = classifyTestFile(node, rules);
+      if (!cat || cat === 'e2e') continue;
+      const lits = graph.literals.get(node) ?? [];
+      if (lits.some((lit) => lit.includes('/') && TEST_LITERAL_RE.test(lit))) {
+        orchestratorNodes.push(node);
+      }
+    }
+    if (orchestratorNodes.length > 0) {
+      const orchestratorSubgraph = {
+        nodes: new Set(orchestratorNodes),
+        literals: graph.literals,
+      };
+      for (const selectedTest of currentlySelectedTests) {
+        for (const refMatch of findTextReferenceMatches(selectedTest, orchestratorSubgraph, rules, {
+          exactFileOnly: true,
+        })) {
+          addSelectedTest(
+            refMatch.testFile,
+            refMatch.category,
+            `referencia por ruta (${refMatch.matchedLiteral}) a prueba afectada ${selectedTest}`,
+            selectedTest,
+            false,
+            'composition',
+          );
+        }
+      }
     }
   }
 
