@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   classifyFile,
@@ -5,6 +6,7 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/rules.mjs';
 import {
+  collectTrackedFiles,
   findUnclassifiedFiles,
   runCoverageCheck,
   // @ts-expect-error script ESM sin declaraciones .d.ts
@@ -59,5 +61,28 @@ describe('affected rules coverage check (T-086-01, CA1)', () => {
     expect(classifyFile('apps/backend/src/routes.ts', rules).kind).toBe('code');
     expect(classifyFile('apps/backend/src/modules/users/user.test.ts', rules).kind).toBe('test');
     expect(classifyFile('scripts/ci/affected/select.mjs', rules).kind).toBe('code');
+  });
+
+  it('classifies every tracked file', () => {
+    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+    const result = runCoverageCheck({ root: repoRoot, rules });
+
+    expect(result.totalFiles).toBeGreaterThan(0);
+    expect(result.unclassified).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it('fails naming the file and the missing rule for an unknown type', () => {
+    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+    const tracked = collectTrackedFiles({ root: repoRoot });
+    const result = runCoverageCheck({
+      files: [...tracked, 'custom-unclassified/unknown-file.toml'],
+      rules,
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.unclassified).toHaveLength(1);
+    expect(result.unclassified[0]?.file).toBe('custom-unclassified/unknown-file.toml');
+    expect(result.unclassified[0]?.suggestion).toContain('rules.json');
   });
 });
