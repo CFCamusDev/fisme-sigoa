@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
 import { createContentReader } from '../ci/affected/content-reader.mjs';
 import { buildGraph, toPosixPath } from '../ci/affected/graph.mjs';
@@ -13,6 +13,7 @@ import { refineSharedEdges } from '../ci/affected/symbols.mjs';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_SAMPLES_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'affected-harness.samples.json');
 const DEFAULT_REPORT_PATH = path.join(repoRoot, 'tmp', 'perf-affected', 'harness-report.json');
+const COMMAND_TIMEOUT_MS = 20 * 60 * 1000;
 
 /**
  * Interpreta los argumentos del arnés de validación.
@@ -127,28 +128,119 @@ export function injectThrowIntoSource(content) {
 
 /**
  * Compara las pruebas que fallaron tras inyectar un defecto con la selección calculada para esa muestra.
+ * Rechaza muestras que caen inesperadamente en «todo», superan `maxSelected` o no provocan fallos.
  */
 export function compareInjectFailureWithSelection({
+  sample,
   sampleFile,
   failedTests,
   selectionResult,
   root = repoRoot,
 }) {
+  const targetFile = sample?.file ?? sampleFile;
+  const allowAll = sample?.allowAll ?? false;
+  const maxSelected = sample?.maxSelected ?? null;
+
   const missingTests = findInsufficientSelection({
     failedTests,
     selection: selectionResult,
     root,
   });
 
+  const t = selectionResult?.totals ?? {};
+  const selectedTotal =
+    (t.backendUnit?.selected ?? 0) +
+    (t.backendIntegration?.selected ?? 0) +
+    (t.frontend?.selected ?? 0) +
+    (t.shared?.selected ?? 0);
+
+  const unexpectedAll = !allowAll && selectionResult?.mode === 'all';
+  const exceededMaxSelected = typeof maxSelected === 'number' && selectedTotal > maxSelected;
+  const ineffective = !Array.isArray(failedTests) || failedTests.length === 0;
+  const ok = missingTests.length === 0 && !unexpectedAll && !exceededMaxSelected && !ineffective;
+
+  const suggestions = [];
+  if (unexpectedAll) {
+    suggestions.push(
+      `La muestra '${targetFile}' cayó en modo 'all' (${selectionResult?.allReason?.code ?? selectionResult?.reason})`,
+    );
+  }
+  if (exceededMaxSelected) {
+    suggestions.push(
+      `Selección (${selectedTotal}) superó maxSelected (${maxSelected}) para '${targetFile}'`,
+    );
+  }
+  if (ineffective) {
+    suggestions.push(`Inyección ineficaz en '${targetFile}': ninguna prueba falló`);
+  }
+  if (missingTests.length > 0) {
+    suggestions.push(`Revisar scripts/ci/affected/rules.json o symbols.mjs para ${targetFile}`);
+  }
+
   return {
-    ok: missingTests.length === 0,
-    sampleFile,
+    ok,
+    kind: sample?.kind ?? 'source',
+    sampleFile: targetFile,
+    mode: selectionResult?.mode ?? 'affected',
+    selectedTotal,
     failedCount: failedTests.length,
     missingTests,
-    suggestion:
-      missingTests.length > 0
-        ? `Revisar scripts/ci/affected/rules.json o symbols.mjs para ${sampleFile}`
-        : null,
+    unexpectedAll,
+    exceededMaxSelected,
+    ineffective,
+    suggestion: suggestions.length > 0 ? suggestions.join('; ') : null,
+  };
+}
+
+/**
+ * Modifica la versión de una dependencia en el JSON de `package.json` para simular su actualización.
+ * @param {string} rawJson
+ * @param {string} pkgName
+ */
+export function bumpPackageDependencyVersion(rawJson, pkgName) {
+  const parsed = JSON.parse(rawJson);
+  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    if (parsed[field] && typeof parsed[field][pkgName] === 'string') {
+      parsed[field][pkgName] = `${parsed[field][pkgName]}-harness`;
+      return `${JSON.stringify(parsed, null, 2)}\n`;
+    }
+  }
+  parsed.dependencies = { ...(parsed.dependencies ?? {}), [pkgName]: '0.0.0-harness' };
+  return `${JSON.stringify(parsed, null, 2)}\n`;
+}
+
+/**
+ * Genera el cargador ESM `--import` temporal que falla al resolver `pkgName` (CA9).
+ * Usa `pathToFileURL` para portabilidad Windows/Linux (R14).
+ * @param {string} tempDir
+ * @param {string} pkgName
+ */
+export function createDependencyFaultLoader(tempDir, pkgName) {
+  fs.mkdirSync(tempDir, { recursive: true });
+  const hooksPath = path.join(tempDir, 'harness-dep-hooks.mjs');
+  const registerPath = path.join(tempDir, 'harness-dep-register.mjs');
+  const hooksCode = [
+    `const TARGET_PKG = ${JSON.stringify(pkgName)};`,
+    'export async function resolve(specifier, context, nextResolve) {',
+    '  if (specifier === TARGET_PKG || specifier.startsWith(`${TARGET_PKG}/`)) {',
+    '    throw new Error(`__SIGOA_HARNESS_DEP_INJECT__:${TARGET_PKG}`);',
+    '  }',
+    '  return nextResolve(specifier, context);',
+    '}',
+    '',
+  ].join('\n');
+  const hooksUrl = pathToFileURL(hooksPath).href;
+  const registerCode = [
+    "import { register } from 'node:module';",
+    `register(${JSON.stringify(hooksUrl)});`,
+    '',
+  ].join('\n');
+  fs.writeFileSync(hooksPath, hooksCode, 'utf8');
+  fs.writeFileSync(registerPath, registerCode, 'utf8');
+  return {
+    hooksPath,
+    registerPath,
+    nodeOptionsFlag: `--import=${pathToFileURL(registerPath).href}`,
   };
 }
 
@@ -391,12 +483,24 @@ export function formatDiffsMarkdownSummary(report) {
   return lines.join('\n');
 }
 
-function runVitestJson(commandArgs, outJsonPath) {
-  spawnSync('pnpm', [...commandArgs, '--reporter=json', `--outputFile.json=${outJsonPath}`], {
-    cwd: repoRoot,
-    shell: true,
-    stdio: 'pipe',
-  });
+function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
+  fs.rmSync(outJsonPath, { force: true });
+  const execRes = spawnSync(
+    'pnpm',
+    [...commandArgs, '--reporter=json', `--outputFile.json=${outJsonPath}`],
+    {
+      cwd: repoRoot,
+      shell: true,
+      stdio: 'pipe',
+      timeout: COMMAND_TIMEOUT_MS,
+      env: { ...process.env, ...extraEnv },
+    },
+  );
+  if (execRes.error && 'code' in execRes.error && execRes.error.code === 'ETIMEDOUT') {
+    throw new Error(
+      `Tiempo máximo agotado (20 min) ejecutando: pnpm ${commandArgs.join(' ')}`,
+    );
+  }
   if (!fs.existsSync(outJsonPath)) return [];
   try {
     const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
@@ -420,15 +524,19 @@ function runInjectMode(args) {
   const tempDir = path.join(repoRoot, 'tmp', 'perf-affected');
   fs.mkdirSync(tempDir, { recursive: true });
 
-  let activeFile = null;
-  const onSignal = () => {
-    if (activeFile) {
+  let activeCleanup = null;
+  const cleanupActive = () => {
+    if (activeCleanup) {
       try {
-        restoreFileWithGit(activeFile, repoRoot);
+        activeCleanup();
       } catch {
-        // Ignorar en limpieza de señal
+        // Ignorar en limpieza
       }
+      activeCleanup = null;
     }
+  };
+  const onSignal = () => {
+    cleanupActive();
     process.exit(1);
   };
   process.on('SIGINT', onSignal);
@@ -439,27 +547,73 @@ function runInjectMode(args) {
 
   try {
     for (const sample of samples) {
+      const kind = sample.kind ?? 'source';
       const relFile = toPosixPath(sample.file);
       const absFile = path.resolve(repoRoot, relFile);
-      const selectionResult = runSelection({ root: repoRoot, changedFiles: [relFile] });
 
-      const original = fs.readFileSync(absFile, 'utf8');
-      activeFile = relFile;
-      try {
+      if (sample.requiresIntegration && !args.withIntegration) {
+        items.push({
+          ok: true,
+          skipped: true,
+          kind,
+          sampleFile: relFile,
+          reason: 'Omitida sin --with-integration',
+        });
+        continue;
+      }
+
+      let extraEnv = {};
+      const tempFiles = [];
+
+      if (kind === 'prisma-model') {
+        const migDir = path.dirname(absFile);
+        fs.mkdirSync(migDir, { recursive: true });
+        activeCleanup = () => fs.rmSync(migDir, { recursive: true, force: true });
+        const table = sample.table ?? 'programs';
+        fs.writeFileSync(
+          absFile,
+          `-- Harness additive probe\nCREATE UNIQUE INDEX "harness_${table}_fail_idx" ON "${table}" ((1));\n`,
+          'utf8',
+        );
+      } else if (kind === 'dependency') {
+        const original = fs.readFileSync(absFile, 'utf8');
+        activeCleanup = () => {
+          restoreFileWithGit(relFile, repoRoot);
+          for (const f of tempFiles) fs.rmSync(f, { force: true });
+        };
+        fs.writeFileSync(absFile, bumpPackageDependencyVersion(original, sample.packageName), 'utf8');
+        const loader = createDependencyFaultLoader(tempDir, sample.packageName);
+        tempFiles.push(loader.hooksPath, loader.registerPath);
+        extraEnv = {
+          NODE_OPTIONS: [process.env.NODE_OPTIONS, loader.nodeOptionsFlag].filter(Boolean).join(' '),
+        };
+      } else if (kind === 'data-file') {
+        activeCleanup = () => restoreFileWithGit(relFile, repoRoot);
+        fs.writeFileSync(absFile, '{}\n', 'utf8');
+      } else {
+        const original = fs.readFileSync(absFile, 'utf8');
+        activeCleanup = () => restoreFileWithGit(relFile, repoRoot);
         fs.writeFileSync(absFile, injectThrowIntoSource(original), 'utf8');
+      }
+
+      try {
+        const selectionResult = runSelection({ root: repoRoot, changedFiles: [relFile] });
 
         const failedTests = [
           ...runVitestJson(
             ['--filter', 'backend', 'exec', 'vitest', 'run', '--project', 'unit'],
             path.join(tempDir, 'harness-backend-unit.json'),
+            extraEnv,
           ),
           ...runVitestJson(
             ['--filter', 'frontend', 'exec', 'vitest', 'run'],
             path.join(tempDir, 'harness-frontend.json'),
+            extraEnv,
           ),
           ...runVitestJson(
             ['--filter', '@sigoa/shared', 'exec', 'vitest', 'run'],
             path.join(tempDir, 'harness-shared.json'),
+            extraEnv,
           ),
         ];
 
@@ -468,11 +622,13 @@ function runInjectMode(args) {
             ...runVitestJson(
               ['--filter', 'backend', 'exec', 'vitest', 'run', '--project', 'integration'],
               path.join(tempDir, 'harness-backend-integration.json'),
+              extraEnv,
             ),
           );
         }
 
         const comparison = compareInjectFailureWithSelection({
+          sample,
           sampleFile: relFile,
           failedTests,
           selectionResult,
@@ -481,11 +637,11 @@ function runInjectMode(args) {
         if (!comparison.ok) allOk = false;
         items.push(comparison);
       } finally {
-        restoreFileWithGit(relFile, repoRoot);
-        activeFile = null;
+        cleanupActive();
       }
     }
   } finally {
+    cleanupActive();
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
   }
@@ -493,7 +649,7 @@ function runInjectMode(args) {
   return {
     mode: 'inject',
     checkedAt: new Date().toISOString(),
-    samplesTested: items.length,
+    samplesTested: items.filter((i) => !i.skipped).length,
     ok: allOk,
     items,
   };

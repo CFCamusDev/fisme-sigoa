@@ -26,8 +26,10 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/verify-pr-local.mjs';
 import {
+  bumpPackageDependencyVersion,
   checkDiffInvariants,
   compareInjectFailureWithSelection,
+  createDependencyFaultLoader,
   formatDiffsMarkdownSummary,
   injectThrowIntoSource,
   restoreFileWithGit,
@@ -342,6 +344,86 @@ describe('affected engine on fixture repository (T-085-20, CA5, CA9)', () => {
       expect(md).toContain('CA10');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('fails a sample that runs everything unexpectedly and flags an ineffective injection (T-086-12b)', () => {
+    const allSelection = {
+      mode: 'all',
+      reason: 'Disparador global',
+      totals: {
+        backendUnit: { selected: 10, total: 10 },
+        backendIntegration: { selected: 5, total: 5 },
+        frontend: { selected: 5, total: 5 },
+        shared: { selected: 1, total: 1 },
+      },
+      selection: {
+        backendUnit: [],
+        backendIntegration: [],
+        frontend: [],
+        shared: [],
+        e2e: { scope: 'full' },
+      },
+    };
+
+    const unexpectedAll = compareInjectFailureWithSelection({
+      sample: { kind: 'source', file: 'apps/backend/src/a.ts', allowAll: false },
+      failedTests: ['apps/backend/src/a.test.ts'],
+      selectionResult: allSelection,
+    });
+    expect(unexpectedAll.ok).toBe(false);
+    expect(unexpectedAll.unexpectedAll).toBe(true);
+
+    const affectedSelection = {
+      mode: 'affected',
+      totals: {
+        backendUnit: { selected: 1, total: 10 },
+        backendIntegration: { selected: 0, total: 5 },
+        frontend: { selected: 0, total: 5 },
+        shared: { selected: 0, total: 1 },
+      },
+      selection: {
+        backendUnit: ['apps/backend/src/a.test.ts'],
+        backendIntegration: [],
+        frontend: [],
+        shared: [],
+        e2e: { scope: 'none' },
+      },
+    };
+
+    const ineffective = compareInjectFailureWithSelection({
+      sample: { kind: 'source', file: 'apps/backend/src/a.ts', allowAll: false },
+      failedTests: [],
+      selectionResult: affectedSelection,
+    });
+    expect(ineffective.ok).toBe(false);
+    expect(ineffective.ineffective).toBe(true);
+
+    const overBudget = compareInjectFailureWithSelection({
+      sample: { kind: 'source', file: 'apps/backend/src/a.ts', allowAll: false, maxSelected: 0 },
+      failedTests: ['apps/backend/src/a.test.ts'],
+      selectionResult: affectedSelection,
+    });
+    expect(overBudget.ok).toBe(false);
+    expect(overBudget.exceededMaxSelected).toBe(true);
+  });
+
+  it('prepares dependency fault loader and bumps dependency version (T-086-12b)', () => {
+    const bumped = bumpPackageDependencyVersion(
+      JSON.stringify({ name: 'backend', dependencies: { jose: '6.2.18' } }),
+      'jose',
+    );
+    expect(JSON.parse(bumped).dependencies.jose).not.toBe('6.2.18');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigoa-dep-loader-'));
+    try {
+      const loader = createDependencyFaultLoader(tmpDir, 'jose');
+      expect(fs.existsSync(loader.registerPath)).toBe(true);
+      expect(fs.existsSync(loader.hooksPath)).toBe(true);
+      expect(loader.nodeOptionsFlag).toMatch(/^--import=file:\/\//);
+      expect(fs.readFileSync(loader.hooksPath, 'utf8')).toContain('jose');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 });
