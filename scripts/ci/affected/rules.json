@@ -11,9 +11,6 @@
   ],
   "globalTriggers": [
     { "pattern": "pnpm-lock.yaml", "reason": "Lockfile de dependencias del monorepo" },
-    { "pattern": "package.json", "reason": "Manifiesto raíz del monorepo" },
-    { "pattern": "apps/*/package.json", "reason": "Manifiesto de aplicación" },
-    { "pattern": "packages/*/package.json", "reason": "Manifiesto de paquete compartido" },
     { "pattern": "tsconfig*.json", "reason": "Configuración base de TypeScript" },
     { "pattern": "apps/*/tsconfig*.json", "reason": "Configuración de TypeScript de aplicación" },
     { "pattern": "packages/*/tsconfig*.json", "reason": "Configuración de TypeScript de paquete" },
@@ -84,6 +81,7 @@
     ]
   },
   "referenceData": [
+    "package.json",
     "apps/backend/openapi/openapi.json",
     ".env.example",
     "apps/backend/.env.example",
@@ -97,6 +95,53 @@
   "prisma": {
     "schema": "apps/backend/prisma/schema.prisma",
     "migrations": "apps/backend/prisma/migrations/*/migration.sql"
+  },
+  "packageRules": {
+    "manifestPatterns": ["package.json", "apps/*/package.json", "packages/*/package.json"],
+    "lockfile": "pnpm-lock.yaml",
+    "baseTools": [
+      "typescript",
+      "vitest",
+      "@vitest/*",
+      "vite",
+      "@vitejs/*",
+      "eslint",
+      "eslint-*",
+      "@eslint/*",
+      "typescript-eslint",
+      "prettier",
+      "@playwright/test",
+      "prisma",
+      "@prisma/*",
+      "react",
+      "react-dom",
+      "tsx"
+    ],
+    "inertFields": [
+      "scripts",
+      "description",
+      "version",
+      "lint-staged",
+      "keywords",
+      "name",
+      "private",
+      "author",
+      "license"
+    ],
+    "staticPnpmSubfields": ["auditConfig"],
+    "globalFields": [
+      "overrides",
+      "packageManager",
+      "engines",
+      "type",
+      "exports",
+      "main",
+      "types",
+      "bin",
+      "workspaces",
+      "resolutions"
+    ],
+    "globalPnpmSubfields": ["onlyBuiltDependencies", "patchedDependencies", "overrides"]
   },
   "startupTriggers": [
     {

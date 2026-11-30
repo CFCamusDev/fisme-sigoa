@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createContentReader } from './content-reader.mjs';
 import { buildGraph, toPosixPath } from './graph.mjs';
+import { analyzePackageImpact } from './package-impact.mjs';
 import { analyzePrismaImpact } from './prisma-impact.mjs';
 import { findTextReferenceMatches } from './references.mjs';
 import {
@@ -278,9 +279,14 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
     file,
     classification: classifyFile(file, rules),
   }));
+  const packageFiles = classifiedChanged
+    .filter(({ classification }) => classification.kind === 'package')
+    .map(({ file }) => file);
+  const lockfilePath = rules.packageRules?.lockfile ?? 'pnpm-lock.yaml';
+  const hasLockfile = normalizedChanged.includes(lockfilePath);
 
   for (const { file, classification } of classifiedChanged) {
-    if (classification.kind === 'global') {
+    if (classification.kind === 'global' && !(file === lockfilePath && packageFiles.length > 0)) {
       const detail = classification.reason
         ? `Disparador global modificado (${file}): ${classification.reason}`
         : `Disparador global modificado: ${file}`;
@@ -315,6 +321,36 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
         selection,
         totals: buildTotals(selection, allTests),
         explain: [{ target: '*', reason: detail, via: file }],
+      };
+    }
+  }
+
+  let packageImpact = null;
+  if (packageFiles.length > 0) {
+    packageImpact = analyzePackageImpact({
+      packageFiles,
+      hasLockfile,
+      contentReader,
+      rules,
+    });
+    if (packageImpact.mode === 'all') {
+      const selection = {
+        ...allTests,
+        e2e: { scope: 'full', reason: packageImpact.detail },
+        staticFiles: normalizedChanged.filter(isStaticCodeFile),
+      };
+      return {
+        mode: 'all',
+        reason: packageImpact.detail,
+        allReason: {
+          code: packageImpact.code,
+          file: packageImpact.file,
+          detail: packageImpact.detail,
+        },
+        scopes: buildAllScopes(),
+        selection,
+        totals: buildTotals(selection, allTests),
+        explain: [{ target: '*', reason: packageImpact.detail, via: packageImpact.file }],
       };
     }
   }
@@ -429,7 +465,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
         if (depClass.kind === 'startup') {
           addStartupAppTests(depClass.scope, sourceFile, dep);
         }
-        if (kind === 'model' && matchesE2eFullTrigger(dep, rules)) {
+        if ((kind === 'model' || kind === 'dependency') && matchesE2eFullTrigger(dep, rules)) {
           extraE2eTriggers.add(dep);
         }
 
@@ -499,7 +535,12 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
       continue;
     }
 
-    if (classification.kind === 'prisma') {
+    if (classification.kind === 'prisma' || file === lockfilePath) {
+      continue;
+    }
+
+    if (classification.kind === 'package') {
+      addTextReferenceMatches(file);
       continue;
     }
 
@@ -548,6 +589,31 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
         );
       }
       traverseReverseFrom(seedFile, prismaImpact.sourceFile, 'model');
+    }
+  }
+
+  if (packageImpact && packageImpact.mode === 'affected') {
+    if (packageImpact.staticFull) {
+      scopes.staticFull = true;
+    }
+    for (const { file: manifestFile, pkgName } of packageImpact.changedDependencies) {
+      for (const importer of graph.externalReverse?.get(pkgName) ?? []) {
+        if (matchesE2eFullTrigger(importer, rules)) {
+          extraE2eTriggers.add(importer);
+        }
+        const cat = classifyTestFile(importer, rules);
+        if (cat && cat !== 'e2e') {
+          addSelectedTest(
+            importer,
+            cat,
+            `dependencia ${pkgName} modificada en ${manifestFile}`,
+            manifestFile,
+            true,
+            'dependency',
+          );
+        }
+        traverseReverseFrom(importer, manifestFile, 'dependency');
+      }
     }
   }
 

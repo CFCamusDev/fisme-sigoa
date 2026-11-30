@@ -121,8 +121,6 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
   it('treats every global trigger as run-everything', () => {
     const triggers = [
       'pnpm-lock.yaml',
-      'package.json',
-      'apps/backend/package.json',
       'tsconfig.base.json',
       'apps/frontend/vitest.config.ts',
       'apps/frontend/vitest-projects.json',
@@ -135,6 +133,11 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
     for (const file of triggers) {
       expect(isGlobalTrigger(file, rules), `Expected global trigger: ${file}`).toBe(true);
     }
+
+    expect(isGlobalTrigger('package.json', rules)).toBe(false);
+    expect(classifyFile('package.json', rules).kind).toBe('package');
+    expect(isGlobalTrigger('apps/backend/package.json', rules)).toBe(false);
+    expect(classifyFile('apps/backend/package.json', rules).kind).toBe('package');
 
     expect(isGlobalTrigger('apps/backend/prisma/schema.prisma', rules)).toBe(false);
     expect(classifyFile('apps/backend/prisma/schema.prisma', rules).kind).toBe('prisma');

@@ -978,6 +978,7 @@ export function buildScopedTypecheckCommand(changedFiles) {
 
 function touchesAppOrPackageCode(changedFiles, selectionResult) {
   if (selectionResult?.scopes?.frontend || selectionResult?.scopes?.prismaTypes) return true;
+  if (selectionResult?.explain?.some((item) => item?.kind === 'dependency')) return true;
   const testRegex = /\.(test|spec)\.(ts|tsx|mjs|js)$/;
   return (changedFiles || []).some((raw) => {
     const file = raw.trim().replace(/\\/g, '/');
@@ -990,6 +991,7 @@ function touchesAppOrPackageCode(changedFiles, selectionResult) {
       baseName.startsWith('Dockerfile') ||
       baseName === '.prettierignore' ||
       baseName.startsWith('.env') ||
+      baseName === 'package.json' ||
       file === 'apps/frontend/nginx.conf' ||
       file === 'apps/frontend/security-headers.conf'
     ) {
@@ -1737,7 +1739,13 @@ export function verifyReportStatus(report, currentContext, options = {}) {
       );
     } else if (Array.isArray(currentContext.changedFiles)) {
       const rules = options.rules ?? loadRules();
-      const globalHit = currentContext.changedFiles.find((file) => isGlobalTrigger(file, rules));
+      const lockfile = rules.packageRules?.lockfile ?? 'pnpm-lock.yaml';
+      const hasManifest = currentContext.changedFiles.some(
+        (file) => file === 'package.json' || file.endsWith('/package.json'),
+      );
+      const globalHit = currentContext.changedFiles.find(
+        (file) => isGlobalTrigger(file, rules) && !(file === lockfile && hasManifest),
+      );
       if (globalHit) {
         errors.push(
           `Alcance incoherente: el diff exige ejecutar todo por el disparador global '${globalHit}'.`,
