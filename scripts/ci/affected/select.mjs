@@ -2,7 +2,9 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createContentReader } from './content-reader.mjs';
 import { buildGraph, toPosixPath } from './graph.mjs';
+import { analyzePrismaImpact } from './prisma-impact.mjs';
 import { findTextReferenceMatches } from './references.mjs';
 import {
   classifyFile,
@@ -214,9 +216,14 @@ function buildAllScopes() {
 
 /**
  * Calcula la selección de pruebas afectadas a partir de `changedFiles`, el grafo y las reglas.
- * @param {{ changedFiles: string[] | null, graph: ReturnType<typeof buildGraph>, rules?: ReturnType<typeof loadRules> }} params
+ * @param {{
+ *   changedFiles: string[] | null,
+ *   graph: ReturnType<typeof buildGraph>,
+ *   rules?: ReturnType<typeof loadRules>,
+ *   contentReader?: { readBase: (f: string) => string | null, readHead: (f: string) => string | null } | null,
+ * }} params
  */
-export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
+export function selectAffected({ changedFiles, graph, rules = loadRules(), contentReader = null }) {
   const allTests = collectAllTests(graph, rules);
 
   if (changedFiles === null || changedFiles === undefined) {
@@ -312,6 +319,39 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
+  const prismaFiles = classifiedChanged
+    .filter(({ classification }) => classification.kind === 'prisma')
+    .map(({ file }) => file);
+  let prismaImpact = null;
+  if (prismaFiles.length > 0) {
+    prismaImpact = analyzePrismaImpact({
+      prismaFiles,
+      schemaPath: rules.prisma?.schema ?? 'apps/backend/prisma/schema.prisma',
+      contentReader,
+      graph,
+    });
+    if (prismaImpact.mode === 'all') {
+      const selection = {
+        ...allTests,
+        e2e: { scope: 'full', reason: prismaImpact.detail },
+        staticFiles: normalizedChanged.filter(isStaticCodeFile),
+      };
+      return {
+        mode: 'all',
+        reason: prismaImpact.detail,
+        allReason: {
+          code: prismaImpact.code,
+          file: prismaImpact.file,
+          detail: prismaImpact.detail,
+        },
+        scopes: buildAllScopes(),
+        selection,
+        totals: buildTotals(selection, allTests),
+        explain: [{ target: '*', reason: prismaImpact.detail, via: prismaImpact.file }],
+      };
+    }
+  }
+
   const selectedSets = {
     backendUnit: new Set(),
     backendIntegration: new Set(),
@@ -322,6 +362,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
   const staticFiles = new Set();
   const scopes = buildDefaultScopes();
   const expandedStartupApps = new Set();
+  const extraE2eTriggers = new Set();
 
   function addSelectedTest(testFile, category, reason, via, direct = false, kind = undefined) {
     if (!selectedSets[category]) return;
@@ -387,6 +428,9 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
         const depClass = classifyFile(dep, rules);
         if (depClass.kind === 'startup') {
           addStartupAppTests(depClass.scope, sourceFile, dep);
+        }
+        if (kind === 'model' && matchesE2eFullTrigger(dep, rules)) {
+          extraE2eTriggers.add(dep);
         }
 
         const depCat = classifyTestFile(dep, rules);
@@ -455,6 +499,10 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       continue;
     }
 
+    if (classification.kind === 'prisma') {
+      continue;
+    }
+
     if (classification.kind === 'startup') {
       addStartupAppTests(classification.scope, file, null);
       continue;
@@ -482,7 +530,34 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
-  const e2eScope = decideE2eScope(normalizedChanged, rules, graph);
+  if (prismaImpact && prismaImpact.mode === 'affected') {
+    scopes.prismaTypes = true;
+    for (const { file: seedFile, matchedModel } of prismaImpact.seedFiles) {
+      if (matchesE2eFullTrigger(seedFile, rules)) {
+        extraE2eTriggers.add(seedFile);
+      }
+      const cat = classifyTestFile(seedFile, rules);
+      if (cat && cat !== 'e2e') {
+        addSelectedTest(
+          seedFile,
+          cat,
+          `modelo Prisma ${matchedModel} en ${prismaImpact.sourceFile}`,
+          prismaImpact.sourceFile,
+          true,
+          'model',
+        );
+      }
+      traverseReverseFrom(seedFile, prismaImpact.sourceFile, 'model');
+    }
+  }
+
+  let e2eScope = decideE2eScope(normalizedChanged, rules, graph);
+  if (e2eScope.scope !== 'full' && extraE2eTriggers.size > 0) {
+    e2eScope = {
+      scope: 'full',
+      reason: `Cambios que afectan E2E: ${Array.from(extraE2eTriggers).sort().join(', ')}`,
+    };
+  }
   const selection = {
     backendUnit: Array.from(selectedSets.backendUnit).sort(),
     backendIntegration: Array.from(selectedSets.backendIntegration).sort(),
@@ -519,16 +594,39 @@ export function runSelection(options = {}) {
   const rules = loadRules();
   const graph = buildGraph({ root });
   refineSharedEdges(graph);
+  const base = options.base ?? 'develop';
   const changedFiles =
     options.changedFiles !== undefined
       ? options.changedFiles
       : collectChangedFiles({
-          base: options.base ?? 'develop',
+          base,
           root,
           mergeBase: Boolean(options.mergeBase),
         });
 
-  return selectAffected({ changedFiles, graph, rules });
+  let effectiveBase = base;
+  if (options.mergeBase && !options.contentReader) {
+    try {
+      const mergeBaseSha = execFileSync('git', ['merge-base', base, 'HEAD'], {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }).trim();
+      if (mergeBaseSha) effectiveBase = mergeBaseSha;
+    } catch {
+      // Si merge-base falla, usa `base` directamente
+    }
+  }
+
+  const contentReader =
+    options.contentReader ??
+    createContentReader({
+      root,
+      baseRef: effectiveBase,
+      headRef: options.headRef ?? null,
+    });
+
+  return selectAffected({ changedFiles, graph, rules, contentReader });
 }
 
 function formatHumanReport(result, explain) {

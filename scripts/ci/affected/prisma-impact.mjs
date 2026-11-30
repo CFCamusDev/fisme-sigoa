@@ -1,0 +1,570 @@
+import path from 'node:path';
+import { toPosixPath } from './graph.mjs';
+
+const PRISMA_ADDITIVE_CREATE_TABLE_RE =
+  /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s*\(/i;
+const PRISMA_CREATE_INDEX_RE =
+  /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+ON\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/i;
+const PRISMA_CREATE_ENUM_RE =
+  /^CREATE\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+AS\s+ENUM\s*\(/i;
+const PRISMA_ALTER_ENUM_ADD_VALUE_RE =
+  /^ALTER\s+TYPE\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+ADD\s+VALUE\b/i;
+const PRISMA_ALTER_TABLE_RE =
+  /^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+([\s\S]+)$/i;
+
+const ADD_COLUMN_RE =
+  /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\s+([\s\S]+)$/i;
+const ADD_FK_RE =
+  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+FOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/i;
+const ADD_UNIQUE_RE =
+  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+UNIQUE\b/i;
+const REFERENCES_RE = /\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*))\b/gi;
+
+/**
+ * Extrae el mapa de tablas SQL -> modelos Prisma y enums -> modelos desde `schema.prisma`.
+ * @param {string} schemaContent
+ */
+export function parsePrismaSchema(schemaContent) {
+  const models = new Set();
+  const tableToModel = new Map();
+  const modelToTable = new Map();
+  const enumNames = new Set();
+  const enumToModels = new Map();
+
+  if (!schemaContent) {
+    return { models, tableToModel, modelToTable, enumNames, enumToModels };
+  }
+
+  const enumRegex = /^\s*enum\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gm;
+  let enumMatch;
+  while ((enumMatch = enumRegex.exec(schemaContent)) !== null) {
+    enumNames.add(enumMatch[1]);
+    if (!enumToModels.has(enumMatch[1])) {
+      enumToModels.set(enumMatch[1], new Set());
+    }
+  }
+
+  const lines = schemaContent.split(/\r?\n/);
+  let currentModel = null;
+  let braceDepth = 0;
+  let currentModelFields = [];
+  let currentTable = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\/\/.*$/, '').trim();
+    if (!line) continue;
+
+    if (!currentModel) {
+      const m = /^model\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/.exec(line);
+      if (m) {
+        currentModel = m[1];
+        currentModelFields = [];
+        currentTable = currentModel;
+        braceDepth = (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+        if (braceDepth <= 0) {
+          models.add(currentModel);
+          tableToModel.set(currentTable, currentModel);
+          modelToTable.set(currentModel, currentTable);
+          currentModel = null;
+        }
+      }
+      continue;
+    }
+
+    braceDepth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+    const mapMatch = /^@@map\(\s*["']([^"']+)["']\s*\)/.exec(line);
+    if (mapMatch) {
+      currentTable = mapMatch[1];
+    } else if (!line.startsWith('@@') && !line.startsWith('}')) {
+      const fieldMatch = /^([A-Za-z_][A-Za-z0-9_]*)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
+      if (fieldMatch) {
+        currentModelFields.push(fieldMatch[2]);
+      }
+    }
+
+    if (braceDepth <= 0) {
+      models.add(currentModel);
+      tableToModel.set(currentTable, currentModel);
+      tableToModel.set(currentModel, currentModel);
+      modelToTable.set(currentModel, currentTable);
+      for (const fieldType of currentModelFields) {
+        if (enumNames.has(fieldType)) {
+          enumToModels.get(fieldType)?.add(currentModel);
+        }
+      }
+      currentModel = null;
+    }
+  }
+
+  return { models, tableToModel, modelToTable, enumNames, enumToModels };
+}
+
+/**
+ * Divide un archivo SQL en sentencias quitando comentarios y respetando comillas.
+ * Detecta bloques dollar-quoted (`$$`) como señal no aditiva.
+ * @param {string} sql
+ * @returns {{ statements: string[], hasDollarQuote: boolean }}
+ */
+export function splitSqlStatements(sql) {
+  const statements = [];
+  let current = '';
+  let inSingle = false;
+  let inDouble = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let hasDollarQuote = false;
+
+  for (let i = 0; i < sql.length; i += 1) {
+    const ch = sql[i];
+    const next = sql[i + 1] ?? '';
+
+    if (inLineComment) {
+      if (ch === '\n') {
+        inLineComment = false;
+        current += ' ';
+      }
+      continue;
+    }
+
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 1;
+        current += ' ';
+      }
+      continue;
+    }
+
+    if (inSingle) {
+      current += ch;
+      if (ch === "'" && next === "'") {
+        current += next;
+        i += 1;
+      } else if (ch === "'") {
+        inSingle = false;
+      }
+      continue;
+    }
+
+    if (inDouble) {
+      current += ch;
+      if (ch === '"' && next === '"') {
+        current += next;
+        i += 1;
+      } else if (ch === '"') {
+        inDouble = false;
+      }
+      continue;
+    }
+
+    if (ch === '-' && next === '-') {
+      inLineComment = true;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      inBlockComment = true;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '$' && next === '$') {
+      hasDollarQuote = true;
+    }
+
+    if (ch === "'") {
+      inSingle = true;
+      current += ch;
+      continue;
+    }
+
+    if (ch === '"') {
+      inDouble = true;
+      current += ch;
+      continue;
+    }
+
+    if (ch === ';') {
+      const normalized = current.replace(/\s+/g, ' ').trim();
+      if (normalized) statements.push(normalized);
+      current = '';
+      continue;
+    }
+
+    current += ch;
+  }
+
+  const tail = current.replace(/\s+/g, ' ').trim();
+  if (tail) statements.push(tail);
+
+  return { statements, hasDollarQuote };
+}
+
+function splitTopLevelComma(text) {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  let inSingle = false;
+  let inDouble = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    const next = text[i + 1] ?? '';
+    if (inSingle) {
+      current += ch;
+      if (ch === "'" && next === "'") {
+        current += next;
+        i += 1;
+      } else if (ch === "'") {
+        inSingle = false;
+      }
+      continue;
+    }
+    if (inDouble) {
+      current += ch;
+      if (ch === '"' && next === '"') {
+        current += next;
+        i += 1;
+      } else if (ch === '"') {
+        inDouble = false;
+      }
+      continue;
+    }
+    if (ch === "'") inSingle = true;
+    else if (ch === '"') inDouble = true;
+    else if (ch === '(') depth += 1;
+    else if (ch === ')' && depth > 0) depth -= 1;
+    else if (ch === ',' && depth === 0) {
+      const part = current.trim();
+      if (part) parts.push(part);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+
+  const tail = current.trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+function recordTable(tableName, schemaInfo, tablesSet, modelsSet) {
+  if (!tableName) return;
+  tablesSet.add(tableName);
+  const model = schemaInfo?.tableToModel?.get(tableName);
+  if (model) {
+    modelsSet.add(model);
+  }
+}
+
+/**
+ * Analiza una migración SQL contra la lista blanca estricta de sentencias aditivas.
+ * @param {string} sql
+ * @param {ReturnType<typeof parsePrismaSchema>} schemaInfo
+ * @returns {{ additive: boolean, models: string[], tables: string[], reason?: string }}
+ */
+export function analyzeMigrationSql(sql, schemaInfo) {
+  const { statements, hasDollarQuote } = splitSqlStatements(sql);
+  if (hasDollarQuote) {
+    return {
+      additive: false,
+      models: [],
+      tables: [],
+      reason: 'Contiene bloque procedural ($$) fuera de la lista blanca aditiva',
+    };
+  }
+
+  const tablesSet = new Set();
+  const modelsSet = new Set();
+
+  for (const stmt of statements) {
+    let m = PRISMA_ADDITIVE_CREATE_TABLE_RE.exec(stmt);
+    if (m) {
+      const table = m[1] || m[2];
+      recordTable(table, schemaInfo, tablesSet, modelsSet);
+      REFERENCES_RE.lastIndex = 0;
+      let refMatch;
+      while ((refMatch = REFERENCES_RE.exec(stmt)) !== null) {
+        recordTable(refMatch[1] || refMatch[2], schemaInfo, tablesSet, modelsSet);
+      }
+      continue;
+    }
+
+    m = PRISMA_CREATE_INDEX_RE.exec(stmt);
+    if (m) {
+      const table = m[1] || m[2];
+      recordTable(table, schemaInfo, tablesSet, modelsSet);
+      continue;
+    }
+
+    m = PRISMA_CREATE_ENUM_RE.exec(stmt);
+    if (m) {
+      const enumName = m[1] || m[2];
+      for (const model of schemaInfo?.enumToModels?.get(enumName) ?? []) {
+        modelsSet.add(model);
+        const tbl = schemaInfo?.modelToTable?.get(model);
+        if (tbl) tablesSet.add(tbl);
+      }
+      continue;
+    }
+
+    m = PRISMA_ALTER_ENUM_ADD_VALUE_RE.exec(stmt);
+    if (m) {
+      const enumName = m[1] || m[2];
+      for (const model of schemaInfo?.enumToModels?.get(enumName) ?? []) {
+        modelsSet.add(model);
+        const tbl = schemaInfo?.modelToTable?.get(model);
+        if (tbl) tablesSet.add(tbl);
+      }
+      continue;
+    }
+
+    m = PRISMA_ALTER_TABLE_RE.exec(stmt);
+    if (m) {
+      const table = m[1] || m[2];
+      const actions = splitTopLevelComma(m[3]);
+      if (actions.length === 0) {
+        return { additive: false, models: [], tables: [], reason: `ALTER TABLE vacío: ${stmt.slice(0, 80)}` };
+      }
+
+      recordTable(table, schemaInfo, tablesSet, modelsSet);
+
+      for (const action of actions) {
+        const addColMatch = ADD_COLUMN_RE.exec(action);
+        if (addColMatch) {
+          const rest = addColMatch[3];
+          const hasNotNull = /\bNOT\s+NULL\b/i.test(rest);
+          const hasDefault = /\bDEFAULT\b|\bGENERATED\b/i.test(rest);
+          if (hasNotNull && !hasDefault) {
+            return {
+              additive: false,
+              models: [],
+              tables: [],
+              reason: `ADD COLUMN NOT NULL sin DEFAULT: ${action.slice(0, 80)}`,
+            };
+          }
+          REFERENCES_RE.lastIndex = 0;
+          let refMatch;
+          while ((refMatch = REFERENCES_RE.exec(rest)) !== null) {
+            recordTable(refMatch[1] || refMatch[2], schemaInfo, tablesSet, modelsSet);
+          }
+          continue;
+        }
+
+        const addFkMatch = ADD_FK_RE.exec(action);
+        if (addFkMatch) {
+          recordTable(addFkMatch[1] || addFkMatch[2], schemaInfo, tablesSet, modelsSet);
+          continue;
+        }
+
+        if (ADD_UNIQUE_RE.test(action)) {
+          continue;
+        }
+
+        return {
+          additive: false,
+          models: [],
+          tables: [],
+          reason: `Acción no aditiva en ALTER TABLE: ${action.slice(0, 80)}`,
+        };
+      }
+      continue;
+    }
+
+    return {
+      additive: false,
+      models: [],
+      tables: [],
+      reason: `Sentencia fuera de la lista blanca aditiva: ${stmt.slice(0, 80)}`,
+    };
+  }
+
+  return {
+    additive: true,
+    models: Array.from(modelsSet).sort(),
+    tables: Array.from(tablesSet).sort(),
+  };
+}
+
+function resolveModelFromPrismaType(typeIdent, knownModels) {
+  if (!typeIdent) return null;
+  if (knownModels.has(typeIdent)) return typeIdent;
+
+  let bestMatch = null;
+  for (const model of knownModels) {
+    if (typeIdent.startsWith(model)) {
+      const nextChar = typeIdent[model.length];
+      if (!nextChar || /[A-Z0-9_]/.test(nextChar)) {
+        if (!bestMatch || model.length > bestMatch.length) {
+          bestMatch = model;
+        }
+      }
+    }
+  }
+  return bestMatch;
+}
+
+/**
+ * Encuentra archivos del grafo que referencian directamente los modelos o tablas tocados.
+ * @param {string[]} touchedModels
+ * @param {string[]} touchedTables
+ * @param {ReturnType<typeof parsePrismaSchema>} schemaInfo
+ * @param {{ nodes: Set<string>, prismaRefs?: Map<string, { delegates: string[], prismaTypes: string[], quotedIdentifiers: string[] }> }} graph
+ * @returns {Array<{ file: string, matchedModel: string }>}
+ */
+export function findPrismaSeedFiles(touchedModels, touchedTables, schemaInfo, graph) {
+  const modelSet = new Set(touchedModels);
+  const tableSet = new Set(touchedTables);
+  const delegateToModel = new Map();
+  for (const model of touchedModels) {
+    const delegate = model[0].toLowerCase() + model.slice(1);
+    delegateToModel.set(delegate, model);
+  }
+
+  const seeds = [];
+  if (!graph?.prismaRefs) return seeds;
+
+  for (const node of graph.nodes) {
+    const refs = graph.prismaRefs.get(node);
+    if (!refs) continue;
+
+    let matchedModel = null;
+    for (const del of refs.delegates ?? []) {
+      if (delegateToModel.has(del)) {
+        matchedModel = delegateToModel.get(del);
+        break;
+      }
+    }
+
+    if (!matchedModel) {
+      for (const pType of refs.prismaTypes ?? []) {
+        const resolved = resolveModelFromPrismaType(pType, schemaInfo.models);
+        if (resolved && modelSet.has(resolved)) {
+          matchedModel = resolved;
+          break;
+        }
+        if (!resolved && modelSet.has(pType)) {
+          matchedModel = pType;
+          break;
+        }
+      }
+    }
+
+    if (!matchedModel) {
+      for (const qIdent of refs.quotedIdentifiers ?? []) {
+        if (tableSet.has(qIdent)) {
+          matchedModel = schemaInfo.tableToModel.get(qIdent) ?? qIdent;
+          break;
+        }
+      }
+    }
+
+    if (matchedModel) {
+      seeds.push({ file: node, matchedModel });
+    }
+  }
+
+  return seeds.sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/**
+ * Evalúa el impacto de los archivos Prisma cambiados (`schema.prisma` y `migration.sql`).
+ * @param {{ prismaFiles: string[], schemaPath: string, contentReader?: { readHead: (f: string) => string | null } | null, graph: any }} params
+ */
+export function analyzePrismaImpact({ prismaFiles, schemaPath, contentReader, graph }) {
+  const normalizedSchema = toPosixPath(schemaPath || 'apps/backend/prisma/schema.prisma');
+  const migrations = prismaFiles.filter((f) => path.posix.basename(f) === 'migration.sql');
+  const schemaChanged = prismaFiles.includes(normalizedSchema);
+
+  if (!contentReader) {
+    return {
+      mode: 'all',
+      code: 'destructive-migration',
+      file: prismaFiles[0],
+      detail: 'Sin lector de contenido para analizar cambios de Prisma',
+    };
+  }
+
+  if (schemaChanged && migrations.length === 0) {
+    return {
+      mode: 'all',
+      code: 'destructive-migration',
+      file: normalizedSchema,
+      detail: 'schema.prisma modificado sin archivo migration.sql asociado',
+    };
+  }
+
+  let schemaContent = null;
+  try {
+    schemaContent = contentReader.readHead(normalizedSchema);
+  } catch (error) {
+    return {
+      mode: 'all',
+      code: 'destructive-migration',
+      file: normalizedSchema,
+      detail: `No se pudo leer ${normalizedSchema}: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+
+  if (schemaContent === null) {
+    return {
+      mode: 'all',
+      code: 'destructive-migration',
+      file: normalizedSchema,
+      detail: `No se encontró ${normalizedSchema} para resolver los modelos de Prisma`,
+    };
+  }
+
+  const schemaInfo = parsePrismaSchema(schemaContent);
+  const allTouchedModels = new Set();
+  const allTouchedTables = new Set();
+
+  for (const migFile of migrations) {
+    let sql = null;
+    try {
+      sql = contentReader.readHead(migFile);
+    } catch (error) {
+      return {
+        mode: 'all',
+        code: 'destructive-migration',
+        file: migFile,
+        detail: `No se pudo leer ${migFile}: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+
+    if (sql === null) {
+      return {
+        mode: 'all',
+        code: 'destructive-migration',
+        file: migFile,
+        detail: `No se pudo leer la migración ${migFile}`,
+      };
+    }
+
+    const analysis = analyzeMigrationSql(sql, schemaInfo);
+    if (!analysis.additive) {
+      return {
+        mode: 'all',
+        code: 'destructive-migration',
+        file: migFile,
+        detail: `Migración no aditiva en ${migFile}: ${analysis.reason}`,
+      };
+    }
+
+    for (const model of analysis.models) allTouchedModels.add(model);
+    for (const table of analysis.tables) allTouchedTables.add(table);
+  }
+
+  const touchedModels = Array.from(allTouchedModels).sort();
+  const touchedTables = Array.from(allTouchedTables).sort();
+  const seedFiles = findPrismaSeedFiles(touchedModels, touchedTables, schemaInfo, graph);
+
+  return {
+    mode: 'affected',
+    touchedModels,
+    touchedTables,
+    seedFiles,
+    sourceFile: migrations[0] ?? normalizedSchema,
+  };
+}

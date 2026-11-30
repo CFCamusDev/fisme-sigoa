@@ -194,7 +194,8 @@ describe('affected selection engine (T-085-18, CA1, CA3, CA4, CA7)', () => {
     );
     expect(decideE2eScope(['packages/shared/src/schemas/user.ts'], rules).scope).toBe('full');
     expect(decideE2eScope(['apps/backend/src/routes.ts'], rules).scope).toBe('full');
-    expect(decideE2eScope(['apps/backend/prisma/schema.prisma'], rules).scope).toBe('full');
+    expect(decideE2eScope(['apps/backend/src/test/e2e/e2e-seeder.ts'], rules).scope).toBe('full');
+    expect(decideE2eScope(['apps/backend/prisma/schema.prisma'], rules).scope).toBe('none');
   });
 
   it('gives the same selection on repeated runs', () => {

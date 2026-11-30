@@ -14,6 +14,27 @@ const SCAN_ROOTS = [
   'scripts',
 ];
 const VI_MODULE_METHODS = new Set(['mock', 'doMock', 'importActual', 'importMock']);
+const PRISMA_DELEGATE_METHODS = new Set([
+  'findUnique',
+  'findUniqueOrThrow',
+  'findFirst',
+  'findFirstOrThrow',
+  'findMany',
+  'create',
+  'createMany',
+  'createManyAndReturn',
+  'update',
+  'updateMany',
+  'updateManyAndReturn',
+  'upsert',
+  'delete',
+  'deleteMany',
+  'count',
+  'aggregate',
+  'groupBy',
+  'fields',
+]);
+const QUOTED_SQL_IDENT_RE = /"([a-zA-Z_][a-zA-Z0-9_]*)"/g;
 
 /**
  * Normaliza una ruta con separadores POSIX `/`.
@@ -284,6 +305,8 @@ export function extractModuleSyntax(sourceFile) {
   const localExports = new Set();
   const reexports = [];
   const literals = new Set();
+  const prismaDelegates = new Set();
+  const prismaTypes = new Set();
   let hasDefaultExport = false;
 
   function addNamedBinding(specifier, node) {
@@ -358,8 +381,51 @@ export function extractModuleSyntax(sourceFile) {
       collectCallPathLiterals(node.arguments);
     }
 
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      PRISMA_DELEGATE_METHODS.has(node.expression.name.text) &&
+      ts.isPropertyAccessExpression(node.expression.expression)
+    ) {
+      prismaDelegates.add(node.expression.expression.name.text);
+    }
+
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'Prisma' &&
+      /^[A-Z]/.test(node.name.text)
+    ) {
+      prismaTypes.add(node.name.text);
+    }
+
+    if (
+      ts.isQualifiedName(node) &&
+      ts.isIdentifier(node.left) &&
+      node.left.text === 'Prisma' &&
+      /^[A-Z]/.test(node.right.text)
+    ) {
+      prismaTypes.add(node.right.text);
+    }
+
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      addNamedBinding(node.moduleSpecifier.text, node);
+      const spec = node.moduleSpecifier.text;
+      addNamedBinding(spec, node);
+      if (spec.includes('prisma/generated') || spec === '@prisma/client') {
+        const modelMatch = /\/models\/([A-Za-z_][A-Za-z0-9_]*)$/.exec(spec);
+        if (modelMatch) {
+          prismaTypes.add(modelMatch[1]);
+        }
+        const bindings = node.importClause?.namedBindings;
+        if (bindings && ts.isNamedImports(bindings)) {
+          for (const el of bindings.elements) {
+            const name = el.propertyName ? el.propertyName.text : el.name.text;
+            if (/^[A-Z]/.test(name) && name !== 'Prisma' && name !== 'PrismaClient') {
+              prismaTypes.add(name);
+            }
+          }
+        }
+      }
     } else if (ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
         const spec = node.moduleSpecifier.text;
@@ -465,7 +531,26 @@ export function extractModuleSyntax(sourceFile) {
   }
 
   visit(sourceFile);
-  return { imports, localExports, reexports, hasDefaultExport, literals: Array.from(literals) };
+  const quotedIdentifiers = new Set();
+  for (const lit of literals) {
+    QUOTED_SQL_IDENT_RE.lastIndex = 0;
+    let m;
+    while ((m = QUOTED_SQL_IDENT_RE.exec(lit)) !== null) {
+      quotedIdentifiers.add(m[1]);
+    }
+  }
+  return {
+    imports,
+    localExports,
+    reexports,
+    hasDefaultExport,
+    literals: Array.from(literals),
+    prismaRefs: {
+      delegates: Array.from(prismaDelegates),
+      prismaTypes: Array.from(prismaTypes),
+      quotedIdentifiers: Array.from(quotedIdentifiers),
+    },
+  };
 }
 
 /**
@@ -483,6 +568,7 @@ export function buildGraph(options = {}) {
   const imports = new Map();
   const exportsMap = new Map();
   const literals = new Map();
+  const prismaRefs = new Map();
   const unresolved = [];
 
   for (const raw of rawFiles) {
@@ -547,6 +633,7 @@ export function buildGraph(options = {}) {
       hasDefaultExport: syntax.hasDefaultExport,
     });
     literals.set(rel, syntax.literals);
+    prismaRefs.set(rel, syntax.prismaRefs);
   }
 
   return {
@@ -557,6 +644,7 @@ export function buildGraph(options = {}) {
     imports,
     exports: exportsMap,
     literals,
+    prismaRefs,
     unresolved,
   };
 }

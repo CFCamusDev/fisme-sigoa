@@ -23,7 +23,10 @@
       "pattern": "apps/frontend/vitest-projects.json",
       "reason": "Asignación de proyectos de Vitest del frontend"
     },
-    { "pattern": "apps/backend/prisma/**", "reason": "Esquema y migraciones de Prisma" },
+    {
+      "pattern": "apps/backend/prisma/migrations/migration_lock.toml",
+      "reason": "Proveedor de migraciones de Prisma"
+    },
     {
       "pattern": "apps/backend/prisma.config.ts",
       "reason": "Define rutas de esquema, migraciones y base de datos de Prisma"
@@ -91,6 +94,10 @@
     "scripts/**/*.sh",
     "scripts/**/*.yml"
   ],
+  "prisma": {
+    "schema": "apps/backend/prisma/schema.prisma",
+    "migrations": "apps/backend/prisma/migrations/*/migration.sql"
+  },
   "startupTriggers": [
     {
       "pattern": "apps/frontend/src/test/setup*.ts",
@@ -116,7 +123,6 @@
     "apps/frontend/src/routes/**",
     "apps/backend/src/modules/auth/**",
     "apps/frontend/src/features/auth/**",
-    "apps/backend/prisma/**",
     "apps/backend/src/test/e2e/**",
     "apps/frontend/e2e/**"
   ],

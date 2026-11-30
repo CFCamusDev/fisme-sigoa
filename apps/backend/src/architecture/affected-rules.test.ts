@@ -126,7 +126,8 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       'tsconfig.base.json',
       'apps/frontend/vitest.config.ts',
       'apps/frontend/vitest-projects.json',
-      'apps/backend/prisma/schema.prisma',
+      'apps/backend/prisma/migrations/migration_lock.toml',
+      'apps/backend/prisma.config.ts',
       '.github/workflows/pr-checks.yml',
       'apps/frontend/playwright.config.ts',
     ];
@@ -135,6 +136,8 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       expect(isGlobalTrigger(file, rules), `Expected global trigger: ${file}`).toBe(true);
     }
 
+    expect(isGlobalTrigger('apps/backend/prisma/schema.prisma', rules)).toBe(false);
+    expect(classifyFile('apps/backend/prisma/schema.prisma', rules).kind).toBe('prisma');
     expect(isGlobalTrigger('apps/backend/src/test/factories.ts', rules)).toBe(false);
     expect(classifyFile('apps/backend/src/test/factories.ts', rules).kind).toBe('code');
     expect(isGlobalTrigger('apps/frontend/src/test/setup.ts', rules)).toBe(false);

@@ -977,7 +977,7 @@ export function buildScopedTypecheckCommand(changedFiles) {
 }
 
 function touchesAppOrPackageCode(changedFiles, selectionResult) {
-  if (selectionResult?.scopes?.frontend) return true;
+  if (selectionResult?.scopes?.frontend || selectionResult?.scopes?.prismaTypes) return true;
   const testRegex = /\.(test|spec)\.(ts|tsx|mjs|js)$/;
   return (changedFiles || []).some((raw) => {
     const file = raw.trim().replace(/\\/g, '/');
@@ -1178,6 +1178,12 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
     }
 
     if (step.id === 'typecheck') {
+      if (selScopes.prismaTypes) {
+        return {
+          ...step,
+          scopeReason: 'Migración o esquema de Prisma modificado; typecheck completo con db:generate.',
+        };
+      }
       const cmd = buildScopedTypecheckCommand(changedFiles);
       if (!cmd) {
         return {
