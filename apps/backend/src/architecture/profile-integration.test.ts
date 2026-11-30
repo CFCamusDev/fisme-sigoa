@@ -28,7 +28,7 @@ function makeSyntheticReport() {
       {
         name: '/repo/apps/backend/src/modules/c/c.integration.test.ts',
         startTime: 30_000,
-        endTime: 33_000,
+        endTime: 38_000,
         assertionResults: [{ title: 'checks c', duration: 1_000 }],
       },
     ],
