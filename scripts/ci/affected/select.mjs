@@ -637,7 +637,7 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
     const orchestratorNodes = [];
     for (const node of graph.nodes) {
       const cat = classifyTestFile(node, rules);
-      if (!cat || cat === 'e2e') continue;
+      if (!cat || cat === 'e2e' || node.includes('/architecture/')) continue;
       const lits = graph.literals.get(node) ?? [];
       if (lits.some((lit) => lit.includes('/') && TEST_LITERAL_RE.test(lit))) {
         orchestratorNodes.push(node);

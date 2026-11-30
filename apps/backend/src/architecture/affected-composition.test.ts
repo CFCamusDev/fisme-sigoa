@@ -168,6 +168,10 @@ describe('affected composition chain (T-086-05, CA8)', () => {
         ];
         export const args = [backendRoot, subset];
       `,
+      'apps/backend/src/architecture/sample-fixture.test.ts': `
+        const example = 'apps/backend/src/modules/users/application/bootstrap-admin.test.ts';
+        export const ref = example;
+      `,
     };
     const graph = buildGraph({
       root: '/repo',
