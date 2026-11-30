@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildGraph,
+  discoverCodeFiles,
   toPosixPath,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/graph.mjs';
@@ -196,5 +198,13 @@ describe('affected graph builder (T-085-16)', () => {
         .get('apps/backend/src/carpeta con espacio/área.ts')
         ?.has('apps/backend/src/carpeta con espacio/base.ts'),
     ).toBe(true);
+  });
+
+  it('discovers openapi and frontend script tests in SCAN_ROOTS (T-086-03)', () => {
+    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+    const discovered = discoverCodeFiles(repoRoot);
+    expect(discovered).toContain('apps/backend/openapi/openapi.test.ts');
+    expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.test.mjs');
+    expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.mjs');
   });
 });

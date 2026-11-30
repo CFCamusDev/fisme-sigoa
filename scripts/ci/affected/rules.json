@@ -5,21 +5,34 @@
     "apps/backend/src/server.ts"
   ],
   "globalTriggers": [
-    "pnpm-lock.yaml",
-    "package.json",
-    "apps/*/package.json",
-    "packages/*/package.json",
-    "tsconfig*.json",
-    "apps/*/tsconfig*.json",
-    "packages/*/tsconfig*.json",
-    "apps/*/vitest*.config.*",
-    "packages/*/vitest*.config.*",
-    "apps/frontend/vitest-projects.json",
-    "apps/backend/prisma/**",
-    "apps/backend/src/test/**",
-    "apps/frontend/src/test/**",
-    ".github/workflows/**",
-    "apps/frontend/playwright.config.*"
+    { "pattern": "pnpm-lock.yaml", "reason": "Lockfile de dependencias del monorepo" },
+    { "pattern": "package.json", "reason": "Manifiesto raíz del monorepo" },
+    { "pattern": "apps/*/package.json", "reason": "Manifiesto de aplicación" },
+    { "pattern": "packages/*/package.json", "reason": "Manifiesto de paquete compartido" },
+    { "pattern": "tsconfig*.json", "reason": "Configuración base de TypeScript" },
+    { "pattern": "apps/*/tsconfig*.json", "reason": "Configuración de TypeScript de aplicación" },
+    { "pattern": "packages/*/tsconfig*.json", "reason": "Configuración de TypeScript de paquete" },
+    { "pattern": "apps/*/vitest*.config.*", "reason": "Configuración de Vitest" },
+    { "pattern": "packages/*/vitest*.config.*", "reason": "Configuración de Vitest" },
+    {
+      "pattern": "apps/frontend/vitest-projects.json",
+      "reason": "Asignación de proyectos de Vitest del frontend"
+    },
+    { "pattern": "apps/backend/prisma/**", "reason": "Esquema y migraciones de Prisma" },
+    {
+      "pattern": "apps/backend/prisma.config.ts",
+      "reason": "Define rutas de esquema, migraciones y base de datos de Prisma"
+    },
+    { "pattern": "apps/backend/src/test/**", "reason": "Ayudantes de prueba del backend" },
+    { "pattern": "apps/frontend/src/test/**", "reason": "Ayudantes de prueba del frontend" },
+    { "pattern": ".github/workflows/**", "reason": "Workflows de integración continua" },
+    {
+      "pattern": "apps/frontend/playwright.config.*",
+      "reason": "Configuración global de Playwright E2E"
+    },
+    { "pattern": ".nvmrc", "reason": "Define la versión de Node.js del repositorio" },
+    { "pattern": ".npmrc", "reason": "Configura la instalación y resolución de paquetes en pnpm" },
+    { "pattern": "pnpm-workspace.yaml", "reason": "Define los paquetes y resolución del monorepo" }
   ],
   "inertPatterns": [
     "docs/**",
@@ -33,7 +46,11 @@
     "**/*.gif",
     "**/*.ico",
     ".agents/**",
-    ".claude/**"
+    ".claude/**",
+    ".gitattributes",
+    ".gitignore",
+    ".husky/**",
+    ".github/dependabot.yml"
   ],
   "scopes": {
     "static": [
@@ -42,7 +59,8 @@
       ".prettierrc",
       ".prettierignore",
       "apps/*/.prettierignore",
-      ".editorconfig"
+      ".editorconfig",
+      "apps/backend/.dependency-cruiser.cjs"
     ],
     "deploy": [
       "**/Dockerfile*",
@@ -82,8 +100,11 @@
   ],
   "testPatterns": {
     "backendIntegration": ["apps/backend/src/**/*.integration.test.ts"],
-    "backendUnit": ["apps/backend/src/**/*.test.ts"],
-    "frontend": ["apps/frontend/src/**/*.{test,spec}.{ts,tsx}"],
+    "backendUnit": ["apps/backend/src/**/*.test.ts", "apps/backend/openapi/**/*.test.ts"],
+    "frontend": [
+      "apps/frontend/src/**/*.{test,spec}.{ts,tsx}",
+      "apps/frontend/scripts/**/*.test.mjs"
+    ],
     "shared": ["packages/shared/src/**/*.{test,spec}.ts"],
     "e2e": ["apps/frontend/e2e/**/*.spec.ts"]
   }

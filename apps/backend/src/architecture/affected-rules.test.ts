@@ -9,7 +9,9 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/symbols.mjs';
 import {
+  classifyFile,
   classifyTestFile,
+  getGlobalTriggerMatch,
   getModuleAffinityMatches,
   isCompositionRoot,
   isGlobalTrigger,
@@ -186,5 +188,54 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       'apps/backend/src/modules/users/users.integration.test.ts',
       'apps/backend/src/users-api.integration.test.ts',
     ]);
+  });
+
+  it('classifies hooks and git files as inert', () => {
+    for (const file of [
+      '.gitattributes',
+      '.gitignore',
+      '.husky/pre-commit',
+      '.husky/commit-msg',
+      '.husky/pre-push',
+      '.github/dependabot.yml',
+    ]) {
+      expect(classifyFile(file, rules)).toEqual({ kind: 'inert' });
+    }
+  });
+
+  it('treats node and pnpm configuration as global with a reason', () => {
+    for (const file of ['.nvmrc', '.npmrc', 'pnpm-workspace.yaml']) {
+      expect(isGlobalTrigger(file, rules)).toBe(true);
+      const match = getGlobalTriggerMatch(file, rules);
+      expect(match?.reason).toBeTruthy();
+      expect(classifyFile(file, rules)).toEqual({ kind: 'global', reason: match?.reason });
+    }
+  });
+
+  it('scopes the dependency cruiser config as static', () => {
+    expect(classifyFile('apps/backend/.dependency-cruiser.cjs', rules)).toEqual({
+      kind: 'static',
+      scope: 'static',
+    });
+  });
+
+  it('runs everything for prisma config', () => {
+    const match = getGlobalTriggerMatch('apps/backend/prisma.config.ts', rules);
+    expect(match?.reason).toBeTruthy();
+    expect(classifyFile('apps/backend/prisma.config.ts', rules)).toEqual({
+      kind: 'global',
+      reason: match?.reason,
+    });
+  });
+
+  it('classifies the openapi and design tokens tests as tests', () => {
+    expect(classifyFile('apps/backend/openapi/openapi.test.ts', rules)).toEqual({
+      kind: 'test',
+      scope: 'backendUnit',
+    });
+    expect(classifyFile('apps/frontend/scripts/check-design-tokens.test.mjs', rules)).toEqual({
+      kind: 'test',
+      scope: 'frontend',
+    });
   });
 });

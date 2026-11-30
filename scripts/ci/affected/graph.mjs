@@ -6,8 +6,10 @@ const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '
 const IGNORED_DIRS = new Set(['node_modules', 'dist', 'coverage', 'test-results', '.git', '.turbo', 'tmp']);
 const SCAN_ROOTS = [
   'apps/backend/src',
+  'apps/backend/openapi',
   'apps/frontend/src',
   'apps/frontend/e2e',
+  'apps/frontend/scripts',
   'packages/shared/src',
   'scripts',
 ];
