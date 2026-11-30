@@ -275,13 +275,20 @@ export function getModuleAffinityMatches(filePath, allNodes, rules) {
 }
 
 /**
- * Indica si el archivo activa una ejecución completa de E2E según `e2eFullTriggers`.
+ * Indica si el archivo activa una ejecución completa de E2E según `e2eFullTriggers` o el alcance `frontend`.
  * Las pruebas unitarias de frontend (`*.test.*`, `*.spec.*`) no activan E2E por sí mismas.
  */
 export function matchesE2eFullTrigger(filePath, rules) {
   const rel = toPosixPath(filePath);
   const category = classifyTestFile(rel, rules);
   if (category === 'frontend' || category === 'backendUnit' || category === 'backendIntegration' || category === 'shared') {
+    return false;
+  }
+  const classification = classifyFile(rel, rules);
+  if (classification.kind === 'frontend') {
+    return true;
+  }
+  if (classification.kind === 'static' || classification.kind === 'deploy' || classification.kind === 'workflows' || classification.kind === 'inert') {
     return false;
   }
   return matchesAnyGlob(rel, rules.e2eFullTriggers ?? []);

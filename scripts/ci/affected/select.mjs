@@ -4,12 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildGraph, toPosixPath } from './graph.mjs';
 import {
+  classifyFile,
   classifyTestFile,
   getModuleAffinityMatches,
   isCompositionRoot,
-  isGlobalTrigger,
   isInertFile,
-  isKnownCodeFile,
   loadRules,
   matchesE2eFullTrigger,
 } from './rules.mjs';
@@ -163,6 +162,28 @@ export function decideE2eScope(changedFiles, rules = loadRules()) {
   return { scope: 'none', reason: 'Sin cambios que afecten E2E' };
 }
 
+function buildDefaultScopes() {
+  return {
+    tests: false,
+    staticFull: false,
+    deploy: false,
+    frontend: false,
+    workflows: false,
+    prismaTypes: false,
+  };
+}
+
+function buildAllScopes() {
+  return {
+    tests: true,
+    staticFull: true,
+    deploy: true,
+    frontend: true,
+    workflows: true,
+    prismaTypes: true,
+  };
+}
+
 /**
  * Calcula la selección de pruebas afectadas a partir de `changedFiles`, el grafo y las reglas.
  * @param {{ changedFiles: string[] | null, graph: ReturnType<typeof buildGraph>, rules?: ReturnType<typeof loadRules> }} params
@@ -171,20 +192,23 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
   const allTests = collectAllTests(graph, rules);
 
   if (changedFiles === null || changedFiles === undefined) {
+    const detail = 'No se pudo calcular el diff respecto a la base';
     const selection = {
       ...allTests,
-      e2e: { scope: 'full', reason: 'Modo completo: no se pudo calcular el diff respecto a la base' },
+      e2e: { scope: 'full', reason: `Modo completo: ${detail.toLowerCase()}` },
       staticFiles: [],
     };
     return {
       mode: 'all',
-      reason: 'No se pudo calcular el diff respecto a la base',
+      reason: detail,
+      allReason: { code: 'no-diff', file: null, detail },
+      scopes: buildAllScopes(),
       selection,
       totals: buildTotals(selection, allTests),
       explain: [
         {
           target: '*',
-          reason: 'No se pudo calcular el diff respecto a la base',
+          reason: detail,
           via: null,
         },
       ],
@@ -207,43 +231,55 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     return {
       mode: 'affected',
       reason: 'No hay archivos cambiados',
+      allReason: null,
+      scopes: buildDefaultScopes(),
       selection,
       totals: buildTotals(selection, allTests),
       explain: [],
     };
   }
 
-  for (const file of normalizedChanged) {
-    if (isGlobalTrigger(file, rules)) {
-      const reason = `Disparador global modificado: ${file}`;
+  const classifiedChanged = normalizedChanged.map((file) => ({
+    file,
+    classification: classifyFile(file, rules),
+  }));
+
+  for (const { file, classification } of classifiedChanged) {
+    if (classification.kind === 'global') {
+      const detail = classification.reason
+        ? `Disparador global modificado (${file}): ${classification.reason}`
+        : `Disparador global modificado: ${file}`;
       const selection = {
         ...allTests,
-        e2e: { scope: 'full', reason },
+        e2e: { scope: 'full', reason: detail },
         staticFiles: normalizedChanged.filter(isStaticCodeFile),
       };
       return {
         mode: 'all',
-        reason,
+        reason: detail,
+        allReason: { code: 'global-trigger', file, detail },
+        scopes: buildAllScopes(),
         selection,
         totals: buildTotals(selection, allTests),
-        explain: [{ target: '*', reason, via: file }],
+        explain: [{ target: '*', reason: detail, via: file }],
       };
     }
 
-    const testCat = classifyTestFile(file, rules);
-    if (!isInertFile(file, rules) && !testCat && !graph.nodes.has(file) && !isKnownCodeFile(file, rules)) {
-      const reason = `Archivo desconocido fuera de las reglas: ${file}`;
+    if (classification.kind === 'unknown' && !graph.nodes.has(file)) {
+      const detail = `Archivo desconocido fuera de las reglas: ${file}`;
       const selection = {
         ...allTests,
-        e2e: { scope: 'full', reason },
+        e2e: { scope: 'full', reason: detail },
         staticFiles: normalizedChanged.filter(isStaticCodeFile),
       };
       return {
         mode: 'all',
-        reason,
+        reason: detail,
+        allReason: { code: 'unknown-file', file, detail },
+        scopes: buildAllScopes(),
         selection,
         totals: buildTotals(selection, allTests),
-        explain: [{ target: '*', reason, via: file }],
+        explain: [{ target: '*', reason: detail, via: file }],
       };
     }
   }
@@ -256,20 +292,28 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
   };
   const explainMap = new Map();
   const staticFiles = new Set();
+  const scopes = buildDefaultScopes();
 
-  function addSelectedTest(testFile, category, reason, via, direct = false) {
+  function addSelectedTest(testFile, category, reason, via, direct = false, kind = undefined) {
     if (!selectedSets[category]) return;
     selectedSets[category].add(testFile);
     const existing = explainMap.get(testFile);
     if (!existing) {
-      explainMap.set(testFile, { target: testFile, category, reason, via, direct });
+      explainMap.set(testFile, {
+        target: testFile,
+        category,
+        reason,
+        via,
+        direct,
+        ...(kind ? { kind } : {}),
+      });
     } else if (direct && !existing.direct) {
       existing.direct = true;
     }
   }
 
-  for (const file of normalizedChanged) {
-    if (isInertFile(file, rules)) {
+  for (const { file, classification } of classifiedChanged) {
+    if (classification.kind === 'inert') {
       continue;
     }
 
@@ -277,9 +321,32 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       staticFiles.add(file);
     }
 
-    const directCategory = classifyTestFile(file, rules);
-    if (directCategory && directCategory !== 'e2e') {
-      addSelectedTest(file, directCategory, 'prueba modificada directamente', file, true);
+    if (classification.kind === 'static') {
+      scopes.staticFull = true;
+      continue;
+    }
+
+    if (classification.kind === 'deploy') {
+      scopes.deploy = true;
+      continue;
+    }
+
+    if (classification.kind === 'frontend') {
+      scopes.frontend = true;
+      continue;
+    }
+
+    if (classification.kind === 'workflows') {
+      scopes.workflows = true;
+      scopes.staticFull = true;
+      continue;
+    }
+
+    if (classification.kind === 'test' && classification.scope !== 'e2e') {
+      addSelectedTest(file, classification.scope, 'prueba modificada directamente', file, true);
+      continue;
+    }
+    if (classification.kind === 'test' && classification.scope === 'e2e') {
       continue;
     }
 
@@ -315,18 +382,28 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
+  const e2eScope = decideE2eScope(normalizedChanged, rules);
   const selection = {
     backendUnit: Array.from(selectedSets.backendUnit).sort(),
     backendIntegration: Array.from(selectedSets.backendIntegration).sort(),
     frontend: Array.from(selectedSets.frontend).sort(),
     shared: Array.from(selectedSets.shared).sort(),
-    e2e: decideE2eScope(normalizedChanged, rules),
+    e2e: e2eScope,
     staticFiles: Array.from(staticFiles).sort(),
   };
+
+  scopes.tests =
+    selection.backendUnit.length > 0 ||
+    selection.backendIntegration.length > 0 ||
+    selection.frontend.length > 0 ||
+    selection.shared.length > 0 ||
+    e2eScope.scope === 'full';
 
   return {
     mode: 'affected',
     reason: `Selección calculada para ${normalizedChanged.length} archivo(s) cambiado(s)`,
+    allReason: null,
+    scopes,
     selection,
     totals: buildTotals(selection, allTests),
     explain: Array.from(explainMap.values()).sort((a, b) => a.target.localeCompare(b.target)),

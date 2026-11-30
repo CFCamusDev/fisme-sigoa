@@ -35,6 +35,30 @@
     ".agents/**",
     ".claude/**"
   ],
+  "scopes": {
+    "static": [
+      "eslint.config.mjs",
+      "commitlint.config.mjs",
+      ".prettierrc",
+      ".prettierignore",
+      "apps/*/.prettierignore",
+      ".editorconfig"
+    ],
+    "deploy": [
+      "**/Dockerfile*",
+      ".dockerignore",
+      "apps/frontend/nginx.conf",
+      "apps/frontend/security-headers.conf",
+      "docker-compose*.yml",
+      "deploy/**"
+    ],
+    "frontend": [
+      "apps/frontend/vite.config.ts",
+      "apps/frontend/index.html",
+      "apps/frontend/components.json",
+      "apps/frontend/scripts/**"
+    ]
+  },
   "moduleAffinity": {
     "modulePrefix": "apps/backend/src/modules/",
     "rootIntegrationPrefix": "apps/backend/src/"
