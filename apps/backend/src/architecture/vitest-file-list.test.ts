@@ -12,8 +12,7 @@ import {
   writeFileList,
 } from '../../../../scripts/ci/vitest-file-list.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const backendDir = path.join(repoRoot, 'apps', 'backend');
+const backendDir = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]+$/, '');
 
 describe('vitest-file-list (T-087-03, CA4)', () => {
   afterEach(() => {
@@ -104,12 +103,12 @@ describe('vitest-file-list (T-087-03, CA4)', () => {
   });
 
   it('handles win32 paths portably with path.win32 and replaces coverageInclude', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigoa-vfl-win32-'));
+    const tmpBase = os.tmpdir().replace(/\\/g, '/').replace(/\/$/, '');
+    const tmpDir = fs.mkdtempSync(`${tmpBase}/sigoa-vfl-win32-`);
     try {
-      const nestedDir = path.join(tmpDir, 'src', 'modules', 'auth');
+      const nestedDir = `${tmpDir}/src/modules/auth`;
       fs.mkdirSync(nestedDir, { recursive: true });
-      const testFile = path.join(nestedDir, 'auth.test.ts');
-      fs.writeFileSync(testFile, 'export const ok = true;\n', 'utf8');
+      fs.writeFileSync(`${nestedDir}/auth.test.ts`, 'export const ok = true;\n', 'utf8');
 
       const winRelative = path.win32.join('src', 'modules', 'auth', 'auth.test.ts');
       const winCov = path.win32.join('src', 'modules', 'auth', 'domain', 'user.ts');

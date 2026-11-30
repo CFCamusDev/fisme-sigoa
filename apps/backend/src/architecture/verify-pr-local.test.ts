@@ -1720,7 +1720,7 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(integration?.skippedByScope).toBe(true);
     });
 
-    it('runs the whole category when the command line is too long', () => {
+    it('delivers long integration command lines through a list file', () => {
       const plan = buildExecutionPlan('full');
       const manyTests = Array.from(
         { length: 10 },
@@ -1735,8 +1735,12 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         maxCommandLength: 120,
       });
       const integration = scoped.find((s: { id: string }) => s.id === 'integration-tests');
-      expect(integration?.scopedCommand).toBeUndefined();
-      expect(integration?.scopeReason).toMatch(/demasiado larga/i);
+      expect(integration?.scopedCommand).toBe(
+        'pnpm --filter backend exec vitest run --project integration',
+      );
+      expect(integration?.fileList?.files).toHaveLength(10);
+      expect(integration?.scopeReason).toContain('por archivo de lista');
+      expect(integration?.scopeReason).not.toMatch(/demasiado larga/i);
     });
 
     it('omits e2e when only documentation changed', () => {
@@ -2037,7 +2041,8 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       const makeIntegrationFiles = (count: number) =>
         Array.from(
           { length: count },
-          (_, i) => `apps/backend/src/modules/mod-${i}/feature-${i}.integration.test.ts`,
+          (_, i) =>
+            `apps/backend/src/modules/authorization/infrastructure/http/module-feature-${i}.integration.test.ts`,
         );
 
       const basePlan = buildExecutionPlan('full');
