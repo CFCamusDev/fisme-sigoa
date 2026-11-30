@@ -231,4 +231,31 @@ describe('affected graph builder (T-085-16)', () => {
     expect(literals).toContain('.github/workflows/pr-checks.yml');
     expect(literals).not.toContain('ignored-comment.json');
   });
+
+  it('records external package imports normalizing scopes and subpaths (T-086-08a)', () => {
+    const files = {
+      'apps/frontend/src/sample.ts': `
+        import fs from 'node:fs';
+        import { z } from 'zod/v4';
+        import { useQuery } from '@tanstack/react-query';
+        import { Slot } from '@radix-ui/react-slot/dist';
+        import { local } from './local';
+        export const out = [fs, z, useQuery, Slot, local];
+      `,
+      'apps/frontend/src/local.ts': 'export const local = 1;',
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+
+    expect(
+      Array.from(graph.externalImports.get('apps/frontend/src/sample.ts') ?? []).sort(),
+    ).toEqual(['@radix-ui/react-slot', '@tanstack/react-query', 'zod']);
+    expect(graph.externalReverse.get('zod')?.has('apps/frontend/src/sample.ts')).toBe(true);
+    expect(
+      graph.externalReverse.get('@tanstack/react-query')?.has('apps/frontend/src/sample.ts'),
+    ).toBe(true);
+  });
 });

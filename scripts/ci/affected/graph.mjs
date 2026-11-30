@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { builtinModules } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
 
@@ -214,6 +215,25 @@ function loadCompilerOptions(tsconfigRel, rootPosix, host, fallback) {
     allowJs: true,
     resolveJsonModule: true,
   };
+}
+
+const NODE_BUILTINS = new Set(builtinModules);
+
+/**
+ * Extrae el nombre base de un paquete npm externo (soporta `@scope/pkg` y subrutas).
+ * Devuelve `null` para módulos nativos de Node o especificadores vacíos.
+ * @param {string} specifier
+ * @returns {string | null}
+ */
+export function extractExternalPackageName(specifier) {
+  if (!specifier || typeof specifier !== 'string') return null;
+  if (specifier.startsWith('node:') || NODE_BUILTINS.has(specifier)) return null;
+  const parts = specifier.split('/');
+  if (specifier.startsWith('@')) {
+    if (parts.length < 2 || !parts[1]) return null;
+    return `${parts[0]}/${parts[1]}`;
+  }
+  return parts[0] || null;
 }
 
 function isInternalSpecifier(specifier) {
@@ -569,6 +589,8 @@ export function buildGraph(options = {}) {
   const exportsMap = new Map();
   const literals = new Map();
   const prismaRefs = new Map();
+  const externalImports = new Map();
+  const externalReverse = new Map();
   const unresolved = [];
 
   for (const raw of rawFiles) {
@@ -599,8 +621,19 @@ export function buildGraph(options = {}) {
     const syntax = extractModuleSyntax(sourceFile);
 
     const resolvedImports = [];
+    const fileExternals = new Set();
     for (const imp of syntax.imports) {
-      if (!isInternalSpecifier(imp.specifier)) continue;
+      if (!isInternalSpecifier(imp.specifier)) {
+        const pkgName = extractExternalPackageName(imp.specifier);
+        if (pkgName) {
+          fileExternals.add(pkgName);
+          if (!externalReverse.has(pkgName)) {
+            externalReverse.set(pkgName, new Set());
+          }
+          externalReverse.get(pkgName).add(rel);
+        }
+        continue;
+      }
 
       const target = resolveSpecifier(imp.specifier, rel, root, host, compilerOptions);
       if (target) {
@@ -634,6 +667,7 @@ export function buildGraph(options = {}) {
     });
     literals.set(rel, syntax.literals);
     prismaRefs.set(rel, syntax.prismaRefs);
+    externalImports.set(rel, fileExternals);
   }
 
   return {
@@ -645,6 +679,8 @@ export function buildGraph(options = {}) {
     exports: exportsMap,
     literals,
     prismaRefs,
+    externalImports,
+    externalReverse,
     unresolved,
   };
 }
