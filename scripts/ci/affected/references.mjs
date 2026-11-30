@@ -6,8 +6,9 @@ const PREV_INVALID_REGEX = /[a-zA-Z0-9_-]/;
 const NEXT_INVALID_REGEX = /[a-zA-Z0-9_.-]/;
 const PATH_BOUNDARY_REGEX = /[\s'"`()[\]{},:;]/;
 
-function isInsideOrEqual(target, candidate) {
+function isInsideOrEqual(target, candidate, exactFileOnly = false) {
   if (!candidate || candidate === '.' || candidate.startsWith('..')) return false;
+  if (exactFileOnly) return target === candidate;
   return target === candidate || target.startsWith(`${candidate}/`);
 }
 
@@ -33,30 +34,43 @@ function extractPathTokenEndingAt(text, endIdx) {
  * @param {string} changedFile
  * @returns {boolean}
  */
-export function literalMatchesFile(rawLiteral, testFile, changedFile) {
+export function literalMatchesFile(rawLiteral, testFile, changedFile, options = {}) {
   if (!rawLiteral) return false;
   const lit = String(rawLiteral).replace(/\\/g, '/').trim();
-  if (!lit) return false;
+  if (!lit || !/[a-zA-Z0-9]/.test(lit)) return false;
 
   const target = toPosixPath(changedFile);
   const targetBase = path.posix.basename(target);
   if (!targetBase) return false;
 
-  if (lit === targetBase || lit === target) {
+  const exactFileOnly = Boolean(options.exactFileOnly);
+  const requirePathMatch =
+    exactFileOnly ||
+    Boolean(options.requirePathMatch) ||
+    (targetBase === 'package.json' && target !== 'package.json');
+
+  if (!requirePathMatch && lit === targetBase) {
+    return true;
+  }
+  if (lit === target) {
     return true;
   }
 
   if (lit.includes('/') || lit.startsWith('.')) {
     const testDir = path.posix.dirname(toPosixPath(testFile));
     const fromTest = toPosixPath(path.posix.join(testDir, lit));
-    if (isInsideOrEqual(target, fromTest)) {
+    if (isInsideOrEqual(target, fromTest, exactFileOnly)) {
       return true;
     }
 
     const fromRoot = toPosixPath(lit);
-    if (isInsideOrEqual(target, fromRoot)) {
+    if (isInsideOrEqual(target, fromRoot, exactFileOnly)) {
       return true;
     }
+  }
+
+  if (requirePathMatch && !lit.includes('/')) {
+    return false;
   }
 
   let searchFrom = 0;
@@ -75,6 +89,11 @@ export function literalMatchesFile(rawLiteral, testFile, changedFile) {
       if (tokenPath && target !== tokenPath && !target.endsWith(`/${tokenPath}`)) {
         continue;
       }
+      if (requirePathMatch && tokenPath && tokenPath !== target && !target.endsWith(`/${tokenPath}`)) {
+        continue;
+      }
+    } else if (requirePathMatch) {
+      continue;
     }
 
     return true;
@@ -88,9 +107,10 @@ export function literalMatchesFile(rawLiteral, testFile, changedFile) {
  * @param {string} changedFile
  * @param {{ nodes: Set<string>, literals?: Map<string, string[]> }} graph
  * @param {Record<string, any>} rules
+ * @param {{ requirePathMatch?: boolean }} [options]
  * @returns {Array<{ testFile: string, category: string, matchedLiteral: string }>}
  */
-export function findTextReferenceMatches(changedFile, graph, rules) {
+export function findTextReferenceMatches(changedFile, graph, rules, options = {}) {
   const matches = [];
   if (!graph?.literals) return matches;
 
@@ -100,7 +120,7 @@ export function findTextReferenceMatches(changedFile, graph, rules) {
 
     const lits = graph.literals.get(node) ?? [];
     for (const lit of lits) {
-      if (literalMatchesFile(lit, node, changedFile)) {
+      if (literalMatchesFile(lit, node, changedFile, options)) {
         matches.push({ testFile: node, category, matchedLiteral: lit });
         break;
       }
