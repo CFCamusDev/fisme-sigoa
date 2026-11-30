@@ -65,11 +65,13 @@ describe('affected rules coverage check (T-086-01, CA1)', () => {
 
   const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
   let cachedTrackedFiles: string[] | null = null;
-  const getTrackedFiles = () => {
-    if (!cachedTrackedFiles) {
-      cachedTrackedFiles = collectTrackedFiles({ root: repoRoot });
+  const getTrackedFiles = (): string[] => {
+    if (cachedTrackedFiles !== null) {
+      return cachedTrackedFiles;
     }
-    return cachedTrackedFiles;
+    const files: string[] = collectTrackedFiles({ root: repoRoot });
+    cachedTrackedFiles = files;
+    return files;
   };
 
   it('classifies every tracked file', () => {
