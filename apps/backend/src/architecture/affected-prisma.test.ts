@@ -344,7 +344,15 @@ describe('affected prisma rules (T-086-07b, CA5)', () => {
       'utf8',
     );
     const checkRes = analyzeMigrationSql(checkSql, schemaInfo);
-    expect(checkRes.additive).toBe(false);
+    expect(checkRes.additive).toBe(true);
+    expect(checkRes.models).toContain('Resolution');
+
+    const existingTableCheckRes = analyzeMigrationSql(
+      'ALTER TABLE "programs" ADD CONSTRAINT "programs_code_not_empty" CHECK ("code" IS NOT NULL);',
+      schemaInfo,
+    );
+    expect(existingTableCheckRes.additive).toBe(false);
+    expect(existingTableCheckRes.reason).toContain('Acción no aditiva en ALTER TABLE');
 
     const grantSql = fs.readFileSync(
       path.join(

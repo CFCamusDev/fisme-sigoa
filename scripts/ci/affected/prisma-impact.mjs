@@ -13,11 +13,13 @@ const PRISMA_ALTER_TABLE_RE =
   /^ALTER\s+TABLE\s+(?:ONLY\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
 
 const ADD_COLUMN_RE =
-  /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
+  /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?!CONSTRAINT\b|PRIMARY\b|UNIQUE\b|FOREIGN\b|CHECK\b|EXCLUDE\b)(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
 const ADD_FK_RE =
   /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+FOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/i;
 const ADD_UNIQUE_RE =
   /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+UNIQUE\b/i;
+const ADD_CHECK_RE =
+  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+CHECK\s*\(/i;
 const REFERENCES_RE = /\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/gi;
 
 /**
@@ -277,11 +279,13 @@ export function analyzeMigrationSql(sql, schemaInfo) {
 
   const tablesSet = new Set();
   const modelsSet = new Set();
+  const createdTables = new Set();
 
   for (const stmt of statements) {
     let m = PRISMA_ADDITIVE_CREATE_TABLE_RE.exec(stmt);
     if (m) {
       const table = m[1] || m[2];
+      createdTables.add(table);
       recordTable(table, schemaInfo, tablesSet, modelsSet);
       REFERENCES_RE.lastIndex = 0;
       let refMatch;
@@ -359,6 +363,10 @@ export function analyzeMigrationSql(sql, schemaInfo) {
         }
 
         if (ADD_UNIQUE_RE.test(action)) {
+          continue;
+        }
+
+        if (ADD_CHECK_RE.test(action) && createdTables.has(table)) {
           continue;
         }
 
