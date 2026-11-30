@@ -112,10 +112,49 @@ export function isCompositionRoot(filePath, rules) {
 }
 
 /**
+ * Devuelve los nodos posteriores en `compositionChain` que deben sembrarse cuando cambia `filePath`.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {string[]}
+ */
+export function getCompositionChainSeeds(filePath, rules) {
+  const rel = toPosixPath(filePath);
+  const chain = rules.compositionChain ?? [];
+  const idx = chain.indexOf(rel);
+  if (idx === -1) return [];
+  return chain.slice(idx + 1);
+}
+
+function extractPattern(entry) {
+  return typeof entry === 'string' ? entry : entry?.pattern ?? '';
+}
+
+function extractReason(entry) {
+  return typeof entry === 'string' ? undefined : entry?.reason;
+}
+
+/**
+ * Devuelve la entrada coincidente de `globalTriggers` (string o `{ pattern, reason }`), o `null`.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {{ pattern: string, reason?: string } | null}
+ */
+export function getGlobalTriggerMatch(filePath, rules) {
+  const rel = toPosixPath(filePath);
+  for (const entry of rules.globalTriggers ?? []) {
+    const pattern = extractPattern(entry);
+    if (pattern && matchesGlob(rel, pattern)) {
+      return { pattern, reason: extractReason(entry) };
+    }
+  }
+  return null;
+}
+
+/**
  * Indica si el archivo dispara ejecución global.
  */
 export function isGlobalTrigger(filePath, rules) {
-  return matchesAnyGlob(filePath, rules.globalTriggers ?? []);
+  return getGlobalTriggerMatch(filePath, rules) !== null;
 }
 
 /**
@@ -130,6 +169,83 @@ export function isInertFile(filePath, rules) {
  */
 export function isKnownCodeFile(filePath, rules) {
   return matchesAnyGlob(filePath, rules.knownCodePatterns ?? []);
+}
+
+/**
+ * Clasifica de forma única y pura todo archivo del repositorio según `rules.json` (D1).
+ * Precedencia fija: inerte -> prueba -> global -> alcances -> prisma -> paquete -> arranque ->
+ * dato referenciable -> código conocido -> desconocido.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {{
+ *   kind: 'inert' | 'static' | 'deploy' | 'frontend' | 'workflows' | 'referenceData' | 'test' | 'startup' | 'code' | 'prisma' | 'package' | 'global' | 'unknown',
+ *   scope?: string,
+ *   reason?: string,
+ * }}
+ */
+export function classifyFile(filePath, rules) {
+  const rel = toPosixPath(filePath);
+
+  if (isInertFile(rel, rules)) {
+    return { kind: 'inert' };
+  }
+
+  const testCategory = classifyTestFile(rel, rules);
+  if (testCategory) {
+    return { kind: 'test', scope: testCategory };
+  }
+
+  const globalMatch = getGlobalTriggerMatch(rel, rules);
+  if (globalMatch) {
+    return {
+      kind: 'global',
+      ...(globalMatch.reason ? { reason: globalMatch.reason } : {}),
+    };
+  }
+
+  const scopes = rules.scopes ?? {};
+  for (const scopeName of ['static', 'deploy', 'frontend', 'workflows']) {
+    if (matchesAnyGlob(rel, scopes[scopeName] ?? [])) {
+      return { kind: scopeName, scope: scopeName };
+    }
+  }
+
+  const prismaCfg = rules.prisma ?? {};
+  if (
+    (prismaCfg.schema && matchesGlob(rel, prismaCfg.schema)) ||
+    (prismaCfg.migrations && matchesGlob(rel, prismaCfg.migrations))
+  ) {
+    return { kind: 'prisma' };
+  }
+
+  const pkgPatterns = rules.packageRules?.manifestPatterns ?? [];
+  if (matchesAnyGlob(rel, pkgPatterns)) {
+    return { kind: 'package' };
+  }
+
+  for (const entry of rules.startupTriggers ?? []) {
+    const pattern = extractPattern(entry);
+    if (pattern && matchesGlob(rel, pattern)) {
+      return {
+        kind: 'startup',
+        ...(entry.app ? { scope: entry.app } : {}),
+        ...(entry.reason ? { reason: entry.reason } : {}),
+      };
+    }
+  }
+
+  if (matchesAnyGlob(rel, rules.referenceData ?? [])) {
+    return { kind: 'referenceData' };
+  }
+
+  if (isKnownCodeFile(rel, rules)) {
+    return { kind: 'code' };
+  }
+
+  return {
+    kind: 'unknown',
+    reason: 'Archivo sin regla en scripts/ci/affected/rules.json',
+  };
 }
 
 /**
@@ -173,13 +289,23 @@ export function getModuleAffinityMatches(filePath, allNodes, rules) {
 }
 
 /**
- * Indica si el archivo activa una ejecución completa de E2E según `e2eFullTriggers`.
+ * Indica si el archivo activa una ejecución completa de E2E según `e2eFullTriggers` o el alcance `frontend`.
  * Las pruebas unitarias de frontend (`*.test.*`, `*.spec.*`) no activan E2E por sí mismas.
  */
 export function matchesE2eFullTrigger(filePath, rules) {
   const rel = toPosixPath(filePath);
   const category = classifyTestFile(rel, rules);
   if (category === 'frontend' || category === 'backendUnit' || category === 'backendIntegration' || category === 'shared') {
+    return false;
+  }
+  if (matchesAnyGlob(rel, rules.e2eExclude ?? [])) {
+    return false;
+  }
+  const classification = classifyFile(rel, rules);
+  if (classification.kind === 'frontend') {
+    return true;
+  }
+  if (classification.kind === 'static' || classification.kind === 'deploy' || classification.kind === 'workflows' || classification.kind === 'inert') {
     return false;
   }
   return matchesAnyGlob(rel, rules.e2eFullTriggers ?? []);

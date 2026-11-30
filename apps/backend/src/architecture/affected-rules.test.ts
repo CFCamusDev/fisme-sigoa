@@ -9,7 +9,9 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/symbols.mjs';
 import {
+  classifyFile,
   classifyTestFile,
+  getGlobalTriggerMatch,
   getModuleAffinityMatches,
   isCompositionRoot,
   isGlobalTrigger,
@@ -119,21 +121,39 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
   it('treats every global trigger as run-everything', () => {
     const triggers = [
       'pnpm-lock.yaml',
-      'package.json',
-      'apps/backend/package.json',
       'tsconfig.base.json',
       'apps/frontend/vitest.config.ts',
       'apps/frontend/vitest-projects.json',
-      'apps/backend/prisma/schema.prisma',
-      'apps/backend/src/test/factories.ts',
-      'apps/frontend/src/test/setup.ts',
-      '.github/workflows/pr-checks.yml',
+      'apps/backend/prisma/migrations/migration_lock.toml',
+      'apps/backend/prisma.config.ts',
       'apps/frontend/playwright.config.ts',
     ];
 
     for (const file of triggers) {
       expect(isGlobalTrigger(file, rules), `Expected global trigger: ${file}`).toBe(true);
     }
+
+    expect(isGlobalTrigger('.github/workflows/pr-checks.yml', rules)).toBe(false);
+    expect(classifyFile('.github/workflows/pr-checks.yml', rules)).toEqual({
+      kind: 'workflows',
+      scope: 'workflows',
+    });
+
+    expect(isGlobalTrigger('package.json', rules)).toBe(false);
+    expect(classifyFile('package.json', rules).kind).toBe('package');
+    expect(isGlobalTrigger('apps/backend/package.json', rules)).toBe(false);
+    expect(classifyFile('apps/backend/package.json', rules).kind).toBe('package');
+
+    expect(isGlobalTrigger('apps/backend/prisma/schema.prisma', rules)).toBe(false);
+    expect(classifyFile('apps/backend/prisma/schema.prisma', rules).kind).toBe('prisma');
+    expect(isGlobalTrigger('apps/backend/src/test/factories.ts', rules)).toBe(false);
+    expect(classifyFile('apps/backend/src/test/factories.ts', rules).kind).toBe('code');
+    expect(isGlobalTrigger('apps/frontend/src/test/setup.ts', rules)).toBe(false);
+    expect(classifyFile('apps/frontend/src/test/setup.ts', rules)).toEqual({
+      kind: 'startup',
+      scope: 'frontend',
+      reason: expect.any(String),
+    });
   });
 
   it('treats an unknown file as non-inert and outside known code', () => {
@@ -186,5 +206,54 @@ describe('selection rules (T-085-17, CA3, CA4, CA7)', () => {
       'apps/backend/src/modules/users/users.integration.test.ts',
       'apps/backend/src/users-api.integration.test.ts',
     ]);
+  });
+
+  it('classifies hooks and git files as inert', () => {
+    for (const file of [
+      '.gitattributes',
+      '.gitignore',
+      '.husky/pre-commit',
+      '.husky/commit-msg',
+      '.husky/pre-push',
+      '.github/dependabot.yml',
+    ]) {
+      expect(classifyFile(file, rules)).toEqual({ kind: 'inert' });
+    }
+  });
+
+  it('treats node and pnpm configuration as global with a reason', () => {
+    for (const file of ['.nvmrc', '.npmrc', 'pnpm-workspace.yaml']) {
+      expect(isGlobalTrigger(file, rules)).toBe(true);
+      const match = getGlobalTriggerMatch(file, rules);
+      expect(match?.reason).toBeTruthy();
+      expect(classifyFile(file, rules)).toEqual({ kind: 'global', reason: match?.reason });
+    }
+  });
+
+  it('scopes the dependency cruiser config as static', () => {
+    expect(classifyFile('apps/backend/.dependency-cruiser.cjs', rules)).toEqual({
+      kind: 'static',
+      scope: 'static',
+    });
+  });
+
+  it('runs everything for prisma config', () => {
+    const match = getGlobalTriggerMatch('apps/backend/prisma.config.ts', rules);
+    expect(match?.reason).toBeTruthy();
+    expect(classifyFile('apps/backend/prisma.config.ts', rules)).toEqual({
+      kind: 'global',
+      reason: match?.reason,
+    });
+  });
+
+  it('classifies the openapi and design tokens tests as tests', () => {
+    expect(classifyFile('apps/backend/openapi/openapi.test.ts', rules)).toEqual({
+      kind: 'test',
+      scope: 'backendUnit',
+    });
+    expect(classifyFile('apps/frontend/scripts/check-design-tokens.test.mjs', rules)).toEqual({
+      kind: 'test',
+      scope: 'frontend',
+    });
   });
 });

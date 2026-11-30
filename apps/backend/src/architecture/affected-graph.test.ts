@@ -1,7 +1,9 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildGraph,
+  discoverCodeFiles,
   toPosixPath,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/graph.mjs';
@@ -195,6 +197,65 @@ describe('affected graph builder (T-085-16)', () => {
       graph.edges
         .get('apps/backend/src/carpeta con espacio/área.ts')
         ?.has('apps/backend/src/carpeta con espacio/base.ts'),
+    ).toBe(true);
+  });
+
+  it('discovers openapi and frontend script tests in SCAN_ROOTS (T-086-03)', () => {
+    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+    const discovered = discoverCodeFiles(repoRoot);
+    expect(discovered).toContain('apps/backend/openapi/openapi.test.ts');
+    expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.test.mjs');
+    expect(discovered).toContain('apps/frontend/scripts/check-design-tokens.mjs');
+  });
+
+  it('extracts string literals, template spans and joined path arguments without comments (T-086-04)', () => {
+    const files = {
+      'apps/backend/src/sample.test.ts': `
+        // 'ignored-comment.json'
+        import path from 'node:path';
+        export const a = 'openapi.json';
+        export const b = \`prefix/\${a}/suffix.yml\`;
+        export const c = path.posix.join(root, '.github', 'workflows', 'pr-checks.yml');
+      `,
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+
+    const literals = graph.literals.get('apps/backend/src/sample.test.ts') ?? [];
+    expect(literals).toContain('openapi.json');
+    expect(literals).toContain('prefix/');
+    expect(literals).toContain('/suffix.yml');
+    expect(literals).toContain('.github/workflows/pr-checks.yml');
+    expect(literals).not.toContain('ignored-comment.json');
+  });
+
+  it('records external package imports normalizing scopes and subpaths (T-086-08a)', () => {
+    const files = {
+      'apps/frontend/src/sample.ts': `
+        import fs from 'node:fs';
+        import { z } from 'zod/v4';
+        import { useQuery } from '@tanstack/react-query';
+        import { Slot } from '@radix-ui/react-slot/dist';
+        import { local } from './local';
+        export const out = [fs, z, useQuery, Slot, local];
+      `,
+      'apps/frontend/src/local.ts': 'export const local = 1;',
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+
+    expect(
+      Array.from(graph.externalImports.get('apps/frontend/src/sample.ts') ?? []).sort(),
+    ).toEqual(['@radix-ui/react-slot', '@tanstack/react-query', 'zod']);
+    expect(graph.externalReverse.get('zod')?.has('apps/frontend/src/sample.ts')).toBe(true);
+    expect(
+      graph.externalReverse.get('@tanstack/react-query')?.has('apps/frontend/src/sample.ts'),
     ).toBe(true);
   });
 });

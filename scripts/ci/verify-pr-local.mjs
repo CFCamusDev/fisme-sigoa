@@ -374,7 +374,7 @@ export function buildExecutionPlan(mode, options = {}) {
       name: 'Pruebas unitarias con cobertura >= 80%',
       group: 'calidad',
       command: 'pnpm test:coverage',
-      parallelCommand: 'pnpm -r --if-present test:coverage',
+      parallelCommand: 'pnpm -r --workspace-concurrency=1 --if-present test:coverage',
       actionSuggestion: 'Añade pruebas para alcanzar el umbral mínimo del 80% de cobertura.',
       timeoutMs: 300_000,
     });
@@ -615,6 +615,17 @@ export function createReportJson(data) {
   };
 }
 
+function formatActiveScopes(scopes) {
+  if (!scopes || typeof scopes !== 'object') return [];
+  const labels = [];
+  if (scopes.staticFull) labels.push('estáticas completas');
+  if (scopes.deploy) labels.push('imágenes y despliegue');
+  if (scopes.frontend) labels.push('frontend');
+  if (scopes.workflows) labels.push('workflows');
+  if (scopes.prismaTypes) labels.push('tipos de Prisma');
+  return labels;
+}
+
 /**
  * Formatea una tabla amigable para terminal con los resultados.
  * @param {Object} report
@@ -634,6 +645,10 @@ export function formatReportTable(report) {
         : '';
     const reasonText = report.scope.reason ? ` (${report.scope.reason})` : '';
     lines.push(` Alcance: ${scopeLabel}${counts}${reasonText}`);
+    const activeScopes = formatActiveScopes(report.scope.scopes);
+    if (activeScopes.length > 0) {
+      lines.push(` Alcances activos: ${activeScopes.join(', ')}`);
+    }
   }
   lines.push('======================================================================');
 
@@ -791,7 +806,10 @@ export function touchesImageOrPdfScope(file) {
   const baseName = file.slice(file.lastIndexOf('/') + 1);
   return (
     baseName.startsWith('Dockerfile') ||
+    baseName === '.dockerignore' ||
     baseName.startsWith('docker-compose') ||
+    file === 'apps/frontend/nginx.conf' ||
+    file === 'apps/frontend/security-headers.conf' ||
     file.startsWith('deploy/') ||
     file === 'pnpm-lock.yaml' ||
     file === 'scripts/ci/smoke-image.sh' ||
@@ -958,7 +976,9 @@ export function buildScopedTypecheckCommand(changedFiles) {
   return cmds.join(' && ');
 }
 
-function touchesAppOrPackageCode(changedFiles) {
+function touchesAppOrPackageCode(changedFiles, selectionResult) {
+  if (selectionResult?.scopes?.frontend || selectionResult?.scopes?.prismaTypes) return true;
+  if (selectionResult?.explain?.some((item) => item?.kind === 'dependency')) return true;
   const testRegex = /\.(test|spec)\.(ts|tsx|mjs|js)$/;
   return (changedFiles || []).some((raw) => {
     const file = raw.trim().replace(/\\/g, '/');
@@ -966,6 +986,17 @@ function touchesAppOrPackageCode(changedFiles) {
     if (!file.startsWith('apps/') && !file.startsWith('packages/')) return false;
     if (file.startsWith('apps/frontend/e2e/')) return false;
     if (testRegex.test(file)) return false;
+    const baseName = file.slice(file.lastIndexOf('/') + 1);
+    if (
+      baseName.startsWith('Dockerfile') ||
+      baseName === '.prettierignore' ||
+      baseName.startsWith('.env') ||
+      baseName === 'package.json' ||
+      file === 'apps/frontend/nginx.conf' ||
+      file === 'apps/frontend/security-headers.conf'
+    ) {
+      return false;
+    }
     return true;
   });
 }
@@ -1042,6 +1073,8 @@ export function buildScopeSummary(selectionResult, options = {}) {
         : options.ci
           ? 'Ejecución completa obligatoria en CI'
           : (selectionResult?.reason ?? 'Ejecución completa'),
+      allReason: options.forceAll || options.ci ? null : (selectionResult?.allReason ?? null),
+      scopes: selectionResult?.scopes ?? null,
       selected: total,
       total,
       e2e: selectionResult?.selection?.e2e ?? { scope: 'full', reason: 'Ejecución completa' },
@@ -1064,6 +1097,8 @@ export function buildScopeSummary(selectionResult, options = {}) {
   return {
     mode: 'affected',
     reason: selectionResult.reason,
+    allReason: null,
+    scopes: selectionResult.scopes ?? null,
     selected,
     total,
     e2e: selectionResult.selection?.e2e ?? { scope: 'none', reason: 'Sin cambios que afecten E2E' },
@@ -1085,6 +1120,7 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
   }
 
   const sel = selectionResult.selection ?? {};
+  const selScopes = selectionResult.scopes ?? {};
   const changedFiles = Array.isArray(options.changedFiles) ? options.changedFiles : [];
   const imageSkipDecision = decideScopeSkips(changedFiles, {
     ci: options.ci,
@@ -1094,6 +1130,12 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
 
   return plan.map((step) => {
     if (step.id === 'format') {
+      if (selScopes.staticFull || selScopes.workflows) {
+        return {
+          ...step,
+          scopeReason: 'Configuración estática o de workflows modificada; formato verificado sobre todo el repositorio.',
+        };
+      }
       const cmd = buildScopedFormatCommand(changedFiles, maxLen);
       if (!cmd) {
         return {
@@ -1110,8 +1152,20 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
     }
 
     if (step.id === 'lint') {
+      if (selScopes.staticFull || selScopes.workflows) {
+        return {
+          ...step,
+          scopeReason: 'Configuración estática o de workflows modificada; lint verificado sobre todo el repositorio.',
+        };
+      }
       const cmd = buildScopedLintCommand(changedFiles, maxLen);
       if (!cmd) {
+        if (selScopes.frontend) {
+          return {
+            ...step,
+            scopeReason: 'Archivos de configuración o scripts del frontend modificados; lint completo.',
+          };
+        }
         return {
           ...step,
           skippedByScope: true,
@@ -1126,6 +1180,12 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
     }
 
     if (step.id === 'typecheck') {
+      if (selScopes.prismaTypes) {
+        return {
+          ...step,
+          scopeReason: 'Migración o esquema de Prisma modificado; typecheck completo con db:generate.',
+        };
+      }
       const cmd = buildScopedTypecheckCommand(changedFiles);
       if (!cmd) {
         return {
@@ -1268,7 +1328,7 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
     }
 
     if (step.id === 'build') {
-      if (!touchesAppOrPackageCode(changedFiles)) {
+      if (!touchesAppOrPackageCode(changedFiles, selectionResult)) {
         return {
           ...step,
           skippedByScope: true,
@@ -1679,7 +1739,13 @@ export function verifyReportStatus(report, currentContext, options = {}) {
       );
     } else if (Array.isArray(currentContext.changedFiles)) {
       const rules = options.rules ?? loadRules();
-      const globalHit = currentContext.changedFiles.find((file) => isGlobalTrigger(file, rules));
+      const lockfile = rules.packageRules?.lockfile ?? 'pnpm-lock.yaml';
+      const hasManifest = currentContext.changedFiles.some(
+        (file) => file === 'package.json' || file.endsWith('/package.json'),
+      );
+      const globalHit = currentContext.changedFiles.find(
+        (file) => isGlobalTrigger(file, rules) && !(file === lockfile && hasManifest),
+      );
       if (globalHit) {
         errors.push(
           `Alcance incoherente: el diff exige ejecutar todo por el disparador global '${globalHit}'.`,

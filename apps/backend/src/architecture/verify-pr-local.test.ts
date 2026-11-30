@@ -1301,6 +1301,9 @@ describe('verify-pr-local scope skips (T-078-16)', () => {
   it.each([
     'apps/backend/Dockerfile',
     'apps/frontend/Dockerfile.dev',
+    '.dockerignore',
+    'apps/frontend/nginx.conf',
+    'apps/frontend/security-headers.conf',
     'docker-compose.prod.yml',
     'docker-compose.yml',
     'deploy/stack.env.example',
@@ -1652,9 +1655,12 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
     it('keeps the full commands in the execution plan', () => {
       const plan = buildExecutionPlan('full');
       const integration = plan.find((s: { id: string }) => s.id === 'integration-tests');
-      const coverage = plan.find((s: { id: string }) => s.id === 'test-coverage');
+      const coverage = plan.find(
+        (s: { id: string; parallelCommand?: string }) => s.id === 'test-coverage',
+      );
       expect(integration?.command).toBe('pnpm --filter backend test:integration');
       expect(coverage?.command).toBe('pnpm test:coverage');
+      expect(coverage?.parallelCommand).toContain('--workspace-concurrency=1');
     });
 
     it('adds scoped commands from the selection and prefers scopedCommand', () => {
@@ -1905,6 +1911,126 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         'apps/backend/src/carpeta con espacio/análisis.ts',
       ]);
       expect(accented).toContain('"src/carpeta con espacio/análisis.ts"');
+    });
+
+    it('reports the scope in the plan for static, deploy and frontend scopes (T-086-02)', () => {
+      const basePlan = buildExecutionPlan('full');
+
+      const staticSelection = {
+        mode: 'affected',
+        reason: 'Selección calculada para 1 archivo(s) cambiado(s)',
+        allReason: null,
+        scopes: {
+          tests: false,
+          staticFull: true,
+          deploy: false,
+          frontend: false,
+          workflows: false,
+          prismaTypes: false,
+        },
+        selection: {
+          backendUnit: [],
+          backendIntegration: [],
+          frontend: [],
+          shared: [],
+          e2e: { scope: 'none', reason: 'Sin cambios que afecten E2E' },
+          staticFiles: ['eslint.config.mjs'],
+        },
+        totals: sampleSelection.totals,
+        explain: [],
+      };
+      const staticPlan = applyScopeToPlan(basePlan, staticSelection, {
+        changedFiles: ['eslint.config.mjs'],
+      });
+      expect(staticPlan.find((s: { id: string }) => s.id === 'format')?.skippedByScope).toBeFalsy();
+      expect(
+        staticPlan.find((s: { id: string }) => s.id === 'format')?.scopedCommand,
+      ).toBeUndefined();
+      expect(staticPlan.find((s: { id: string }) => s.id === 'lint')?.skippedByScope).toBeFalsy();
+      expect(
+        staticPlan.find((s: { id: string }) => s.id === 'lint')?.scopedCommand,
+      ).toBeUndefined();
+      expect(staticPlan.find((s: { id: string }) => s.id === 'test-coverage')?.skippedByScope).toBe(
+        true,
+      );
+      expect(staticPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBe(true);
+      expect(staticPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope).toBe(true);
+
+      const deploySelection = {
+        ...staticSelection,
+        scopes: { ...staticSelection.scopes, staticFull: false, deploy: true },
+        selection: { ...staticSelection.selection, staticFiles: [] },
+      };
+      const deployPlan = applyScopeToPlan(basePlan, deploySelection, {
+        changedFiles: ['apps/frontend/nginx.conf'],
+      });
+      expect(
+        deployPlan.find((s: { id: string }) => s.id === 'docker-smoke')?.skippedByScope,
+      ).toBeFalsy();
+      expect(
+        deployPlan.find((s: { id: string }) => s.id === 'fresh-deploy')?.skippedByScope,
+      ).toBeFalsy();
+      expect(
+        deployPlan.find((s: { id: string }) => s.id === 'pdf-stability')?.skippedByScope,
+      ).toBeFalsy();
+      expect(deployPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope).toBe(true);
+      expect(deployPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBe(true);
+      expect(
+        deployPlan.find((s: { id: string }) => s.id === 'integration-tests')?.skippedByScope,
+      ).toBe(true);
+
+      const frontendSelection = {
+        ...staticSelection,
+        scopes: { ...staticSelection.scopes, staticFull: false, frontend: true, tests: true },
+        selection: {
+          ...staticSelection.selection,
+          e2e: { scope: 'full', reason: 'Cambios que afectan E2E: apps/frontend/vite.config.ts' },
+          staticFiles: ['apps/frontend/vite.config.ts'],
+        },
+      };
+      const frontendPlan = applyScopeToPlan(basePlan, frontendSelection, {
+        changedFiles: ['apps/frontend/vite.config.ts'],
+      });
+      expect(
+        frontendPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope,
+      ).toBeFalsy();
+      expect(frontendPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBeFalsy();
+      expect(
+        frontendPlan.find((s: { id: string }) => s.id === 'integration-tests')?.skippedByScope,
+      ).toBe(true);
+
+      const summary = buildScopeSummary(deploySelection, {});
+      expect(summary.scopes?.deploy).toBe(true);
+      const reportText = formatReportTable(
+        createReportJson({
+          branch: 'feature/HU-086-reglas-pruebas-afectadas',
+          headSha: 'abc1234',
+          baseSha: 'develop',
+          mode: 'full',
+          scope: summary,
+          checks: [],
+        }),
+      );
+      expect(reportText).toContain('imágenes y despliegue');
+
+      const workflowSelection = {
+        ...staticSelection,
+        scopes: { ...staticSelection.scopes, workflows: true, staticFull: true, tests: true },
+        selection: {
+          ...staticSelection.selection,
+          backendUnit: ['apps/backend/src/architecture/pr-checks-workflow.test.ts'],
+          staticFiles: [],
+        },
+      };
+      const workflowPlan = applyScopeToPlan(basePlan, workflowSelection, {
+        changedFiles: ['.github/workflows/pr-checks.yml'],
+      });
+      expect(
+        workflowPlan.find((s: { id: string }) => s.id === 'format')?.skippedByScope,
+      ).toBeFalsy();
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'lint')?.skippedByScope).toBeFalsy();
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope).toBe(true);
+      expect(workflowPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBe(true);
     });
   });
 });

@@ -132,6 +132,21 @@ describe('test-affected script (T-078-18, T-085-07)', () => {
     expect(allCommands[1].command).toBe(
       'pnpm --filter backend exec vitest run --project integration',
     );
+
+    const staticScopeOnly = buildCommandsFromSelection({
+      mode: 'affected',
+      allReason: null,
+      scopes: {
+        tests: false,
+        staticFull: true,
+        deploy: false,
+        frontend: false,
+        workflows: false,
+        prismaTypes: false,
+      },
+      selection: { backendUnit: [], backendIntegration: [], frontend: [], shared: [] },
+    });
+    expect(staticScopeOnly).toEqual([]);
   });
 
   it('builds nothing when no package changed', () => {

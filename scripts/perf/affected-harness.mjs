@@ -1,16 +1,20 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
-import { toPosixPath } from '../ci/affected/graph.mjs';
+import { createContentReader } from '../ci/affected/content-reader.mjs';
+import { buildGraph, toPosixPath } from '../ci/affected/graph.mjs';
 import { classifyTestFile, loadRules } from '../ci/affected/rules.mjs';
-import { runSelection } from '../ci/affected/select.mjs';
+import { runSelection, selectAffected } from '../ci/affected/select.mjs';
+import { refineSharedEdges } from '../ci/affected/symbols.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_SAMPLES_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'affected-harness.samples.json');
 const DEFAULT_REPORT_PATH = path.join(repoRoot, 'tmp', 'perf-affected', 'harness-report.json');
+const COMMAND_TIMEOUT_MS = 20 * 60 * 1000;
 
 /**
  * Interpreta los argumentos del arnés de validación.
@@ -89,8 +93,10 @@ export function checkDiffInvariants({ changedFiles, selectionResult, rules = loa
   }
 
   const unknownReason =
-    selectionResult.mode === 'all' && /Archivo desconocido/i.test(selectionResult.reason ?? '')
-      ? selectionResult.reason
+    selectionResult.mode === 'all' &&
+    (selectionResult.allReason?.code === 'unknown-file' ||
+      /Archivo desconocido/i.test(selectionResult.reason ?? ''))
+      ? (selectionResult.allReason?.detail ?? selectionResult.reason)
       : null;
 
   return {
@@ -123,28 +129,128 @@ export function injectThrowIntoSource(content) {
 
 /**
  * Compara las pruebas que fallaron tras inyectar un defecto con la selección calculada para esa muestra.
+ * Rechaza muestras que caen inesperadamente en «todo», superan `maxSelected` o no provocan fallos.
  */
 export function compareInjectFailureWithSelection({
+  sample,
   sampleFile,
   failedTests,
   selectionResult,
   root = repoRoot,
 }) {
+  const targetFile = sample?.file ?? sampleFile;
+  const allowAll = sample?.allowAll ?? false;
+  const maxSelected = sample?.maxSelected ?? null;
+
   const missingTests = findInsufficientSelection({
     failedTests,
     selection: selectionResult,
     root,
   });
 
+  const t = selectionResult?.totals ?? {};
+  const selectedTotal =
+    (t.backendUnit?.selected ?? 0) +
+    (t.backendIntegration?.selected ?? 0) +
+    (t.frontend?.selected ?? 0) +
+    (t.shared?.selected ?? 0);
+
+  const unexpectedAll = !allowAll && selectionResult?.mode === 'all';
+  const exceededMaxSelected = typeof maxSelected === 'number' && selectedTotal > maxSelected;
+  const ineffective = !Array.isArray(failedTests) || failedTests.length === 0;
+  const ok = missingTests.length === 0 && !unexpectedAll && !exceededMaxSelected && !ineffective;
+
+  const suggestions = [];
+  if (unexpectedAll) {
+    suggestions.push(
+      `La muestra '${targetFile}' cayó en modo 'all' (${selectionResult?.allReason?.code ?? selectionResult?.reason})`,
+    );
+  }
+  if (exceededMaxSelected) {
+    suggestions.push(
+      `Selección (${selectedTotal}) superó maxSelected (${maxSelected}) para '${targetFile}'`,
+    );
+  }
+  if (ineffective) {
+    suggestions.push(`Inyección ineficaz en '${targetFile}': ninguna prueba falló`);
+  }
+  if (missingTests.length > 0) {
+    suggestions.push(`Revisar scripts/ci/affected/rules.json o symbols.mjs para ${targetFile}`);
+  }
+
   return {
-    ok: missingTests.length === 0,
-    sampleFile,
+    ok,
+    kind: sample?.kind ?? 'source',
+    sampleFile: targetFile,
+    mode: selectionResult?.mode ?? 'affected',
+    selectedTotal,
     failedCount: failedTests.length,
     missingTests,
-    suggestion:
-      missingTests.length > 0
-        ? `Revisar scripts/ci/affected/rules.json o symbols.mjs para ${sampleFile}`
-        : null,
+    unexpectedAll,
+    exceededMaxSelected,
+    ineffective,
+    suggestion: suggestions.length > 0 ? suggestions.join('; ') : null,
+  };
+}
+
+/**
+ * Modifica la versión de una dependencia en el JSON de `package.json` para simular su actualización.
+ * @param {string} rawJson
+ * @param {string} pkgName
+ */
+export function bumpPackageDependencyVersion(rawJson, pkgName) {
+  const parsed = JSON.parse(rawJson);
+  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    if (parsed[field] && typeof parsed[field][pkgName] === 'string') {
+      parsed[field][pkgName] = `${parsed[field][pkgName]}-harness`;
+      return `${JSON.stringify(parsed, null, 2)}\n`;
+    }
+  }
+  parsed.dependencies = { ...(parsed.dependencies ?? {}), [pkgName]: '0.0.0-harness' };
+  return `${JSON.stringify(parsed, null, 2)}\n`;
+}
+
+/**
+ * Genera el cargador ESM `--import` temporal que falla al resolver `pkgName` (CA9).
+ * Usa `pathToFileURL` para portabilidad Windows/Linux (R14).
+ * @param {string} tempDir
+ * @param {string} pkgName
+ */
+export function createDependencyFaultLoader(tempDir, pkgName) {
+  fs.mkdirSync(tempDir, { recursive: true });
+  const hooksPath = path.join(tempDir, 'harness-dep-hooks.mjs');
+  const registerPath = path.join(tempDir, 'harness-dep-register.mjs');
+  const hooksCode = [
+    `const TARGET_PKG = ${JSON.stringify(pkgName)};`,
+    'function matchesTargetPackage(specifier) {',
+    '  if (!specifier) return false;',
+    '  if (specifier === TARGET_PKG || specifier.startsWith(`${TARGET_PKG}/`)) return true;',
+    "  const norm = String(specifier).replaceAll('\\\\', '/');",
+    '  return (',
+    '    norm.includes(`/node_modules/${TARGET_PKG}/`) ||',
+    '    norm.endsWith(`/node_modules/${TARGET_PKG}`)',
+    '  );',
+    '}',
+    'export async function resolve(specifier, context, nextResolve) {',
+    '  if (matchesTargetPackage(specifier)) {',
+    '    throw new Error(`__SIGOA_HARNESS_DEP_INJECT__:${TARGET_PKG}`);',
+    '  }',
+    '  return nextResolve(specifier, context);',
+    '}',
+    '',
+  ].join('\n');
+  const hooksUrl = pathToFileURL(hooksPath).href;
+  const registerCode = [
+    "import { register } from 'node:module';",
+    `register(${JSON.stringify(hooksUrl)});`,
+    '',
+  ].join('\n');
+  fs.writeFileSync(hooksPath, hooksCode, 'utf8');
+  fs.writeFileSync(registerPath, registerCode, 'utf8');
+  return {
+    hooksPath,
+    registerPath,
+    nodeOptionsFlag: `--import=${pathToFileURL(registerPath).href}`,
   };
 }
 
@@ -215,6 +321,10 @@ export function runDiffsMode(args = {}) {
     };
   }
 
+  const rules = loadRules();
+  const graph = buildGraph({ root });
+  refineSharedEdges(graph);
+
   const items = [];
   let hasFailures = false;
 
@@ -244,8 +354,27 @@ export function runDiffsMode(args = {}) {
       .map((f) => toPosixPath(f))
       .filter(Boolean);
 
-    const selectionResult = runSelection({ root, changedFiles: diffFiles });
-    const inv = checkDiffInvariants({ changedFiles: diffFiles, selectionResult });
+    const baseReader = createContentReader({
+      root,
+      baseRef: parentCount >= 1 ? `${sha}^1` : sha,
+      headRef: sha,
+      exec: execFn,
+    });
+    const contentReader =
+      parentCount >= 1
+        ? baseReader
+        : {
+            readBase: () => null,
+            readHead: (filePath) => baseReader.readHead(filePath),
+          };
+
+    const selectionResult = selectAffected({
+      changedFiles: diffFiles,
+      graph,
+      rules,
+      contentReader,
+    });
+    const inv = checkDiffInvariants({ changedFiles: diffFiles, selectionResult, rules });
     if (!inv.ok) hasFailures = true;
 
     const t = selectionResult.totals;
@@ -259,6 +388,9 @@ export function runDiffsMode(args = {}) {
       subject,
       changedCount: diffFiles.length,
       mode: selectionResult.mode,
+      reason: selectionResult.reason,
+      allReason: selectionResult.allReason ?? null,
+      scopes: selectionResult.scopes ?? null,
       selectedTotal,
       suiteTotal,
       e2eScope: selectionResult.selection.e2e.scope,
@@ -266,31 +398,186 @@ export function runDiffsMode(args = {}) {
     });
   }
 
+  const allItems = items.filter((item) => item.mode === 'all');
+  const allByUnknown = allItems.filter((item) => item.allReason?.code === 'unknown-file');
+  const allByGlobal = allItems.filter((item) => item.allReason?.code !== 'unknown-file');
+  const missingChangedTestsCount = items.reduce(
+    (acc, item) => acc + item.missingChangedTests.length,
+    0,
+  );
+  const summary = {
+    totalCommits: items.length,
+    affectedCount: items.length - allItems.length,
+    allCount: allItems.length,
+    allByGlobalCount: allByGlobal.length,
+    allByUnknownCount: allByUnknown.length,
+    missingChangedTestsCount,
+    globalReasons: allByGlobal.map((item) => ({
+      commit: item.commit,
+      subject: item.subject,
+      code: item.allReason?.code ?? 'global-trigger',
+      file: item.allReason?.file ?? null,
+      detail: item.allReason?.detail ?? item.reason,
+    })),
+    unknownReasons: allByUnknown.map((item) => ({
+      commit: item.commit,
+      subject: item.subject,
+      file: item.allReason?.file ?? null,
+      detail: item.allReason?.detail ?? item.unknownReason,
+    })),
+    ca10Goals: {
+      maxAllCount: 5,
+      maxUnknownCount: 0,
+      maxMissingChangedTests: 0,
+      passed:
+        allItems.length <= 5 && allByUnknown.length === 0 && missingChangedTestsCount === 0,
+    },
+  };
+
   return {
     mode: 'diffs',
     checkedAt: new Date().toISOString(),
     commitsAnalyzed: items.length,
     ok: !hasFailures,
+    summary,
     items,
   };
 }
 
-function runVitestJson(commandArgs, outJsonPath) {
-  spawnSync('pnpm', [...commandArgs, '--reporter=json', `--outputFile.json=${outJsonPath}`], {
-    cwd: repoRoot,
-    shell: true,
-    stdio: 'pipe',
+/**
+ * Formatea un resumen en Markdown con los motivos de «todo» y las metas de CA10.
+ * @param {ReturnType<typeof runDiffsMode>} report
+ * @returns {string}
+ */
+export function formatDiffsMarkdownSummary(report) {
+  const s = report.summary ?? {};
+  const lines = [];
+  lines.push('# Resumen del arnés de diffs (CA10)');
+  lines.push('');
+  lines.push(`- Fecha: ${report.checkedAt}`);
+  lines.push(`- Commits analizados: ${report.commitsAnalyzed}`);
+  lines.push(`- Modo afectadas: ${s.affectedCount ?? 0} · Modo todo: ${s.allCount ?? 0}`);
+  lines.push(`- Todo por disparador global / regla: ${s.allByGlobalCount ?? 0}`);
+  lines.push(`- Todo por archivo desconocido: ${s.allByUnknownCount ?? 0}`);
+  lines.push(`- Pruebas cambiadas fuera de la selección: ${s.missingChangedTestsCount ?? 0}`);
+  lines.push(
+    `- Metas CA10 (<= 5 todo, 0 desconocido, 0 fuera de selección): ${s.ca10Goals?.passed ? 'CUMPLE' : 'NO CUMPLE'}`,
+  );
+  lines.push('');
+
+  if ((s.globalReasons ?? []).length > 0 || (s.unknownReasons ?? []).length > 0) {
+    lines.push('## Commits en modo «todo»');
+    lines.push('');
+    lines.push('| Commit | Código | Archivo | Motivo | Asunto |');
+    lines.push('|---|---|---|---|---|');
+    for (const g of s.globalReasons ?? []) {
+      lines.push(`| ${g.commit} | ${g.code} | ${g.file ?? '—'} | ${g.detail} | ${g.subject} |`);
+    }
+    for (const u of s.unknownReasons ?? []) {
+      lines.push(`| ${u.commit} | unknown-file | ${u.file ?? '—'} | ${u.detail} | ${u.subject} |`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Detalle de commits');
+  lines.push('');
+  lines.push('| Commit | Modo | Seleccionadas | E2E | Motivo | Asunto |');
+  lines.push('|---|---|---|---|---|---|');
+  for (const item of report.items ?? []) {
+    const ratio = `${item.selectedTotal}/${item.suiteTotal}`;
+    lines.push(
+      `| ${item.commit} | ${item.mode} | ${ratio} | ${item.e2eScope} | ${item.allReason?.detail ?? item.reason ?? ''} | ${item.subject} |`,
+    );
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function loadBackendIntegrationEnv(root) {
+  const result = {};
+  const envFile = path.join(root, 'apps', 'backend', '.env');
+  if (!fs.existsSync(envFile)) return result;
+  for (const rawLine of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim();
+    if (key !== 'TEST_DATABASE_URL' && key !== 'DATABASE_URL') continue;
+    if (process.env[key]) continue;
+    const val = line
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (val) result[key] = val;
+  }
+  return result;
+}
+
+const HARNESS_PROBE_DB_PREFIX = 'sigoa_harness_probe';
+
+function withDatabaseName(rawUrl, dbName) {
+  const url = new URL(rawUrl);
+  url.pathname = `/${dbName}`;
+  return url.toString();
+}
+
+async function dropHarnessProbeDatabases(baseUrl) {
+  if (!baseUrl) return;
+  const backendRequire = createRequire(path.join(repoRoot, 'apps', 'backend', 'package.json'));
+  const pgModule = backendRequire('pg');
+  const Client = pgModule.Client ?? pgModule.default?.Client;
+  if (!Client) return;
+  const client = new Client({
+    connectionString: withDatabaseName(baseUrl, 'postgres'),
+    connectionTimeoutMillis: 10_000,
   });
-  if (!fs.existsSync(outJsonPath)) return [];
   try {
-    const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
-    return extractFailedVitestFiles(parsed, repoRoot);
-  } catch {
-    return [];
+    await client.connect();
+    const res = await client.query('SELECT datname FROM pg_database WHERE datname LIKE $1', [
+      `${HARNESS_PROBE_DB_PREFIX}%`,
+    ]);
+    for (const row of res.rows) {
+      await client.query(
+        'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
+        [row.datname],
+      );
+      await client.query(`DROP DATABASE IF EXISTS "${row.datname}" WITH (FORCE)`);
+    }
+  } finally {
+    await client.end().catch(() => {});
   }
 }
 
-function runInjectMode(args) {
+function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
+  fs.rmSync(outJsonPath, { force: true });
+  const execRes = spawnSync(
+    'pnpm',
+    [...commandArgs, '--reporter=json', `--outputFile.json=${outJsonPath}`],
+    {
+      cwd: repoRoot,
+      shell: true,
+      stdio: 'pipe',
+      timeout: COMMAND_TIMEOUT_MS,
+      env: { ...process.env, ...extraEnv },
+    },
+  );
+  if (execRes.error && 'code' in execRes.error && execRes.error.code === 'ETIMEDOUT') {
+    throw new Error(
+      `Tiempo máximo agotado (20 min) ejecutando: pnpm ${commandArgs.join(' ')}`,
+    );
+  }
+  if (!fs.existsSync(outJsonPath)) return [];
+  const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
+  if (parsed.success === false && (parsed.numTotalTestSuites ?? 0) === 0) {
+    throw new Error(
+      `Vitest terminó sin ejecutar suites en: pnpm ${commandArgs.join(' ')} (probable fallo de globalSetup).`,
+    );
+  }
+  return extractFailedVitestFiles(parsed, repoRoot);
+}
+
+async function runInjectMode(args) {
   const status = execFileSync('git', ['status', '--porcelain'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -303,16 +590,21 @@ function runInjectMode(args) {
   const samples = samplesConfig.samples ?? [];
   const tempDir = path.join(repoRoot, 'tmp', 'perf-affected');
   fs.mkdirSync(tempDir, { recursive: true });
+  const integrationEnv = args.withIntegration ? loadBackendIntegrationEnv(repoRoot) : {};
 
-  let activeFile = null;
-  const onSignal = () => {
-    if (activeFile) {
+  let activeCleanup = null;
+  const cleanupActive = () => {
+    if (activeCleanup) {
       try {
-        restoreFileWithGit(activeFile, repoRoot);
+        activeCleanup();
       } catch {
-        // Ignorar en limpieza de señal
+        // Ignorar en limpieza
       }
+      activeCleanup = null;
     }
+  };
+  const onSignal = () => {
+    cleanupActive();
     process.exit(1);
   };
   process.on('SIGINT', onSignal);
@@ -323,27 +615,88 @@ function runInjectMode(args) {
 
   try {
     for (const sample of samples) {
+      const kind = sample.kind ?? 'source';
       const relFile = toPosixPath(sample.file);
       const absFile = path.resolve(repoRoot, relFile);
-      const selectionResult = runSelection({ root: repoRoot, changedFiles: [relFile] });
 
-      const original = fs.readFileSync(absFile, 'utf8');
-      activeFile = relFile;
-      try {
+      if (sample.requiresIntegration && !args.withIntegration) {
+        items.push({
+          ok: true,
+          skipped: true,
+          kind,
+          sampleFile: relFile,
+          reason: 'Omitida sin --with-integration',
+        });
+        continue;
+      }
+
+      let extraEnv = {};
+      const tempFiles = [];
+      let probeBaseUrl = null;
+
+      if (kind === 'prisma-model') {
+        const migDir = path.dirname(absFile);
+        fs.mkdirSync(migDir, { recursive: true });
+        activeCleanup = () => fs.rmSync(migDir, { recursive: true, force: true });
+        const table = sample.table ?? 'programs';
+        fs.writeFileSync(
+          absFile,
+          `-- Harness additive probe\nCREATE UNIQUE INDEX "harness_${table}_fail_idx" ON "${table}" ((1));\n`,
+          'utf8',
+        );
+        probeBaseUrl =
+          integrationEnv.TEST_DATABASE_URL ||
+          process.env.TEST_DATABASE_URL ||
+          integrationEnv.DATABASE_URL ||
+          process.env.DATABASE_URL ||
+          null;
+        if (probeBaseUrl) {
+          const probeUrl = withDatabaseName(probeBaseUrl, `${HARNESS_PROBE_DB_PREFIX}_test`);
+          extraEnv = {
+            TEST_DATABASE_URL: probeUrl,
+            DATABASE_URL: probeUrl,
+          };
+          await dropHarnessProbeDatabases(probeBaseUrl);
+        }
+      } else if (kind === 'dependency') {
+        const original = fs.readFileSync(absFile, 'utf8');
+        activeCleanup = () => {
+          restoreFileWithGit(relFile, repoRoot);
+          for (const f of tempFiles) fs.rmSync(f, { force: true });
+        };
+        fs.writeFileSync(absFile, bumpPackageDependencyVersion(original, sample.packageName), 'utf8');
+        const loader = createDependencyFaultLoader(tempDir, sample.packageName);
+        tempFiles.push(loader.hooksPath, loader.registerPath);
+        extraEnv = {
+          NODE_OPTIONS: [process.env.NODE_OPTIONS, loader.nodeOptionsFlag].filter(Boolean).join(' '),
+        };
+      } else if (kind === 'data-file') {
+        activeCleanup = () => restoreFileWithGit(relFile, repoRoot);
+        fs.writeFileSync(absFile, '{}\n', 'utf8');
+      } else {
+        const original = fs.readFileSync(absFile, 'utf8');
+        activeCleanup = () => restoreFileWithGit(relFile, repoRoot);
         fs.writeFileSync(absFile, injectThrowIntoSource(original), 'utf8');
+      }
+
+      try {
+        const selectionResult = runSelection({ root: repoRoot, changedFiles: [relFile] });
 
         const failedTests = [
           ...runVitestJson(
             ['--filter', 'backend', 'exec', 'vitest', 'run', '--project', 'unit'],
             path.join(tempDir, 'harness-backend-unit.json'),
+            extraEnv,
           ),
           ...runVitestJson(
             ['--filter', 'frontend', 'exec', 'vitest', 'run'],
             path.join(tempDir, 'harness-frontend.json'),
+            extraEnv,
           ),
           ...runVitestJson(
             ['--filter', '@sigoa/shared', 'exec', 'vitest', 'run'],
             path.join(tempDir, 'harness-shared.json'),
+            extraEnv,
           ),
         ];
 
@@ -352,11 +705,13 @@ function runInjectMode(args) {
             ...runVitestJson(
               ['--filter', 'backend', 'exec', 'vitest', 'run', '--project', 'integration'],
               path.join(tempDir, 'harness-backend-integration.json'),
+              { ...integrationEnv, ...extraEnv },
             ),
           );
         }
 
         const comparison = compareInjectFailureWithSelection({
+          sample,
           sampleFile: relFile,
           failedTests,
           selectionResult,
@@ -365,11 +720,14 @@ function runInjectMode(args) {
         if (!comparison.ok) allOk = false;
         items.push(comparison);
       } finally {
-        restoreFileWithGit(relFile, repoRoot);
-        activeFile = null;
+        cleanupActive();
+        if (probeBaseUrl) {
+          await dropHarnessProbeDatabases(probeBaseUrl);
+        }
       }
     }
   } finally {
+    cleanupActive();
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
   }
@@ -377,18 +735,24 @@ function runInjectMode(args) {
   return {
     mode: 'inject',
     checkedAt: new Date().toISOString(),
-    samplesTested: items.length,
+    samplesTested: items.filter((i) => !i.skipped).length,
     ok: allOk,
     items,
   };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const report = args.mode === 'inject' ? runInjectMode(args) : runDiffsMode(args);
+  const report = args.mode === 'inject' ? await runInjectMode(args) : runDiffsMode(args);
 
   fs.mkdirSync(path.dirname(args.outPath), { recursive: true });
   fs.writeFileSync(args.outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+
+  if (report.mode === 'diffs' && report.commitsAnalyzed > 0) {
+    const summaryPath = path.join(path.dirname(args.outPath), 'harness-summary.md');
+    fs.writeFileSync(summaryPath, formatDiffsMarkdownSummary(report), 'utf8');
+    console.log(`Resumen Markdown guardado en ${path.relative(repoRoot, summaryPath)}`);
+  }
 
   console.log(`Informe del arnés (${report.mode}) guardado en ${path.relative(repoRoot, args.outPath)}`);
   if (report.error) {
@@ -402,7 +766,7 @@ function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main();
+    await main();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
