@@ -111,6 +111,20 @@ export function isCompositionRoot(filePath, rules) {
   return (rules.compositionRoots ?? []).includes(rel);
 }
 
+/**
+ * Devuelve los nodos posteriores en `compositionChain` que deben sembrarse cuando cambia `filePath`.
+ * @param {string} filePath
+ * @param {ReturnType<typeof loadRules>} rules
+ * @returns {string[]}
+ */
+export function getCompositionChainSeeds(filePath, rules) {
+  const rel = toPosixPath(filePath);
+  const chain = rules.compositionChain ?? [];
+  const idx = chain.indexOf(rel);
+  if (idx === -1) return [];
+  return chain.slice(idx + 1);
+}
+
 function extractPattern(entry) {
   return typeof entry === 'string' ? entry : entry?.pattern ?? '';
 }

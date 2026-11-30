@@ -7,6 +7,7 @@ import { findTextReferenceMatches } from './references.mjs';
 import {
   classifyFile,
   classifyTestFile,
+  getCompositionChainSeeds,
   getModuleAffinityMatches,
   isCompositionRoot,
   isInertFile,
@@ -326,6 +327,43 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
     }
   }
 
+  function traverseReverseFrom(seedNode, sourceFile, kind) {
+    const queue = [{ node: seedNode, depth: 0 }];
+    const visited = new Set([seedNode]);
+
+    while (queue.length > 0) {
+      const { node, depth } = queue.shift();
+      const dependents = graph.reverse.get(node);
+      if (!dependents) continue;
+
+      for (const dep of dependents) {
+        const depCat = classifyTestFile(dep, rules);
+        if (depCat && depCat !== 'e2e') {
+          const reason =
+            kind === 'composition'
+              ? `cadena de composición (${sourceFile} → ${seedNode}): importa ${node}`
+              : `importa ${node} (cambio en ${sourceFile})`;
+          addSelectedTest(
+            dep,
+            depCat,
+            reason,
+            sourceFile,
+            kind !== 'composition' && depth === 0,
+            kind,
+          );
+        }
+
+        if (!visited.has(dep)) {
+          visited.add(dep);
+          // Si `dep` es una raíz de composición como nodo intermedio, corta la propagación (D3).
+          if (!isCompositionRoot(dep, rules)) {
+            queue.push({ node: dep, depth: depth + 1 });
+          }
+        }
+      }
+    }
+  }
+
   for (const { file, classification } of classifiedChanged) {
     if (classification.kind === 'inert') {
       continue;
@@ -373,28 +411,10 @@ export function selectAffected({ changedFiles, graph, rules = loadRules() }) {
       continue;
     }
 
-    const queue = [{ node: file, via: file, depth: 0 }];
-    const visited = new Set([file]);
+    traverseReverseFrom(file, file, undefined);
 
-    while (queue.length > 0) {
-      const { node, depth } = queue.shift();
-      const dependents = graph.reverse.get(node);
-      if (!dependents) continue;
-
-      for (const dep of dependents) {
-        const depCat = classifyTestFile(dep, rules);
-        if (depCat && depCat !== 'e2e') {
-          addSelectedTest(dep, depCat, `importa ${node} (cambio en ${file})`, file, depth === 0);
-        }
-
-        if (!visited.has(dep)) {
-          visited.add(dep);
-          // Si `dep` es una raíz de composición como nodo intermedio, corta la propagación (D3).
-          if (!isCompositionRoot(dep, rules)) {
-            queue.push({ node: dep, via: node, depth: depth + 1 });
-          }
-        }
-      }
+    for (const chainSeed of getCompositionChainSeeds(file, rules)) {
+      traverseReverseFrom(chainSeed, file, 'composition');
     }
 
     for (const affinityTest of getModuleAffinityMatches(file, graph.nodes, rules)) {

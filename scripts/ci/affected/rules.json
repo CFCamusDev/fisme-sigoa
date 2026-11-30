@@ -4,6 +4,11 @@
     "apps/backend/src/app.ts",
     "apps/backend/src/server.ts"
   ],
+  "compositionChain": [
+    "apps/backend/src/routes.ts",
+    "apps/backend/src/app.ts",
+    "apps/backend/src/server.ts"
+  ],
   "globalTriggers": [
     { "pattern": "pnpm-lock.yaml", "reason": "Lockfile de dependencias del monorepo" },
     { "pattern": "package.json", "reason": "Manifiesto raíz del monorepo" },

@@ -3,7 +3,8 @@
   "samples": [
     {
       "category": "application",
-      "file": "apps/backend/src/modules/users/application/bootstrap-admin.ts"
+      "file": "apps/backend/src/modules/users/application/bootstrap-admin.ts",
+      "maxSelected": 20
     },
     {
       "category": "shared",
