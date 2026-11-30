@@ -138,7 +138,7 @@ describe('affected generated prisma client exclusion (T-087-02, CA1, CA2)', () =
       changedFiles: [migrationFile],
       graph,
       rules,
-      contentReader: createVirtualContentReader(files),
+      contentReader: createVirtualContentReader({ head: files }),
     });
 
     expect(result.mode).toBe('affected');
@@ -203,9 +203,9 @@ describe('affected generated prisma client exclusion (T-087-02, CA1, CA2)', () =
     });
 
     expect(
-      backendResult.explain.some((entry: { reasons: string[] }) =>
-        entry.reasons.some((r) =>
-          r.includes('Infraestructura de base de datos de pruebas del backend'),
+      backendResult.explain.some((entry: { reason: string }) =>
+        entry.reason.includes(
+          'archivo de arranque de backend (apps/backend/src/test/db/reset-database.ts)',
         ),
       ),
     ).toBe(true);
@@ -217,8 +217,8 @@ describe('affected generated prisma client exclusion (T-087-02, CA1, CA2)', () =
     });
 
     expect(
-      frontendResult.explain.some((entry: { reasons: string[] }) =>
-        entry.reasons.some((r) => r.includes('Archivo de arranque de Vitest en el frontend')),
+      frontendResult.explain.some((entry: { reason: string }) =>
+        entry.reason.includes('archivo de arranque de frontend (apps/frontend/src/test/setup.ts)'),
       ),
     ).toBe(true);
   });
