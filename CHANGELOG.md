@@ -6,12 +6,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ## [0.2.0] - Catálogo y constituyentes
 
 Segundo release: gestión de versiones de catálogo de OE y AG, plantillas oficiales, registro maestro y listas de constituyentes (Anexo 3), Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), resoluciones, sesiones con constituyentes y generación de anexos en PDF.
-Incluye 28 historias de usuario y el cierre de release (`REL-020`).
+Incluye 29 historias de usuario y el cierre de release (`REL-020`).
 
 ### EP-00 Habilitadoras técnicas
 
 - HU-080 Optimización de pruebas y CI.
 - HU-081 Correcciones de las pruebas en staging y reinicio de datos.
+- HU-082 Mejoras de interfaz: navegación, pestañas y paneles.
 - HU-084 Seguridad del repositorio público.
 - HU-085 Pruebas y verificación solo de lo afectado.
 - HU-086 Reglas precisas del motor de pruebas afectadas.
