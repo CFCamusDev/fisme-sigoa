@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectChangedFiles, runSelection } from '../ci/affected/select.mjs';
+import { MAX_COMMAND_LENGTH, writeFileList } from '../ci/vitest-file-list.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -133,10 +134,11 @@ const SELECTION_SUITES = [
 /**
  * Construye comandos `vitest run` a partir del resultado del motor de selección.
  * @param {ReturnType<typeof runSelection>} result
- * @param {{ all?: boolean }} [options]
+ * @param {{ all?: boolean, maxCommandLength?: number }} [options]
  */
 export function buildCommandsFromSelection(result, options = {}) {
   const forceAll = Boolean(options.all) || result.mode === 'all';
+  const maxLen = options.maxCommandLength ?? MAX_COMMAND_LENGTH;
   const commands = [];
 
   for (const suite of SELECTION_SUITES) {
@@ -159,14 +161,28 @@ export function buildCommandsFromSelection(result, options = {}) {
 
     if (relFiles.length === 0) continue;
 
-    const args = [
-      `pnpm --filter ${suite.filter} exec vitest run`,
-      ...suite.extraArgs,
-      ...relFiles.map(quote),
-    ];
+    const baseCommand = [`pnpm --filter ${suite.filter} exec vitest run`, ...suite.extraArgs].join(
+      ' ',
+    );
+    const args = [baseCommand, ...relFiles.map(quote)];
+    const cmd = args.join(' ');
+    if (cmd.length > maxLen) {
+      commands.push({
+        id: suite.id,
+        command: baseCommand,
+        files: relFiles,
+        fileList: {
+          files: relFiles,
+          packageDir: stripPrefix.replace(/\/$/, ''),
+        },
+        requiresPostgres: Boolean(suite.requiresPostgres),
+      });
+      continue;
+    }
+
     commands.push({
       id: suite.id,
-      command: args.join(' '),
+      command: cmd,
       files: relFiles,
       requiresPostgres: Boolean(suite.requiresPostgres),
     });
@@ -193,7 +209,7 @@ function main() {
   }
 
   let failed = false;
-  for (const { id, command, files, requiresPostgres } of commands) {
+  for (const { id, command, files, fileList, requiresPostgres } of commands) {
     const countLabel = args.all || result.mode === 'all' ? 'suite completa' : `${files.length} archivo(s)`;
     console.log(`\n[${id}] ${countLabel}`);
     if (requiresPostgres) {
@@ -201,16 +217,25 @@ function main() {
     }
     if (args.dryRun) {
       console.log(command);
+      if (fileList) {
+        console.log(`lista: ${files.length} archivo(s)`);
+      }
       continue;
     }
-    const execResult = spawnSync(command, { cwd: repoRoot, shell: true, stdio: 'inherit' });
-    if (execResult.status !== 0) {
-      if (requiresPostgres) {
-        console.error(
-          '[backend-integration] Falló la ejecución. Verifica que PostgreSQL esté levantado.',
-        );
+    const listHandle = fileList ? writeFileList({ ...fileList, root: repoRoot }) : null;
+    const env = listHandle ? { ...process.env, ...listHandle.env } : process.env;
+    try {
+      const execResult = spawnSync(command, { cwd: repoRoot, shell: true, env, stdio: 'inherit' });
+      if (execResult.status !== 0) {
+        if (requiresPostgres) {
+          console.error(
+            '[backend-integration] Falló la ejecución. Verifica que PostgreSQL esté levantado.',
+          );
+        }
+        failed = true;
       }
-      failed = true;
+    } finally {
+      listHandle?.cleanup();
     }
   }
   process.exitCode = failed ? 1 : 0;

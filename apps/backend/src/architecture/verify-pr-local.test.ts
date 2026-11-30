@@ -2032,5 +2032,92 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(workflowPlan.find((s: { id: string }) => s.id === 'build')?.skippedByScope).toBe(true);
       expect(workflowPlan.find((s: { id: string }) => s.id === 'e2e')?.skippedByScope).toBe(true);
     });
+
+    it('delivers 82, 77 and 174 integration files through a list file without falling back', () => {
+      const makeIntegrationFiles = (count: number) =>
+        Array.from(
+          { length: count },
+          (_, i) => `apps/backend/src/modules/mod-${i}/feature-${i}.integration.test.ts`,
+        );
+
+      const basePlan = buildExecutionPlan('full');
+      for (const count of [82, 77, 174]) {
+        const integrationFiles = makeIntegrationFiles(count);
+        const scopedPlan = applyScopeToPlan(basePlan, {
+          mode: 'affected',
+          allReason: null,
+          scopes: {
+            tests: true,
+            staticFull: false,
+            deploy: false,
+            frontend: false,
+            workflows: false,
+            prismaTypes: false,
+          },
+          selection: {
+            backendUnit: [],
+            backendIntegration: integrationFiles,
+            frontend: [],
+            shared: [],
+            e2e: [],
+            staticFiles: [],
+          },
+        });
+
+        const step = scopedPlan.find((s: { id: string }) => s.id === 'integration-tests');
+        expect(step?.scopedCommand).toBe(
+          'pnpm --filter backend exec vitest run --project integration',
+        );
+        expect(step?.fileList?.files).toHaveLength(count);
+        expect(step?.fileList?.packageDir).toBe('apps/backend');
+        expect(step?.scopeReason).toContain(`${count} prueba(s)`);
+        expect(step?.scopeReason).not.toContain('Lista demasiado larga');
+      }
+    });
+
+    it('delivers long coverage targets and unit files through a list file', () => {
+      const targets = Array.from(
+        { length: 80 },
+        (_, i) => `src/modules/m${i}/application/long-use-case-name-${i}.ts`,
+      );
+      const unitFiles = Array.from(
+        { length: 80 },
+        (_, i) => `src/modules/m${i}/application/long-use-case-name-${i}.test.ts`,
+      );
+      const cov = buildScopedBackendCoverageCommand(targets, unitFiles);
+      expect(cov?.tooLong).toBe(true);
+      expect(cov?.command).toBe('pnpm --filter backend exec vitest run --project unit --coverage');
+      expect(cov?.fileList?.files).toEqual(unitFiles);
+      expect(cov?.fileList?.coverageInclude).toEqual(targets);
+    });
+
+    it('does not inherit the list file in repeated passes', () => {
+      const stepWithList = {
+        id: 'integration-tests',
+        name: 'Integración',
+        command: 'pnpm --filter backend test:integration',
+        scopedCommand: 'pnpm --filter backend exec vitest run --project integration',
+        fileList: {
+          files: ['src/modules/a/a.integration.test.ts'],
+          packageDir: 'apps/backend',
+        },
+      };
+
+      const changedRepeats = planRepeatedSteps([stepWithList], 3, {
+        scope: 'changed',
+        changedTests: ['apps/backend/src/modules/a/a.integration.test.ts'],
+      });
+      expect(changedRepeats).toHaveLength(3);
+      expect(changedRepeats[0].fileList).toBeDefined();
+      expect(changedRepeats[1].fileList).toBeUndefined();
+      expect(changedRepeats[1].scopedCommand).toBeUndefined();
+      expect(changedRepeats[2].fileList).toBeUndefined();
+
+      const allRepeats = planRepeatedSteps([stepWithList], 3, { scope: 'all' });
+      expect(allRepeats).toHaveLength(3);
+      expect(allRepeats[0].fileList).toBeDefined();
+      expect(allRepeats[1].fileList).toBeDefined();
+      expect(allRepeats[2].fileList).toBeDefined();
+    });
   });
 });

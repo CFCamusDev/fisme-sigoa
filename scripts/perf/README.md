@@ -222,3 +222,7 @@ node scripts/perf/affected-harness.mjs --mode inject --with-integration
 
 - `--mode diffs --count 25`: evalúa los últimos 25 commits de HU (`feat|fix|refactor|test|perf`) sobre el primer padre de `develop`, lee el contenido de cada commit (`sha^1` vs `sha`), registra el `allReason` de cada ejecución en modo `todo`, comprueba las metas de CA10 (`<= 5` en `todo`, `0` por archivo desconocido, `0` pruebas cambiadas fuera de la selección) y genera `tmp/perf-affected/harness-report.json` y `tmp/perf-affected/harness-summary.md`.
 - `--mode inject --with-integration`: requiere el árbol limpio y ejecuta inyecciones de fallo en muestras representativas (`source`, `factory`, `msw`, `prisma-model`, `dependency`, `data-file`) verificando que toda prueba que falla está en la selección y que la inyección realmente provoca fallos.
+
+### Listas largas de pruebas por archivo (`SIGOA_VITEST_FILE_LIST`, HU-087)
+
+Cuando una selección de `verify-pr-local.mjs` o `test-affected.mjs` supera `MAX_COMMAND_LENGTH` (6 000 caracteres), se escribe un archivo JSON temporal en `os.tmpdir()` y se pasa su ruta en la variable interna `SIGOA_VITEST_FILE_LIST` solo al subproceso de Vitest. Las configuraciones de Vitest de `backend`, `frontend` y `@sigoa/shared` intersectan ese listado con el `include` original de cada proyecto mediante `scripts/ci/vitest-file-list.mjs`. Sin la variable, el comportamiento es idéntico al del CI.
