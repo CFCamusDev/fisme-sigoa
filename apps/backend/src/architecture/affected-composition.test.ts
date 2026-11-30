@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildGraph,
@@ -13,10 +12,6 @@ import {
   selectAffected,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/select.mjs';
-import {
-  refineSharedEdges,
-  // @ts-expect-error script ESM sin declaraciones .d.ts
-} from '../../../../scripts/ci/affected/symbols.mjs';
 
 function createVirtualHost(files: Record<string, string>) {
   const normalized = new Map<string, string>();
@@ -146,10 +141,39 @@ describe('affected composition chain (T-086-05, CA8)', () => {
     );
   });
 
-  it('does not grow the selection of a typical module change', () => {
-    const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-    const graph = buildGraph({ root: repoRoot });
-    refineSharedEdges(graph);
+  it('does not grow the selection of a typical module change and selects subprocess orchestrators', () => {
+    const files = {
+      'apps/backend/src/modules/users/application/bootstrap-admin.ts':
+        'export const bootstrapAdmin = () => true;',
+      'apps/backend/src/modules/users/application/bootstrap-admin.test.ts': `
+        import { bootstrapAdmin } from './bootstrap-admin';
+        export const t = bootstrapAdmin;
+      `,
+      'apps/backend/src/modules/parameters/infrastructure/http/program.routes.integration.test.ts': `
+        import { app } from '../../../../app';
+        export const t = app;
+      `,
+      'apps/backend/src/routes.ts': `
+        import { bootstrapAdmin } from './modules/users/application/bootstrap-admin';
+        export const routes = [bootstrapAdmin];
+      `,
+      'apps/backend/src/app.ts': `
+        import { routes } from './routes';
+        export const app = { routes };
+      `,
+      'apps/backend/src/test/db/worker-isolation.integration.test.ts': `
+        const backendRoot = '../../../';
+        const subset = [
+          'src/modules/parameters/infrastructure/http/program.routes.integration.test.ts',
+        ];
+        export const args = [backendRoot, subset];
+      `,
+    };
+    const graph = buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
 
     const moduleRes = selectAffected({
       changedFiles: ['apps/backend/src/modules/users/application/bootstrap-admin.ts'],
@@ -157,8 +181,10 @@ describe('affected composition chain (T-086-05, CA8)', () => {
       rules,
     });
     expect(moduleRes.mode).toBe('affected');
-    expect(moduleRes.totals.backendUnit.selected).toBe(13);
-    expect(moduleRes.totals.backendIntegration.selected).toBe(7);
+    expect(moduleRes.selection.backendUnit).toEqual([
+      'apps/backend/src/modules/users/application/bootstrap-admin.test.ts',
+    ]);
+    expect(moduleRes.selection.backendIntegration).toEqual([]);
 
     const routesRes = selectAffected({
       changedFiles: ['apps/backend/src/routes.ts'],
@@ -166,8 +192,9 @@ describe('affected composition chain (T-086-05, CA8)', () => {
       rules,
     });
     expect(routesRes.mode).toBe('affected');
-    expect(routesRes.selection.backendIntegration).toContain(
+    expect(routesRes.selection.backendIntegration).toEqual([
+      'apps/backend/src/modules/parameters/infrastructure/http/program.routes.integration.test.ts',
       'apps/backend/src/test/db/worker-isolation.integration.test.ts',
-    );
+    ]);
   });
 });

@@ -624,6 +624,29 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
       reason: `Cambios que afectan E2E: ${Array.from(extraE2eTriggers).sort().join(', ')}`,
     };
   }
+
+  // Pruebas orquestadoras (ej. worker-isolation) que ejecutan en subproceso otras pruebas referenciadas por ruta.
+  const currentlySelectedTests = [
+    ...selectedSets.backendUnit,
+    ...selectedSets.backendIntegration,
+    ...selectedSets.frontend,
+    ...selectedSets.shared,
+  ];
+  for (const selectedTest of currentlySelectedTests) {
+    for (const refMatch of findTextReferenceMatches(selectedTest, graph, rules, {
+      exactFileOnly: true,
+    })) {
+      addSelectedTest(
+        refMatch.testFile,
+        refMatch.category,
+        `referencia por ruta (${refMatch.matchedLiteral}) a prueba afectada ${selectedTest}`,
+        selectedTest,
+        false,
+        'composition',
+      );
+    }
+  }
+
   const selection = {
     backendUnit: Array.from(selectedSets.backendUnit).sort(),
     backendIntegration: Array.from(selectedSets.backendIntegration).sort(),
