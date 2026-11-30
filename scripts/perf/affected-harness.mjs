@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
@@ -513,6 +514,41 @@ function loadBackendIntegrationEnv(root) {
   return result;
 }
 
+const HARNESS_PROBE_DB_PREFIX = 'sigoa_harness_probe';
+
+function withDatabaseName(rawUrl, dbName) {
+  const url = new URL(rawUrl);
+  url.pathname = `/${dbName}`;
+  return url.toString();
+}
+
+async function dropHarnessProbeDatabases(baseUrl) {
+  if (!baseUrl) return;
+  const backendRequire = createRequire(path.join(repoRoot, 'apps', 'backend', 'package.json'));
+  const pgModule = backendRequire('pg');
+  const Client = pgModule.Client ?? pgModule.default?.Client;
+  if (!Client) return;
+  const client = new Client({
+    connectionString: withDatabaseName(baseUrl, 'postgres'),
+    connectionTimeoutMillis: 10_000,
+  });
+  try {
+    await client.connect();
+    const res = await client.query('SELECT datname FROM pg_database WHERE datname LIKE $1', [
+      `${HARNESS_PROBE_DB_PREFIX}%`,
+    ]);
+    for (const row of res.rows) {
+      await client.query(
+        'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
+        [row.datname],
+      );
+      await client.query(`DROP DATABASE IF EXISTS "${row.datname}" WITH (FORCE)`);
+    }
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
 function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
   fs.rmSync(outJsonPath, { force: true });
   const execRes = spawnSync(
@@ -541,7 +577,7 @@ function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
   return extractFailedVitestFiles(parsed, repoRoot);
 }
 
-function runInjectMode(args) {
+async function runInjectMode(args) {
   const status = execFileSync('git', ['status', '--porcelain'], {
     cwd: repoRoot,
     encoding: 'utf8',
@@ -596,6 +632,7 @@ function runInjectMode(args) {
 
       let extraEnv = {};
       const tempFiles = [];
+      let probeBaseUrl = null;
 
       if (kind === 'prisma-model') {
         const migDir = path.dirname(absFile);
@@ -607,6 +644,20 @@ function runInjectMode(args) {
           `-- Harness additive probe\nCREATE UNIQUE INDEX "harness_${table}_fail_idx" ON "${table}" ((1));\n`,
           'utf8',
         );
+        probeBaseUrl =
+          integrationEnv.TEST_DATABASE_URL ||
+          process.env.TEST_DATABASE_URL ||
+          integrationEnv.DATABASE_URL ||
+          process.env.DATABASE_URL ||
+          null;
+        if (probeBaseUrl) {
+          const probeUrl = withDatabaseName(probeBaseUrl, `${HARNESS_PROBE_DB_PREFIX}_test`);
+          extraEnv = {
+            TEST_DATABASE_URL: probeUrl,
+            DATABASE_URL: probeUrl,
+          };
+          await dropHarnessProbeDatabases(probeBaseUrl);
+        }
       } else if (kind === 'dependency') {
         const original = fs.readFileSync(absFile, 'utf8');
         activeCleanup = () => {
@@ -670,6 +721,9 @@ function runInjectMode(args) {
         items.push(comparison);
       } finally {
         cleanupActive();
+        if (probeBaseUrl) {
+          await dropHarnessProbeDatabases(probeBaseUrl);
+        }
       }
     }
   } finally {
@@ -687,9 +741,9 @@ function runInjectMode(args) {
   };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const report = args.mode === 'inject' ? runInjectMode(args) : runDiffsMode(args);
+  const report = args.mode === 'inject' ? await runInjectMode(args) : runDiffsMode(args);
 
   fs.mkdirSync(path.dirname(args.outPath), { recursive: true });
   fs.writeFileSync(args.outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
@@ -712,7 +766,7 @@ function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main();
+    await main();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
