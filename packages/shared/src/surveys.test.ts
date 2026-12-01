@@ -77,9 +77,14 @@ describe('surveys schemas', () => {
     expect(tooMany.success).toBe(false);
   });
 
-  it('rejects an update without fields and a text of 501 characters', () => {
+  it('rejects an update without fields and a text of 2001 characters', () => {
     const emptyUpdate = updateSurveyQuestionRequestSchema.safeParse({});
     expect(emptyUpdate.success).toBe(false);
+
+    const maxValidText = updateSurveyQuestionRequestSchema.safeParse({
+      text: 'x'.repeat(SURVEY_QUESTION_TEXT_MAX_LENGTH),
+    });
+    expect(maxValidText.success).toBe(true);
 
     const tooLongText = updateSurveyQuestionRequestSchema.safeParse({
       text: 'x'.repeat(SURVEY_QUESTION_TEXT_MAX_LENGTH + 1),

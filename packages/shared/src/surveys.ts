@@ -20,7 +20,7 @@ export type SurveyQuestionTypeValue = (typeof SURVEY_QUESTION_TYPES)[number];
 
 export const SURVEY_ID_MAX_LENGTH = 64;
 export const SURVEY_TITLE_MAX_LENGTH = 150;
-export const SURVEY_QUESTION_TEXT_MAX_LENGTH = 500;
+export const SURVEY_QUESTION_TEXT_MAX_LENGTH = 2000;
 export const SURVEY_MAX_EXECUTIONS = 10;
 export const SURVEY_MAX_SECTIONS = 20;
 export const SURVEY_MAX_QUESTIONS_PER_SECTION = 100;
