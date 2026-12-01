@@ -1,1 +1,108 @@
-export {};
+import { Router, type RequestHandler } from 'express';
+import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
+import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
+import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
+import { SurveysController } from './infrastructure/http/surveys.controller.js';
+import {
+  createSessionSurveysRouter,
+  type SurveyRoutePermissionScope,
+} from './infrastructure/http/surveys.routes.js';
+import {
+  ParameterMinParticipationProvider,
+  type MinParticipationParameterResolver,
+} from './infrastructure/prisma/parameter-min-participation-provider.js';
+import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
+import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
+import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
+import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
+import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-scale-reader.js';
+import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
+import { PrismaSurveySessionReader } from './infrastructure/prisma/prisma-survey-session-reader.js';
+import { PrismaSurveyTemplateReader } from './infrastructure/prisma/prisma-survey-template-reader.js';
+
+export interface SurveysModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: SurveyRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: SurveyPermissionChecker;
+  readonly minParticipationResolver: MinParticipationParameterResolver;
+  readonly clock?: () => Date;
+}
+
+export interface SurveysModuleRouters {
+  readonly sessionSurveys: Router;
+}
+
+export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysModuleRouters {
+  if (!deps) {
+    return { sessionSurveys: Router() };
+  }
+
+  const surveyRepository = new PrismaSurveyRepository(deps.dbProvider);
+  const sectionRepository = new PrismaSurveySectionRepository(deps.dbProvider);
+  const questionRepository = new PrismaSurveyQuestionRepository(deps.dbProvider);
+  const sessionReader = new PrismaSurveySessionReader(deps.dbProvider);
+  const executionReader = new PrismaSurveyProcessExecutionReader(deps.dbProvider);
+  const catalogReader = new PrismaSurveyCatalogReader(deps.dbProvider);
+  const templateReader = new PrismaSurveyTemplateReader(deps.dbProvider);
+  const scaleReader = new PrismaSurveyScaleReader(deps.dbProvider);
+  const minParticipationProvider = new ParameterMinParticipationProvider(
+    deps.minParticipationResolver,
+  );
+
+  const createSurveyFromTemplateUseCase = new CreateSurveyFromTemplateUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    sessionReader,
+    executionReader,
+    catalogReader,
+    templateReader,
+    scaleReader,
+    minParticipationProvider,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const controller = new SurveysController({
+    createSurveyFromTemplateUseCase,
+  });
+
+  return {
+    sessionSurveys: createSessionSurveysRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  };
+}
+
+export * from './domain/entities/survey-question.js';
+export * from './domain/entities/survey-section.js';
+export * from './domain/entities/survey.js';
+export * from './domain/errors/index.js';
+export * from './domain/policies/standard-questions.js';
+export * from './domain/policies/survey-generator.js';
+export * from './domain/policies/survey-order.js';
+export * from './domain/policies/survey-process-rules.js';
+export * from './domain/policies/survey-publication-readiness.js';
+export * from './domain/policies/survey-question-rules.js';
+export * from './domain/ports/index.js';
+export * from './application/create-survey-from-template.js';
+export * from './application/create-survey-from-template.types.js';
+export * from './application/edit-survey-question.js';
+export * from './application/edit-survey-question.types.js';
+export * from './application/reorder-survey-questions.js';
+export * from './application/reorder-survey-questions.types.js';
+export * from './application/survey-dto.js';
+export * from './infrastructure/http/surveys.controller.js';
+export * from './infrastructure/http/surveys.routes.js';
