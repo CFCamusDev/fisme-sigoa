@@ -3,6 +3,7 @@ import type { SurveyQuestionType } from '../entities/survey-question.js';
 import type { SurveySectionKind } from '../entities/survey-section.js';
 import { SurveyCatalogWithoutItemsError } from '../errors/survey-catalog-without-items-error.js';
 import { SurveyWithoutProcessesError } from '../errors/survey-without-processes-error.js';
+import { OPEN_QUESTIONS, RESPONDENT_QUESTIONS } from './standard-questions.js';
 import { surveyRuleFor } from './survey-process-rules.js';
 
 export interface GeneratorCatalogItem {
@@ -88,7 +89,7 @@ export function generateSurveyStructure(
   const sections: GeneratedSectionSpec[] = [];
   let sectionOrder = 1;
 
-  const respondentQuestions = input.respondentQuestions ?? [];
+  const respondentQuestions = input.respondentQuestions ?? RESPONDENT_QUESTIONS;
   sections.push({
     kind: 'RESPONDENT',
     title: 'Datos del encuestado y declaración',
@@ -129,7 +130,7 @@ export function generateSurveyStructure(
     });
   }
 
-  const openQuestions = input.openQuestions ?? [];
+  const openQuestions = input.openQuestions ?? OPEN_QUESTIONS;
   sections.push({
     kind: 'OPEN',
     title: 'Preguntas abiertas de mejora continua',
