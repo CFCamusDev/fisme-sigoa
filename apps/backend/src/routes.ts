@@ -392,6 +392,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   });
   app.use('/sessions', surveysModule.sessionSurveys);
   app.use('/survey-questions', surveysModule.surveyQuestions);
+  app.use('/surveys', surveysModule.surveys);
   app.use(
     '/quality-committees',
     createQualityCommitteeModule({

@@ -1,6 +1,8 @@
 import type {
   CreateSurveyRequest,
+  ReorderSurveyRequest,
   SessionIdParam,
+  SurveyIdParam,
   SurveyQuestionIdParam,
   UpdateSurveyQuestionRequest,
 } from '@sigoa/shared';
@@ -10,11 +12,13 @@ import { getValidated } from '../../../../shared/middleware/validate-request.js'
 import type { CreateSurveyFromTemplateUseCase } from '../../application/create-survey-from-template.js';
 import type { EditSurveyQuestionUseCase } from '../../application/edit-survey-question.js';
 import type { ListSessionSurveysUseCase } from '../../application/list-session-surveys.js';
+import type { ReorderSurveyQuestionsUseCase } from '../../application/reorder-survey-questions.js';
 
 export interface SurveysControllerDependencies {
   readonly createSurveyFromTemplateUseCase: CreateSurveyFromTemplateUseCase;
   readonly listSessionSurveysUseCase: ListSessionSurveysUseCase;
   readonly editSurveyQuestionUseCase: EditSurveyQuestionUseCase;
+  readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
 }
 
 /** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/order` (HU-034). */
@@ -22,11 +26,13 @@ export class SurveysController {
   private readonly createSurveyFromTemplateUseCase: CreateSurveyFromTemplateUseCase;
   private readonly listSessionSurveysUseCase: ListSessionSurveysUseCase;
   private readonly editSurveyQuestionUseCase: EditSurveyQuestionUseCase;
+  private readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
 
   constructor(deps: SurveysControllerDependencies) {
     this.createSurveyFromTemplateUseCase = deps.createSurveyFromTemplateUseCase;
     this.listSessionSurveysUseCase = deps.listSessionSurveysUseCase;
     this.editSurveyQuestionUseCase = deps.editSurveyQuestionUseCase;
+    this.reorderSurveyQuestionsUseCase = deps.reorderSurveyQuestionsUseCase;
   }
 
   listSessionSurveys: RequestHandler = async (req, res, next) => {
@@ -75,6 +81,24 @@ export class SurveysController {
         text: body.text,
         scaleId: body.scaleId,
         required: body.required,
+        actorId,
+      });
+
+      res.status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reorderSurvey: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: surveyId } = getValidated(res).params as SurveyIdParam;
+      const body = getValidated(res).body as ReorderSurveyRequest;
+
+      const response = await this.reorderSurveyQuestionsUseCase.execute({
+        surveyId,
+        sections: body.sections,
         actorId,
       });
 

@@ -5,11 +5,13 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
+import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
   createSessionSurveysRouter,
   createSurveyQuestionsRouter,
+  createSurveysRouter,
   type SurveyRoutePermissionScope,
 } from './infrastructure/http/surveys.routes.js';
 import {
@@ -42,11 +44,12 @@ export interface SurveysModuleDependencies {
 export interface SurveysModuleRouters {
   readonly sessionSurveys: Router;
   readonly surveyQuestions: Router;
+  readonly surveys: Router;
 }
 
 export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysModuleRouters {
   if (!deps) {
-    return { sessionSurveys: Router(), surveyQuestions: Router() };
+    return { sessionSurveys: Router(), surveyQuestions: Router(), surveys: Router() };
   }
 
   const surveyRepository = new PrismaSurveyRepository(deps.dbProvider);
@@ -99,10 +102,23 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const reorderSurveyQuestionsUseCase = new ReorderSurveyQuestionsUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    catalogReader,
+    scaleReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new SurveysController({
     createSurveyFromTemplateUseCase,
     listSessionSurveysUseCase,
     editSurveyQuestionUseCase,
+    reorderSurveyQuestionsUseCase,
   });
 
   return {
@@ -112,6 +128,11 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       requirePermission: deps.requirePermission,
     }),
     surveyQuestions: createSurveyQuestionsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    surveys: createSurveysRouter({
       controller,
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
