@@ -1,5 +1,6 @@
 export * from './duplicate-survey-title-error.js';
 export * from './invalid-survey-data-error.js';
+export * from './invalid-survey-order-error.js';
 export * from './survey-catalog-without-items-error.js';
 export * from './survey-execution-not-in-session-error.js';
 export * from './survey-execution-not-open-error.js';
