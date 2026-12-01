@@ -551,6 +551,39 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'sesion.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/sessions/{id}/surveys',
+    requestPath: '/sessions/sess-1/surveys',
+    requiredPermission: 'encuesta.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/sessions/{id}/surveys',
+    requestPath: '/sessions/sess-1/surveys',
+    requiredPermission: 'encuesta.editar',
+    sampleBody: {
+      title: 'Encuesta prueba',
+    },
+  },
+  {
+    method: 'patch',
+    openApiPath: '/survey-questions/{id}',
+    requestPath: '/survey-questions/q-1',
+    requiredPermission: 'encuesta.editar',
+    sampleBody: {
+      text: 'Pregunta prueba',
+    },
+  },
+  {
+    method: 'put',
+    openApiPath: '/surveys/{id}/order',
+    requestPath: '/surveys/survey-1/order',
+    requiredPermission: 'encuesta.editar',
+    sampleBody: {
+      sections: [{ id: 'sec-1', questionIds: ['q-1'] }],
+    },
+  },
+  {
     method: 'post',
     openApiPath: '/quality-committees',
     requestPath: '/quality-committees',
