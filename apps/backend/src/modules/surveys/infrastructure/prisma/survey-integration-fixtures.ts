@@ -144,6 +144,8 @@ export async function createSurveyTestCatalogAndExecution(
       number: 1,
       status: 'PUBLISHED',
       content: '{}',
+      publishedAt: new Date('2026-11-30T00:00:00.000Z'),
+      publishedBy: 'user-1',
       createdBy: 'user-1',
     },
   });
