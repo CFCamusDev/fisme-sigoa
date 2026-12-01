@@ -6,6 +6,7 @@ import {
   activateAccountRequestSchema,
   activateAccountResponseSchema,
   apiErrorResponseSchema,
+  executionBoardResponseSchema,
   changeUserStatusRequestSchema,
   createRoleRequestSchema,
   createUserRequestSchema,
@@ -48,6 +49,71 @@ import {
   responseScaleDtoSchema,
   responseScalesResponseSchema,
   scaleLevelDtoSchema,
+  catalogVersionDtoSchema,
+  sendCatalogVersionToValidationRequestSchema,
+  listCatalogVersionsResponseSchema,
+  createCatalogVersionRequestSchema,
+  catalogObjectivesRequestSchema,
+  catalogAttributesRequestSchema,
+  catalogObjectivesResponseSchema,
+  catalogAttributesResponseSchema,
+  catalogComparisonDtoSchema,
+  catalogVersionDetailDtoSchema,
+  listResolutionsResponseSchema,
+  registerResolutionRequestSchema,
+  resolutionDtoSchema,
+  listTemplatesResponseSchema,
+  previewTemplateRequestSchema,
+  previewTemplateResponseSchema,
+  publishTemplateRequestSchema,
+  saveTemplateDraftRequestSchema,
+  templateDetailDtoSchema,
+  templatePreviewWarningSchema,
+  templateSummaryDtoSchema,
+  templateVariableSchema,
+  templateVersionDtoSchema,
+  templateVersionSummaryDtoSchema,
+  editStakeholderRequestSchema,
+  listStakeholdersResponseSchema,
+  registerStakeholderRequestSchema,
+  stakeholderDtoSchema,
+  voidStakeholderRequestSchema,
+  addStakeholderListMemberRequestSchema,
+  copyStakeholderListRequestSchema,
+  copyStakeholderListResponseSchema,
+  createStakeholderListRequestSchema,
+  listStakeholderListsResponseSchema,
+  stakeholderListDtoSchema,
+  stakeholderListMemberDtoSchema,
+  previewStakeholderImportResponseSchema,
+  confirmStakeholderImportResponseSchema,
+  stakeholderImportRowDtoSchema,
+  stakeholderImportTemplateQuerySchema,
+  createProcessExecutionRequestSchema,
+  createSessionRequestSchema,
+  advanceProcessExecutionRequestSchema,
+  advanceProcessExecutionResponseSchema,
+  closeProcessExecutionRequestSchema,
+  closeProcessExecutionResponseSchema,
+  listProcessExecutionsResponseSchema,
+  nextTransitionResponseSchema,
+  voidProcessExecutionRequestSchema,
+  voidProcessExecutionResponseSchema,
+  listSessionsResponseSchema,
+  saveScheduleRequestSchema,
+  changeScheduleActivityStatusRequestSchema,
+  scheduleActivityDtoSchema,
+  scheduleResponseSchema,
+  processExecutionDtoSchema,
+  registerSessionAttendeesRequestSchema,
+  sessionAttendeesResponseSchema,
+  sessionDtoSchema,
+  updateSessionRequestSchema,
+  registerQualityCommitteeRequestSchema,
+  replaceCommitteeMembersRequestSchema,
+  qualityCommitteeSchema,
+  currentQualityCommitteeResponseSchema,
+  qualityCommitteeListResponseSchema,
 } from '@sigoa/shared';
 import { createAuthRouter } from '../src/modules/auth/infrastructure/http/auth.routes.js';
 import { createUsersRouter } from '../src/modules/users/infrastructure/http/users.routes.js';
@@ -66,8 +132,21 @@ import { createParameterValuesRouter } from '../src/modules/parameters/infrastru
 import type { ParameterValuesController } from '../src/modules/parameters/infrastructure/http/parameter-values.controller.js';
 import { createResponseScalesRouter } from '../src/modules/parameters/infrastructure/http/response-scales.routes.js';
 import type { ResponseScalesController } from '../src/modules/parameters/infrastructure/http/response-scales.controller.js';
+import { createCatalogVersionsRouter } from '../src/modules/catalog/infrastructure/http/catalog-versions.routes.js';
+import type { CatalogVersionsController } from '../src/modules/catalog/infrastructure/http/catalog-versions.controller.js';
+import type { CatalogVersionItemsController } from '../src/modules/catalog/infrastructure/http/catalog-version-items.controller.js';
+import { createResolutionsRouter } from '../src/modules/resolutions/infrastructure/http/resolutions.routes.js';
+import type { ResolutionsController } from '../src/modules/resolutions/infrastructure/http/resolutions.controller.js';
+import { createTemplatesRouter } from '../src/modules/templates/infrastructure/http/templates.routes.js';
+import type { TemplatesController } from '../src/modules/templates/infrastructure/http/templates.controller.js';
+import { createAnnexesRouter } from '../src/modules/templates/infrastructure/http/annexes.routes.js';
+import type { AnnexesController } from '../src/modules/templates/infrastructure/http/annexes.controller.js';
 import { createSemestersRouter } from '../src/modules/parameters/infrastructure/http/semesters.routes.js';
 import type { SemestersController } from '../src/modules/parameters/infrastructure/http/semesters.controller.js';
+import { createStakeholdersRouter } from '../src/modules/stakeholders/infrastructure/http/stakeholders.routes.js';
+import type { StakeholdersController } from '../src/modules/stakeholders/infrastructure/http/stakeholders.controller.js';
+import { createStakeholderListsRouter } from '../src/modules/stakeholders/infrastructure/http/stakeholder-lists.routes.js';
+import type { StakeholderListsController } from '../src/modules/stakeholders/infrastructure/http/stakeholder-lists.controller.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1922,6 +2001,1165 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         'post /response-scales',
         'post /response-scales/{id}/duplicate',
       ]);
+    });
+  });
+
+  describe('OpenAPI Specification for Catalog Versions (HU-013, T-013-14, RF-013, RNF-032)', () => {
+    const base = spec.paths['/catalog-versions'];
+
+    it('documents both operations with bearerAuth and proper status codes', () => {
+      const expectations: [string, string, string[]][] = [
+        ['listCatalogVersions', 'get', ['200', '400', '401', '403', '404']],
+        ['createCatalogVersion', 'post', ['201', '400', '401', '403', '404', '409']],
+      ];
+      for (const [operationId, method, codes] of expectations) {
+        const op = base[method];
+        expect(op.operationId).toBe(operationId);
+        expect(op.tags).toContain('CatalogVersions');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual(codes);
+      }
+    });
+
+    it('validates the response and request examples against the shared schemas', () => {
+      const list200 = base.get.responses['200'];
+      expect(list200.headers['Cache-Control'].example).toBe('no-store');
+      const listExample = list200.content['application/json'].example;
+      expect(listCatalogVersionsResponseSchema.safeParse(listExample).success).toBe(true);
+      expect(listExample.items.length).toBeGreaterThan(1);
+
+      const created = base.post.responses['201'];
+      expect(created.headers['Cache-Control'].example).toBe('no-store');
+      const createdExample = created.content['application/json'].example;
+      expect(catalogVersionDtoSchema.safeParse(createdExample).success).toBe(true);
+      expect(createdExample.status).toBe('DRAFT');
+
+      const requestExample = base.post.requestBody.content['application/json'].example;
+      expect(createCatalogVersionRequestSchema.safeParse(requestExample).success).toBe(true);
+      expect(base.post.requestBody.required).toBe(false);
+    });
+
+    it('explains the open version conflict in the 409 of the create operation (CA2)', () => {
+      const example = base.post.responses['409'].content['application/json'].example;
+      expect(example.error.code).toBe('CONFLICT');
+      expect(example.error.message).toContain('Borrador o En validación');
+    });
+
+    it('matches components.schemas properties with Zod schemas shape', () => {
+      const dto = spec.components.schemas['CatalogVersionDto'];
+      expect(Object.keys(dto.properties).sort()).toEqual(
+        Object.keys(catalogVersionDtoSchema.shape).sort(),
+      );
+      expect([...dto.required].sort()).toEqual(Object.keys(catalogVersionDtoSchema.shape).sort());
+      expect(dto.properties.basedOnVersionId.type).toEqual(['string', 'null']);
+      expect(dto.properties.status.enum).toEqual([
+        'DRAFT',
+        'IN_VALIDATION',
+        'APPROVED',
+        'HISTORICAL',
+      ]);
+
+      const list = spec.components.schemas['ListCatalogVersionsResponse'];
+      expect(Object.keys(list.properties).sort()).toEqual(
+        Object.keys(listCatalogVersionsResponseSchema.shape).sort(),
+      );
+      expect(spec.components.schemas['CreateCatalogVersionRequest'].additionalProperties).toBe(
+        false,
+      );
+    });
+
+    it('documents the item edit and detail operations with bearerAuth and status codes (HU-014, T-014-08)', () => {
+      const expectations: [string, string, string, string[]][] = [
+        [
+          '/catalog-versions/{id}',
+          'get',
+          'getCatalogVersionDetail',
+          ['200', '400', '401', '403', '404'],
+        ],
+        [
+          '/catalog-versions/{id}/objectives',
+          'put',
+          'editCatalogObjectives',
+          ['200', '400', '401', '403', '404', '409'],
+        ],
+        [
+          '/catalog-versions/{id}/attributes',
+          'put',
+          'editCatalogAttributes',
+          ['200', '400', '401', '403', '404', '409'],
+        ],
+      ];
+      for (const [route, method, operationId, codes] of expectations) {
+        const op = spec.paths[route][method];
+        expect(op.operationId).toBe(operationId);
+        expect(op.tags).toContain('CatalogVersions');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.parameters[0]).toMatchObject({ name: 'id', in: 'path', required: true });
+        expect(Object.keys(op.responses).sort()).toEqual(codes);
+        expect(op.responses['200'].headers['Cache-Control'].example).toBe('no-store');
+      }
+    });
+
+    it('documents the send to validation operation with bearerAuth and status codes (HU-015, T-015-04)', () => {
+      const op = spec.paths['/catalog-versions/{id}/validation'].post;
+      expect(op.operationId).toBe('sendCatalogVersionToValidation');
+      expect(op.tags).toContain('CatalogVersions');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.parameters[0]).toMatchObject({ name: 'id', in: 'path', required: true });
+      expect(Object.keys(op.responses).sort()).toEqual(['200', '400', '401', '403', '404', '409']);
+      expect(op.responses['200'].headers['Cache-Control'].example).toBe('no-store');
+      expect(op.requestBody.required).toBe(false);
+      expect(
+        sendCatalogVersionToValidationRequestSchema.safeParse(
+          op.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      const example = op.responses['200'].content['application/json'].example;
+      const parsed = catalogVersionDtoSchema.safeParse(example);
+      expect(parsed.success).toBe(true);
+      expect(example.status).toBe('IN_VALIDATION');
+      expect(
+        spec.components.schemas['SendCatalogVersionToValidationRequest'].additionalProperties,
+      ).toBe(false);
+    });
+
+    it('keeps the item edit examples valid against the shared schemas (HU-014, T-014-08)', () => {
+      const objectives = spec.paths['/catalog-versions/{id}/objectives'].put;
+      for (const example of Object.values(
+        objectives.requestBody.content['application/json'].examples,
+      ) as { value: unknown }[]) {
+        expect(catalogObjectivesRequestSchema.safeParse(example.value).success).toBe(true);
+      }
+      expect(
+        catalogObjectivesResponseSchema.safeParse(
+          objectives.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const attributes = spec.paths['/catalog-versions/{id}/attributes'].put;
+      for (const example of Object.values(
+        attributes.requestBody.content['application/json'].examples,
+      ) as { value: unknown }[]) {
+        expect(catalogAttributesRequestSchema.safeParse(example.value).success).toBe(true);
+      }
+      expect(
+        catalogAttributesResponseSchema.safeParse(
+          attributes.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const detail = spec.paths['/catalog-versions/{id}'].get;
+      expect(
+        catalogVersionDetailDtoSchema.safeParse(
+          detail.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+
+    it('declares the item schemas strict and discriminated by operation (HU-014, T-014-08)', () => {
+      const schemas = spec.components.schemas;
+      for (const name of [
+        'SaveCatalogObjectiveRequest',
+        'SaveCatalogAttributeRequest',
+        'ReorderCatalogItemsRequest',
+        'CatalogObjectiveDto',
+        'CatalogAttributeDto',
+        'CatalogVersionDetailDto',
+        'CatalogObjectivesResponse',
+        'CatalogAttributesResponse',
+      ]) {
+        expect(schemas[name].additionalProperties, name).toBe(false);
+      }
+      expect(schemas['CatalogObjectivesRequest'].discriminator.propertyName).toBe('operation');
+      expect(schemas['CatalogAttributesRequest'].discriminator.propertyName).toBe('operation');
+      expect(schemas['ReorderCatalogItemsRequest'].properties.orderedIds.maxItems).toBe(100);
+      expect(schemas['SaveCatalogAttributeRequest'].required).toContain('name');
+      expect(schemas['SaveCatalogObjectiveRequest'].properties.name).toBeUndefined();
+    });
+
+    it('documents the comparison operation and the history field (HU-017, T-017-05)', () => {
+      const op = spec.paths['/catalog-versions/{baseId}/compare/{targetId}'].get;
+      expect(op.operationId).toBe('compareCatalogVersions');
+      expect(op.tags).toContain('CatalogVersions');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.parameters.map((parameter: { name: string }) => parameter.name)).toEqual([
+        'baseId',
+        'targetId',
+      ]);
+      for (const parameter of op.parameters) {
+        expect(parameter).toMatchObject({ in: 'path', required: true });
+      }
+      expect(Object.keys(op.responses).sort()).toEqual(['200', '400', '401', '403', '404']);
+      expect(op.responses['200'].headers['Cache-Control'].example).toBe('no-store');
+      expect(
+        catalogComparisonDtoSchema.safeParse(
+          op.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const schemas = spec.components.schemas;
+      for (const name of [
+        'CatalogComparisonDto',
+        'CatalogComparedVersionDto',
+        'CatalogItemDiffDto',
+        'CatalogItemSideDto',
+        'WordDiffSegmentDto',
+        'CatalogVersionHistoryDto',
+        'CatalogVersionResolutionDto',
+      ]) {
+        expect(schemas[name].additionalProperties, name).toBe(false);
+      }
+      expect(schemas['CatalogVersionDetailDto'].required).toContain('history');
+      expect(Object.keys(schemas['CatalogComparisonDto'].properties).sort()).toEqual(
+        Object.keys(catalogComparisonDtoSchema.shape).sort(),
+      );
+    });
+
+    it('has bidirectional parity between openapi spec and createCatalogVersionsRouter', () => {
+      const router = createCatalogVersionsRouter({
+        controller: {
+          listCatalogVersions: vi.fn(),
+          createCatalogVersion: vi.fn(),
+        } as unknown as CatalogVersionsController,
+        itemsController: {
+          editObjectives: vi.fn(),
+          editAttributes: vi.fn(),
+          getVersionDetail: vi.fn(),
+          compareVersions: vi.fn(),
+          sendToValidation: vi.fn(),
+        } as unknown as CatalogVersionItemsController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: { method: string; path: string }[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            const normalizedPath =
+              '/catalog-versions' + (layer.route.path === '/' ? '' : layer.route.path);
+            routerEndpoints.push({ method: method.toLowerCase(), path: normalizedPath });
+          }
+        }
+      }
+
+      const key = (e: { method: string; path: string }) => e.method + ' ' + e.path;
+      expect(routerEndpoints.map(key).sort()).toEqual([
+        'get /catalog-versions',
+        'get /catalog-versions/:baseId/compare/:targetId',
+        'get /catalog-versions/:id',
+        'post /catalog-versions',
+        'post /catalog-versions/:id/validation',
+        'put /catalog-versions/:id/attributes',
+        'put /catalog-versions/:id/objectives',
+      ]);
+    });
+  });
+
+  describe('OpenAPI Specification for Resolutions (HU-048, T-048-12, RF-048, RNF-032)', () => {
+    it('documents the three operations with bearerAuth and proper status codes', () => {
+      const expectations: [string, string, string, string[]][] = [
+        ['/resolutions', 'get', 'listResolutions', ['200', '400', '401', '403']],
+        ['/resolutions', 'post', 'registerResolution', ['201', '400', '401', '403', '404', '409']],
+        [
+          '/resolutions/{id}/approve',
+          'post',
+          'approveResolution',
+          ['200', '400', '401', '403', '404', '409'],
+        ],
+      ];
+      for (const [route, method, operationId, codes] of expectations) {
+        const op = spec.paths[route][method];
+        expect(op.operationId).toBe(operationId);
+        expect(op.tags).toContain('Resolutions');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual(codes);
+        const success = op.responses[codes[0] as string];
+        expect(success.headers['Cache-Control'].example).toBe('no-store');
+      }
+    });
+
+    it('validates the request and response examples against the shared schemas', () => {
+      const register = spec.paths['/resolutions'].post;
+      expect(
+        registerResolutionRequestSchema.safeParse(
+          register.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      const registered = register.responses['201'].content['application/json'].example;
+      expect(resolutionDtoSchema.safeParse(registered).success).toBe(true);
+      expect(registered.status).toBe('REGISTERED');
+      expect(registered.pdfFileId).toBeNull();
+
+      const approved =
+        spec.paths['/resolutions/{id}/approve'].post.responses['200'].content['application/json']
+          .example;
+      expect(resolutionDtoSchema.safeParse(approved).success).toBe(true);
+      expect(approved.status).toBe('APPROVED');
+      expect(approved.pdfFileId).not.toBeNull();
+
+      const list =
+        spec.paths['/resolutions'].get.responses['200'].content['application/json'].example;
+      expect(listResolutionsResponseSchema.safeParse(list).success).toBe(true);
+      expect(list.items.length).toBeGreaterThan(1);
+    });
+
+    it('documents the approval body as a binary pdf and the id parameter', () => {
+      const op = spec.paths['/resolutions/{id}/approve'].post;
+      expect(op.requestBody.required).toBe(true);
+      expect(Object.keys(op.requestBody.content)).toEqual(['application/pdf']);
+      expect(op.requestBody.content['application/pdf'].schema).toMatchObject({
+        type: 'string',
+        format: 'binary',
+      });
+      expect(op.parameters[0]).toMatchObject({ name: 'id', in: 'path', required: true });
+    });
+
+    it('documents the list filters and pagination limits', () => {
+      const params = spec.paths['/resolutions'].get.parameters;
+      expect(params.map((param: { name: string }) => param.name).sort()).toEqual([
+        'catalogVersionId',
+        'page',
+        'pageSize',
+        'status',
+        'type',
+      ]);
+      const pageSize = params.find((param: { name: string }) => param.name === 'pageSize');
+      expect(pageSize.schema.maximum).toBe(100);
+    });
+
+    it('matches components.schemas properties with Zod schemas shape', () => {
+      const dto = spec.components.schemas['ResolutionDto'];
+      expect(Object.keys(dto.properties).sort()).toEqual(
+        Object.keys(resolutionDtoSchema.shape).sort(),
+      );
+      expect([...dto.required].sort()).toEqual(Object.keys(resolutionDtoSchema.shape).sort());
+      expect(dto.additionalProperties).toBe(false);
+      expect(dto.properties.pdfFileId.type).toEqual(['string', 'null']);
+      expect(dto.properties.catalogVersionId.type).toEqual(['string', 'null']);
+      expect(dto.properties.approvedAt.type).toEqual(['string', 'null']);
+      expect(dto.properties.approvedBy.type).toEqual(['string', 'null']);
+      expect(dto.properties.status.enum).toEqual(['REGISTERED', 'APPROVED']);
+
+      const request = spec.components.schemas['RegisterResolutionRequest'];
+      expect(Object.keys(request.properties).sort()).toEqual(
+        Object.keys(registerResolutionRequestSchema.shape).sort(),
+      );
+      expect(request.additionalProperties).toBe(false);
+      expect(request.properties.number.maxLength).toBe(40);
+
+      const list = spec.components.schemas['ListResolutionsResponse'];
+      expect(Object.keys(list.properties).sort()).toEqual(
+        Object.keys(listResolutionsResponseSchema.shape).sort(),
+      );
+    });
+
+    it('has bidirectional parity between openapi spec and createResolutionsRouter', () => {
+      const router = createResolutionsRouter({
+        controller: {
+          registerResolution: vi.fn(),
+          approveResolution: vi.fn(),
+          listResolutions: vi.fn(),
+        } as unknown as ResolutionsController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: string[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            const normalizedPath =
+              '/resolutions' + (layer.route.path === '/' ? '' : layer.route.path);
+            routerEndpoints.push(method.toLowerCase() + ' ' + normalizedPath);
+          }
+        }
+      }
+
+      expect(routerEndpoints.sort()).toEqual([
+        'get /resolutions',
+        'post /resolutions',
+        'post /resolutions/:id/approve',
+      ]);
+    });
+  });
+
+  describe('OpenAPI Specification for Templates (HU-018, T-018-17, RF-018, RNF-032)', () => {
+    it('documents the four operations with bearerAuth and proper status codes', () => {
+      const expectations: [string, string, string, string[]][] = [
+        ['/templates', 'get', 'listTemplates', ['200', '400', '401', '403']],
+        ['/templates/{id}', 'get', 'getTemplate', ['200', '400', '401', '403', '404']],
+        [
+          '/templates/{id}/draft',
+          'put',
+          'saveTemplateDraft',
+          ['200', '201', '400', '401', '403', '404', '409'],
+        ],
+        [
+          '/templates/{id}/publish',
+          'post',
+          'publishTemplate',
+          ['200', '400', '401', '403', '404', '409'],
+        ],
+        [
+          '/templates/{id}/preview',
+          'post',
+          'previewTemplate',
+          ['200', '400', '401', '403', '404', '409'],
+        ],
+        [
+          '/annexes/{code}/pdf',
+          'get',
+          'downloadAnnexPdf',
+          ['200', '400', '401', '403', '404', '409', '500'],
+        ],
+      ];
+      for (const [route, method, operationId, codes] of expectations) {
+        const op = spec.paths[route][method];
+        expect(op.operationId).toBe(operationId);
+        expect(op.tags).toContain('Templates');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual(codes);
+        const success = op.responses[codes[0] as string];
+        expect(success.headers['Cache-Control'].example).toBe('no-store');
+      }
+    });
+
+    it('validates the request and response examples against the shared schemas', () => {
+      const list =
+        spec.paths['/templates'].get.responses['200'].content['application/json'].example;
+      expect(listTemplatesResponseSchema.safeParse(list).success).toBe(true);
+      expect(list.items[0].draft).not.toBeNull();
+      expect(list.items[1].draft).toBeNull();
+
+      const detail =
+        spec.paths['/templates/{id}'].get.responses['200'].content['application/json'].example;
+      expect(templateDetailDtoSchema.safeParse(detail).success).toBe(true);
+
+      const put = spec.paths['/templates/{id}/draft'].put;
+      expect(
+        saveTemplateDraftRequestSchema.safeParse(
+          put.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      for (const code of ['200', '201']) {
+        const draft = put.responses[code].content['application/json'].example;
+        expect(templateVersionDtoSchema.safeParse(draft).success).toBe(true);
+        expect(draft.status).toBe('DRAFT');
+        expect(draft.publishedAt).toBeNull();
+      }
+
+      const post = spec.paths['/templates/{id}/publish'].post;
+      expect(
+        publishTemplateRequestSchema.safeParse(post.requestBody.content['application/json'].example)
+          .success,
+      ).toBe(true);
+      const published = post.responses['200'].content['application/json'].example;
+      expect(templateVersionDtoSchema.safeParse(published).success).toBe(true);
+      expect(published.status).toBe('PUBLISHED');
+      expect(published.publishedAt).not.toBeNull();
+
+      const preview = spec.paths['/templates/{id}/preview'].post;
+      expect(
+        previewTemplateRequestSchema.safeParse(
+          preview.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        previewTemplateResponseSchema.safeParse(
+          preview.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+
+    it('documents the id parameter, the list filters and the pagination limits', () => {
+      for (const [route, method] of [
+        ['/templates/{id}', 'get'],
+        ['/templates/{id}/draft', 'put'],
+        ['/templates/{id}/publish', 'post'],
+        ['/templates/{id}/preview', 'post'],
+      ] as const) {
+        expect(spec.paths[route][method].parameters[0]).toMatchObject({
+          name: 'id',
+          in: 'path',
+          required: true,
+          schema: { maxLength: 64 },
+        });
+      }
+      const params = spec.paths['/templates'].get.parameters;
+      expect(params.map((param: { name: string }) => param.name).sort()).toEqual([
+        'page',
+        'pageSize',
+        'type',
+      ]);
+      const pageSize = params.find((param: { name: string }) => param.name === 'pageSize');
+      expect(pageSize.schema).toMatchObject({ maximum: 100, default: 50 });
+      const type = params.find((param: { name: string }) => param.name === 'type');
+      expect(type.schema.enum).toEqual(['ANNEX', 'MINUTES', 'SURVEY', 'INSTRUMENT']);
+    });
+
+    it('matches components.schemas properties with the Zod schemas shape', () => {
+      const pairs: [string, { shape: Record<string, unknown> }][] = [
+        ['TemplateVariable', templateVariableSchema],
+        ['TemplateVersionSummaryDto', templateVersionSummaryDtoSchema],
+        ['TemplateVersionDto', templateVersionDtoSchema],
+        ['TemplateSummaryDto', templateSummaryDtoSchema],
+        ['TemplateDetailDto', templateDetailDtoSchema],
+        ['ListTemplatesResponse', listTemplatesResponseSchema],
+        ['SaveTemplateDraftRequest', saveTemplateDraftRequestSchema],
+        ['PublishTemplateRequest', publishTemplateRequestSchema],
+        ['PreviewTemplateRequest', previewTemplateRequestSchema],
+        ['TemplatePreviewWarning', templatePreviewWarningSchema],
+        ['PreviewTemplateResponse', previewTemplateResponseSchema],
+      ];
+      for (const [name, zodSchema] of pairs) {
+        const schema = spec.components.schemas[name];
+        const keys = Object.keys(zodSchema.shape).sort();
+        expect(Object.keys(schema.properties).sort(), name).toEqual(keys);
+        expect([...schema.required].sort(), name).toEqual(keys);
+        expect(schema.additionalProperties, name).toBe(false);
+      }
+      const version = spec.components.schemas['TemplateVersionSummaryDto'];
+      expect(version.properties.publishedAt.type).toEqual(['string', 'null']);
+      expect(version.properties.status.enum).toEqual(['DRAFT', 'PUBLISHED', 'OBSOLETE']);
+      expect(spec.components.schemas['SaveTemplateDraftRequest'].properties.content.maxLength).toBe(
+        40000,
+      );
+      const summary = spec.components.schemas['TemplateSummaryDto'];
+      expect(summary.properties.published.oneOf).toContainEqual({ type: 'null' });
+      expect(summary.properties.draft.oneOf).toContainEqual({ type: 'null' });
+    });
+
+    it('has bidirectional parity between openapi spec and createTemplatesRouter', () => {
+      const router = createTemplatesRouter({
+        controller: {
+          listTemplates: vi.fn(),
+          getTemplate: vi.fn(),
+          saveDraft: vi.fn(),
+          publishTemplate: vi.fn(),
+          previewTemplate: vi.fn(),
+        } as unknown as TemplatesController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: string[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            const normalizedPath =
+              '/templates' + (layer.route.path === '/' ? '' : layer.route.path);
+            routerEndpoints.push(method.toLowerCase() + ' ' + normalizedPath);
+          }
+        }
+      }
+
+      expect(routerEndpoints.sort()).toEqual([
+        'get /templates',
+        'get /templates/:id',
+        'post /templates/:id/preview',
+        'post /templates/:id/publish',
+        'put /templates/:id/draft',
+      ]);
+    });
+
+    it('has bidirectional parity between openapi spec and createAnnexesRouter (HU-070, T-070-05)', () => {
+      const router = createAnnexesRouter({
+        controller: {
+          downloadPdf: vi.fn(),
+        } as unknown as AnnexesController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: string[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            routerEndpoints.push(`${method.toLowerCase()} /annexes${layer.route.path}`);
+          }
+        }
+      }
+
+      expect(routerEndpoints.sort()).toEqual(['get /annexes/:code/pdf']);
+      expect(spec.paths['/annexes/{code}/pdf'].get.operationId).toBe('downloadAnnexPdf');
+    });
+  });
+
+  describe('OpenAPI Specification for Stakeholders (HU-021, T-021-15, RF-021, RNF-032)', () => {
+    it('documents the four operations with bearerAuth and proper status codes', () => {
+      const operations = [
+        {
+          path: '/stakeholders',
+          method: 'get',
+          id: 'listStakeholders',
+          codes: ['200', '400', '401', '403'],
+        },
+        {
+          path: '/stakeholders',
+          method: 'post',
+          id: 'registerStakeholder',
+          codes: ['201', '400', '401', '403', '409'],
+        },
+        {
+          path: '/stakeholders/{id}',
+          method: 'patch',
+          id: 'editStakeholder',
+          codes: ['200', '400', '401', '403', '404', '409'],
+        },
+        {
+          path: '/stakeholders/{id}/void',
+          method: 'post',
+          id: 'voidStakeholder',
+          codes: ['200', '400', '401', '403', '404', '409'],
+        },
+      ] as const;
+
+      for (const expected of operations) {
+        const op = spec.paths[expected.path]?.[expected.method];
+        expect(op, `${expected.method} ${expected.path}`).toBeDefined();
+        expect(op.operationId).toBe(expected.id);
+        expect(op.tags).toEqual(['Stakeholders']);
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual([...expected.codes]);
+        const successCode = expected.codes[0];
+        expect(op.responses[successCode].headers['Cache-Control'].example).toBe('no-store');
+      }
+    });
+
+    it('validates the request and response examples against the shared schemas', () => {
+      const listExample =
+        spec.paths['/stakeholders'].get.responses['200'].content['application/json'].example;
+      expect(listStakeholdersResponseSchema.safeParse(listExample).success).toBe(true);
+
+      const postOp = spec.paths['/stakeholders'].post;
+      expect(
+        registerStakeholderRequestSchema.safeParse(
+          postOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        stakeholderDtoSchema.safeParse(postOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      const patchOp = spec.paths['/stakeholders/{id}'].patch;
+      expect(
+        editStakeholderRequestSchema.safeParse(
+          patchOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        stakeholderDtoSchema.safeParse(patchOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      const voidOp = spec.paths['/stakeholders/{id}/void'].post;
+      expect(
+        voidStakeholderRequestSchema.safeParse(
+          voidOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        stakeholderDtoSchema.safeParse(voidOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      const pairs: [string, { shape: Record<string, unknown> }][] = [
+        ['StakeholderDto', stakeholderDtoSchema],
+        ['EditStakeholderRequest', editStakeholderRequestSchema],
+        ['VoidStakeholderRequest', voidStakeholderRequestSchema],
+        ['ListStakeholdersResponse', listStakeholdersResponseSchema],
+      ];
+      for (const [name, zodSchema] of pairs) {
+        const schema = spec.components.schemas[name];
+        expect(Object.keys(schema.properties).sort(), name).toEqual(
+          Object.keys(zodSchema.shape).sort(),
+        );
+        expect(schema.additionalProperties, name).toBe(false);
+      }
+      expect(spec.components.schemas.RegisterStakeholderRequest.discriminator.propertyName).toBe(
+        'kind',
+      );
+    });
+
+    it('documents no delete operation', () => {
+      expect(spec.paths['/stakeholders']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}/void']?.delete).toBeUndefined();
+    });
+
+    it('has bidirectional parity between openapi spec and createStakeholdersRouter', () => {
+      const router = createStakeholdersRouter({
+        controller: {
+          registerStakeholder: vi.fn(),
+          editStakeholder: vi.fn(),
+          voidStakeholder: vi.fn(),
+          listStakeholders: vi.fn(),
+        } as unknown as StakeholdersController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: string[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            const normalizedPath = (
+              '/stakeholders' + (layer.route.path === '/' ? '' : layer.route.path)
+            ).replace(/:([a-zA-Z0-9_]+)/g, '{$1}');
+            routerEndpoints.push(`${method.toLowerCase()} ${normalizedPath}`);
+          }
+        }
+      }
+
+      expect(routerEndpoints.sort()).toEqual([
+        'get /stakeholders',
+        'patch /stakeholders/{id}',
+        'post /stakeholders',
+        'post /stakeholders/{id}/void',
+      ]);
+
+      for (const endpoint of routerEndpoints) {
+        const [method, routePath] = endpoint.split(' ');
+        expect(spec.paths[routePath!]?.[method!], endpoint).toBeDefined();
+      }
+    });
+  });
+
+  describe('OpenAPI Specification for Stakeholder Lists (HU-022, T-022-14, RF-022, RNF-032)', () => {
+    it('documents the four operations with bearerAuth and proper status codes', () => {
+      const operations = [
+        {
+          path: '/stakeholder-lists',
+          method: 'get',
+          id: 'listStakeholderLists',
+          codes: ['200', '400', '401', '403'],
+        },
+        {
+          path: '/stakeholder-lists',
+          method: 'post',
+          id: 'createStakeholderList',
+          codes: ['201', '400', '401', '403', '409'],
+        },
+        {
+          path: '/stakeholder-lists/{id}/members',
+          method: 'post',
+          id: 'addStakeholderListMember',
+          codes: ['201', '400', '401', '403', '404', '409'],
+        },
+        {
+          path: '/stakeholder-lists/{id}/copy',
+          method: 'post',
+          id: 'copyStakeholderList',
+          codes: ['201', '400', '401', '403', '404', '409'],
+        },
+      ] as const;
+
+      for (const expected of operations) {
+        const op = spec.paths[expected.path]?.[expected.method];
+        expect(op, `${expected.method} ${expected.path}`).toBeDefined();
+        expect(op.operationId).toBe(expected.id);
+        expect(op.tags).toEqual(['StakeholderLists']);
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual([...expected.codes]);
+        const successCode = expected.codes[0];
+        expect(op.responses[successCode].headers['Cache-Control'].example).toBe('no-store');
+      }
+    });
+
+    it('keeps component schemas and examples aligned with shared Zod schemas', () => {
+      const createOp = spec.paths['/stakeholder-lists'].post;
+      expect(
+        createStakeholderListRequestSchema.safeParse(
+          createOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const addOp = spec.paths['/stakeholder-lists/{id}/members'].post;
+      expect(
+        addStakeholderListMemberRequestSchema.safeParse(
+          addOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const copyOp = spec.paths['/stakeholder-lists/{id}/copy'].post;
+      expect(
+        copyStakeholderListRequestSchema.safeParse(
+          copyOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      const pairs: Array<[string, { shape: Record<string, unknown> }]> = [
+        ['StakeholderListDto', stakeholderListDtoSchema],
+        ['StakeholderListMemberDto', stakeholderListMemberDtoSchema],
+        ['CreateStakeholderListRequest', createStakeholderListRequestSchema],
+        ['AddStakeholderListMemberRequest', addStakeholderListMemberRequestSchema],
+        ['CopyStakeholderListRequest', copyStakeholderListRequestSchema],
+        ['ListStakeholderListsResponse', listStakeholderListsResponseSchema],
+        ['CopyStakeholderListResponse', copyStakeholderListResponseSchema],
+      ];
+      for (const [name, zodSchema] of pairs) {
+        const schema = spec.components.schemas[name];
+        expect(Object.keys(schema.properties).sort(), name).toEqual(
+          Object.keys(zodSchema.shape).sort(),
+        );
+      }
+    });
+
+    it('has no delete operation for stakeholder lists', () => {
+      expect(spec.paths['/stakeholder-lists']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholder-lists/{id}/members']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholder-lists/{id}/copy']?.delete).toBeUndefined();
+    });
+
+    it('has bidirectional parity between openapi spec and createStakeholderListsRouter', () => {
+      const router = createStakeholderListsRouter({
+        controller: {
+          createStakeholderList: vi.fn(),
+          addStakeholderListMember: vi.fn(),
+          copyStakeholderList: vi.fn(),
+          listStakeholderLists: vi.fn(),
+          previewStakeholderImport: vi.fn(),
+          confirmStakeholderImport: vi.fn(),
+          downloadStakeholderImportTemplate: vi.fn(),
+        } as unknown as StakeholderListsController,
+        authenticate: vi.fn(),
+        requirePermission: vi.fn(() => vi.fn()),
+      });
+
+      const routerEndpoints: string[] = [];
+      for (const layer of router.stack) {
+        if (layer.route) {
+          for (const method of Object.keys(layer.route.methods)) {
+            const normalizedPath = (
+              '/stakeholder-lists' + (layer.route.path === '/' ? '' : layer.route.path)
+            ).replace(/:([a-zA-Z0-9_]+)/g, '{$1}');
+            routerEndpoints.push(`${method.toLowerCase()} ${normalizedPath}`);
+          }
+        }
+      }
+
+      expect(routerEndpoints.sort()).toEqual([
+        'get /stakeholder-lists',
+        'get /stakeholder-lists/excel-template',
+        'post /stakeholder-lists',
+        'post /stakeholder-lists/{id}/copy',
+        'post /stakeholder-lists/{id}/import/confirm',
+        'post /stakeholder-lists/{id}/import/preview',
+        'post /stakeholder-lists/{id}/members',
+      ]);
+
+      for (const endpoint of routerEndpoints) {
+        const [method, routePath] = endpoint.split(' ');
+        expect(spec.paths[routePath!]?.[method!], endpoint).toBeDefined();
+      }
+    });
+  });
+
+  describe('OpenAPI Specification for Stakeholder Import (HU-023, T-023-09, RF-023, RNF-032)', () => {
+    it('documents preview, confirm and template operations with bearerAuth and status codes', () => {
+      const operations = [
+        {
+          path: '/stakeholder-lists/{id}/import/preview',
+          method: 'post',
+          id: 'previewStakeholderImport',
+          codes: ['200', '400', '401', '403', '404'],
+        },
+        {
+          path: '/stakeholder-lists/{id}/import/confirm',
+          method: 'post',
+          id: 'confirmStakeholderImport',
+          codes: ['201', '400', '401', '403', '404', '409'],
+        },
+        {
+          path: '/stakeholder-lists/excel-template',
+          method: 'get',
+          id: 'downloadStakeholderImportTemplate',
+          codes: ['200', '400', '401', '403'],
+        },
+      ] as const;
+
+      for (const expected of operations) {
+        const op = spec.paths[expected.path]?.[expected.method];
+        expect(op, `${expected.method} ${expected.path}`).toBeDefined();
+        expect(op.operationId).toBe(expected.id);
+        expect(op.tags).toEqual(['StakeholderLists']);
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(Object.keys(op.responses).sort()).toEqual([...expected.codes]);
+        const successCode = expected.codes[0];
+        expect(op.responses[successCode].headers['Cache-Control'].example).toBe('no-store');
+      }
+
+      const templateOp = spec.paths['/stakeholder-lists/excel-template'].get;
+      expect(templateOp.responses['200'].headers['Content-Disposition'].example).toContain(
+        'attachment; filename=',
+      );
+      expect(
+        templateOp.responses['200'].content[
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        ],
+      ).toBeDefined();
+
+      expect(
+        spec.paths['/stakeholder-lists/{id}/import/preview'].post.requestBody.description,
+      ).toContain('2 MiB');
+      expect(
+        spec.paths['/stakeholder-lists/{id}/import/confirm'].post.requestBody.description,
+      ).toContain('2 MiB');
+    });
+
+    it('keeps component schemas and examples aligned with shared Zod schemas', () => {
+      const previewOp = spec.paths['/stakeholder-lists/{id}/import/preview'].post;
+      const previewExample = previewOp.responses['200'].content['application/json'].example;
+      expect(previewStakeholderImportResponseSchema.safeParse(previewExample).success).toBe(true);
+      expect(stakeholderImportRowDtoSchema.safeParse(previewExample.rows[0]).success).toBe(true);
+
+      const confirmOp = spec.paths['/stakeholder-lists/{id}/import/confirm'].post;
+      const confirmExample = confirmOp.responses['201'].content['application/json'].example;
+      expect(confirmStakeholderImportResponseSchema.safeParse(confirmExample).success).toBe(true);
+
+      expect(stakeholderImportTemplateQuerySchema.safeParse({ type: 'EMPLOYER' }).success).toBe(
+        true,
+      );
+
+      expect(
+        Object.keys(spec.components.schemas.StakeholderImportRowDto.properties).sort(),
+      ).toEqual(['document', 'errors', 'fullName', 'rowNumber', 'status']);
+      expect(
+        Object.keys(spec.components.schemas.PreviewStakeholderImportResponse.properties).sort(),
+      ).toEqual(['listId', 'listType', 'rows', 'totals']);
+      expect(
+        Object.keys(spec.components.schemas.ConfirmStakeholderImportResponse.properties).sort(),
+      ).toEqual(['importId', 'listId', 'rejectedRows', 'totals']);
+    });
+
+    it('does not expose delete operations on stakeholder import routes', () => {
+      expect(spec.paths['/stakeholder-lists/{id}/import/preview']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholder-lists/{id}/import/confirm']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholder-lists/excel-template']?.delete).toBeUndefined();
+    });
+  });
+
+  describe('OpenAPI Specification for Process Executions (HU-027, T-027-11, RF-027, RNF-032)', () => {
+    it('process execution schemas validate their documented examples', () => {
+      const getOp = spec.paths['/process-executions']?.get;
+      const postOp = spec.paths['/process-executions']?.post;
+      expect(getOp).toBeDefined();
+      expect(postOp).toBeDefined();
+      expect(getOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(postOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const requestExample = postOp.requestBody.content['application/json'].example;
+      expect(createProcessExecutionRequestSchema.safeParse(requestExample).success).toBe(true);
+
+      const createdExample = postOp.responses['201'].content['application/json'].example;
+      expect(processExecutionDtoSchema.safeParse(createdExample).success).toBe(true);
+
+      const listExample = getOp.responses['200'].content['application/json'].example;
+      expect(listProcessExecutionsResponseSchema.safeParse(listExample).success).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Sessions (HU-032, T-032-14, RF-032, RNF-032)', () => {
+    it('session schemas validate their documented examples', () => {
+      const postOp = spec.paths['/sessions']?.post;
+      const patchOp = spec.paths['/sessions/{id}']?.patch;
+      const getOp = spec.paths['/process-executions/{id}/sessions']?.get;
+      expect(postOp).toBeDefined();
+      expect(patchOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(postOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(patchOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(getOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const createExample = postOp.requestBody.content['application/json'].example;
+      expect(createSessionRequestSchema.safeParse(createExample).success).toBe(true);
+
+      const createdExample = postOp.responses['201'].content['application/json'].example;
+      expect(sessionDtoSchema.safeParse(createdExample).success).toBe(true);
+
+      const updateExample = patchOp.requestBody.content['application/json'].example;
+      expect(updateSessionRequestSchema.safeParse(updateExample).success).toBe(true);
+
+      const updatedExample = patchOp.responses['200'].content['application/json'].example;
+      expect(sessionDtoSchema.safeParse(updatedExample).success).toBe(true);
+
+      const listExample = getOp.responses['200'].content['application/json'].example;
+      expect(listSessionsResponseSchema.safeParse(listExample).success).toBe(true);
+    });
+
+    it('session attendees schemas validate their documented examples', () => {
+      const putOp = spec.paths['/sessions/{id}/attendees']?.put;
+      const getOp = spec.paths['/sessions/{id}/attendees']?.get;
+      expect(putOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(putOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(getOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const putBodyExample = putOp.requestBody.content['application/json'].example;
+      expect(registerSessionAttendeesRequestSchema.safeParse(putBodyExample).success).toBe(true);
+
+      const putResponseExample = putOp.responses['200'].content['application/json'].example;
+      expect(sessionAttendeesResponseSchema.safeParse(putResponseExample).success).toBe(true);
+
+      const getResponseExample = getOp.responses['200'].content['application/json'].example;
+      expect(sessionAttendeesResponseSchema.safeParse(getResponseExample).success).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Schedule (HU-028, T-028-12, RF-028, RNF-032)', () => {
+    it('schedule schemas validate their documented examples', () => {
+      const getOp = spec.paths['/process-executions/{id}/schedule']?.get;
+      const putOp = spec.paths['/process-executions/{id}/schedule']?.put;
+      const postOp = spec.paths['/process-executions/{id}/schedule/propose']?.post;
+      const patchOp = spec.paths['/schedule-activities/{id}/status']?.patch;
+
+      expect(getOp).toBeDefined();
+      expect(putOp).toBeDefined();
+      expect(postOp).toBeDefined();
+      expect(patchOp).toBeDefined();
+
+      expect(getOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(putOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(postOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(patchOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const getExample = getOp.responses['200'].content['application/json'].example;
+      expect(scheduleResponseSchema.safeParse(getExample).success).toBe(true);
+
+      const putReqExample = putOp.requestBody.content['application/json'].example;
+      expect(saveScheduleRequestSchema.safeParse(putReqExample).success).toBe(true);
+      const putResExample = putOp.responses['200'].content['application/json'].example;
+      expect(scheduleResponseSchema.safeParse(putResExample).success).toBe(true);
+
+      const postResExample = postOp.responses['201'].content['application/json'].example;
+      expect(scheduleResponseSchema.safeParse(postResExample).success).toBe(true);
+
+      const patchReqExample = patchOp.requestBody.content['application/json'].example;
+      expect(changeScheduleActivityStatusRequestSchema.safeParse(patchReqExample).success).toBe(
+        true,
+      );
+      const patchResExample = patchOp.responses['200'].content['application/json'].example;
+      expect(scheduleActivityDtoSchema.safeParse(patchResExample).success).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Process Execution Transitions (HU-029, T-029-05, RF-029, RNF-032)', () => {
+    it('process execution transition schemas validate their documented examples', () => {
+      const advanceOp = spec.paths['/process-executions/{id}/advance']?.post;
+      const nextOp = spec.paths['/process-executions/{id}/next-transition']?.get;
+
+      expect(advanceOp).toBeDefined();
+      expect(nextOp).toBeDefined();
+
+      expect(advanceOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(nextOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const advanceReqExample = advanceOp.requestBody.content['application/json'].example;
+      expect(advanceProcessExecutionRequestSchema.safeParse(advanceReqExample).success).toBe(true);
+
+      const advanceResExample = advanceOp.responses['200'].content['application/json'].example;
+      expect(advanceProcessExecutionResponseSchema.safeParse(advanceResExample).success).toBe(true);
+
+      const nextResExample = nextOp.responses['200'].content['application/json'].example;
+      expect(nextTransitionResponseSchema.safeParse(nextResExample).success).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Execution Board (HU-031, T-031-04, RF-031, RNF-032)', () => {
+    it('execution board schema validates its documented example', () => {
+      const boardOp = spec.paths['/process-executions/{id}/board']?.get;
+
+      expect(boardOp).toBeDefined();
+      expect(boardOp.security).toEqual([{ bearerAuth: [] }]);
+
+      const boardExample = boardOp.responses['200'].content['application/json'].example;
+      expect(executionBoardResponseSchema.safeParse(boardExample).success).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Quality Committees (HU-025, T-025-16, RF-025, RNF-032)', () => {
+    it('quality committee schemas validate their documented examples', () => {
+      const postOp = spec.paths['/quality-committees']?.post;
+      const listOp = spec.paths['/quality-committees']?.get;
+      const currentOp = spec.paths['/quality-committees/current']?.get;
+      const putOp = spec.paths['/quality-committees/{id}/members']?.put;
+
+      expect(postOp).toBeDefined();
+      expect(listOp).toBeDefined();
+      expect(currentOp).toBeDefined();
+      expect(putOp).toBeDefined();
+      expect(postOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(listOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(currentOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(putOp.security).toEqual([{ bearerAuth: [] }]);
+
+      expect(
+        registerQualityCommitteeRequestSchema.safeParse(
+          postOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        qualityCommitteeSchema.safeParse(
+          postOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        replaceCommitteeMembersRequestSchema.safeParse(
+          putOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        qualityCommitteeSchema.safeParse(putOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      expect(
+        currentQualityCommitteeResponseSchema.safeParse(
+          currentOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        qualityCommitteeListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Process Execution Closure (HU-030, T-030-07, RF-030, RNF-032)', () => {
+    it('close and void schemas validate their documented examples', () => {
+      const closeOp = spec.paths['/process-executions/{id}/close']?.post;
+      const voidOp = spec.paths['/process-executions/{id}/void']?.post;
+
+      expect(closeOp).toBeDefined();
+      expect(voidOp).toBeDefined();
+      expect(closeOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(voidOp.security).toEqual([{ bearerAuth: [] }]);
+
+      expect(
+        closeProcessExecutionRequestSchema.safeParse(
+          closeOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        closeProcessExecutionResponseSchema.safeParse(
+          closeOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        voidProcessExecutionRequestSchema.safeParse(
+          voidOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        voidProcessExecutionResponseSchema.safeParse(
+          voidOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 });

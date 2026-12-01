@@ -4,12 +4,15 @@ import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
 import type { Env } from './config/env.js';
 import type { Logger } from './shared/logger/logger.js';
+import { createFileStorage } from './shared/storage/create-file-storage.js';
+import type { FileStorage } from './shared/storage/file-storage.js';
 import {
   createEmailSender,
   type EmailSender,
   type EmailSenderLogger,
 } from './shared/email/index.js';
 import { LogoUrlResolver } from './shared/branding/logo-url-resolver.js';
+import { PuppeteerPdfGenerator, type PdfGenerator } from './shared/pdf/index.js';
 import {
   createAuthModule,
   createAuthServices,
@@ -23,6 +26,35 @@ import {
   createRolesModule,
   createUserAccessModule,
 } from './modules/authorization/index.js';
+import {
+  createCatalogActivationSubscriber,
+  createCatalogVersionsModule,
+} from './modules/catalog/index.js';
+import {
+  createResolutionsModule,
+  PrismaResolutionApprovedPreconditionProvider,
+  type ResolutionApprovedSubscriber,
+} from './modules/resolutions/index.js';
+import {
+  createAnnexesModule,
+  createGenerateAnnexPdfUseCase,
+  createTemplatesModule,
+} from './modules/templates/index.js';
+import {
+  createStakeholderListsModule,
+  createStakeholdersModule,
+} from './modules/stakeholders/index.js';
+import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
+import {
+  createProcessesModule,
+  PrismaSchedulePreconditionProvider,
+  type ExecutionPreconditionProvider,
+} from './modules/processes/index.js';
+import { createQualityCommitteeModule } from './modules/quality-committee/index.js';
+import {
+  createSessionsModule,
+  PrismaExecutionBoardSessionsReader,
+} from './modules/sessions/index.js';
 import { createUsersModule, EmailActivationSender } from './modules/users/index.js';
 import {
   LoginAttemptsParameterProvider,
@@ -41,6 +73,11 @@ export interface AppRoutesDependencies {
   dbProvider: DbProvider;
   env: Env;
   emailSender?: EmailSender;
+  fileStorage?: FileStorage;
+  pdfGenerator?: PdfGenerator;
+  /** Suscriptores de `ResolutionApproved` (HU-016 registra el suyo aquí, D6 del tramo 2 de HU-048). */
+  resolutionApprovedSubscribers?: readonly ResolutionApprovedSubscriber[];
+  processPreconditionProviders?: readonly ExecutionPreconditionProvider[];
   logger?: Logger;
   clock?: () => Date;
   detachedTaskRunner?: DetachedTaskRunner;
@@ -207,6 +244,148 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       logger: deps.logger,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/catalog-versions',
+    createCatalogVersionsModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/resolutions',
+    createResolutionsModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      fileStorage: deps.fileStorage ?? createFileStorage(deps.env),
+      resolutionApprovedSubscribers: [
+        createCatalogActivationSubscriber({
+          unitOfWork: deps.unitOfWork,
+          auditLogger: deps.auditLogger,
+          dbProvider: deps.dbProvider,
+          permissionChecker: authorizationServices.authorizer,
+          clock: deps.clock,
+        }),
+        ...(deps.resolutionApprovedSubscribers ?? []),
+      ],
+      logger: deps.logger,
+      clock: deps.clock,
+    }),
+  );
+  const pdfGenerator = deps.pdfGenerator ?? new PuppeteerPdfGenerator({ logger: deps.logger });
+  const generateAnnexPdfUseCase = createGenerateAnnexPdfUseCase({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    permissionChecker: authorizationServices.authorizer,
+    pdfGenerator,
+    clock: deps.clock,
+  });
+  const stakeholderAnnexPdfGenerator = createStakeholderAnnexPdfGenerator(generateAnnexPdfUseCase);
+  app.use(
+    '/templates',
+    createTemplatesModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      pdfGenerator,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/annexes',
+    createAnnexesModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      pdfGenerator,
+      generateAnnexPdfUseCase,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/stakeholders',
+    createStakeholdersModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/stakeholder-lists',
+    createStakeholderListsModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      annexPdfGenerator: stakeholderAnnexPdfGenerator,
+      clock: deps.clock,
+    }),
+  );
+  const boardSessionsReader = new PrismaExecutionBoardSessionsReader(deps.dbProvider);
+  const processPreconditionProviders = deps.processPreconditionProviders ?? [
+    new PrismaSchedulePreconditionProvider(deps.dbProvider),
+    new PrismaResolutionApprovedPreconditionProvider(deps.dbProvider),
+  ];
+  const processesModule = createProcessesModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    boardSessionsReader,
+    preconditionProviders: processPreconditionProviders,
+    clock: deps.clock,
+  });
+  app.use('/process-executions', processesModule.processExecutions);
+  app.use('/process-executions', processesModule.executionSchedule);
+  app.use('/process-executions', processesModule.executionTransitions);
+  app.use('/process-executions', processesModule.executionBoard);
+  app.use('/schedule-activities', processesModule.scheduleActivities);
+  const sessionsModule = createSessionsModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  });
+  app.use('/sessions', sessionsModule.sessions);
+  app.use('/process-executions', sessionsModule.executionSessions);
+  app.use(
+    '/quality-committees',
+    createQualityCommitteeModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
       clock: deps.clock,
     }),
   );

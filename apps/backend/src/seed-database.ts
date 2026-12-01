@@ -3,7 +3,9 @@ import { BootstrapAdminUseCase } from './modules/users/application/bootstrap-adm
 import type { InitialPasswordHasher } from './modules/users/domain/ports/initial-password-hasher.js';
 import { PrismaBootstrapAdminRepository } from './modules/users/infrastructure/prisma/prisma-bootstrap-admin-repository.js';
 import { seedAuthorization } from './modules/authorization/infrastructure/prisma/seed/authorization-seed.js';
+import { seedCatalogVersionDefaults } from './modules/catalog/infrastructure/prisma/seed/catalog-version-seed.js';
 import { seedProgram } from './modules/parameters/infrastructure/prisma/seed/program-seed.js';
+import { seedTemplateDefaults } from './modules/templates/infrastructure/prisma/seed/template-seed.js';
 import { seedParameterDefaults } from './modules/parameters/infrastructure/prisma/seed/parameter-seed.js';
 import { seedResponseScaleDefaults } from './modules/parameters/infrastructure/prisma/seed/response-scale-seed.js';
 import type { PrismaClient } from './shared/prisma/generated/client.js';
@@ -14,7 +16,7 @@ export const SEED_TRANSACTION_TIMEOUT_MS = 120_000;
 export const SEED_TRANSACTION_MAX_WAIT_MS = 10_000;
 
 /** Clave del bloqueo consultivo que serializa los seeds simultáneos (dos redeploys a la vez). */
-const SEED_ADVISORY_LOCK_KEY = 'sigoa:database-seed';
+export const SEED_ADVISORY_LOCK_KEY = 'sigoa:database-seed';
 
 export interface RunDatabaseSeedOptions {
   readonly prisma: PrismaClient;
@@ -56,6 +58,18 @@ export async function runDatabaseSeed(options: RunDatabaseSeedOptions): Promise<
       id: 'parameters-response-scales',
       run: async (tx) => {
         await seedResponseScaleDefaults(tx);
+      },
+    },
+    {
+      id: 'catalog-version-1',
+      run: async (tx) => {
+        await seedCatalogVersionDefaults(tx);
+      },
+    },
+    {
+      id: 'templates-v1',
+      run: async (tx) => {
+        await seedTemplateDefaults(tx);
       },
     },
     {

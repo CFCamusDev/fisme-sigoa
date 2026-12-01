@@ -1,0 +1,64 @@
+{
+  "description": "Muestras ficticias/estructurales del repositorio para el arnés de inyección de defectos (HU-085, HU-086).",
+  "samples": [
+    {
+      "kind": "source",
+      "category": "application",
+      "file": "apps/backend/src/modules/users/application/bootstrap-admin.ts",
+      "allowAll": false,
+      "maxSelected": 20
+    },
+    {
+      "kind": "source",
+      "category": "shared",
+      "file": "packages/shared/src/annexes.ts",
+      "allowAll": false
+    },
+    {
+      "kind": "source",
+      "category": "frontend",
+      "file": "apps/frontend/src/lib/date.ts",
+      "allowAll": false
+    },
+    {
+      "kind": "source",
+      "category": "compositionRoot",
+      "file": "apps/backend/src/routes.ts",
+      "allowAll": false
+    },
+    {
+      "kind": "factory",
+      "category": "factory",
+      "file": "apps/backend/src/test/factories/catalog.ts",
+      "requiresIntegration": true,
+      "allowAll": false
+    },
+    {
+      "kind": "msw",
+      "category": "msw",
+      "file": "apps/frontend/src/test/msw/handlers.ts",
+      "allowAll": false
+    },
+    {
+      "kind": "data-file",
+      "category": "dataFile",
+      "file": "apps/backend/openapi/openapi.json",
+      "allowAll": false
+    },
+    {
+      "kind": "prisma-model",
+      "category": "prismaModel",
+      "file": "apps/backend/prisma/migrations/20990101000000_harness_program_probe/migration.sql",
+      "table": "programs",
+      "requiresIntegration": true,
+      "allowAll": false
+    },
+    {
+      "kind": "dependency",
+      "category": "dependency",
+      "file": "apps/backend/package.json",
+      "packageName": "jose",
+      "allowAll": false
+    }
+  ]
+}

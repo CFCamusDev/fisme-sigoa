@@ -7,8 +7,8 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
   test('administrator creates a user and deactivates another (CA1, CA3, CA4)', async ({
     page,
     browser,
-  }) => {
-    const timestamp = Date.now();
+  }, testInfo) => {
+    const timestamp = Date.now() * 10 + testInfo.repeatEachIndex;
     const adminEmail = `admin-${timestamp}@example.test`;
     const adminPassword = 'Password123!';
     const adminDni = String(10000000 + (timestamp % 10000000));
@@ -20,7 +20,7 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     const newUserDni = String(30000000 + (timestamp % 10000000));
 
     // 1. Sembrado del administrador y de un usuario docente activo
-    seedUser({
+    await seedUser({
       email: adminEmail,
       password: adminPassword,
       names: 'Administrador',
@@ -32,7 +32,7 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
 
     const uniqueDocenteSurname = `Activo${timestamp % 10000}`;
 
-    seedUser({
+    await seedUser({
       email: otherUserEmail,
       password: otherUserPassword,
       names: 'Docente',
@@ -52,7 +52,10 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     await expect(page.getByRole('heading', { name: 'FISME-SIGOA' })).toBeVisible();
 
     // 3. Navega al módulo de usuarios
-    const usersNavItem = page.getByRole('link', { name: /^usuarios$/i });
+    await page.getByRole('button', { name: 'Administración' }).click();
+    const usersNavItem = page
+      .getByRole('navigation', { name: 'Navegación principal' })
+      .getByRole('link', { name: /^usuarios$/i });
     await usersNavItem.click();
 
     await expect(page).toHaveURL(/\/usuarios/);
@@ -99,7 +102,7 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     });
     await deactivateBtn.click();
 
-    const dialog = page.getByRole('alertdialog');
+    const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
@@ -111,7 +114,7 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     ).toBeVisible();
 
     const confirmDeactivateBtn = dialog.getByRole('button', {
-      name: /confirmar inactivación/i,
+      name: /^inactivar$/i,
     });
     await confirmDeactivateBtn.click();
 
@@ -147,6 +150,10 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     });
     await reactivateBtn.click();
 
+    const reactivateDialog = page.getByRole('dialog');
+    await expect(reactivateDialog).toBeVisible();
+    await reactivateDialog.getByRole('button', { name: /^reactivar$/i }).click();
+
     await expect(
       page.getByText(
         new RegExp(
@@ -162,7 +169,7 @@ test.describe('HU-003 — Gestión de usuarios E2E', () => {
     const teacherEmail = `docente-sin-permiso-${timestamp}@example.test`;
     const teacherPassword = 'Password123!';
 
-    seedUser({
+    await seedUser({
       email: teacherEmail,
       password: teacherPassword,
       names: 'Docente',

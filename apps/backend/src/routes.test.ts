@@ -99,6 +99,198 @@ describe('setupAppRoutes', () => {
     expect(response.status).toBe(401);
   });
 
+  it('mounts /catalog-versions router and rejects unauthenticated requests with 401 (HU-013, T-013-13)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/catalog-versions').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts the catalog item edit routes and rejects unauthenticated requests with 401 (HU-014, T-014-06)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app)
+      .put('/catalog-versions/v1/objectives')
+      .send({ operation: 'REORDER', orderedIds: ['a'] });
+    expect(response.status).toBe(401);
+    const attributes = await request(app)
+      .put('/catalog-versions/v1/attributes')
+      .send({ operation: 'REORDER', orderedIds: ['a'] });
+    expect(attributes.status).toBe(401);
+  });
+
+  it('mounts the compare route and rejects unauthenticated requests with 401 (HU-017, T-017-04)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get('/catalog-versions/v1/compare/v2');
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts the send to validation route and rejects unauthenticated requests with 401 (HU-015, T-015-03)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/catalog-versions/v1/validation').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /resolutions router and rejects unauthenticated requests with 401 (HU-048, T-048-09)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/resolutions').send({});
+    expect(response.status).toBe(401);
+    const approval = await request(app).post('/resolutions/r1/approve').send();
+    expect(approval.status).toBe(401);
+    const listing = await request(app).get('/resolutions');
+    expect(listing.status).toBe(401);
+  });
+
+  it('mounts /templates router and rejects unauthenticated requests with 401 (HU-018, T-018-14)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const listing = await request(app).get('/templates');
+    expect(listing.status).toBe(401);
+    const detail = await request(app).get('/templates/t1');
+    expect(detail.status).toBe(401);
+  });
+
+  it('mounts /stakeholders router and rejects unauthenticated requests with 401 (HU-021, T-021-11)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/stakeholders').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /stakeholder-lists router and rejects unauthenticated requests with 401 (HU-022, T-022-10)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/stakeholder-lists').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /process-executions and rejects unauthenticated requests with 401', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/process-executions').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /sessions and rejects unauthenticated requests with 401', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).post('/sessions').send({});
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /process-executions/:id/sessions and rejects unauthenticated requests with 401', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get('/process-executions/exec-1/sessions');
+    expect(response.status).toBe(401);
+  });
+
+  it('mounts /annexes and rejects unauthenticated requests with 401 (HU-070, T-070-04)', async () => {
+    const app = express();
+    app.use(express.json());
+    setupAppRoutes(app, {
+      unitOfWork: dummyUnitOfWork,
+      auditLogger: dummyAuditLogger,
+      dbProvider: dummyDbProvider,
+      env: createTestEnv(),
+    });
+    app.use(errorHandler);
+
+    const response = await request(app).get('/annexes/FO-01/pdf');
+    expect(response.status).toBe(401);
+  });
+
   it('throws an error in production if APP_PUBLIC_URL is not configured', () => {
     const app = express();
     const prodEnv = createTestEnv({

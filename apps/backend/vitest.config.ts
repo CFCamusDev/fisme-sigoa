@@ -1,6 +1,10 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { narrowCoverageInclude, narrowInclude } from '../../scripts/ci/vitest-file-list.mjs';
 import { resolveWorkerCount } from './src/test/db/worker-databases.ts';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Una base de datos por worker (HU-078): con 1 worker los archivos corren en serie como siempre.
 const integrationWorkers = resolveWorkerCount();
 
@@ -10,7 +14,10 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
-      include: ['src/modules/*/domain/**/*.ts', 'src/modules/*/application/**/*.ts'],
+      include: narrowCoverageInclude(
+        ['src/modules/*/domain/**/*.ts', 'src/modules/*/application/**/*.ts'],
+        { cwd: __dirname },
+      ),
       exclude: [
         'src/**/*.test.ts',
         'src/**/*.spec.ts',
@@ -33,7 +40,12 @@ export default defineConfig({
           name: 'unit',
           globals: true,
           environment: 'node',
-          include: ['src/**/*.test.ts', 'openapi/**/*.test.ts'],
+          pool: 'threads',
+          isolate: false,
+          include: narrowInclude(['src/**/*.test.ts', 'openapi/**/*.test.ts'], {
+            cwd: __dirname,
+            exclude: ['src/**/*.integration.test.ts'],
+          }),
           exclude: ['src/**/*.integration.test.ts'],
         },
       },
@@ -42,7 +54,7 @@ export default defineConfig({
           name: 'integration',
           globals: true,
           environment: 'node',
-          include: ['src/**/*.integration.test.ts'],
+          include: narrowInclude(['src/**/*.integration.test.ts'], { cwd: __dirname }),
           fileParallelism: integrationWorkers > 1,
           maxWorkers: integrationWorkers,
           globalSetup: ['src/test/db/global-setup.ts'],

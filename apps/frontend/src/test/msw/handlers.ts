@@ -9,6 +9,7 @@ export const DEFAULT_TEST_PERMISSIONS = [
   { code: 'permiso.asignar', scope: 'GLOBAL' as const },
   { code: 'parametro.ver', scope: 'GLOBAL' as const },
   { code: 'parametro.editar', scope: 'GLOBAL' as const },
+  { code: 'catalogo.ver', scope: 'GLOBAL' as const },
 ];
 
 export const handlers = [
@@ -17,5 +18,8 @@ export const handlers = [
   }),
   http.get('http://localhost:3000/me/permissions', () => {
     return HttpResponse.json({ permissions: DEFAULT_TEST_PERMISSIONS });
+  }),
+  http.get('http://localhost:3000/process-executions', () => {
+    return HttpResponse.json({ items: [], total: 0, totalPages: 0, page: 1, pageSize: 5 });
   }),
 ];

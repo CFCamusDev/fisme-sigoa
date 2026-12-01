@@ -12,19 +12,33 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
+import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
+import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
+import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
+import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
+import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
+import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
+import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRecuperarContrasenaRouteImport } from './routes/_auth/recuperar-contrasena'
 import { Route as EncuestaTokenRouteImport } from './routes/encuesta/$token'
+import { Route as AppCatalogoHistorialRouteImport } from './routes/_app/catalogo/historial'
+import { Route as AppCatalogoVersionesRouteImport } from './routes/_app/catalogo/versiones'
 import { Route as AppConfiguracionEscalasRouteImport } from './routes/_app/configuracion/escalas'
 import { Route as AppConfiguracionParametrosRouteImport } from './routes/_app/configuracion/parametros'
 import { Route as AppConfiguracionProgramaRouteImport } from './routes/_app/configuracion/programa'
 import { Route as AppConfiguracionSemestresRouteImport } from './routes/_app/configuracion/semestres'
+import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cronograma.$executionId'
+import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
+import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles/index'
 import { Route as AppRolesNuevoRouteImport } from './routes/_app/roles/nuevo'
 import { Route as AppUsuariosIndexRouteImport } from './routes/_app/usuarios/index'
 import { Route as AppUsuariosNuevoRouteImport } from './routes/_app/usuarios/nuevo'
 import { Route as AuthActivarTokenRouteImport } from './routes/_auth/activar.$token'
 import { Route as AuthRestablecerTokenRouteImport } from './routes/_auth/restablecer.$token'
+import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
 import { Route as AppUsuariosUserIdEditarRouteImport } from './routes/_app/usuarios/$userId/editar'
@@ -42,6 +56,46 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAnexosRoute = AppAnexosRouteImport.update({
+  id: '/anexos',
+  path: '/anexos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppComiteCalidadRoute = AppComiteCalidadRouteImport.update({
+  id: '/comite-calidad',
+  path: '/comite-calidad',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
+  id: '/constituyentes',
+  path: '/constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
+  id: '/ejecuciones',
+  path: '/ejecuciones',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
+  id: '/listas-constituyentes',
+  path: '/listas-constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlantillasRoute = AppPlantillasRouteImport.update({
+  id: '/plantillas',
+  path: '/plantillas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResolucionesRoute = AppResolucionesRouteImport.update({
+  id: '/resoluciones',
+  path: '/resoluciones',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSesionesRoute = AppSesionesRouteImport.update({
+  id: '/sesiones',
+  path: '/sesiones',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -56,6 +110,16 @@ const EncuestaTokenRoute = EncuestaTokenRouteImport.update({
   id: '/encuesta/$token',
   path: '/encuesta/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppCatalogoHistorialRoute = AppCatalogoHistorialRouteImport.update({
+  id: '/catalogo/historial',
+  path: '/catalogo/historial',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCatalogoVersionesRoute = AppCatalogoVersionesRouteImport.update({
+  id: '/catalogo/versiones',
+  path: '/catalogo/versiones',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppConfiguracionEscalasRoute = AppConfiguracionEscalasRouteImport.update({
   id: '/configuracion/escalas',
@@ -80,6 +144,23 @@ const AppConfiguracionSemestresRoute =
     path: '/configuracion/semestres',
     getParentRoute: () => AppRoute,
   } as any)
+const AppCronogramaExecutionIdRoute =
+  AppCronogramaExecutionIdRouteImport.update({
+    id: '/cronograma/$executionId',
+    path: '/cronograma/$executionId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEjecucionesExecutionIdRoute =
+  AppEjecucionesExecutionIdRouteImport.update({
+    id: '/ejecuciones_/$executionId',
+    path: '/ejecuciones/$executionId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPlantillasTemplateIdRoute = AppPlantillasTemplateIdRouteImport.update({
+  id: '/plantillas_/$templateId',
+  path: '/plantillas/$templateId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRolesIndexRoute = AppRolesIndexRouteImport.update({
   id: '/roles/',
   path: '/roles/',
@@ -110,6 +191,12 @@ const AuthRestablecerTokenRoute = AuthRestablecerTokenRouteImport.update({
   path: '/restablecer/$token',
   getParentRoute: () => AuthRoute,
 } as any)
+const AppCatalogoVersionesVersionIdRoute =
+  AppCatalogoVersionesVersionIdRouteImport.update({
+    id: '/catalogo/versiones_/$versionId',
+    path: '/catalogo/versiones/$versionId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRolesRoleIdEditarRoute = AppRolesRoleIdEditarRouteImport.update({
   id: '/roles/$roleId/editar',
   path: '/roles/$roleId/editar',
@@ -128,38 +215,66 @@ const AppUsuariosUserIdEditarRoute = AppUsuariosUserIdEditarRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/anexos': typeof AppAnexosRoute
+  '/comite-calidad': typeof AppComiteCalidadRoute
+  '/constituyentes': typeof AppConstituyentesRoute
+  '/ejecuciones': typeof AppEjecucionesRoute
+  '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/plantillas': typeof AppPlantillasRoute
+  '/resoluciones': typeof AppResolucionesRoute
+  '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/catalogo/historial': typeof AppCatalogoHistorialRoute
+  '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
   '/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
+  '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/activar/$token': typeof AuthActivarTokenRoute
   '/restablecer/$token': typeof AuthRestablecerTokenRoute
   '/roles/': typeof AppRolesIndexRoute
   '/usuarios/': typeof AppUsuariosIndexRoute
+  '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
+  '/anexos': typeof AppAnexosRoute
+  '/comite-calidad': typeof AppComiteCalidadRoute
+  '/constituyentes': typeof AppConstituyentesRoute
+  '/ejecuciones': typeof AppEjecucionesRoute
+  '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/plantillas': typeof AppPlantillasRoute
+  '/resoluciones': typeof AppResolucionesRoute
+  '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/catalogo/historial': typeof AppCatalogoHistorialRoute
+  '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
   '/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
+  '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/activar/$token': typeof AuthActivarTokenRoute
   '/restablecer/$token': typeof AuthRestablecerTokenRoute
   '/roles': typeof AppRolesIndexRoute
   '/usuarios': typeof AppUsuariosIndexRoute
+  '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
@@ -168,20 +283,34 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
+  '/_app/anexos': typeof AppAnexosRoute
+  '/_app/comite-calidad': typeof AppComiteCalidadRoute
+  '/_app/constituyentes': typeof AppConstituyentesRoute
+  '/_app/ejecuciones': typeof AppEjecucionesRoute
+  '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/_app/plantillas': typeof AppPlantillasRoute
+  '/_app/resoluciones': typeof AppResolucionesRoute
+  '/_app/sesiones': typeof AppSesionesRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/catalogo/historial': typeof AppCatalogoHistorialRoute
+  '/_app/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/_app/configuracion/escalas': typeof AppConfiguracionEscalasRoute
   '/_app/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/_app/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/_app/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/_app/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
+  '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
   '/_app/roles/nuevo': typeof AppRolesNuevoRoute
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/_auth/activar/$token': typeof AuthActivarTokenRoute
   '/_auth/restablecer/$token': typeof AuthRestablecerTokenRoute
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/usuarios/': typeof AppUsuariosIndexRoute
+  '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/_app/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/_app/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/_app/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
@@ -190,38 +319,66 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/anexos'
+    | '/comite-calidad'
+    | '/constituyentes'
+    | '/ejecuciones'
+    | '/listas-constituyentes'
+    | '/plantillas'
+    | '/resoluciones'
+    | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/catalogo/historial'
+    | '/catalogo/versiones'
     | '/configuracion/escalas'
     | '/configuracion/parametros'
     | '/configuracion/programa'
     | '/configuracion/semestres'
+    | '/cronograma/$executionId'
+    | '/ejecuciones/$executionId'
+    | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
     | '/activar/$token'
     | '/restablecer/$token'
     | '/roles/'
     | '/usuarios/'
+    | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
     | '/usuarios/$userId/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/anexos'
+    | '/comite-calidad'
+    | '/constituyentes'
+    | '/ejecuciones'
+    | '/listas-constituyentes'
+    | '/plantillas'
+    | '/resoluciones'
+    | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/catalogo/historial'
+    | '/catalogo/versiones'
     | '/configuracion/escalas'
     | '/configuracion/parametros'
     | '/configuracion/programa'
     | '/configuracion/semestres'
+    | '/cronograma/$executionId'
+    | '/ejecuciones/$executionId'
+    | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
     | '/activar/$token'
     | '/restablecer/$token'
     | '/roles'
     | '/usuarios'
+    | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
     | '/usuarios/$userId/editar'
@@ -229,20 +386,34 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_auth'
+    | '/_app/anexos'
+    | '/_app/comite-calidad'
+    | '/_app/constituyentes'
+    | '/_app/ejecuciones'
+    | '/_app/listas-constituyentes'
+    | '/_app/plantillas'
+    | '/_app/resoluciones'
+    | '/_app/sesiones'
     | '/_auth/login'
     | '/_auth/recuperar-contrasena'
     | '/encuesta/$token'
     | '/_app/'
+    | '/_app/catalogo/historial'
+    | '/_app/catalogo/versiones'
     | '/_app/configuracion/escalas'
     | '/_app/configuracion/parametros'
     | '/_app/configuracion/programa'
     | '/_app/configuracion/semestres'
+    | '/_app/cronograma/$executionId'
+    | '/_app/ejecuciones_/$executionId'
+    | '/_app/plantillas_/$templateId'
     | '/_app/roles/nuevo'
     | '/_app/usuarios/nuevo'
     | '/_auth/activar/$token'
     | '/_auth/restablecer/$token'
     | '/_app/roles/'
     | '/_app/usuarios/'
+    | '/_app/catalogo/versiones_/$versionId'
     | '/_app/roles/$roleId/editar'
     | '/_app/roles/$roleId/permisos'
     | '/_app/usuarios/$userId/editar'
@@ -277,6 +448,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/anexos': {
+      id: '/_app/anexos'
+      path: '/anexos'
+      fullPath: '/anexos'
+      preLoaderRoute: typeof AppAnexosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/comite-calidad': {
+      id: '/_app/comite-calidad'
+      path: '/comite-calidad'
+      fullPath: '/comite-calidad'
+      preLoaderRoute: typeof AppComiteCalidadRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/constituyentes': {
+      id: '/_app/constituyentes'
+      path: '/constituyentes'
+      fullPath: '/constituyentes'
+      preLoaderRoute: typeof AppConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ejecuciones': {
+      id: '/_app/ejecuciones'
+      path: '/ejecuciones'
+      fullPath: '/ejecuciones'
+      preLoaderRoute: typeof AppEjecucionesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/listas-constituyentes': {
+      id: '/_app/listas-constituyentes'
+      path: '/listas-constituyentes'
+      fullPath: '/listas-constituyentes'
+      preLoaderRoute: typeof AppListasConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plantillas': {
+      id: '/_app/plantillas'
+      path: '/plantillas'
+      fullPath: '/plantillas'
+      preLoaderRoute: typeof AppPlantillasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/resoluciones': {
+      id: '/_app/resoluciones'
+      path: '/resoluciones'
+      fullPath: '/resoluciones'
+      preLoaderRoute: typeof AppResolucionesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sesiones': {
+      id: '/_app/sesiones'
+      path: '/sesiones'
+      fullPath: '/sesiones'
+      preLoaderRoute: typeof AppSesionesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_auth/login': {
       id: '/_auth/login'
       path: '/login'
@@ -297,6 +524,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/encuesta/$token'
       preLoaderRoute: typeof EncuestaTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/catalogo/historial': {
+      id: '/_app/catalogo/historial'
+      path: '/catalogo/historial'
+      fullPath: '/catalogo/historial'
+      preLoaderRoute: typeof AppCatalogoHistorialRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/catalogo/versiones': {
+      id: '/_app/catalogo/versiones'
+      path: '/catalogo/versiones'
+      fullPath: '/catalogo/versiones'
+      preLoaderRoute: typeof AppCatalogoVersionesRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/configuracion/escalas': {
       id: '/_app/configuracion/escalas'
@@ -324,6 +565,27 @@ declare module '@tanstack/react-router' {
       path: '/configuracion/semestres'
       fullPath: '/configuracion/semestres'
       preLoaderRoute: typeof AppConfiguracionSemestresRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cronograma/$executionId': {
+      id: '/_app/cronograma/$executionId'
+      path: '/cronograma/$executionId'
+      fullPath: '/cronograma/$executionId'
+      preLoaderRoute: typeof AppCronogramaExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ejecuciones_/$executionId': {
+      id: '/_app/ejecuciones_/$executionId'
+      path: '/ejecuciones/$executionId'
+      fullPath: '/ejecuciones/$executionId'
+      preLoaderRoute: typeof AppEjecucionesExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plantillas_/$templateId': {
+      id: '/_app/plantillas_/$templateId'
+      path: '/plantillas/$templateId'
+      fullPath: '/plantillas/$templateId'
+      preLoaderRoute: typeof AppPlantillasTemplateIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/roles/': {
@@ -368,6 +630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRestablecerTokenRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_app/catalogo/versiones_/$versionId': {
+      id: '/_app/catalogo/versiones_/$versionId'
+      path: '/catalogo/versiones/$versionId'
+      fullPath: '/catalogo/versiones/$versionId'
+      preLoaderRoute: typeof AppCatalogoVersionesVersionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/roles/$roleId/editar': {
       id: '/_app/roles/$roleId/editar'
       path: '/roles/$roleId/editar'
@@ -393,30 +662,58 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAnexosRoute: typeof AppAnexosRoute
+  AppComiteCalidadRoute: typeof AppComiteCalidadRoute
+  AppConstituyentesRoute: typeof AppConstituyentesRoute
+  AppEjecucionesRoute: typeof AppEjecucionesRoute
+  AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
+  AppPlantillasRoute: typeof AppPlantillasRoute
+  AppResolucionesRoute: typeof AppResolucionesRoute
+  AppSesionesRoute: typeof AppSesionesRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppCatalogoHistorialRoute: typeof AppCatalogoHistorialRoute
+  AppCatalogoVersionesRoute: typeof AppCatalogoVersionesRoute
   AppConfiguracionEscalasRoute: typeof AppConfiguracionEscalasRoute
   AppConfiguracionParametrosRoute: typeof AppConfiguracionParametrosRoute
   AppConfiguracionProgramaRoute: typeof AppConfiguracionProgramaRoute
   AppConfiguracionSemestresRoute: typeof AppConfiguracionSemestresRoute
+  AppCronogramaExecutionIdRoute: typeof AppCronogramaExecutionIdRoute
+  AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
+  AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
   AppRolesNuevoRoute: typeof AppRolesNuevoRoute
   AppUsuariosNuevoRoute: typeof AppUsuariosNuevoRoute
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppUsuariosIndexRoute: typeof AppUsuariosIndexRoute
+  AppCatalogoVersionesVersionIdRoute: typeof AppCatalogoVersionesVersionIdRoute
   AppRolesRoleIdEditarRoute: typeof AppRolesRoleIdEditarRoute
   AppRolesRoleIdPermisosRoute: typeof AppRolesRoleIdPermisosRoute
   AppUsuariosUserIdEditarRoute: typeof AppUsuariosUserIdEditarRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAnexosRoute: AppAnexosRoute,
+  AppComiteCalidadRoute: AppComiteCalidadRoute,
+  AppConstituyentesRoute: AppConstituyentesRoute,
+  AppEjecucionesRoute: AppEjecucionesRoute,
+  AppListasConstituyentesRoute: AppListasConstituyentesRoute,
+  AppPlantillasRoute: AppPlantillasRoute,
+  AppResolucionesRoute: AppResolucionesRoute,
+  AppSesionesRoute: AppSesionesRoute,
   AppIndexRoute: AppIndexRoute,
+  AppCatalogoHistorialRoute: AppCatalogoHistorialRoute,
+  AppCatalogoVersionesRoute: AppCatalogoVersionesRoute,
   AppConfiguracionEscalasRoute: AppConfiguracionEscalasRoute,
   AppConfiguracionParametrosRoute: AppConfiguracionParametrosRoute,
   AppConfiguracionProgramaRoute: AppConfiguracionProgramaRoute,
   AppConfiguracionSemestresRoute: AppConfiguracionSemestresRoute,
+  AppCronogramaExecutionIdRoute: AppCronogramaExecutionIdRoute,
+  AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
+  AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
   AppRolesNuevoRoute: AppRolesNuevoRoute,
   AppUsuariosNuevoRoute: AppUsuariosNuevoRoute,
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppUsuariosIndexRoute: AppUsuariosIndexRoute,
+  AppCatalogoVersionesVersionIdRoute: AppCatalogoVersionesVersionIdRoute,
   AppRolesRoleIdEditarRoute: AppRolesRoleIdEditarRoute,
   AppRolesRoleIdPermisosRoute: AppRolesRoleIdPermisosRoute,
   AppUsuariosUserIdEditarRoute: AppUsuariosUserIdEditarRoute,

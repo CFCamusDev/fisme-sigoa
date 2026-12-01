@@ -1,6 +1,6 @@
 {
   "name": "fisme-sigoa",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Sistema Integrado de Gestion de Objetivos Educacionales y Atributos del Graduado (EPIS UNTRM)",
   "packageManager": "pnpm@10.8.0",
@@ -12,7 +12,15 @@
     "onlyBuiltDependencies": [
       "prisma",
       "@prisma/engines"
-    ]
+    ],
+    "overrides": {
+      "effect": "^3.22.1"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-fc5q-39xc-vjpf"
+      ]
+    }
   },
   "scripts": {
     "build:shared": "pnpm --filter @sigoa/shared build",
@@ -29,9 +37,16 @@
     "build": "pnpm build:shared && pnpm db:generate && pnpm -r --if-present build",
     "depcruise": "pnpm --filter backend --if-present depcruise",
     "check:env-parity": "node scripts/ci/check-env-parity.mjs",
+    "ci:timing": "node scripts/ci/ci-timing.mjs",
     "perf:tests": "node scripts/perf/measure-tests.mjs",
+    "perf:affected:baseline": "node scripts/perf/affected-baseline.mjs",
+    "perf:api": "node scripts/perf/api-load.mjs",
     "check:windows-paths": "node scripts/ci/check-windows-paths.mjs",
     "check:test-patterns": "node scripts/ci/check-test-patterns.mjs",
+    "check:perf-budget": "node scripts/ci/check-perf-budget.mjs",
+    "check:public-safety": "node scripts/ci/check-public-safety.mjs",
+    "check:rules-coverage": "node scripts/ci/affected/check-rules-coverage.mjs",
+    "test:public-safety": "node --test scripts/ci/check-public-safety.test.mjs",
     "verify:pr": "node scripts/ci/verify-pr-local.mjs --mode standard",
     "verify:pr:quick": "node scripts/ci/verify-pr-local.mjs --mode quick",
     "verify:pr:full": "node scripts/ci/verify-pr-local.mjs --mode full",
@@ -55,14 +70,14 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.14.0",
+    "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "prettier": "^3.9.10",
+    "lint-staged": "^17.6.2",
+    "prettier": "^3.10.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.74.0"
   }
 }

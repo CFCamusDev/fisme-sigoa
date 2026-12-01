@@ -154,6 +154,8 @@ model StoredFile {
   sha256    String
   createdAt DateTime @default(now())
 
+  resolution Resolution?
+
   @@unique([provider, publicId])
   @@map("stored_files")
 }
@@ -186,6 +188,7 @@ model User {
   userRoles        UserRole[]
   activationTokens ActivationToken[]
   userPermissions  UserPermission[]
+  committeeMembers CommitteeMember[]
 
   // Auditoría técnica de autoría
   createdBy String?
@@ -244,17 +247,17 @@ enum PermissionScope {
 }
 
 model Role {
-  id            String      @id @default(cuid())
-  code          String      @unique
-  name          String      @unique
+  id            String     @id @default(cuid())
+  code          String     @unique
+  name          String     @unique
   description   String?
-  status        RoleStatus  @default(ACTIVE)
+  status        RoleStatus @default(ACTIVE)
   deactivatedAt DateTime?
-  isPredefined  Boolean     @default(false)
+  isPredefined  Boolean    @default(false)
   createdBy     String?
   updatedBy     String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   rolePermissions RolePermission[]
   userRoles       UserRole[]
@@ -346,6 +349,11 @@ model Program {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  catalogVersions   CatalogVersion[]
+  stakeholderLists  StakeholderList[]
+  processExecutions ProcessExecution[]
+  qualityCommittees QualityCommittee[]
+
   @@map("programs")
 }
 
@@ -363,7 +371,8 @@ model Semester {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  parameters Parameter[]
+  parameters        Parameter[]
+  processExecutions ProcessExecution[]
 
   @@index([startDate])
   @@map("semesters")
@@ -427,4 +436,463 @@ model ScaleLevel {
   @@unique([scaleId, value])
   @@index([scaleId])
   @@map("scale_levels")
+}
+
+// ==============================================================================
+// CATÁLOGO DE OE Y AG (HU-013)
+// ==============================================================================
+
+enum CatalogVersionStatus {
+  DRAFT
+  IN_VALIDATION
+  APPROVED
+  HISTORICAL
+}
+
+model CatalogVersion {
+  id               String               @id @default(cuid())
+  programId        String
+  number           Int
+  status           CatalogVersionStatus @default(DRAFT)
+  basedOnVersionId String?
+  createdBy        String?
+  updatedBy        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  program         Program                @relation(fields: [programId], references: [id], onDelete: Restrict)
+  basedOnVersion  CatalogVersion?        @relation("CatalogVersionOrigin", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
+  derivedVersions CatalogVersion[]       @relation("CatalogVersionOrigin")
+  objectives      EducationalObjective[]
+  attributes        GraduateAttribute[]
+  resolutions       Resolution[]
+  processExecutions ProcessExecution[]
+
+  @@unique([programId, number])
+  @@index([programId, status])
+  @@map("catalog_versions")
+}
+
+model EducationalObjective {
+  id        String   @id @default(cuid())
+  versionId String
+  code      String
+  statement String
+  order     Int
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, code])
+  @@unique([versionId, order])
+  @@index([versionId])
+  @@map("educational_objectives")
+}
+
+model GraduateAttribute {
+  id        String   @id @default(cuid())
+  versionId String
+  code      String
+  name      String
+  statement String
+  order     Int
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, code])
+  @@unique([versionId, order])
+  @@index([versionId])
+  @@map("graduate_attributes")
+}
+
+// ==============================================================================
+// RESOLUCIONES (HU-048, RF-048, RN-063, RN-064)
+// ==============================================================================
+
+enum ResolutionType {
+  EDUCATIONAL_OBJECTIVE
+  GRADUATE_ATTRIBUTE
+  IMPROVEMENT_PLAN
+}
+
+enum ResolutionStatus {
+  REGISTERED
+  APPROVED
+}
+
+model Resolution {
+  id               String           @id @default(cuid())
+  type             ResolutionType
+  number           String
+  issuedOn         DateTime         @db.Date
+  status           ResolutionStatus @default(REGISTERED)
+  catalogVersionId String?
+  pdfFileId        String?          @unique
+  approvedAt       DateTime?
+  approvedBy       String?
+  createdBy        String
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  catalogVersion CatalogVersion? @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  pdfFile        StoredFile?     @relation(fields: [pdfFileId], references: [id], onDelete: Restrict)
+
+  @@unique([number, type])
+  @@unique([catalogVersionId, type])
+  @@index([status])
+  @@map("resolutions")
+}
+
+// ==============================================================================
+// PLANTILLAS OFICIALES (HU-018, RF-018, RN-004, RN-040, RS-024)
+// ==============================================================================
+
+enum TemplateType {
+  ANNEX
+  MINUTES
+  SURVEY
+  INSTRUMENT
+}
+
+model Template {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  name      String
+  type      TemplateType
+  variables Json         @default("[]")
+  createdBy String?
+  updatedBy String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  versions TemplateVersion[]
+
+  @@index([type])
+  @@map("templates")
+}
+
+enum TemplateVersionStatus {
+  DRAFT
+  PUBLISHED
+  OBSOLETE
+}
+
+model TemplateVersion {
+  id          String                @id @default(cuid())
+  templateId  String
+  number      Int
+  status      TemplateVersionStatus @default(DRAFT)
+  content     String                @db.Text
+  publishedAt DateTime?
+  publishedBy String?
+  createdBy   String?
+  updatedBy   String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Restrict)
+
+  @@unique([templateId, number])
+  @@index([templateId, status])
+  @@map("template_versions")
+}
+
+// ==============================================================================
+// CONSTITUYENTES (HU-021, RF-021, RS-037)
+// ==============================================================================
+
+enum StakeholderKind {
+  PERSON
+  INSTITUTION
+}
+
+enum StakeholderStatus {
+  ACTIVE
+  VOIDED
+}
+
+model Stakeholder {
+  id             String            @id @default(cuid())
+  kind           StakeholderKind
+  fullName       String
+  dni            String?           @unique
+  ruc            String?           @unique
+  email          String?
+  mobile         String?
+  position       String?
+  institution    String?
+  sector         String?
+  graduationYear Int?
+  cycle          String?
+  status         StakeholderStatus @default(ACTIVE)
+  voidReason     String?
+  voidedAt       DateTime?
+  voidedBy       String?
+  createdBy      String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  listMemberships StakeholderListMember[]
+
+  @@index([status])
+  @@index([fullName])
+  @@map("stakeholders")
+}
+
+// ==============================================================================
+// LISTAS DEL ANEXO 3 (HU-022, RF-022, RS-037)
+// ==============================================================================
+
+enum StakeholderListType {
+  ADVISORY_BOARD
+  EMPLOYER
+  GRADUATE
+  STUDENT
+  TEACHER
+}
+
+model StakeholderList {
+  id              String              @id @default(cuid())
+  programId       String
+  type            StakeholderListType
+  year            Int
+  studyPlanNumber String?
+  version         String?
+  createdBy       String
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  program Program                 @relation(fields: [programId], references: [id], onDelete: Restrict)
+  members StakeholderListMember[]
+  sessions Session[]
+
+  @@unique([programId, type, year])
+  @@index([type, year])
+  @@map("stakeholder_lists")
+}
+
+model StakeholderListMember {
+  id             String   @id @default(cuid())
+  listId         String
+  stakeholderId  String
+  fullName       String
+  institution    String?
+  ruc            String?
+  sector         String?
+  representative String?
+  activity       String?
+  email          String?
+  mobile         String?
+  position       String?
+  graduationYear Int?
+  cycle          String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  list        StakeholderList @relation(fields: [listId], references: [id], onDelete: Restrict)
+  stakeholder Stakeholder     @relation(fields: [stakeholderId], references: [id], onDelete: Restrict)
+  attendees   Attendee[]
+
+  @@unique([listId, stakeholderId])
+  @@index([stakeholderId])
+  @@map("stakeholder_list_members")
+}
+
+// ==============================================================================
+// EJECUCIONES DE PROCESO (HU-027, RF-027, RS-001)
+// ==============================================================================
+
+enum ProcessType {
+  P611
+  P612
+  P613
+  P621
+  P622
+  P623
+}
+
+enum ProcessExecutionStatus {
+  PLANNED
+  IN_PROGRESS
+  CONSOLIDATING
+  PENDING_APPROVAL
+  CLOSED
+  VOIDED
+}
+
+model ProcessExecution {
+  id               String                 @id @default(cuid())
+  programId        String
+  type             ProcessType
+  name             String
+  year             Int
+  semesterId       String?
+  catalogVersionId String
+  status           ProcessExecutionStatus @default(PLANNED)
+  voidReason       String?
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  program            Program            @relation(fields: [programId], references: [id], onDelete: Restrict)
+  semester           Semester?          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  catalogVersion     CatalogVersion     @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  sessionLinks       SessionExecution[]
+  scheduleActivities ScheduleActivity[]
+
+  @@index([type, year])
+  @@index([status])
+  @@index([catalogVersionId])
+  @@index([semesterId])
+  @@map("process_executions")
+}
+
+// ==============================================================================
+// SESIONES CON CONSTITUYENTES (HU-032, RF-032, RS-030)
+// ==============================================================================
+
+enum SessionModality {
+  VIRTUAL
+  IN_PERSON
+  HYBRID
+}
+
+model Session {
+  id                String              @id @default(cuid())
+  stakeholderType   StakeholderListType
+  stakeholderListId String?
+  sessionDate       DateTime            @db.Date
+  startTime         String
+  modality          SessionModality
+  meetingUrl        String?
+  recordingUrl      String?
+  createdBy         String
+  updatedBy         String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  stakeholderList StakeholderList?   @relation(fields: [stakeholderListId], references: [id], onDelete: Restrict)
+  executions      SessionExecution[]
+  attendees       Attendee[]
+
+  @@unique([stakeholderType, sessionDate, startTime])
+  @@index([stakeholderListId])
+  @@index([sessionDate])
+  @@map("sessions")
+}
+
+model SessionExecution {
+  id                 String   @id @default(cuid())
+  sessionId          String
+  processExecutionId String
+  createdBy          String
+  createdAt          DateTime @default(now())
+
+  session          Session          @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  processExecution ProcessExecution @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, processExecutionId])
+  @@index([processExecutionId])
+  @@map("session_executions")
+}
+
+model Attendee {
+  id           String   @id @default(cuid())
+  sessionId    String
+  listMemberId String
+  position     String?
+  createdBy    String
+  createdAt    DateTime @default(now())
+
+  session    Session               @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, listMemberId])
+  @@index([listMemberId])
+  @@map("attendees")
+}
+
+// ==============================================================================
+// COMITÉ DE CALIDAD (HU-025, RF-025, RS-034, RN-062)
+// ==============================================================================
+
+model QualityCommittee {
+  id          String   @id @default(cuid())
+  programId   String
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  program Program           @relation(fields: [programId], references: [id], onDelete: Restrict)
+  members CommitteeMember[]
+
+  @@index([programId, periodStart])
+  @@map("quality_committees")
+}
+
+enum CommitteeMemberPosition {
+  PRESIDENT
+  MEMBER
+}
+
+model CommitteeMember {
+  id          String                  @id @default(cuid())
+  committeeId String
+  fullName    String
+  degree      String
+  position    CommitteeMemberPosition
+  userId      String?
+  createdBy   String
+  createdAt   DateTime                @default(now())
+
+  committee QualityCommittee @relation(fields: [committeeId], references: [id], onDelete: Restrict)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([committeeId, userId])
+  @@index([userId])
+  @@map("committee_members")
+}
+
+// ==============================================================================
+// CRONOGRAMA DE EJECUCIÓN DE PROCESOS (HU-028, RF-028, RS-022)
+// ==============================================================================
+
+enum ScheduleActivityStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model ScheduleActivity {
+  id                 String                 @id @default(cuid())
+  processExecutionId String
+  number             Int
+  activity           String
+  responsible        String
+  goal               String?
+  indicator          String?
+  startDate          DateTime?              @db.Date
+  endDate            DateTime?              @db.Date
+  status             ScheduleActivityStatus @default(PENDING)
+  actualEndDate      DateTime?              @db.Date
+  createdBy          String
+  updatedBy          String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  processExecution ProcessExecution @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
+
+  @@unique([processExecutionId, number])
+  @@map("schedule_activities")
 }

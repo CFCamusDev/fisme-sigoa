@@ -61,7 +61,7 @@ test.describe('HU-008 — Autorización por permiso y alcance E2E', () => {
     const teacherPassword = 'Password123!';
 
     // 1. Sembrado de Docente (solo tiene permisos OWN de medición directa e indirecta, sin usuario.* ni rol.*)
-    seedUser({
+    await seedUser({
       email: teacherEmail,
       password: teacherPassword,
       names: 'Docente',
@@ -163,12 +163,17 @@ test.describe('HU-008 — Autorización por permiso y alcance E2E', () => {
 
     const mainNav = page.getByRole('navigation', { name: 'Navegación principal' });
     await expect(mainNav.getByRole('link', { name: 'Panel' })).toBeVisible();
+    await mainNav.getByRole('button', { name: 'Administración' }).click();
+    await mainNav.getByRole('button', { name: 'Configuración' }).click();
+    await mainNav.getByRole('button', { name: 'Catálogo y documentos' }).click();
+
     await expect(mainNav.getByRole('link', { name: 'Usuarios' })).toBeVisible();
     await expect(mainNav.getByRole('link', { name: 'Roles' })).toBeVisible();
     await expect(mainNav.getByRole('link', { name: 'Programa' })).toBeVisible();
     await expect(mainNav.getByRole('link', { name: 'Semestres' })).toBeVisible();
     await expect(mainNav.getByRole('link', { name: 'Parámetros' })).toBeVisible();
     await expect(mainNav.getByRole('link', { name: 'Escalas' })).toBeVisible();
+    await expect(mainNav.getByRole('link', { name: 'Catálogo' })).toBeVisible();
 
     await mainNav.getByRole('link', { name: 'Semestres' }).click();
     await expect(page).toHaveURL(/\/configuracion\/semestres/);
@@ -182,6 +187,12 @@ test.describe('HU-008 — Autorización por permiso y alcance E2E', () => {
     await expect(page).toHaveURL(/\/configuracion\/escalas/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Escalas de respuesta' }),
+    ).toBeVisible();
+
+    await mainNav.getByRole('link', { name: 'Catálogo' }).click();
+    await expect(page).toHaveURL(/\/catalogo\/versiones/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Versiones del catálogo' }),
     ).toBeVisible();
 
     await mainNav.getByRole('link', { name: 'Programa' }).click();

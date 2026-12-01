@@ -1,0 +1,192 @@
+{
+  "compositionRoots": [
+    "apps/backend/src/routes.ts",
+    "apps/backend/src/app.ts",
+    "apps/backend/src/server.ts"
+  ],
+  "compositionChain": [
+    "apps/backend/src/routes.ts",
+    "apps/backend/src/app.ts",
+    "apps/backend/src/server.ts"
+  ],
+  "globalTriggers": [
+    { "pattern": "pnpm-lock.yaml", "reason": "Lockfile de dependencias del monorepo" },
+    { "pattern": "tsconfig*.json", "reason": "Configuración base de TypeScript" },
+    { "pattern": "apps/*/tsconfig*.json", "reason": "Configuración de TypeScript de aplicación" },
+    { "pattern": "packages/*/tsconfig*.json", "reason": "Configuración de TypeScript de paquete" },
+    { "pattern": "apps/*/vitest*.config.*", "reason": "Configuración de Vitest" },
+    { "pattern": "packages/*/vitest*.config.*", "reason": "Configuración de Vitest" },
+    {
+      "pattern": "apps/frontend/vitest-projects.json",
+      "reason": "Asignación de proyectos de Vitest del frontend"
+    },
+    {
+      "pattern": "apps/backend/prisma/migrations/migration_lock.toml",
+      "reason": "Proveedor de migraciones de Prisma"
+    },
+    {
+      "pattern": "apps/backend/prisma.config.ts",
+      "reason": "Define rutas de esquema, migraciones y base de datos de Prisma"
+    },
+    {
+      "pattern": "apps/frontend/playwright.config.*",
+      "reason": "Configuración global de Playwright E2E"
+    },
+    { "pattern": ".nvmrc", "reason": "Define la versión de Node.js del repositorio" },
+    { "pattern": ".npmrc", "reason": "Configura la instalación y resolución de paquetes en pnpm" },
+    { "pattern": "pnpm-workspace.yaml", "reason": "Define los paquetes y resolución del monorepo" }
+  ],
+  "inertPatterns": [
+    "docs/**",
+    "**/*.md",
+    "**/*.csv",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.svg",
+    "**/*.webp",
+    "**/*.gif",
+    "**/*.ico",
+    ".agents/**",
+    ".claude/**",
+    ".gitattributes",
+    ".gitignore",
+    ".husky/**",
+    ".github/dependabot.yml"
+  ],
+  "scopes": {
+    "static": [
+      "eslint.config.mjs",
+      "commitlint.config.mjs",
+      ".prettierrc",
+      ".prettierignore",
+      "apps/*/.prettierignore",
+      ".editorconfig",
+      "apps/backend/.dependency-cruiser.cjs"
+    ],
+    "deploy": [
+      "**/Dockerfile*",
+      ".dockerignore",
+      "apps/frontend/nginx.conf",
+      "apps/frontend/security-headers.conf",
+      "docker-compose*.yml",
+      "deploy/**"
+    ],
+    "frontend": [
+      "apps/frontend/vite.config.ts",
+      "apps/frontend/index.html",
+      "apps/frontend/components.json",
+      "apps/frontend/scripts/**"
+    ],
+    "workflows": [".github/workflows/**"]
+  },
+  "referenceData": [
+    "package.json",
+    "apps/backend/openapi/openapi.json",
+    ".env.example",
+    "apps/backend/.env.example",
+    "apps/frontend/.env.example",
+    "deploy/stack.env.example",
+    "apps/backend/test-fixtures/**",
+    "scripts/**/*.json",
+    "scripts/**/*.sh",
+    "scripts/**/*.yml"
+  ],
+  "prisma": {
+    "schema": "apps/backend/prisma/schema.prisma",
+    "migrations": "apps/backend/prisma/migrations/*/migration.sql"
+  },
+  "packageRules": {
+    "manifestPatterns": ["package.json", "apps/*/package.json", "packages/*/package.json"],
+    "lockfile": "pnpm-lock.yaml",
+    "baseTools": [
+      "typescript",
+      "vitest",
+      "@vitest/*",
+      "vite",
+      "@vitejs/*",
+      "eslint",
+      "eslint-*",
+      "@eslint/*",
+      "typescript-eslint",
+      "prettier",
+      "@playwright/test",
+      "prisma",
+      "@prisma/*",
+      "react",
+      "react-dom",
+      "tsx"
+    ],
+    "inertFields": [
+      "scripts",
+      "description",
+      "version",
+      "lint-staged",
+      "keywords",
+      "name",
+      "private",
+      "author",
+      "license"
+    ],
+    "staticPnpmSubfields": ["auditConfig"],
+    "globalFields": [
+      "overrides",
+      "packageManager",
+      "engines",
+      "type",
+      "exports",
+      "main",
+      "types",
+      "bin",
+      "workspaces",
+      "resolutions"
+    ],
+    "globalPnpmSubfields": ["onlyBuiltDependencies", "patchedDependencies", "overrides"]
+  },
+  "startupTriggers": [
+    {
+      "pattern": "apps/frontend/src/test/setup*.ts",
+      "app": "frontend",
+      "tests": false,
+      "reason": "Archivo de arranque de Vitest en el frontend"
+    },
+    {
+      "pattern": "apps/backend/src/test/db/**",
+      "app": "backend",
+      "tests": false,
+      "reason": "Infraestructura de base de datos de pruebas del backend"
+    }
+  ],
+  "moduleAffinity": {
+    "modulePrefix": "apps/backend/src/modules/",
+    "rootIntegrationPrefix": "apps/backend/src/"
+  },
+  "e2eFullTriggers": [
+    "apps/frontend/src/**",
+    "packages/shared/**",
+    "apps/backend/src/routes.ts",
+    "apps/frontend/src/routes/**",
+    "apps/backend/src/modules/auth/**",
+    "apps/frontend/src/features/auth/**",
+    "apps/backend/src/test/e2e/**",
+    "apps/frontend/e2e/**"
+  ],
+  "e2eExclude": ["apps/frontend/src/test/**"],
+  "knownCodePatterns": [
+    "apps/backend/src/**",
+    "apps/frontend/src/**",
+    "apps/frontend/e2e/**",
+    "packages/shared/src/**",
+    "scripts/**"
+  ],
+  "testPatterns": {
+    "backendIntegration": ["apps/backend/src/**/*.integration.test.ts"],
+    "backendUnit": ["apps/backend/src/**/*.test.ts", "apps/backend/openapi/**/*.test.ts"],
+    "frontend": [
+      "apps/frontend/src/**/*.{test,spec}.{ts,tsx}",
+      "apps/frontend/scripts/**/*.test.mjs"
+    ],
+    "shared": ["packages/shared/src/**/*.{test,spec}.ts"],
+    "e2e": ["apps/frontend/e2e/**/*.spec.ts"]
+  }
+}
