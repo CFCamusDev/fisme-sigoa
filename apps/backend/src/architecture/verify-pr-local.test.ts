@@ -688,8 +688,8 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       expect(content).toMatch(/refs\/heads\/main\|refs\/heads\/develop/);
       expect(content).toMatch(/Empujón directo denegado/);
 
-      // Invoca verify:pr:quick para ramas de trabajo
-      expect(content).toMatch(/pnpm verify:pr:quick/);
+      // Invoca verify:gate para ramas de trabajo (HU-088)
+      expect(content).toMatch(/pnpm verify:gate/);
       expect(content).toMatch(/node_modules/);
     });
   });
@@ -2261,8 +2261,8 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(timings.totalBudgetMs).toBe(180_000);
       expect(timings.exceededTotal).toBe(false);
       expect(timings.groups).toEqual([
-        { id: 'estaticas', durationMs: 40_000, budgetMs: 30_000, exceededBudget: true },
         { id: 'integracion', durationMs: 30_000, budgetMs: 45_000, exceededBudget: false },
+        { id: 'estaticas', durationMs: 40_000, budgetMs: 30_000, exceededBudget: true },
       ]);
       expect(timings.warnings[0]).toContain("'estaticas'");
     });
