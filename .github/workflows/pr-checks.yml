@@ -386,17 +386,30 @@ jobs:
     needs: convenciones
     steps:
       - uses: actions/checkout@v7
+      - name: Calcular alcance de imágenes
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/image-scope.mjs
       - uses: pnpm/action-setup@v6
+        if: steps.scope.outputs.run == 'true'
       - uses: actions/setup-node@v7
+        if: steps.scope.outputs.run == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
       - name: Validar endurecimiento de Docker Compose
+        if: steps.scope.outputs.run == 'true'
         run: docker compose --env-file deploy/stack.env.example -f docker-compose.prod.yml config --format json | node scripts/ci/verify-compose-hardening.mjs
       - name: Pruebas de humo de imágenes Docker y PDF Open Sans
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/ci/smoke-image.sh
       - name: Prueba de despliegue desde cero (migrate, seed y primer administrador)
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/ci/smoke-fresh-deploy.sh
       - name: Diagnóstico del entorno host y Docker ante fallos
         if: failure()

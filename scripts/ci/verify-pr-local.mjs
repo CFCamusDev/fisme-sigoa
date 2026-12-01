@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveBashPath } from './resolve-bash-path.mjs';
 import { isGlobalTrigger, loadRules } from './affected/rules.mjs';
 import { collectChangedFiles, runSelection } from './affected/select.mjs';
+import { touchesImageOrPdfScope } from './image-scope.mjs';
 import {
   POSTGRES_TEST_START_HINT,
   evaluateTestPostgresStatus,
@@ -15,7 +16,12 @@ import {
 } from './postgres-test-probe.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
 
-export { evaluateTestPostgresStatus, POSTGRES_TEST_START_HINT, probeTestPostgres };
+export {
+  evaluateTestPostgresStatus,
+  POSTGRES_TEST_START_HINT,
+  probeTestPostgres,
+  touchesImageOrPdfScope,
+};
 
 /**
  * Valida el nombre de la rama según convenciones institucionales (AGENTS §8.1).
@@ -898,32 +904,6 @@ export const SCOPE_SKIPPABLE_STEP_IDS = ['docker-smoke', 'pdf-stability', 'fresh
 
 /** Motivo que se registra en el informe para lo omitido por alcance. */
 export const SCOPE_SKIP_REASON = 'omitido por alcance';
-
-/**
- * Rutas que activan docker-smoke, pdf-stability y fresh-deploy: imágenes, compose, despliegue,
- * lockfile, PDF, esquema de Prisma y seed (HU-079).
- * @param {string} file ruta con separadores / (relativa a la raíz del repositorio)
- * @returns {boolean}
- */
-export function touchesImageOrPdfScope(file) {
-  const baseName = file.slice(file.lastIndexOf('/') + 1);
-  return (
-    baseName.startsWith('Dockerfile') ||
-    baseName === '.dockerignore' ||
-    baseName.startsWith('docker-compose') ||
-    file === 'apps/frontend/nginx.conf' ||
-    file === 'apps/frontend/security-headers.conf' ||
-    file.startsWith('deploy/') ||
-    file === 'pnpm-lock.yaml' ||
-    file === 'scripts/ci/smoke-image.sh' ||
-    file === 'scripts/ci/smoke-fresh-deploy.sh' ||
-    file.startsWith('apps/backend/prisma/') ||
-    file.startsWith('apps/backend/src/seed') ||
-    file.startsWith('apps/backend/src/shared/pdf/') ||
-    file.startsWith('apps/backend/src/shared/branding/') ||
-    file === 'docs/despliegue.md'
-  );
-}
 
 /**
  * Decide qué pasos se omiten por alcance. Nunca omite en el CI ni con --force-all, ni cuando no se
@@ -2012,6 +1992,10 @@ export const WORKFLOW_EXCLUSIONS = [
   {
     pattern: /ALTER SYSTEM SET fsync=off/,
     reason: 'Ajuste de durabilidad en el servicio PostgreSQL efímero del CI (el equivalente local es postgres-test).',
+  },
+  {
+    pattern: /scripts\/ci\/image-scope\.mjs/,
+    reason: 'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
   },
 ];
 
