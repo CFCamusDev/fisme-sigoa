@@ -1,4 +1,10 @@
-import type { StandardQuestionDefinition } from './survey-generator.js';
+import type { SurveyQuestionType } from '../entities/survey-question.js';
+
+export interface StandardQuestionDefinition {
+  readonly type: SurveyQuestionType;
+  readonly text: string;
+  readonly required: boolean;
+}
 
 export const RESPONDENT_QUESTIONS: readonly StandardQuestionDefinition[] = [
   {

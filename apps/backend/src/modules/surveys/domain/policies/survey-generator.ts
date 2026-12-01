@@ -3,8 +3,14 @@ import type { SurveyQuestionType } from '../entities/survey-question.js';
 import type { SurveySectionKind } from '../entities/survey-section.js';
 import { SurveyCatalogWithoutItemsError } from '../errors/survey-catalog-without-items-error.js';
 import { SurveyWithoutProcessesError } from '../errors/survey-without-processes-error.js';
-import { OPEN_QUESTIONS, RESPONDENT_QUESTIONS } from './standard-questions.js';
+import {
+  OPEN_QUESTIONS,
+  RESPONDENT_QUESTIONS,
+  type StandardQuestionDefinition,
+} from './standard-questions.js';
 import { surveyRuleFor } from './survey-process-rules.js';
+
+export type { StandardQuestionDefinition };
 
 export interface GeneratorCatalogItem {
   readonly id: string;
@@ -20,12 +26,6 @@ export interface GeneratorExecutionInput {
   readonly templateVersionId: string;
   readonly items: readonly GeneratorCatalogItem[];
   readonly defaultScaleId: string | null;
-}
-
-export interface StandardQuestionDefinition {
-  readonly type: SurveyQuestionType;
-  readonly text: string;
-  readonly required: boolean;
 }
 
 export interface GenerateSurveyStructureInput {
