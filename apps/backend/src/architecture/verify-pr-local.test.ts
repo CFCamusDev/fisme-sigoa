@@ -2197,4 +2197,25 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(env.SIGOA_NO_CACHE).toBe('1');
     });
   });
+
+  describe('gate mode (T-088-09)', () => {
+    it('plans the gate mode with conventions, public safety, lint and types', () => {
+      const plan = buildExecutionPlan('gate');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toEqual([
+        'branch-name',
+        'commit-messages',
+        'forbidden-files',
+        'public-safety',
+        'branch-sync',
+        'format',
+        'lint',
+        'typecheck',
+      ]);
+      expect(ids).not.toContain('audit');
+      expect(ids).not.toContain('integration-tests');
+      expect(ids).not.toContain('e2e');
+    });
+  });
 });

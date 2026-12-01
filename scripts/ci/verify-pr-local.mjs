@@ -259,6 +259,38 @@ export function buildExecutionPlan(mode, options = {}) {
       'Ejecuta git fetch origin develop && git rebase origin/develop para sincronizar.',
   });
 
+  if (mode === 'gate') {
+    plan.push({
+      id: 'format',
+      name: 'Verificación de formato Prettier',
+      group: 'calidad',
+      command: 'pnpm format:check',
+      actionSuggestion: 'Ejecuta pnpm format para corregir el estilo de formato.',
+      timeoutMs: 180_000,
+    });
+    plan.push({
+      id: 'lint',
+      name: 'Linter y tokens de diseño',
+      group: 'calidad',
+      command: 'pnpm lint',
+      actionSuggestion: 'Corrige los errores de ESLint o violaciones de tokens de diseño.',
+      timeoutMs: 120_000,
+    });
+    plan.push({
+      id: 'typecheck',
+      name: 'Comprobación estática de tipos (TypeScript)',
+      group: 'calidad',
+      command: 'pnpm typecheck',
+      parallelCommand: 'pnpm -r --if-present typecheck',
+      actionSuggestion: 'Corrige los errores de tipos reportados por tsc.',
+      timeoutMs: 120_000,
+    });
+    if (options.only && Array.isArray(options.only) && options.only.length > 0) {
+      return plan.filter((p) => options.only.includes(p.id) || options.only.includes(p.group));
+    }
+    return plan;
+  }
+
   // 2. Calidad rápida y seguridad
   plan.push({
     id: 'env-parity',
@@ -464,8 +496,8 @@ export function computeOverallStatus(checks, mode) {
   // Lo omitido por alcance (HU-078, D5) no bloquea: el informe lo lista, pero no cambia el resultado.
   const hasOmitted = checks.some((c) => c.status === 'omitted' && !c.skippedByScope);
   if (hasOmitted) {
-    // En modo quick, los omitidos se tratan como advertencia no bloqueante
-    if (mode === 'quick') {
+    // En modo quick o gate, los omitidos se tratan como advertencia no bloqueante
+    if (mode === 'quick' || mode === 'gate') {
       return { overallStatus: 'ok', exitCode: 0 };
     }
     return { overallStatus: 'omitted', exitCode: 2 };
