@@ -8,7 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { resolveBashPath } from './resolve-bash-path.mjs';
 import { isGlobalTrigger, loadRules } from './affected/rules.mjs';
 import { collectChangedFiles, runSelection } from './affected/select.mjs';
+import {
+  POSTGRES_TEST_START_HINT,
+  evaluateTestPostgresStatus,
+  probeTestPostgres,
+} from './postgres-test-probe.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
+
+export { evaluateTestPostgresStatus, POSTGRES_TEST_START_HINT, probeTestPostgres };
 
 /**
  * Valida el nombre de la rama según convenciones institucionales (AGENTS §8.1).
@@ -607,6 +614,7 @@ export function createReportJson(data) {
     scope: data.scope || null,
     timings: data.timings || null,
     timeWarnings: data.timings?.warnings || [],
+    ...(data.testDatabase ? { testDatabase: data.testDatabase } : {}),
     cleanWorkingTree: Boolean(data.cleanWorkingTree),
     startedAt: data.startedAt,
     completedAt: data.completedAt,
@@ -649,6 +657,12 @@ export function formatReportTable(report) {
     const activeScopes = formatActiveScopes(report.scope.scopes);
     if (activeScopes.length > 0) {
       lines.push(` Alcances activos: ${activeScopes.join(', ')}`);
+    }
+  }
+  if (report.testDatabase) {
+    lines.push(` Base de pruebas: fsync=${report.testDatabase.fsync}`);
+    if (report.testDatabase.warning) {
+      lines.push(` Aviso BD pruebas: ${report.testDatabase.warning}`);
     }
   }
   lines.push('======================================================================');
@@ -2563,6 +2577,15 @@ async function runCli() {
       );
     }
 
+    // Inspeccionar fsync y conectividad del servidor PostgreSQL de pruebas antes de migrar.
+    let testDatabase;
+    if (dbNameByGroup.size > 0) {
+      testDatabase = await probeTestPostgres(process.env);
+      if (testDatabase.warning) {
+        console.warn(`⚠ ${testDatabase.warning}`);
+      }
+    }
+
     // Migración única: una plantilla de la ejecución de la que se clonan las bases de los grupos.
     let templatePreparation;
     if (preparation?.status !== 'failed' && dbNameByGroup.size > 0) {
@@ -2678,6 +2701,7 @@ async function runCli() {
     repeatScope,
     repeatedTests: changedTests.files,
     scope: scopeSummary,
+    ...(testDatabase ? { testDatabase } : {}),
     cleanWorkingTree: isTreeClean,
     startedAt,
     completedAt,

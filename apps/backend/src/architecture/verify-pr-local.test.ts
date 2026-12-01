@@ -2133,4 +2133,60 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(allRepeats[2].fileList).toBeDefined();
     });
   });
+
+  describe('postgres-test probe and fsync reporting (T-088-03)', () => {
+    it('suggests starting postgres-test when the server does not answer', async () => {
+      const { evaluateTestPostgresStatus, probeTestPostgres } =
+        await import('../../../../scripts/ci/verify-pr-local.mjs');
+
+      const status = evaluateTestPostgresStatus({ reachable: false, error: 'ECONNREFUSED' });
+      expect(status.reachable).toBe(false);
+      expect(status.fsync).toBe('unknown');
+      expect(status.warning).toContain('docker compose --profile test up -d postgres-test');
+
+      const probed = await probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/sigoa_test' },
+        {
+          openClient: async () => {
+            throw new Error('connect ECONNREFUSED 127.0.0.1:5434');
+          },
+        },
+      );
+      expect(probed.reachable).toBe(false);
+      expect(probed.warning).toContain('docker compose --profile test up -d postgres-test');
+    });
+
+    it('warns without failing when fsync is on', async () => {
+      const { probeTestPostgres } = await import('../../../../scripts/ci/verify-pr-local.mjs');
+
+      const probed = await probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/sigoa_test' },
+        {
+          openClient: async () => ({
+            query: async () => ({ rows: [{ fsync: 'on' }] }),
+            end: async () => {},
+          }),
+        },
+      );
+
+      expect(probed.reachable).toBe(true);
+      expect(probed.fsync).toBe('on');
+      expect(probed.warning).toContain('fsync=on');
+      expect(probed.warning).toContain('postgres-test');
+    });
+
+    it('records fsync in the report', () => {
+      const report = createReportJson({
+        branch: 'feature/HU-088-pruebas-rapidas',
+        headSha: 'abc1234',
+        baseSha: 'def5678',
+        mode: 'standard',
+        testDatabase: { reachable: true, fsync: 'off' },
+        checks: [],
+      });
+
+      expect(report.testDatabase).toEqual({ reachable: true, fsync: 'off' });
+      expect(formatReportTable(report)).toContain('Base de pruebas: fsync=off');
+    });
+  });
 });
