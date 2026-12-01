@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/common/status-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useResponseScales } from '@/features/parameters';
 import { usePermission } from '@/hooks/use-permission';
 import { useReorderSurvey } from '../hooks/use-reorder-survey';
 import { useSessionSurveys } from '../hooks/use-session-surveys';
@@ -17,6 +18,7 @@ import { getSurveyErrorMessage } from '../lib/survey-error-message';
 import { buildReorderRequest } from '../lib/survey-order';
 import { findQuestionsWithoutScale } from '../lib/survey-readiness';
 import { CreateSurveyDialog } from './CreateSurveyDialog';
+import { SurveyQuestionEditor } from './SurveyQuestionEditor';
 import { SurveySectionCard } from './SurveySectionCard';
 
 interface SurveyBuilderPageProps {
@@ -29,9 +31,10 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
   const canEdit = usePermission('encuesta.editar', 'GLOBAL');
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [, setEditingQuestion] = useState<SurveyQuestionDto | null>(null);
+  const [editingQuestion, setEditingQuestion] = useState<SurveyQuestionDto | null>(null);
 
   const surveys = data?.items ?? [];
+  const scalesQuery = useResponseScales(undefined, { enabled: surveys.length > 0 });
 
   const handleMoveSection = (survey: SurveyDto, sectionId: string, direction: 'up' | 'down') => {
     const request = buildReorderRequest(survey, { kind: 'section', sectionId, direction });
@@ -208,6 +211,17 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
       )}
 
       <CreateSurveyDialog sessionId={sessionId} open={createOpen} onOpenChange={setCreateOpen} />
+      <SurveyQuestionEditor
+        sessionId={sessionId}
+        question={editingQuestion}
+        open={editingQuestion !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setEditingQuestion(null);
+          }
+        }}
+        scales={scalesQuery.data?.items}
+      />
     </section>
   );
 }
