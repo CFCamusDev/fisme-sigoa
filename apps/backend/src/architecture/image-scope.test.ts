@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error script sin archivo de declaraciones .d.ts
 import {
   decideImageJobScope,
   touchesImageOrPdfScope,
+  // @ts-expect-error script sin archivo de declaraciones .d.ts
 } from '../../../../scripts/ci/image-scope.mjs';
 // @ts-expect-error script sin archivo de declaraciones .d.ts
 import { touchesImageOrPdfScope as localTouchesImageOrPdfScope } from '../../../../scripts/ci/verify-pr-local.mjs';
