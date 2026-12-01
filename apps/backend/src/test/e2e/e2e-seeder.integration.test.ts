@@ -139,4 +139,22 @@ describe('createE2ESeeder (HU-080, T-080-16)', () => {
     const buffer = Buffer.from(base64, 'base64');
     expect(buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(true);
   });
+
+  it('seeds a session linked to two open executions with published survey templates', async () => {
+    const s = getSeeder();
+    const seeded = await s.seedSurveySession();
+
+    const session = await prisma.session.findUniqueOrThrow({
+      where: { id: seeded.sessionId },
+      include: { executions: { include: { processExecution: true } } },
+    });
+
+    expect(session.executions).toHaveLength(2);
+    expect(session.executions.every((link) => link.processExecution.status === 'IN_PROGRESS')).toBe(
+      true,
+    );
+    expect(await prisma.templateVersion.count({ where: { status: 'PUBLISHED' } })).toBeGreaterThan(
+      0,
+    );
+  });
 });
