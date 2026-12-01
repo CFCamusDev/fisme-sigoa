@@ -7,7 +7,7 @@ import {
   type UpdateSurveyQuestionRequest,
 } from '@sigoa/shared';
 import { AlertTriangle } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { FormDialog } from '@/components/common';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -82,6 +82,7 @@ export function SurveyQuestionEditor({
 
   const resetForm = form.reset;
   const resetMutation = updateMutation.reset;
+  const requiredValue = useWatch({ control: form.control, name: 'required' });
 
   useEffect(() => {
     if (open && question) {
@@ -203,7 +204,7 @@ export function SurveyQuestionEditor({
         <div className="flex items-center gap-2">
           <Checkbox
             id={requiredId}
-            checked={isRequiredLocked ? true : form.watch('required')}
+            checked={isRequiredLocked ? true : requiredValue}
             disabled={isRequiredLocked || updateMutation.isPending}
             onChange={(event) => {
               if (!isRequiredLocked) {

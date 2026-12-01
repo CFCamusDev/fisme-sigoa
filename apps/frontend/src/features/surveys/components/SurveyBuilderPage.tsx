@@ -29,7 +29,7 @@ interface SurveyBuilderPageProps {
 export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
   const { data, isLoading, isError, error, refetch } = useSessionSurveys(sessionId);
   const reorderMutation = useReorderSurvey(sessionId);
-  const canEdit = usePermission('encuesta.editar', 'GLOBAL');
+  const { allowed: canEdit } = usePermission('encuesta.editar', 'GLOBAL');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<SurveyQuestionDto | null>(null);

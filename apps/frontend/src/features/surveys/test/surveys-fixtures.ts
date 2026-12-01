@@ -24,7 +24,7 @@ export const SAMPLE_RESPONSE_SCALES: ResponseScaleDto[] = [
     id: 'scale-ev',
     code: 'EVIDENCE_4',
     name: 'Evidencia 4 niveles',
-    type: 'QUALITATIVE',
+    type: 'EVIDENCE',
     inUse: false,
     levels: [
       { order: 1, label: 'No se evidencia', value: 1, countsAsAchievement: false },

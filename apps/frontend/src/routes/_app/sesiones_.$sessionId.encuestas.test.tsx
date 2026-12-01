@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { SurveyBuilderPage, makeSessionSurveysResponse } from '@/features/surveys';
+import { SurveyBuilderPage } from '@/features/surveys';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { Route } from './sesiones_.$sessionId.encuestas';
@@ -16,7 +16,7 @@ describe('SessionSurveysRoute (/sesiones/$sessionId/encuestas) (HU-034, T-034-02
   it('renders the survey builder heading for the session', async () => {
     server.use(
       http.get('*/sessions/sess-1/surveys', () =>
-        HttpResponse.json(makeSessionSurveysResponse([]), { status: 200 }),
+        HttpResponse.json({ items: [] }, { status: 200 }),
       ),
     );
 

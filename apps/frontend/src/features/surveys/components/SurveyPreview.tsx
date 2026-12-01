@@ -37,9 +37,6 @@ export function SurveyPreview({ survey, scales = [] }: SurveyPreviewProps) {
               <legend className="px-1 text-base font-semibold text-foreground">
                 {section.title}
               </legend>
-              {section.description && (
-                <p className="text-sm text-muted-foreground">{section.description}</p>
-              )}
 
               <ol className="space-y-4">
                 {orderedQuestions.map((question, index) => {
