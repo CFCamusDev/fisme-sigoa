@@ -36,6 +36,9 @@ export const RESET_TABLES = [
   'quality_committees',
   'committee_members',
   'schedule_activities',
+  'surveys',
+  'survey_sections',
+  'survey_questions',
 ] as const;
 
 const REGISTERED_TABLES = new Set<string>([
