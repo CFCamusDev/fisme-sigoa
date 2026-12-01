@@ -10,6 +10,16 @@ describe('assertTestDatabase', () => {
     expect(assertTestDatabase(anotherValid)).toBe(anotherValid);
   });
 
+  it('accepts the postgres-test url and still rejects non-test names', () => {
+    const postgresTestUrl =
+      'postgresql://postgres:postgres@localhost:5434/sigoa_test?schema=public';
+    expect(assertTestDatabase(postgresTestUrl)).toBe(postgresTestUrl);
+
+    expect(() =>
+      assertTestDatabase('postgresql://postgres:postgres@localhost:5434/sigoa_dev?schema=public'),
+    ).toThrow(/Operación abortada por seguridad.*sigoa_dev/i);
+  });
+
   it('rejects empty or missing URLs', () => {
     expect(() => assertTestDatabase(undefined)).toThrow(/No se ha especificado/i);
     expect(() => assertTestDatabase('')).toThrow(/No se ha especificado/i);
