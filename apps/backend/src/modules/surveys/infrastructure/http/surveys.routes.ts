@@ -52,24 +52,6 @@ export function createSessionSurveysRouter(deps: SurveysRouterDependencies): Rou
   return router;
 }
 
-export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
-  const router = Router();
-
-  // PUT /surveys/:id/order (HU-034, T-034-17, RF-034, RS-002, RNF-008, RNF-009)
-  router.put(
-    '/:id/order',
-    deps.authenticate,
-    deps.requirePermission('encuesta.editar', 'GLOBAL'),
-    validateRequest({
-      params: surveyIdParamSchema,
-      body: reorderSurveyRequestSchema,
-    }),
-    deps.controller.reorderSurvey,
-  );
-
-  return router;
-}
-
 export function createSurveyQuestionsRouter(deps: SurveysRouterDependencies): Router {
   const router = Router();
 
