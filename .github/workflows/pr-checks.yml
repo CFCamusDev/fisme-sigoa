@@ -346,9 +346,9 @@ jobs:
           name: isolation-integration-report
           path: tmp/ci-reports/isolation-integration.json
           retention-days: 7
-      - name: Instalar navegadores de Playwright con dependencias
+      - name: Instalar navegadores de Playwright con caché
         if: github.base_ref == 'develop' || (github.base_ref == 'main' && startsWith(github.head_ref, 'release/'))
-        run: pnpm --filter frontend exec playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers
       - name: Prueba de aislamiento de workers (E2E)
         if: github.base_ref == 'develop' || (github.base_ref == 'main' && startsWith(github.head_ref, 'release/'))
         env:
@@ -451,8 +451,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Instalar navegadores de Playwright con dependencias
-        run: pnpm --filter frontend exec playwright install --with-deps chromium
+      - name: Instalar navegadores de Playwright con caché
+        uses: ./.github/actions/playwright-browsers
       - name: Ejecutar pruebas E2E (shard ${{ matrix.shard }}/2)
         run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ env.SHARDS }} --grep-invert "Worker isolation" --reporter=blob
       - name: Subir informe blob del shard E2E
