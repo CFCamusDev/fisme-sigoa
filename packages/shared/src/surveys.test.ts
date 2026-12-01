@@ -7,6 +7,7 @@ import {
   createSurveyRequestSchema,
   reorderSurveyRequestSchema,
   surveyDtoSchema,
+  surveyIdParamSchema,
   surveyQuestionIdParamSchema,
   updateSurveyQuestionRequestSchema,
 } from './surveys.js';
@@ -208,5 +209,12 @@ describe('surveys schemas', () => {
     expect(surveyQuestionIdParamSchema.safeParse({ id: '' }).success).toBe(false);
     expect(surveyQuestionIdParamSchema.safeParse({ id: 'q'.repeat(65) }).success).toBe(false);
     expect(surveyQuestionIdParamSchema.safeParse({ id: 'q-1', extra: true }).success).toBe(false);
+  });
+
+  it('accepts and rejects the survey id param', () => {
+    expect(surveyIdParamSchema.safeParse({ id: 'survey-1' }).success).toBe(true);
+    expect(surveyIdParamSchema.safeParse({ id: '' }).success).toBe(false);
+    expect(surveyIdParamSchema.safeParse({ id: 's'.repeat(65) }).success).toBe(false);
+    expect(surveyIdParamSchema.safeParse({ id: 'survey-1', extra: true }).success).toBe(false);
   });
 });

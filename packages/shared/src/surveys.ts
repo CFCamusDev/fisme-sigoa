@@ -88,6 +88,14 @@ export const surveyQuestionIdParamSchema = z
 
 export type SurveyQuestionIdParam = z.infer<typeof surveyQuestionIdParamSchema>;
 
+export const surveyIdParamSchema = z
+  .object({
+    id: identifierSchema,
+  })
+  .strict();
+
+export type SurveyIdParam = z.infer<typeof surveyIdParamSchema>;
+
 export const updateSurveyQuestionRequestSchema = z
   .object({
     text: surveyQuestionTextSchema.optional(),
