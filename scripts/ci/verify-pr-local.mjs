@@ -2703,6 +2703,7 @@ async function runCli() {
 
   const runDbNames = [];
   let executedChecks = [];
+  let testDatabase;
   try {
     // Preparación única antes de los grupos: los pasos usan el resultado sin repetirla.
     const needsPreparation = groups.some(
@@ -2727,7 +2728,6 @@ async function runCli() {
     }
 
     // Inspeccionar fsync y conectividad del servidor PostgreSQL de pruebas antes de migrar.
-    let testDatabase;
     if (dbNameByGroup.size > 0) {
       testDatabase = await probeTestPostgres(process.env);
       if (testDatabase.warning) {
