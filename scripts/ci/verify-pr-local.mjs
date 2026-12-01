@@ -429,6 +429,50 @@ export function buildExecutionPlan(mode, options = {}) {
     });
   }
 
+  // 4. Pasos para modo local (HU-088: puerta local rápida sin imágenes, cobertura global ni repetición)
+  if (mode === 'local') {
+    plan.push({
+      id: 'unit-tests',
+      name: 'Pruebas unitarias afectadas (sin cobertura global)',
+      group: 'calidad',
+      command: 'pnpm test:fast',
+      actionSuggestion: 'Corrige las pruebas unitarias fallidas en backend, frontend o shared.',
+      timeoutMs: 180_000,
+    });
+    plan.push({
+      id: 'disposable-db',
+      name: 'Base de datos desechable y migraciones desde cero',
+      group: 'calidad',
+      command: 'pnpm --filter backend exec prisma migrate deploy',
+      parallelCommand: 'pnpm --filter backend exec prisma migrate status',
+      actionSuggestion: 'Revisa las migraciones de Prisma en prisma/migrations/.',
+      timeoutMs: 120_000,
+    });
+    plan.push({
+      id: 'integration-tests',
+      name: 'Pruebas de integración con PostgreSQL real',
+      group: 'calidad',
+      command: 'pnpm --filter backend test:integration',
+      actionSuggestion: 'Verifica la conectividad a PostgreSQL y corrige los tests de integración.',
+      timeoutMs: 600_000,
+    });
+    plan.push({
+      id: 'e2e',
+      name: 'Pruebas end-to-end con Playwright',
+      group: 'e2e',
+      command: 'pnpm test:e2e',
+      parallelCommand: 'pnpm --filter frontend test:e2e',
+      actionSuggestion: 'Revisa las pruebas Playwright en apps/frontend/e2e/.',
+      timeoutMs: 600_000,
+    });
+    // En modo local se omiten pasos de imágenes (compose-config, compose-hardening) y auditoría remota.
+    const filtered = plan.filter((p) => p.group !== 'imagenes' && p.id !== 'audit');
+    if (options.only && Array.isArray(options.only) && options.only.length > 0) {
+      return filtered.filter((p) => options.only.includes(p.id) || options.only.includes(p.group));
+    }
+    return filtered;
+  }
+
   // 4. Pasos adicionales exclusivos para full
   if (mode === 'full') {
     plan.push({
@@ -555,21 +599,32 @@ export function parsePerfBudget(jsonText) {
           'scripts/ci/perf-budget.json tiene una sección affected inválida (groups y total deben ser mapas de segundos positivos); se omiten los presupuestos.',
       };
     }
-    return {
+    const result = {
       budget: {
         groups: data.groups,
         total: data.total,
         affected: { groups: data.affected.groups, total: data.affected.total },
       },
     };
+    if (data.local && isBudgetMap(data.local.groups) && isBudgetMap(data.local.total)) {
+      result.budget.local = { groups: data.local.groups, total: data.local.total };
+    }
+    return result;
   }
-  return { budget: { groups: data.groups, total: data.total } };
+  const result = { budget: { groups: data.groups, total: data.total } };
+  if (data.local && isBudgetMap(data.local.groups) && isBudgetMap(data.local.total)) {
+    result.budget.local = { groups: data.local.groups, total: data.local.total };
+  }
+  return result;
 }
 
 /**
- * Selecciona el presupuesto de grupos y totales según el modo de alcance (`affected` o `all`).
+ * Selecciona el presupuesto de grupos y totales según el modo (`local`, `affected` o `all`).
  */
-export function resolveBudgetForScope(budget, scopeMode) {
+export function resolveBudgetForScope(budget, scopeMode, mode) {
+  if (mode === 'local' && budget?.local) {
+    return budget.local;
+  }
   if (scopeMode === 'affected' && budget?.affected) {
     return budget.affected;
   }
@@ -584,7 +639,7 @@ export function resolveBudgetForScope(budget, scopeMode) {
  * @param {{ mode: string, repeat?: number, repeatScope?: string, scopeMode?: string, totalDurationMs?: number }} options
  */
 export function computeTimings(checks, budget, options) {
-  const activeBudget = resolveBudgetForScope(budget, options.scopeMode);
+  const activeBudget = resolveBudgetForScope(budget, options.scopeMode, options.mode);
   const repeat = options.repeat || 1;
   const scaled = new Set(['integracion', 'e2e']);
   const byGroup = new Map();
@@ -1382,6 +1437,53 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       };
     }
 
+    if (step.id === 'unit-tests') {
+      const backendFiles = stripPackagePrefix(sel.backendUnit ?? [], 'apps/backend/');
+      const frontendFiles = stripPackagePrefix(sel.frontend ?? [], 'apps/frontend/');
+      const sharedFiles = stripPackagePrefix(sel.shared ?? [], 'packages/shared/');
+      if (backendFiles.length === 0 && frontendFiles.length === 0 && sharedFiles.length === 0) {
+        return {
+          ...step,
+          skippedByScope: true,
+          scopeReason: 'Sin pruebas unitarias afectadas.',
+        };
+      }
+      const subCommands = [];
+      const packagesFileList = {};
+      let usesFileList = false;
+      if (backendFiles.length > 0) {
+        const built = buildVitestScopedCommand('backend', ['--project', 'unit'], backendFiles, maxLen, 'apps/backend');
+        subCommands.push(built.command);
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['apps/backend'] = { files: built.fileList.files };
+        }
+      }
+      if (frontendFiles.length > 0) {
+        const built = buildVitestScopedCommand('frontend', [], frontendFiles, maxLen, 'apps/frontend');
+        subCommands.push(built.command);
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['apps/frontend'] = { files: built.fileList.files };
+        }
+      }
+      if (sharedFiles.length > 0) {
+        const built = buildVitestScopedCommand('@sigoa/shared', [], sharedFiles, maxLen, 'packages/shared');
+        subCommands.push(built.command);
+        if (built.fileList) {
+          usesFileList = true;
+          packagesFileList['packages/shared'] = { files: built.fileList.files };
+        }
+      }
+      const totalUnit = backendFiles.length + frontendFiles.length + sharedFiles.length;
+      return {
+        ...step,
+        scopedCommand: subCommands.join(' && '),
+        ...(usesFileList ? { fileList: { packages: packagesFileList } } : {}),
+        scopeReason: `${totalUnit} prueba(s) unitaria(s) afectada(s) sin cobertura global.`,
+      };
+    }
+
     if (step.id === 'pdf-stability') {
       const touchesPdf =
         (sel.backendIntegration ?? []).some((f) => f.includes('/src/shared/pdf/')) ||
@@ -1403,6 +1505,26 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           skippedByScope: true,
           scopeReason: sel.e2e.reason || 'Sin cambios que afecten E2E.',
         };
+      }
+      if (options.mode === 'local') {
+        const explicitFiles = Array.isArray(sel.e2e?.files) ? sel.e2e.files : null;
+        const normalizedChanged = changedFiles.map((f) => f.trim().replace(/\\/g, '/'));
+        const changedSpecs = normalizedChanged.filter((f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f));
+        const onlyChangedSpecs =
+          changedSpecs.length > 0 &&
+          normalizedChanged.every(
+            (f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f) || f.startsWith('docs/') || f.endsWith('.md'),
+          );
+        const targetSpecs = explicitFiles ?? (onlyChangedSpecs ? changedSpecs : null);
+        if (targetSpecs && targetSpecs.length > 0) {
+          const relSpecs = targetSpecs.map((f) => (f.startsWith('apps/frontend/') ? f.slice('apps/frontend/'.length) : f));
+          const cmd = `pnpm --filter frontend test:e2e ${relSpecs.join(' ')}`;
+          return {
+            ...step,
+            scopedCommand: cmd,
+            scopeReason: `${relSpecs.length} prueba(s) E2E relacionada(s) seleccionada(s).`,
+          };
+        }
       }
       return step;
     }
@@ -2013,6 +2135,7 @@ const STEP_PARALLEL_GROUP = {
   'integration-tests': 'integracion',
   'pdf-stability': 'integracion',
   'test-coverage': 'cobertura',
+  'unit-tests': 'cobertura',
   build: 'cobertura',
   e2e: 'e2e',
 };
@@ -2385,7 +2508,7 @@ async function runCli() {
   let repeatScope;
   let repeatMax;
   try {
-    repeat = parseRepeat(args);
+    repeat = mode === 'local' || mode === 'gate' ? 1 : parseRepeat(args);
     repeatScope = parseRepeatScope(args, repeat);
     repeatMax = parseRepeatMax(args);
   } catch (error) {
@@ -2454,6 +2577,7 @@ async function runCli() {
   const scopedPlan = applyScopeToPlan(rawPlan, selectionResult, {
     ci: isCi,
     forceAll,
+    mode,
     changedFiles: changedFilesForScope,
   });
   const plan = planRepeatedSteps(scopedPlan, repeat, {
@@ -2733,7 +2857,7 @@ async function runCli() {
     headSha: currentHeadSha,
     baseSha: baseBranch,
     mode,
-    clean: args.includes('--clean'),
+    clean: mode !== 'local' && mode !== 'gate' && args.includes('--clean'),
     repeat,
     repeatScope,
     repeatedTests: changedTests.files,

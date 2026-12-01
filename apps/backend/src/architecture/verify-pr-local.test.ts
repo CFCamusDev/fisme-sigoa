@@ -2218,4 +2218,82 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(ids).not.toContain('e2e');
     });
   });
+
+  describe('local mode (T-088-12)', () => {
+    it('plans local mode without repeat, images, coverage or clean copy', () => {
+      const plan = buildExecutionPlan('local');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toContain('unit-tests');
+      expect(ids).toContain('integration-tests');
+      expect(ids).toContain('e2e');
+      expect(ids).toContain('lint');
+      expect(ids).toContain('typecheck');
+      expect(ids).not.toContain('test-coverage');
+      expect(ids).not.toContain('compose-config');
+      expect(ids).not.toContain('compose-hardening');
+      expect(ids).not.toContain('docker-smoke');
+      expect(ids).not.toContain('fresh-deploy');
+      expect(ids).not.toContain('audit');
+    });
+
+    it('reports time per group against the local budget', () => {
+      const parsed = verifyPr.parsePerfBudget(
+        JSON.stringify({
+          groups: { convenciones: 10, estaticas: 150, integracion: 240, cobertura: 240, e2e: 150 },
+          total: { quick: 90, standard: 420, full: 480 },
+          local: {
+            groups: { convenciones: 5, estaticas: 30, integracion: 45, cobertura: 20, e2e: 60 },
+            total: { local: 180 },
+          },
+        }),
+      );
+
+      const timings = verifyPr.computeTimings(
+        [
+          { parallelGroup: 'estaticas', durationMs: 40_000 },
+          { parallelGroup: 'integracion', durationMs: 30_000 },
+        ],
+        parsed.budget,
+        { mode: 'local', scopeMode: 'affected', totalDurationMs: 70_000 },
+      );
+
+      expect(timings.totalBudgetMs).toBe(180_000);
+      expect(timings.exceededTotal).toBe(false);
+      expect(timings.groups).toEqual([
+        { id: 'estaticas', durationMs: 40_000, budgetMs: 30_000, exceededBudget: true },
+        { id: 'integracion', durationMs: 30_000, budgetMs: 45_000, exceededBudget: false },
+      ]);
+      expect(timings.warnings[0]).toContain("'estaticas'");
+    });
+
+    it('selects related e2e files only', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          reason: 'Spec modificada',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'full',
+              reason: 'Cambios que afectan E2E: apps/frontend/e2e/users.spec.ts',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/e2e/users.spec.ts'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe('pnpm --filter frontend test:e2e e2e/users.spec.ts');
+    });
+  });
 });
