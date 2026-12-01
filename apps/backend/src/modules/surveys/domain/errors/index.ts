@@ -4,6 +4,7 @@ export * from './survey-catalog-without-items-error.js';
 export * from './survey-execution-not-in-session-error.js';
 export * from './survey-execution-not-open-error.js';
 export * from './survey-limit-reached-error.js';
+export * from './survey-not-editable-error.js';
 export * from './survey-not-found-error.js';
 export * from './survey-not-publishable-error.js';
 export * from './survey-question-not-found-error.js';
