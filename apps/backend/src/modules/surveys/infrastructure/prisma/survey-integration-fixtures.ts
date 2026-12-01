@@ -1,7 +1,15 @@
-import type { ProcessType } from '../../../../shared/prisma/generated/client.js';
-import type { PrismaDb } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import type {
+  Prisma,
+  PrismaClient,
+  ProcessType,
+} from '../../../../shared/prisma/generated/client.js';
 
-export async function createSurveyTestProgram(prisma: PrismaDb, id = 'prog-1'): Promise<string> {
+type SurveyTestDb = PrismaClient | Prisma.TransactionClient;
+
+export async function createSurveyTestProgram(
+  prisma: SurveyTestDb,
+  id = 'prog-1',
+): Promise<string> {
   await prisma.program.upsert({
     where: { id },
     update: {},
@@ -16,7 +24,7 @@ export async function createSurveyTestProgram(prisma: PrismaDb, id = 'prog-1'): 
 }
 
 export async function createSurveyTestSession(
-  prisma: PrismaDb,
+  prisma: SurveyTestDb,
   options: { id?: string; startTime?: string } = {},
 ): Promise<string> {
   const id = options.id ?? 'sess-1';
@@ -35,7 +43,7 @@ export async function createSurveyTestSession(
 }
 
 export async function createSurveyTestCatalogAndExecution(
-  prisma: PrismaDb,
+  prisma: SurveyTestDb,
   options: {
     programId?: string;
     catalogVersionId?: string;
@@ -123,8 +131,7 @@ export async function createSurveyTestCatalogAndExecution(
       id: templateId,
       code: options.templateCode ?? 'ENC-A10',
       name: 'Encuesta Anexo 10',
-      processType: options.processType ?? 'P623',
-      annexCode: 'Anexo 10',
+      type: 'SURVEY',
     },
   });
 
@@ -152,7 +159,7 @@ export async function createSurveyTestCatalogAndExecution(
 }
 
 export async function createSurveyTestScale(
-  prisma: PrismaDb,
+  prisma: SurveyTestDb,
   options: { id?: string; code?: string; name?: string } = {},
 ): Promise<string> {
   const id = options.id ?? 'scale-1';
