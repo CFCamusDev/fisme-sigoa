@@ -41,6 +41,7 @@ import { Route as AuthRestablecerTokenRouteImport } from './routes/_auth/restabl
 import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
+import { Route as AppSesionesSessionIdEncuestasRouteImport } from './routes/_app/sesiones_.$sessionId.encuestas'
 import { Route as AppUsuariosUserIdEditarRouteImport } from './routes/_app/usuarios/$userId/editar'
 
 const AppRoute = AppRouteImport.update({
@@ -207,6 +208,12 @@ const AppRolesRoleIdPermisosRoute = AppRolesRoleIdPermisosRouteImport.update({
   path: '/roles/$roleId/permisos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSesionesSessionIdEncuestasRoute =
+  AppSesionesSessionIdEncuestasRouteImport.update({
+    id: '/sesiones_/$sessionId/encuestas',
+    path: '/sesiones/$sessionId/encuestas',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppUsuariosUserIdEditarRoute = AppUsuariosUserIdEditarRouteImport.update({
   id: '/usuarios/$userId/editar',
   path: '/usuarios/$userId/editar',
@@ -244,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
 export interface FileRoutesByTo {
@@ -277,6 +285,7 @@ export interface FileRoutesByTo {
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
 export interface FileRoutesById {
@@ -313,6 +322,7 @@ export interface FileRoutesById {
   '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/_app/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/_app/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/_app/sesiones_/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/_app/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
 export interface FileRouteTypes {
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
+    | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -381,6 +392,7 @@ export interface FileRouteTypes {
     | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
+    | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
   id:
     | '__root__'
@@ -416,6 +428,7 @@ export interface FileRouteTypes {
     | '/_app/catalogo/versiones_/$versionId'
     | '/_app/roles/$roleId/editar'
     | '/_app/roles/$roleId/permisos'
+    | '/_app/sesiones_/$sessionId/encuestas'
     | '/_app/usuarios/$userId/editar'
   fileRoutesById: FileRoutesById
 }
@@ -651,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRolesRoleIdPermisosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sesiones_/$sessionId/encuestas': {
+      id: '/_app/sesiones_/$sessionId/encuestas'
+      path: '/sesiones/$sessionId/encuestas'
+      fullPath: '/sesiones/$sessionId/encuestas'
+      preLoaderRoute: typeof AppSesionesSessionIdEncuestasRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/usuarios/$userId/editar': {
       id: '/_app/usuarios/$userId/editar'
       path: '/usuarios/$userId/editar'
@@ -687,6 +707,7 @@ interface AppRouteChildren {
   AppCatalogoVersionesVersionIdRoute: typeof AppCatalogoVersionesVersionIdRoute
   AppRolesRoleIdEditarRoute: typeof AppRolesRoleIdEditarRoute
   AppRolesRoleIdPermisosRoute: typeof AppRolesRoleIdPermisosRoute
+  AppSesionesSessionIdEncuestasRoute: typeof AppSesionesSessionIdEncuestasRoute
   AppUsuariosUserIdEditarRoute: typeof AppUsuariosUserIdEditarRoute
 }
 
@@ -716,6 +737,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCatalogoVersionesVersionIdRoute: AppCatalogoVersionesVersionIdRoute,
   AppRolesRoleIdEditarRoute: AppRolesRoleIdEditarRoute,
   AppRolesRoleIdPermisosRoute: AppRolesRoleIdPermisosRoute,
+  AppSesionesSessionIdEncuestasRoute: AppSesionesSessionIdEncuestasRoute,
   AppUsuariosUserIdEditarRoute: AppUsuariosUserIdEditarRoute,
 }
 
