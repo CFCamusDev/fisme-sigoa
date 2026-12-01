@@ -415,7 +415,8 @@ model ResponseScale {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  levels ScaleLevel[]
+  levels          ScaleLevel[]
+  surveyQuestions SurveyQuestion[]
 
   @@map("response_scales")
 }
@@ -485,7 +486,8 @@ model EducationalObjective {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions SurveyQuestion[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -505,7 +507,8 @@ model GraduateAttribute {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions SurveyQuestion[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -954,6 +957,7 @@ model SurveySection {
   processExecution ProcessExecution? @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
   templateVersion  TemplateVersion?  @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
   catalogVersion   CatalogVersion?   @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  questions        SurveyQuestion[]
 
   @@unique([surveyId, order])
   @@unique([surveyId, processExecutionId])
@@ -962,4 +966,42 @@ model SurveySection {
   @@index([templateVersionId])
   @@index([catalogVersionId])
   @@map("survey_sections")
+}
+
+enum SurveyQuestionType {
+  RESPONDENT_NAME
+  RESPONDENT_DNI
+  RESPONDENT_POSITION
+  DECLARATION
+  OE
+  AG
+  OPEN
+}
+
+model SurveyQuestion {
+  id                     String             @id @default(cuid())
+  sectionId              String
+  type                   SurveyQuestionType
+  educationalObjectiveId String?
+  graduateAttributeId    String?
+  text                   String
+  scaleId                String?
+  required               Boolean            @default(true)
+  order                  Int
+  createdBy              String
+  updatedBy              String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  section              SurveySection         @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  educationalObjective EducationalObjective? @relation(fields: [educationalObjectiveId], references: [id], onDelete: Restrict)
+  graduateAttribute    GraduateAttribute?    @relation(fields: [graduateAttributeId], references: [id], onDelete: Restrict)
+  scale                ResponseScale?        @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+
+  @@unique([sectionId, order])
+  @@index([sectionId])
+  @@index([educationalObjectiveId])
+  @@index([graduateAttributeId])
+  @@index([scaleId])
+  @@map("survey_questions")
 }
