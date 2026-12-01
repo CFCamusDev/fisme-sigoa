@@ -139,8 +139,8 @@ describe('GET /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () => 
       },
     });
 
-    const actor = await createActor(['PRESIDENTE_COMITE']);
-    const response = await getSurveys('sess-list-1', actor.accessToken);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
+    const response = await getSurveys('sess-list-1', actor.token);
 
     expect(response.status).toBe(200);
     const parsed = listSessionSurveysResponseSchema.parse(response.body);
@@ -163,34 +163,34 @@ describe('GET /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () => 
         createdBy: 'seed',
       },
     });
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await getSurveys('sess-empty', actor.accessToken);
+    const response = await getSurveys('sess-empty', actor.token);
     expect(response.status).toBe(200);
     expect(listSessionSurveysResponseSchema.parse(response.body)).toEqual({ items: [] });
   }, 5_000);
 
   it('returns 400 for an unknown query parameter and an identifier longer than 64 characters', async () => {
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
     const extraQuery = await request(app)
       .get('/sessions/sess-1/surveys?extra=1')
-      .set('Authorization', `Bearer ${actor.accessToken}`);
+      .set('Authorization', `Bearer ${actor.token}`);
     expect(extraQuery.status).toBe(400);
 
-    const longId = await getSurveys('s'.repeat(65), actor.accessToken);
+    const longId = await getSurveys('s'.repeat(65), actor.token);
     expect(longId.status).toBe(400);
   }, 5_000);
 
   it('returns 403 without the encuesta.ver permission', async () => {
-    const viewer = await createActor(['DOCENTE']);
-    const response = await getSurveys('sess-1', viewer.accessToken);
+    const viewer = await createActor([]);
+    const response = await getSurveys('sess-1', viewer.token);
     expect(response.status).toBe(403);
   }, 5_000);
 
   it('returns 404 for an unknown session', async () => {
-    const actor = await createActor(['PRESIDENTE_COMITE']);
-    const response = await getSurveys('sess-inexistente', actor.accessToken);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
+    const response = await getSurveys('sess-inexistente', actor.token);
     expect(response.status).toBe(404);
   }, 5_000);
 });

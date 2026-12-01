@@ -192,9 +192,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('creates a survey with one section per process for a session linked to review and measurement', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta empleadores 2026',
       executionIds: ['exec-rev', 'exec-med'],
     });
@@ -215,9 +215,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('includes the respondent data, the declaration and the three open questions', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta estándar',
     });
 
@@ -236,9 +236,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('creates a survey with only the title', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta mínima válida',
     });
 
@@ -248,35 +248,35 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 400 for a title of 151 characters, an empty title, unknown fields, repeated or eleven executionIds and an identifier longer than 64 characters', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const tooLongTitle = await postSurvey('sess-1', actor.accessToken).send({
+    const tooLongTitle = await postSurvey('sess-1', actor.token).send({
       title: 'a'.repeat(SURVEY_TITLE_MAX_LENGTH + 1),
     });
     expect(tooLongTitle.status).toBe(400);
 
-    const emptyTitle = await postSurvey('sess-1', actor.accessToken).send({ title: '   ' });
+    const emptyTitle = await postSurvey('sess-1', actor.token).send({ title: '   ' });
     expect(emptyTitle.status).toBe(400);
 
-    const unknownField = await postSurvey('sess-1', actor.accessToken).send({
+    const unknownField = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta',
       extra: true,
     });
     expect(unknownField.status).toBe(400);
 
-    const repeatedExecs = await postSurvey('sess-1', actor.accessToken).send({
+    const repeatedExecs = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta',
       executionIds: ['exec-rev', 'exec-rev'],
     });
     expect(repeatedExecs.status).toBe(400);
 
-    const elevenExecs = await postSurvey('sess-1', actor.accessToken).send({
+    const elevenExecs = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta',
       executionIds: Array.from({ length: 11 }, (_, idx) => `exec-${idx + 1}`),
     });
     expect(elevenExecs.status).toBe(400);
 
-    const longSessionId = await postSurvey('s'.repeat(65), actor.accessToken).send({
+    const longSessionId = await postSurvey('s'.repeat(65), actor.token).send({
       title: 'Encuesta',
     });
     expect(longSessionId.status).toBe(400);
@@ -284,14 +284,14 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 403 without the encuesta.editar permission and 401 without token', async () => {
     await seedDomainData();
-    const viewer = await createActor(['DOCENTE']);
+    const viewer = await createActor([]);
 
     const unauth = await request(app)
       .post('/sessions/sess-1/surveys')
       .send({ title: 'Encuesta sin token' });
     expect(unauth.status).toBe(401);
 
-    const forbidden = await postSurvey('sess-1', viewer.accessToken).send({
+    const forbidden = await postSurvey('sess-1', viewer.token).send({
       title: 'Encuesta sin permiso',
     });
     expect(forbidden.status).toBe(403);
@@ -299,9 +299,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 404 for an unknown session', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-inexistente', actor.accessToken).send({
+    const response = await postSurvey('sess-inexistente', actor.token).send({
       title: 'Encuesta huérfana',
     });
     expect(response.status).toBe(404);
@@ -309,9 +309,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 409 when an execution does not belong to the session or is closed', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const notInSession = await postSurvey('sess-1', actor.accessToken).send({
+    const notInSession = await postSurvey('sess-1', actor.token).send({
       title: 'Ejecución ajena',
       executionIds: ['exec-closed'],
     });
@@ -326,7 +326,7 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
       },
     });
 
-    const closed = await postSurvey('sess-1', actor.accessToken).send({
+    const closed = await postSurvey('sess-1', actor.token).send({
       title: 'Ejecución cerrada',
       executionIds: ['exec-closed'],
     });
@@ -335,9 +335,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 409 when the annex template is not published', async () => {
     await seedDomainData({ publishTemplates: false });
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Sin plantilla publicada',
     });
     expect(response.status).toBe(409);
@@ -345,14 +345,14 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('returns 409 for a duplicate title in the same session', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const first = await postSurvey('sess-1', actor.accessToken).send({
+    const first = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta duplicada',
     });
     expect(first.status).toBe(201);
 
-    const second = await postSurvey('sess-1', actor.accessToken).send({
+    const second = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta duplicada',
     });
     expect(second.status).toBe(409);
@@ -360,11 +360,11 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('lets only one of two simultaneous requests with the same title create the survey', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
     const [first, second] = await Promise.all([
-      postSurvey('sess-1', actor.accessToken).send({ title: 'Encuesta simultánea' }),
-      postSurvey('sess-1', actor.accessToken).send({ title: 'Encuesta simultánea' }),
+      postSurvey('sess-1', actor.token).send({ title: 'Encuesta simultánea' }),
+      postSurvey('sess-1', actor.token).send({ title: 'Encuesta simultánea' }),
     ]);
 
     const statuses = [first.status, second.status].sort((a, b) => a - b);
@@ -380,9 +380,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('writes one audit record for the creation', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta auditada',
     });
     expect(response.status).toBe(201);
@@ -395,9 +395,9 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
 
   it('keeps the official statement of the graduate attribute untouched', async () => {
     await seedDomainData();
-    const actor = await createActor(['PRESIDENTE_COMITE']);
+    const actor = await createActor(['COMMITTEE_MEMBER']);
 
-    const response = await postSurvey('sess-1', actor.accessToken).send({
+    const response = await postSurvey('sess-1', actor.token).send({
       title: 'Encuesta CA2',
     });
     expect(response.status).toBe(201);
