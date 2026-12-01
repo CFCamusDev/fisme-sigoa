@@ -52,7 +52,7 @@ export function inferTierFromFile(filePath) {
  * @returns {{ valid: boolean, error?: string }}
  */
 export function validatePerfBudgetModes(budget) {
-  if (!budget || budget.affected === undefined) {
+  if (!budget) {
     return { valid: true };
   }
   const isPositive = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -62,11 +62,21 @@ export function validatePerfBudgetModes(budget) {
     !Array.isArray(v) &&
     Object.keys(v).length > 0 &&
     Object.values(v).every(isPositive);
-  if (!budget.affected || !isMap(budget.affected.groups) || !isMap(budget.affected.total)) {
-    return {
-      valid: false,
-      error: 'La sección "affected" de perf-budget.json debe definir "groups" y "total" con segundos positivos.',
-    };
+  if (budget.affected !== undefined) {
+    if (!budget.affected || !isMap(budget.affected.groups) || !isMap(budget.affected.total)) {
+      return {
+        valid: false,
+        error: 'La sección "affected" de perf-budget.json debe definir "groups" y "total" con segundos positivos.',
+      };
+    }
+  }
+  if (budget.local !== undefined) {
+    if (!budget.local || !isMap(budget.local.groups) || !isMap(budget.local.total)) {
+      return {
+        valid: false,
+        error: 'La sección "local" de perf-budget.json debe definir "groups" y "total" con segundos positivos.',
+      };
+    }
   }
   return { valid: true };
 }

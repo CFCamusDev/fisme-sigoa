@@ -688,8 +688,8 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       expect(content).toMatch(/refs\/heads\/main\|refs\/heads\/develop/);
       expect(content).toMatch(/Empujón directo denegado/);
 
-      // Invoca verify:pr:quick para ramas de trabajo
-      expect(content).toMatch(/pnpm verify:pr:quick/);
+      // Invoca verify:gate para ramas de trabajo (HU-088)
+      expect(content).toMatch(/pnpm verify:gate/);
       expect(content).toMatch(/node_modules/);
     });
   });
@@ -2131,6 +2131,169 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(allRepeats[0].fileList).toBeDefined();
       expect(allRepeats[1].fileList).toBeDefined();
       expect(allRepeats[2].fileList).toBeDefined();
+    });
+  });
+
+  describe('postgres-test probe and fsync reporting (T-088-03)', () => {
+    it('suggests starting postgres-test when the server does not answer', async () => {
+      const status = verifyPr.evaluateTestPostgresStatus({
+        reachable: false,
+        error: 'ECONNREFUSED',
+      });
+      expect(status.reachable).toBe(false);
+      expect(status.fsync).toBe('unknown');
+      expect(status.warning).toContain('docker compose --profile test up -d postgres-test');
+
+      const probed = await verifyPr.probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/sigoa_test' },
+        {
+          openClient: async () => {
+            throw new Error('connect ECONNREFUSED 127.0.0.1:5434');
+          },
+        },
+      );
+      expect(probed.reachable).toBe(false);
+      expect(probed.warning).toContain('docker compose --profile test up -d postgres-test');
+    });
+
+    it('warns without failing when fsync is on', async () => {
+      const probed = await verifyPr.probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/sigoa_test' },
+        {
+          openClient: async () => ({
+            query: async () => ({ rows: [{ fsync: 'on' }] }),
+            end: async () => {},
+          }),
+        },
+      );
+
+      expect(probed.reachable).toBe(true);
+      expect(probed.fsync).toBe('on');
+      expect(probed.warning).toContain('fsync=on');
+      expect(probed.warning).toContain('postgres-test');
+    });
+
+    it('records fsync in the report', () => {
+      const report = createReportJson({
+        branch: 'feature/HU-088-pruebas-rapidas',
+        headSha: 'abc1234',
+        baseSha: 'def5678',
+        mode: 'standard',
+        testDatabase: { reachable: true, fsync: 'off' },
+        checks: [],
+      });
+
+      expect(report.testDatabase).toEqual({ reachable: true, fsync: 'off' });
+      expect(formatReportTable(report)).toContain('Base de pruebas: fsync=off');
+    });
+  });
+
+  describe('clean environment cache flags (T-088-06)', () => {
+    it('clean environment disables tool caches', () => {
+      const env = buildCleanEnvironment('postgresql://test:test@localhost:5434/sigoa_test', {
+        PATH: '/usr/bin',
+      });
+      expect(env.CI).toBe('true');
+      expect(env.SIGOA_NO_CACHE).toBe('1');
+    });
+  });
+
+  describe('gate mode (T-088-09)', () => {
+    it('plans the gate mode with conventions, public safety, lint and types', () => {
+      const plan = buildExecutionPlan('gate');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toEqual([
+        'branch-name',
+        'commit-messages',
+        'forbidden-files',
+        'public-safety',
+        'branch-sync',
+        'format',
+        'lint',
+        'typecheck',
+      ]);
+      expect(ids).not.toContain('audit');
+      expect(ids).not.toContain('integration-tests');
+      expect(ids).not.toContain('e2e');
+    });
+  });
+
+  describe('local mode (T-088-12)', () => {
+    it('plans local mode without repeat, images, coverage or clean copy', () => {
+      const plan = buildExecutionPlan('local');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toContain('unit-tests');
+      expect(ids).toContain('integration-tests');
+      expect(ids).toContain('e2e');
+      expect(ids).toContain('lint');
+      expect(ids).toContain('typecheck');
+      expect(ids).not.toContain('test-coverage');
+      expect(ids).not.toContain('compose-config');
+      expect(ids).not.toContain('compose-hardening');
+      expect(ids).not.toContain('docker-smoke');
+      expect(ids).not.toContain('fresh-deploy');
+      expect(ids).not.toContain('audit');
+    });
+
+    it('reports time per group against the local budget', () => {
+      const parsed = verifyPr.parsePerfBudget(
+        JSON.stringify({
+          groups: { convenciones: 10, estaticas: 150, integracion: 240, cobertura: 240, e2e: 150 },
+          total: { quick: 90, standard: 420, full: 480 },
+          local: {
+            groups: { convenciones: 5, estaticas: 30, integracion: 45, cobertura: 20, e2e: 60 },
+            total: { local: 180 },
+          },
+        }),
+      );
+
+      const timings = verifyPr.computeTimings(
+        [
+          { parallelGroup: 'estaticas', durationMs: 40_000 },
+          { parallelGroup: 'integracion', durationMs: 30_000 },
+        ],
+        parsed.budget,
+        { mode: 'local', scopeMode: 'affected', totalDurationMs: 70_000 },
+      );
+
+      expect(timings.totalBudgetMs).toBe(180_000);
+      expect(timings.exceededTotal).toBe(false);
+      expect(timings.groups).toEqual([
+        { id: 'integracion', durationMs: 30_000, budgetMs: 45_000, exceededBudget: false },
+        { id: 'estaticas', durationMs: 40_000, budgetMs: 30_000, exceededBudget: true },
+      ]);
+      expect(timings.warnings[0]).toContain("'estaticas'");
+    });
+
+    it('selects related e2e files only', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          reason: 'Spec modificada',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'full',
+              reason: 'Cambios que afectan E2E: apps/frontend/e2e/users.spec.ts',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/e2e/users.spec.ts'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe('pnpm --filter frontend test:e2e e2e/users.spec.ts');
     });
   });
 });

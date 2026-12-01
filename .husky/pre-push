@@ -2,7 +2,7 @@
 # ==============================================================================
 # Hook pre-push:
 # 1. Bloquea empujones directos a las ramas protegidas main y develop
-# 2. Ejecuta la verificación rápida de PR (pnpm verify:pr:quick) en ramas de trabajo
+# 2. Ejecuta la puerta mínima local (pnpm verify:gate) en ramas de trabajo
 # ==============================================================================
 
 has_work_branch=0
@@ -45,8 +45,8 @@ if [ "$has_work_branch" -eq 1 ]; then
     exit 1
   fi
 
-  echo "==> Ejecutando verificación rápida previa al empujón (pnpm verify:pr:quick)..."
-  pnpm verify:pr:quick || {
+  echo "==> Ejecutando puerta mínima previa al empujón (pnpm verify:gate)..."
+  pnpm verify:gate || {
     echo "" >&2
     echo "======================================================================" >&2
     echo "[ERROR] La verificación rápida previa al push falló." >&2

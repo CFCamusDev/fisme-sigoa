@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-01",
+  "hu": "HU-088",
+  "commit": "008a6219",
+  "source": "Plantilla de medición final de HU-088 (01/12/2026); las corridas completas locales y las 5 corridas del CI sobre el PR borrador se completan en medición manual y sigoa-verify.",
+  "environment": {
+    "os": "win32",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGB": 15.6,
+    "docker": "postgres-test en tmpfs (fsync=off, synchronous_commit=off, full_page_writes=off, shared_buffers=256MB, límite 1536M)",
+    "powerPlan": "Equilibrado / Alto rendimiento (completar en corrida manual)",
+    "antivirus": "Windows Defender + exclusiones recomendadas (completar en corrida manual)"
+  },
+  "commands": {
+    "integrationFull": "pnpm --filter backend exec vitest run --project integration --sequence.shuffle",
+    "verifyLocal": "pnpm verify:local",
+    "verifyGate": "pnpm verify:gate",
+    "staticWithCache": "pnpm lint && pnpm format:check && pnpm typecheck",
+    "verifyCi": "pnpm verify:ci --watch",
+    "ciTiming": "pnpm ci:timing --runs 5"
+  },
+  "local": {
+    "integrationFull": {
+      "seconds": 67,
+      "workers": 4,
+      "fsync": "off",
+      "isolate": false,
+      "tests": 1608,
+      "status": "manual_pending_3_shuffle_runs",
+      "referenceSource": "HU-088 sección 1 (medición preliminar con isolate=false y fsync=off)"
+    },
+    "verifyLocal": {
+      "seconds": null,
+      "status": "manual_pending",
+      "samples": {
+        "HU-031": null,
+        "HU-028": null,
+        "HU-034": null
+      }
+    },
+    "verifyPrQuick": {
+      "seconds": null,
+      "replacedBy": "pnpm verify:gate"
+    },
+    "verifyPrFullRepeat3": {
+      "seconds": null,
+      "replacedBy": "pnpm verify:ci (certificación en el CI sobre el PR borrador)"
+    },
+    "staticNoCache": {
+      "lintSeconds": null,
+      "formatCheckSeconds": null,
+      "typecheckSeconds": null,
+      "status": "manual_pending_warm_cache_comparison"
+    }
+  },
+  "ci": {
+    "command": "pnpm ci:timing --runs 5",
+    "runsObserved": 0,
+    "status": "pending_pr_runs",
+    "totalSeconds": null,
+    "exactMachineMinutes": null,
+    "billedMachineMinutes": null,
+    "jobs": {
+      "estaticas": null,
+      "integracion": null,
+      "aislamiento": null,
+      "repeticion": null,
+      "e2eShard1": null,
+      "e2eShard2": null,
+      "auditoria": null
+    }
+  },
+  "targets": {
+    "verifyLocalSeconds": 180,
+    "integrationFullSeconds": 75,
+    "ciWaitMedianSeconds": 180
+  }
+}

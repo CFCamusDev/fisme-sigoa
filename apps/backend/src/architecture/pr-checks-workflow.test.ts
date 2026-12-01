@@ -52,7 +52,7 @@ describe('pr-checks.yml structure (HU-080)', () => {
     expect(calidadBlock).toMatch(/name:\s*Lint, tipos, pruebas y build/);
     expect(calidadBlock).toMatch(/if:\s*always\(\)/);
     expect(calidadBlock).toMatch(
-      /needs:\s*\[convenciones,\s*estaticas,\s*unitarias,\s*integracion,\s*aislamiento\]/,
+      /needs:\s*\[convenciones,\s*estaticas,\s*unitarias,\s*integracion,\s*aislamiento,\s*repeticion\]/,
     );
     expect(calidadBlock).toMatch(
       /NEEDS_RESULTS:\s*\$\{\{\s*join\(needs\.\*\.result,\s*' '\)\s*\}\}/,
@@ -69,7 +69,7 @@ describe('pr-checks.yml structure (HU-080)', () => {
 
     const e2eBlock = extractJobBlock(workflow, 'e2e');
     expect(e2eBlock).toMatch(/name:\s*Pruebas end-to-end \(Playwright\)/);
-    expect(e2eBlock).toMatch(/needs:\s*\[e2e-shards,\s*aislamiento\]/);
+    expect(e2eBlock).toMatch(/needs:\s*\[e2e-shards,\s*aislamiento,\s*repeticion\]/);
     expect(e2eBlock).toMatch(/NEEDS_RESULTS:\s*\$\{\{\s*join\(needs\.\*\.result,\s*' '\)\s*\}\}/);
     expect(e2eBlock).toMatch(/playwright merge-reports/);
     expect(e2eBlock).toMatch(/check-shard-completeness\.mjs/);

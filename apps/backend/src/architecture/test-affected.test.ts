@@ -6,7 +6,9 @@ import {
   buildAffectedCommands,
   buildCommandsFromSelection,
   classifyChangedFiles,
+  inspectPostgresForAffected,
   parseArgs,
+  probeTestPostgres,
   // @ts-expect-error script sin archivo de declaraciones .d.ts
 } from '../../../../scripts/perf/test-affected.mjs';
 
@@ -198,5 +200,39 @@ describe('test scripts in package.json (T-078-18, CA7)', () => {
     expect(scripts['test:affected']).toContain('scripts/perf/test-affected.mjs');
     expect(scripts['test:fast']).toContain('test:unit');
     expect(scripts['test:fast']).not.toMatch(/integration|e2e/);
+  });
+
+  it('suggests starting postgres-test when the server does not answer (T-088-03)', async () => {
+    const status = await inspectPostgresForAffected(
+      [{ id: 'backend-integration', requiresPostgres: true }],
+      { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/sigoa_test' },
+      (env: NodeJS.ProcessEnv) =>
+        probeTestPostgres(env, {
+          openClient: async () => {
+            throw new Error('ECONNREFUSED');
+          },
+        }),
+    );
+
+    expect(status?.reachable).toBe(false);
+    expect(status?.warning).toContain('docker compose --profile test up -d postgres-test');
+  });
+
+  it('warns without failing when fsync is on (T-088-03)', async () => {
+    const status = await inspectPostgresForAffected(
+      [{ id: 'backend-integration', requiresPostgres: true }],
+      { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/sigoa_test' },
+      (env: NodeJS.ProcessEnv) =>
+        probeTestPostgres(env, {
+          openClient: async () => ({
+            query: async () => ({ rows: [{ fsync: 'on' }] }),
+            end: async () => {},
+          }),
+        }),
+    );
+
+    expect(status?.reachable).toBe(true);
+    expect(status?.fsync).toBe('on');
+    expect(status?.warning).toContain('fsync=on');
   });
 });

@@ -3,11 +3,16 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectChangedFiles, runSelection } from '../ci/affected/select.mjs';
+import {
+  POSTGRES_TEST_START_HINT,
+  evaluateTestPostgresStatus,
+  probeTestPostgres,
+} from '../ci/postgres-test-probe.mjs';
 import { MAX_COMMAND_LENGTH, writeFileList } from '../ci/vitest-file-list.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export { collectChangedFiles };
+export { collectChangedFiles, evaluateTestPostgresStatus, POSTGRES_TEST_START_HINT, probeTestPostgres };
 
 /**
  * Paquetes con pruebas unitarias (HU-078, D8).
@@ -191,7 +196,18 @@ export function buildCommandsFromSelection(result, options = {}) {
   return commands;
 }
 
-function main() {
+/**
+ * Inspecciona el servidor PostgreSQL de pruebas si algún comando seleccionado lo requiere.
+ * @param {Array<{ requiresPostgres?: boolean }>} commands
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {typeof probeTestPostgres} [probeFn]
+ */
+export async function inspectPostgresForAffected(commands, env = process.env, probeFn = probeTestPostgres) {
+  if (!commands.some((cmd) => cmd.requiresPostgres)) return null;
+  return probeFn(env);
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const result = runSelection({ base: args.base });
   const commands = buildCommandsFromSelection(result, { all: args.all });
@@ -206,6 +222,16 @@ function main() {
   if (commands.length === 0) {
     console.log('No hay pruebas afectadas seleccionadas.');
     return;
+  }
+
+  if (!args.dryRun) {
+    const pgStatus = await inspectPostgresForAffected(commands, process.env);
+    if (pgStatus) {
+      console.log(`[postgres-test] fsync=${pgStatus.fsync}`);
+      if (pgStatus.warning) {
+        console.warn(`⚠ ${pgStatus.warning}`);
+      }
+    }
   }
 
   let failed = false;
@@ -229,7 +255,7 @@ function main() {
       if (execResult.status !== 0) {
         if (requiresPostgres) {
           console.error(
-            '[backend-integration] Falló la ejecución. Verifica que PostgreSQL esté levantado.',
+            `[backend-integration] Falló la ejecución. Verifica que PostgreSQL esté levantado (${POSTGRES_TEST_START_HINT}).`,
           );
         }
         failed = true;
@@ -242,10 +268,8 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
-  }
+  });
 }
