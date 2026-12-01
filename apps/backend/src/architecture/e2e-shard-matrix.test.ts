@@ -26,7 +26,7 @@ describe('E2E and integration shard matrix consistency (T-088-11)', () => {
     const e2eBlock = extractJobBlock(workflow, 'e2e-shards');
     const matrixMatch = e2eBlock.match(/shard:\s*\[([^\]]+)\]/);
     expect(matrixMatch).not.toBeNull();
-    const shards = matrixMatch![1].split(',').map((s) => Number(s.trim()));
+    const shards = (matrixMatch?.[1] ?? '').split(',').map((s) => Number(s.trim()));
     expect(shards.length).toBeGreaterThanOrEqual(2);
     expect(shards).toEqual(Array.from({ length: shards.length }, (_, i) => i + 1));
 
