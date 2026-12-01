@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 const BASELINE_PATH = resolve(REPO_ROOT, 'scripts/perf/baseline-2026-12-01.json');
+const FINAL_PATH = resolve(REPO_ROOT, 'scripts/perf/final-2026-12-01.json');
 
 const FORBIDDEN_PATTERNS = [
   /[A-Za-z]:\\Users\\/i,
@@ -50,6 +51,22 @@ describe('HU-088 perf baseline and final report files (T-088-01)', () => {
 
     for (const pattern of FORBIDDEN_PATTERNS) {
       expect(raw).not.toMatch(pattern);
+    }
+  });
+
+  it('final report mirrors the baseline keys', () => {
+    const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Record<string, unknown>;
+    const finalRaw = readFileSync(FINAL_PATH, 'utf8');
+    const finalData = JSON.parse(finalRaw) as Record<string, unknown>;
+
+    expect(Object.keys(finalData)).toEqual(Object.keys(baseline));
+    expect(finalData.hu).toBe(baseline.hu);
+    expect(Object.keys(finalData.targets as Record<string, unknown>)).toEqual(
+      Object.keys(baseline.targets as Record<string, unknown>),
+    );
+
+    for (const pattern of FORBIDDEN_PATTERNS) {
+      expect(finalRaw).not.toMatch(pattern);
     }
   });
 });
