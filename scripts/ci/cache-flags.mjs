@@ -103,11 +103,12 @@ function main() {
     ensureCacheParentDir(tool, pkg, DEFAULT_REPO_ROOT);
   }
 
-  const result = spawnSync('pnpm', args, {
+  const pnpmBin = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+  const result = spawnSync(pnpmBin, args, {
     cwd: process.cwd(),
     env: process.env,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
+    shell: false,
   });
   process.exitCode = result.status ?? 1;
 }

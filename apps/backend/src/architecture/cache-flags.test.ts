@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error script sin archivo de declaraciones .d.ts
 import {
   buildCacheFlags,
   buildToolCommand,
   parseCacheArgs,
   shouldUseCache,
+  // @ts-expect-error script sin archivo de declaraciones .d.ts
 } from '../../../../scripts/ci/cache-flags.mjs';
 
 describe('cache-flags wrapper (T-088-06)', () => {
