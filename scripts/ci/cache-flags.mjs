@@ -93,6 +93,13 @@ function ensureCacheParentDir(tool, pkg, repoRoot) {
   }
 }
 
+function quoteShellArg(arg) {
+  if (/[\s"*?<>|]/.test(arg)) {
+    return `"${arg.replace(/"/g, '\\"')}"`;
+  }
+  return arg;
+}
+
 function main() {
   const { tool, pkg, args, cacheFlags } = buildToolCommand(process.argv.slice(2), {
     repoRoot: DEFAULT_REPO_ROOT,
@@ -103,13 +110,20 @@ function main() {
     ensureCacheParentDir(tool, pkg, DEFAULT_REPO_ROOT);
   }
 
-  const pnpmBin = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
-  const result = spawnSync(pnpmBin, args, {
-    cwd: process.cwd(),
-    env: process.env,
-    stdio: 'inherit',
-    shell: false,
-  });
+  const result =
+    process.platform === 'win32'
+      ? spawnSync(`pnpm ${args.map(quoteShellArg).join(' ')}`, {
+          cwd: process.cwd(),
+          env: process.env,
+          stdio: 'inherit',
+          shell: true,
+        })
+      : spawnSync('pnpm', args, {
+          cwd: process.cwd(),
+          env: process.env,
+          stdio: 'inherit',
+          shell: false,
+        });
   process.exitCode = result.status ?? 1;
 }
 
