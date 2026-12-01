@@ -415,7 +415,8 @@ model ResponseScale {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  levels ScaleLevel[]
+  levels          ScaleLevel[]
+  surveyQuestions SurveyQuestion[]
 
   @@map("response_scales")
 }
@@ -467,6 +468,7 @@ model CatalogVersion {
   attributes        GraduateAttribute[]
   resolutions       Resolution[]
   processExecutions ProcessExecution[]
+  surveySections    SurveySection[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -484,7 +486,8 @@ model EducationalObjective {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions SurveyQuestion[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -504,7 +507,8 @@ model GraduateAttribute {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version CatalogVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions SurveyQuestion[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -597,7 +601,8 @@ model TemplateVersion {
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 
-  template Template @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  template       Template        @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  surveySections SurveySection[]
 
   @@unique([templateId, number])
   @@index([templateId, status])
@@ -747,6 +752,7 @@ model ProcessExecution {
   catalogVersion     CatalogVersion     @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
   sessionLinks       SessionExecution[]
   scheduleActivities ScheduleActivity[]
+  surveySections     SurveySection[]
 
   @@index([type, year])
   @@index([status])
@@ -782,6 +788,7 @@ model Session {
   stakeholderList StakeholderList?   @relation(fields: [stakeholderListId], references: [id], onDelete: Restrict)
   executions      SessionExecution[]
   attendees       Attendee[]
+  surveys         Survey[]
 
   @@unique([stakeholderType, sessionDate, startTime])
   @@index([stakeholderListId])
@@ -895,4 +902,106 @@ model ScheduleActivity {
 
   @@unique([processExecutionId, number])
   @@map("schedule_activities")
+}
+
+// ==============================================================================
+// ENCUESTAS (HU-034, RF-034, RS-031, RS-032)
+// ==============================================================================
+
+enum SurveyStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+model Survey {
+  id               String       @id @default(cuid())
+  sessionId        String
+  title            String
+  status           SurveyStatus @default(DRAFT)
+  minParticipation Int
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  session  Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  sections SurveySection[]
+
+  @@unique([sessionId, title])
+  @@index([sessionId])
+  @@index([status])
+  @@map("surveys")
+}
+
+enum SurveySectionKind {
+  RESPONDENT
+  PROCESS
+  OPEN
+}
+
+model SurveySection {
+  id                 String            @id @default(cuid())
+  surveyId           String
+  kind               SurveySectionKind
+  title              String
+  order              Int
+  processExecutionId String?
+  processType        ProcessType?
+  templateVersionId  String?
+  catalogVersionId   String?
+  createdBy          String
+  createdAt          DateTime          @default(now())
+
+  survey           Survey            @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+  processExecution ProcessExecution? @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
+  templateVersion  TemplateVersion?  @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  catalogVersion   CatalogVersion?   @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  questions        SurveyQuestion[]
+
+  @@unique([surveyId, order])
+  @@unique([surveyId, processExecutionId])
+  @@index([surveyId])
+  @@index([processExecutionId])
+  @@index([templateVersionId])
+  @@index([catalogVersionId])
+  @@map("survey_sections")
+}
+
+enum SurveyQuestionType {
+  RESPONDENT_NAME
+  RESPONDENT_DNI
+  RESPONDENT_POSITION
+  DECLARATION
+  OE
+  AG
+  OPEN
+}
+
+model SurveyQuestion {
+  id                     String             @id @default(cuid())
+  sectionId              String
+  type                   SurveyQuestionType
+  educationalObjectiveId String?
+  graduateAttributeId    String?
+  text                   String
+  scaleId                String?
+  required               Boolean            @default(true)
+  order                  Int
+  createdBy              String
+  updatedBy              String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  section              SurveySection         @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  educationalObjective EducationalObjective? @relation(fields: [educationalObjectiveId], references: [id], onDelete: Restrict)
+  graduateAttribute    GraduateAttribute?    @relation(fields: [graduateAttributeId], references: [id], onDelete: Restrict)
+  scale                ResponseScale?        @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+
+  @@unique([sectionId, order])
+  @@index([sectionId])
+  @@index([educationalObjectiveId])
+  @@index([graduateAttributeId])
+  @@index([scaleId])
+  @@map("survey_questions")
 }

@@ -37,6 +37,12 @@ export interface SeedStakeholderOptions {
   readonly status?: 'ACTIVE' | 'VOIDED';
 }
 
+export interface SeedSurveySessionResult {
+  readonly sessionId: string;
+  readonly oeExecutionId: string;
+  readonly agExecutionId: string;
+}
+
 export interface E2ESeeder {
   seedUser(options: SeedUserOptions): Promise<{ id: string; email: string }>;
   resetCatalog(): Promise<void>;
@@ -54,6 +60,7 @@ export interface E2ESeeder {
     rows: ReadonlyArray<ReadonlyArray<string | number | null>>;
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
+  seedSurveySession(): Promise<SeedSurveySessionResult>;
   close(): Promise<void>;
 }
 

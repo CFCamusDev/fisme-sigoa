@@ -1,5 +1,6 @@
 import type { ProcessExecutionStatusValue } from '@sigoa/shared';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { SAMPLE_SESSION_LIST_ITEM } from '../test/sessions-fixtures';
@@ -93,5 +94,54 @@ describe('SessionsTable (HU-081, T-081-04)', () => {
     expect(screen.getByRole('columnheader', { name: 'Asistentes' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '0' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: '1,234' })).toBeInTheDocument();
+  });
+
+  it('shows the surveys button with encuesta.ver even on closed executions and invokes onOpenSurveys', async () => {
+    const user = userEvent.setup();
+    const onOpenSurveys = vi.fn();
+    const executionNamesById = new Map([['exec-1', 'Proceso 2026-I']]);
+    const executionStatusesById = new Map<string, ProcessExecutionStatusValue>([
+      ['exec-1', 'CLOSED'],
+    ]);
+
+    renderWithProviders(
+      <SessionsTable
+        items={[{ ...SAMPLE_SESSION_LIST_ITEM, executionIds: ['exec-1'] }]}
+        executionNamesById={executionNamesById}
+        executionStatusesById={executionStatusesById}
+        onEdit={vi.fn()}
+        onOpenSurveys={onOpenSurveys}
+      />,
+      {
+        withRouter: false,
+        permissions: [{ code: 'encuesta.ver', scope: 'GLOBAL' }],
+      },
+    );
+
+    const surveysButton = screen.getByRole('button', { name: 'Encuestas' });
+    expect(surveysButton).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+
+    await user.click(surveysButton);
+    expect(onOpenSurveys).toHaveBeenCalledTimes(1);
+    expect(onOpenSurveys).toHaveBeenCalledWith(
+      expect.objectContaining({ id: SAMPLE_SESSION_LIST_ITEM.id }),
+    );
+  });
+
+  it('hides the surveys button when the user lacks encuesta.ver', () => {
+    const executionNamesById = new Map([['exec-1', 'Proceso 2026-I']]);
+
+    renderWithProviders(
+      <SessionsTable
+        items={[{ ...SAMPLE_SESSION_LIST_ITEM, executionIds: ['exec-1'] }]}
+        executionNamesById={executionNamesById}
+        onEdit={vi.fn()}
+        onOpenSurveys={vi.fn()}
+      />,
+      { withRouter: false, permissions: PERMISSIONS },
+    );
+
+    expect(screen.queryByRole('button', { name: 'Encuestas' })).not.toBeInTheDocument();
   });
 });

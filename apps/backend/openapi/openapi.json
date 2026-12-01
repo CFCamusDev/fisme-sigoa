@@ -11235,6 +11235,519 @@
           }
         }
       }
+    },
+    "/sessions/{id}/surveys": {
+      "get": {
+        "tags": ["Surveys"],
+        "summary": "Listar encuestas de una sesión",
+        "description": "Devuelve las encuestas configuradas para la sesión con sus secciones y preguntas (RF-034).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado de encuestas de la sesión.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSessionSurveysResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "survey_cuid_1",
+                      "sessionId": "sess_cuid_1",
+                      "title": "Encuesta empleadores 2026",
+                      "status": "DRAFT",
+                      "minParticipation": 3,
+                      "createdAt": "2026-12-01T10:00:00.000Z",
+                      "updatedAt": "2026-12-01T10:00:00.000Z",
+                      "sections": [
+                        {
+                          "id": "sec_cuid_1",
+                          "kind": "PROCESS",
+                          "title": "Medición indirecta AG 2026",
+                          "order": 1,
+                          "processExecutionId": "exec_cuid_1",
+                          "processType": "P623",
+                          "templateVersionId": "tpl_ver_1",
+                          "catalogVersionId": "cat_ver_1",
+                          "questions": [
+                            {
+                              "id": "sq_cuid_1",
+                              "type": "AG",
+                              "order": 1,
+                              "text": "¿En qué medida el graduado aplica conocimientos de ingeniería?",
+                              "officialStatement": "Aplica conocimientos de ingeniería de sistemas.",
+                              "catalogItemCode": "AG-C01",
+                              "scaleId": "scale_cuid_1",
+                              "scaleName": "Evidencia 4 niveles",
+                              "required": true
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado o regla de negocio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Crear encuesta desde plantilla para una sesión",
+        "description": "Genera una encuesta con secciones por proceso, datos del encuestado y preguntas abiertas estándar (RF-034, RS-031, RS-032).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSurveyRequest"
+              },
+              "example": {
+                "title": "Encuesta empleadores 2026",
+                "executionIds": ["exec_cuid_1"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Encuesta creada en estado Borrador.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyDto"
+                },
+                "example": {
+                  "id": "survey_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "title": "Encuesta empleadores 2026",
+                  "status": "DRAFT",
+                  "minParticipation": 3,
+                  "createdAt": "2026-12-01T10:00:00.000Z",
+                  "updatedAt": "2026-12-01T10:00:00.000Z",
+                  "sections": [
+                    {
+                      "id": "sec_cuid_1",
+                      "kind": "PROCESS",
+                      "title": "Medición indirecta AG 2026",
+                      "order": 1,
+                      "processExecutionId": "exec_cuid_1",
+                      "processType": "P623",
+                      "templateVersionId": "tpl_ver_1",
+                      "catalogVersionId": "cat_ver_1",
+                      "questions": [
+                        {
+                          "id": "sq_cuid_1",
+                          "type": "AG",
+                          "order": 1,
+                          "text": "¿En qué medida el graduado aplica conocimientos de ingeniería?",
+                          "officialStatement": "Aplica conocimientos de ingeniería de sistemas.",
+                          "catalogItemCode": "AG-C01",
+                          "scaleId": "scale_cuid_1",
+                          "scaleName": "Evidencia 4 niveles",
+                          "required": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado o regla de negocio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/survey-questions/{id}": {
+      "patch": {
+        "tags": ["Surveys"],
+        "summary": "Editar una pregunta de encuesta en borrador",
+        "description": "Actualiza texto, escala u obligatoriedad sin modificar el enunciado oficial del catálogo (RF-034, RN-022).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSurveyQuestionRequest"
+              },
+              "example": {
+                "text": "Texto reformulado para empleadores",
+                "scaleId": "scale_cuid_1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pregunta actualizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyQuestionDto"
+                },
+                "example": {
+                  "id": "sq_cuid_1",
+                  "type": "AG",
+                  "order": 1,
+                  "text": "¿En qué medida el graduado aplica conocimientos de ingeniería?",
+                  "officialStatement": "Aplica conocimientos de ingeniería de sistemas.",
+                  "catalogItemCode": "AG-C01",
+                  "scaleId": "scale_cuid_1",
+                  "scaleName": "Evidencia 4 niveles",
+                  "required": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado o regla de negocio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/surveys/{id}/order": {
+      "put": {
+        "tags": ["Surveys"],
+        "summary": "Reordenar secciones y preguntas de una encuesta en borrador",
+        "description": "Actualiza el orden de las secciones de proceso y de las preguntas dentro de cada sección (RF-034).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderSurveyRequest"
+              },
+              "example": {
+                "sections": [
+                  {
+                    "id": "sec_cuid_1",
+                    "questionIds": ["sq_cuid_1"]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Encuesta con el nuevo orden aplicado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyDto"
+                },
+                "example": {
+                  "id": "survey_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "title": "Encuesta empleadores 2026",
+                  "status": "DRAFT",
+                  "minParticipation": 3,
+                  "createdAt": "2026-12-01T10:00:00.000Z",
+                  "updatedAt": "2026-12-01T10:00:00.000Z",
+                  "sections": [
+                    {
+                      "id": "sec_cuid_1",
+                      "kind": "PROCESS",
+                      "title": "Medición indirecta AG 2026",
+                      "order": 1,
+                      "processExecutionId": "exec_cuid_1",
+                      "processType": "P623",
+                      "templateVersionId": "tpl_ver_1",
+                      "catalogVersionId": "cat_ver_1",
+                      "questions": [
+                        {
+                          "id": "sq_cuid_1",
+                          "type": "AG",
+                          "order": 1,
+                          "text": "¿En qué medida el graduado aplica conocimientos de ingeniería?",
+                          "officialStatement": "Aplica conocimientos de ingeniería de sistemas.",
+                          "catalogItemCode": "AG-C01",
+                          "scaleId": "scale_cuid_1",
+                          "scaleName": "Evidencia 4 niveles",
+                          "required": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto de estado o regla de negocio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14242,12 +14755,31 @@
               "progressPercent"
             ],
             "properties": {
-              "total": { "type": "integer", "minimum": 0 },
-              "completed": { "type": "integer", "minimum": 0 },
-              "inProgress": { "type": "integer", "minimum": 0 },
-              "pending": { "type": "integer", "minimum": 0 },
-              "overdue": { "type": "integer", "minimum": 0 },
-              "progressPercent": { "type": "integer", "minimum": 0, "maximum": 100 }
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "inProgress": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "overdue": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "progressPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
             }
           },
           "sessions": {
@@ -14255,7 +14787,10 @@
             "additionalProperties": false,
             "required": ["total", "lastSessionDate", "items"],
             "properties": {
-              "total": { "type": "integer", "minimum": 0 },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
               "lastSessionDate": {
                 "type": ["string", "null"],
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -14268,7 +14803,10 @@
                   "additionalProperties": false,
                   "required": ["id", "stakeholderType", "sessionDate", "startTime", "modality"],
                   "properties": {
-                    "id": { "type": "string", "minLength": 1 },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
                     "stakeholderType": {
                       "type": "string",
                       "enum": ["ADVISORY_BOARD", "EMPLOYER", "GRADUATE", "TEACHER", "STUDENT"]
@@ -14318,8 +14856,14 @@
                     "IMPROVEMENT_ACTIONS_REGISTERED"
                   ]
                 },
-                "label": { "type": "string", "minLength": 1 },
-                "state": { "type": "string", "enum": ["UNMET", "NOT_VERIFIABLE"] },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "type": "string",
+                  "enum": ["UNMET", "NOT_VERIFIABLE"]
+                },
                 "target": {
                   "type": "string",
                   "enum": [
@@ -14336,7 +14880,14 @@
             }
           },
           "nextStatus": {
-            "anyOf": [{ "$ref": "#/components/schemas/ProcessExecutionStatus" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessExecutionStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "generatedAt": {
             "type": "string",
@@ -14945,13 +15496,41 @@
         "additionalProperties": false,
         "required": ["activity", "responsible"],
         "properties": {
-          "id": { "type": "string", "minLength": 1, "maxLength": 64 },
-          "activity": { "type": "string", "minLength": 1, "maxLength": 300 },
-          "responsible": { "type": "string", "minLength": 1, "maxLength": 150 },
-          "goal": { "type": "string", "maxLength": 300, "nullable": true },
-          "indicator": { "type": "string", "maxLength": 300, "nullable": true },
-          "startDate": { "type": "string", "format": "date", "nullable": true },
-          "endDate": { "type": "string", "format": "date", "nullable": true }
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "activity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "responsible": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "goal": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "indicator": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
         }
       },
       "SaveScheduleRequest": {
@@ -15003,20 +15582,56 @@
           "updatedAt"
         ],
         "properties": {
-          "id": { "type": "string" },
-          "processExecutionId": { "type": "string" },
-          "number": { "type": "integer", "minimum": 1 },
-          "activity": { "type": "string" },
-          "responsible": { "type": "string" },
-          "goal": { "type": "string", "nullable": true },
-          "indicator": { "type": "string", "nullable": true },
-          "startDate": { "type": "string", "nullable": true },
-          "endDate": { "type": "string", "nullable": true },
-          "status": { "$ref": "#/components/schemas/ScheduleActivityStatus" },
-          "actualEndDate": { "type": "string", "nullable": true },
-          "isOverdue": { "type": "boolean" },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "updatedAt": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "string"
+          },
+          "processExecutionId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "activity": {
+            "type": "string"
+          },
+          "responsible": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string",
+            "nullable": true
+          },
+          "indicator": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScheduleActivityStatus"
+          },
+          "actualEndDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "isOverdue": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "ScheduleResponse": {
@@ -15028,6 +15643,238 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ScheduleActivityDto"
+            }
+          }
+        }
+      },
+      "CreateSurveyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "executionIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        }
+      },
+      "UpdateSurveyQuestionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "scaleId": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReorderSurveyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sections"],
+        "properties": {
+          "sections": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "questionIds"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "questionIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SurveyQuestionDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "order",
+          "text",
+          "officialStatement",
+          "catalogItemCode",
+          "scaleId",
+          "scaleName",
+          "required"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "RESPONDENT_NAME",
+              "RESPONDENT_DNI",
+              "RESPONDENT_POSITION",
+              "DECLARATION",
+              "OE",
+              "AG",
+              "OPEN"
+            ]
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string"
+          },
+          "officialStatement": {
+            "type": ["string", "null"]
+          },
+          "catalogItemCode": {
+            "type": ["string", "null"]
+          },
+          "scaleId": {
+            "type": ["string", "null"]
+          },
+          "scaleName": {
+            "type": ["string", "null"]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SurveySectionDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "order",
+          "processExecutionId",
+          "processType",
+          "templateVersionId",
+          "catalogVersionId",
+          "questions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["RESPONDENT", "PROCESS", "OPEN"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "processExecutionId": {
+            "type": ["string", "null"]
+          },
+          "processType": {
+            "type": ["string", "null"],
+            "enum": ["P611", "P612", "P613", "P621", "P622", "P623", null]
+          },
+          "templateVersionId": {
+            "type": ["string", "null"]
+          },
+          "catalogVersionId": {
+            "type": ["string", "null"]
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyQuestionDto"
+            }
+          }
+        }
+      },
+      "SurveyDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "sessionId",
+          "title",
+          "status",
+          "minParticipation",
+          "createdAt",
+          "updatedAt",
+          "sections"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "CLOSED"]
+          },
+          "minParticipation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveySectionDto"
+            }
+          }
+        }
+      },
+      "ListSessionSurveysResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyDto"
             }
           }
         }

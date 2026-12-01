@@ -20,6 +20,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'POST /sessions',
   'PATCH /sessions/{id}',
   'PUT /sessions/{id}/attendees',
+  'POST /sessions/{id}/surveys',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -188,6 +189,14 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
         attendees: [],
       });
     expect(attendeesRes.status).toBe(409);
+
+    const createSurveyRes = await request(app)
+      .post(`/sessions/${sessionId}/surveys`)
+      .set('Authorization', `Bearer ${president.token}`)
+      .send({
+        title: 'Encuesta bloqueada',
+      });
+    expect(createSurveyRes.status).toBe(409);
 
     return { executionId, activityId, sessionId };
   }

@@ -55,6 +55,7 @@ import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
+import { createSurveysModule } from './modules/surveys/index.js';
 import { createUsersModule, EmailActivationSender } from './modules/users/index.js';
 import {
   LoginAttemptsParameterProvider,
@@ -124,12 +125,14 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     publicAppUrl,
   });
 
+  const parameterResolver = new ParameterResolver({
+    parameterReader: new PrismaParameterRepository(deps.dbProvider),
+    semesterReader: new PrismaSemesterRepository(deps.dbProvider),
+  });
+
   // LOGIN_INTENTOS (RF-011): `auth` consulta el parámetro vigente por el puerto de login.
   const maxFailedAttemptsProvider = new LoginAttemptsParameterProvider({
-    resolver: new ParameterResolver({
-      parameterReader: new PrismaParameterRepository(deps.dbProvider),
-      semesterReader: new PrismaSemesterRepository(deps.dbProvider),
-    }),
+    resolver: parameterResolver,
     fallbackMaxFailedAttempts: deps.env.AUTH_MAX_FAILED_ATTEMPTS,
     clock: deps.clock,
     logger: deps.logger,
@@ -377,6 +380,19 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   });
   app.use('/sessions', sessionsModule.sessions);
   app.use('/process-executions', sessionsModule.executionSessions);
+  const surveysModule = createSurveysModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    minParticipationResolver: parameterResolver,
+    clock: deps.clock,
+  });
+  app.use('/sessions', surveysModule.sessionSurveys);
+  app.use('/survey-questions', surveysModule.surveyQuestions);
+  app.use('/surveys', surveysModule.surveys);
   app.use(
     '/quality-committees',
     createQualityCommitteeModule({

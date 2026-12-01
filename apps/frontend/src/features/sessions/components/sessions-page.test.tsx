@@ -252,4 +252,26 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(screen.getByRole('button', { name: 'Editar' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Asistentes' })).toBeDisabled();
   });
+
+  it('shows the surveys button for sessions when the user has encuesta.ver', async () => {
+    const user = userEvent.setup();
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(makeSessionsResponse([SAMPLE_SESSION_DTO])),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [
+        { code: 'sesion.ver', scope: 'GLOBAL' },
+        { code: 'encuesta.ver', scope: 'GLOBAL' },
+      ],
+    });
+
+    const surveysButton = await screen.findByRole('button', { name: 'Encuestas' });
+    expect(surveysButton).toBeEnabled();
+    await user.click(surveysButton);
+  });
 });

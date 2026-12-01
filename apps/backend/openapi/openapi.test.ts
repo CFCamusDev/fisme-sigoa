@@ -114,6 +114,12 @@ import {
   qualityCommitteeSchema,
   currentQualityCommitteeResponseSchema,
   qualityCommitteeListResponseSchema,
+  createSurveyRequestSchema,
+  updateSurveyQuestionRequestSchema,
+  reorderSurveyRequestSchema,
+  surveyDtoSchema,
+  surveyQuestionDtoSchema,
+  listSessionSurveysResponseSchema,
 } from '@sigoa/shared';
 import { createAuthRouter } from '../src/modules/auth/infrastructure/http/auth.routes.js';
 import { createUsersRouter } from '../src/modules/users/infrastructure/http/users.routes.js';
@@ -3159,6 +3165,64 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         voidProcessExecutionResponseSchema.safeParse(
           voidOp.responses['200'].content['application/json'].example,
         ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Surveys (HU-034, T-034-18, RF-034, RNF-032)', () => {
+    it('documents the survey endpoints with their schemas and error codes', () => {
+      const listOp = spec.paths['/sessions/{id}/surveys']?.get;
+      const createOp = spec.paths['/sessions/{id}/surveys']?.post;
+      const patchOp = spec.paths['/survey-questions/{id}']?.patch;
+      const putOrderOp = spec.paths['/surveys/{id}/order']?.put;
+
+      expect(listOp).toBeDefined();
+      expect(createOp).toBeDefined();
+      expect(patchOp).toBeDefined();
+      expect(putOrderOp).toBeDefined();
+
+      for (const op of [listOp, createOp, patchOp, putOrderOp]) {
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        for (const code of ['400', '401', '403', '404', '409']) {
+          expect(op.responses[code]).toBeDefined();
+        }
+      }
+
+      expect(
+        listSessionSurveysResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        createSurveyRequestSchema.safeParse(
+          createOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(createOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      expect(
+        updateSurveyQuestionRequestSchema.safeParse(
+          patchOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyQuestionDtoSchema.safeParse(
+          patchOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        reorderSurveyRequestSchema.safeParse(
+          putOrderOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(putOrderOp.responses['200'].content['application/json'].example)
+          .success,
       ).toBe(true);
     });
   });

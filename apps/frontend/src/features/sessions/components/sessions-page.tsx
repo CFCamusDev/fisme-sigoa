@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { SessionAttendeesResponse, SessionDto } from '@sigoa/shared';
+import { useNavigate } from '@tanstack/react-router';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { FormDialog, FormSheet, PageHeader } from '@/components/common';
 import { Can } from '@/components/common/can';
@@ -25,6 +26,7 @@ type PanelState =
 const PAGE_SIZE = 20;
 
 export function SessionsPage() {
+  const navigate = useNavigate();
   const executionSelectId = useId();
   const [selectedExecutionId, setSelectedExecutionId] = useState<string>('');
   const [page, setPage] = useState<number>(1);
@@ -242,6 +244,12 @@ export function SessionsPage() {
                   captureActiveElement();
                   setStatusMessage(null);
                   setPanelState({ mode: 'attendees', session });
+                }}
+                onOpenSurveys={(session) => {
+                  void navigate({
+                    to: '/sesiones/$sessionId/encuestas',
+                    params: { sessionId: session.id },
+                  });
                 }}
               />
 

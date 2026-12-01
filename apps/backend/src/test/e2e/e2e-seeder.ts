@@ -2,7 +2,10 @@ import ExcelJS from 'exceljs';
 import { createPrismaClient } from '../../shared/prisma/prisma-client.js';
 import { seedAuthorizationFast } from '../factories/authorization-fast.js';
 import { seedProgram } from '../../modules/parameters/infrastructure/prisma/seed/program-seed.js';
+import { seedParameterDefaults } from '../../modules/parameters/infrastructure/prisma/seed/parameter-seed.js';
+import { seedResponseScaleDefaults } from '../../modules/parameters/infrastructure/prisma/seed/response-scale-seed.js';
 import { seedCatalogVersionDefaults } from '../../modules/catalog/infrastructure/prisma/seed/catalog-version-seed.js';
+import { seedTemplateDefaults } from '../../modules/templates/infrastructure/prisma/seed/template-seed.js';
 import type { StakeholderListType } from '../../modules/stakeholders/domain/entities/stakeholder-list-enums.js';
 import { getStakeholderImportColumns } from '../../modules/stakeholders/domain/policies/stakeholder-import-columns.js';
 import { assertTestDatabase } from '../db/assert-test-database.js';
@@ -26,6 +29,12 @@ export interface SeedStakeholderOptions {
   readonly status?: 'ACTIVE' | 'VOIDED';
 }
 
+export interface SeedSurveySessionResult {
+  readonly sessionId: string;
+  readonly oeExecutionId: string;
+  readonly agExecutionId: string;
+}
+
 export interface E2ESeeder {
   seedUser(options: SeedUserOptions): Promise<{ id: string; email: string }>;
   resetCatalog(): Promise<void>;
@@ -43,6 +52,7 @@ export interface E2ESeeder {
     rows: ReadonlyArray<ReadonlyArray<string | number | null>>;
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
+  seedSurveySession(): Promise<SeedSurveySessionResult>;
   close(): Promise<void>;
 }
 
@@ -329,6 +339,78 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       }
       const arrayBuffer = await workbook.xlsx.writeBuffer();
       return Buffer.from(arrayBuffer).toString('base64');
+    },
+
+    async seedSurveySession() {
+      await ensureAuthorization();
+      await seedParameterDefaults(prisma);
+      await seedResponseScaleDefaults(prisma);
+      await seedCatalogVersionDefaults(prisma);
+      await seedTemplateDefaults(prisma);
+
+      await prisma.surveyQuestion.deleteMany();
+      await prisma.surveySection.deleteMany();
+      await prisma.survey.deleteMany();
+      await prisma.sessionExecution.deleteMany();
+      await prisma.attendee.deleteMany();
+      await prisma.session.deleteMany();
+      await prisma.processExecution.deleteMany();
+
+      const program = await prisma.program.findFirstOrThrow({
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      const catalogVersion = await prisma.catalogVersion.findFirstOrThrow({
+        where: { programId: program.id, status: 'APPROVED' },
+        orderBy: [{ number: 'desc' }],
+      });
+
+      const oeExecution = await prisma.processExecution.create({
+        data: {
+          programId: program.id,
+          type: 'P612',
+          name: 'Medición anual OE 2026',
+          year: 2026,
+          catalogVersionId: catalogVersion.id,
+          status: 'IN_PROGRESS',
+          createdBy: 'SEED',
+        },
+      });
+
+      const agExecution = await prisma.processExecution.create({
+        data: {
+          programId: program.id,
+          type: 'P623',
+          name: 'Medición indirecta AG 2026',
+          year: 2026,
+          catalogVersionId: catalogVersion.id,
+          status: 'IN_PROGRESS',
+          createdBy: 'SEED',
+        },
+      });
+
+      const session = await prisma.session.create({
+        data: {
+          stakeholderType: 'EMPLOYER',
+          sessionDate: new Date('2026-12-10T00:00:00.000Z'),
+          startTime: '10:00',
+          modality: 'VIRTUAL',
+          meetingUrl: 'https://meet.example.test/e2e-session',
+          recordingUrl: 'https://meet.example.test/e2e-recording',
+          createdBy: 'SEED',
+          executions: {
+            create: [
+              { processExecutionId: oeExecution.id, createdBy: 'SEED' },
+              { processExecutionId: agExecution.id, createdBy: 'SEED' },
+            ],
+          },
+        },
+      });
+
+      return {
+        sessionId: session.id,
+        oeExecutionId: oeExecution.id,
+        agExecutionId: agExecution.id,
+      };
     },
 
     close() {
