@@ -241,3 +241,33 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 - **H1 descartada:** `globalSetup` y el clonado de bases por worker toman ~2.2–2.6 s; un archivo aislado tarda 3.3 s.
 - **Causa del supuesto piso de ~170 s:** no existía un piso fijo de Vitest. En mediciones previas, las listas de 82, 77 y 174 archivos superaban `MAX_COMMAND_LENGTH` y `verify-pr-local.mjs` caía a la categoría completa (ejecutando los 174 archivos en todos los casos). Al entregar la lista por archivo (`T-087-03`), el tiempo escala de forma lineal con los archivos seleccionados.
 - **Archivos más lentos (cola de la suite completa):** `src/test/db/worker-isolation.integration.test.ts` (51.92 s), `src/modules/authorization/infrastructure/prisma/seed/authorization-seed.integration.test.ts` (18.06 s), `src/modules/catalog/infrastructure/http/catalog-objectives.routes.integration.test.ts` (17.99 s), `src/seed-database.integration.test.ts` (12.49 s) y `src/modules/resolutions/infrastructure/http/resolutions-register.routes.integration.test.ts` (10.79 s).
+
+---
+
+## Puerta local rápida y certificación en el CI (HU-088)
+
+### Nuevo flujo de trabajo
+
+1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local.
+2. **Puerta local rápida (`pnpm verify:local`):** ejecuta `--mode local` sobre lo afectado (convenciones, estáticas con caché, unitarias sin cobertura global, integración afectada y E2E relacionados), sin `--repeat`, sin imágenes Docker y sin copia limpia. Su presupuesto total es **180 s** (bloque `local` de `scripts/ci/perf-budget.json`).
+3. **Certificación en el CI (`pnpm verify:ci`):** la certificación completa de la HU (suite entera, repetición 3x de pruebas cambiadas, entorno limpio) se realiza en GitHub Actions sobre el PR borrador. `pnpm verify:ci --watch` espera el run de `PR checks` del `HEAD` actual, descarga los artefactos `ci-facts-*`, verifica que no haya jobs fallidos ni pruebas _flaky_, y escribe `node_modules/.cache/sigoa-verify/ci-report.json`. `pnpm verify:ci:status` valida que el informe corresponde al `HEAD` actual y al árbol limpio.
+
+### Piezas técnicas implementadas
+
+- **Servicio `postgres-test` (`docker-compose.yml`):** perfil `test`, `postgres:16` en `tmpfs` (`/var/lib/postgresql/data`), puerto `127.0.0.1:5434:5432`, `shm_size: 512m`, memoria `1536M`, con `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`, `shared_buffers=256MB` y `max_connections=200`. Se levanta con `docker compose --profile test up -d postgres-test`. La base de desarrollo (`postgres`, puerto `5433`) no cambia. `verify-pr-local.mjs` y `test-affected.mjs` registran el `fsync` del servidor de pruebas y avisan si está en `on`.
+- **PostgreSQL efímero en el CI:** `integracion`, `aislamiento`, `e2e-shards` y `repeticion` ejecutan `ALTER SYSTEM SET fsync=off`, `synchronous_commit=off`, `full_page_writes=off`, `pg_reload_conf()` y `SHOW fsync` al arrancar el servicio.
+- **Integración sin recarga (`isolate: false`):** en `apps/backend/vitest.config.ts`, el proyecto `integration` usa `pool: 'forks'`, `isolate: false`, `unstubEnvs: true` y `restoreMocks: true`. La guardia estática `integration-shared-state.test.ts` verifica que ningún archivo de integración deje timers, globales o `process.env` sin restaurar.
+- **Cachés locales (`scripts/ci/cache-flags.mjs`):** agrega caché en `node_modules/.cache/{eslint,prettier,tsc}/<paquete>` para `lint`, `format:check` y `typecheck` solo cuando `CI` y `SIGOA_NO_CACHE` no están definidas. `buildCleanEnvironment` fija `CI=true` y `SIGOA_NO_CACHE=1`.
+- **Caché de Playwright en el CI (`.github/actions/playwright-browsers/action.yml`):** almacena `~/.cache/ms-playwright` por versión exacta de `@playwright/test`; en acierto instala solo `install-deps chromium`.
+- **Job de imágenes por alcance (`scripts/ci/image-scope.mjs`):** comparte `touchesImageOrPdfScope` con `verify-pr-local.mjs` y omite el job en PRs que no tocan Docker, compose, deploy, Prisma, seed, PDF o `pnpm-lock.yaml` (siempre corre completo en `push`, `main` o con etiqueta `force-all`).
+- **Repetición de pruebas cambiadas (`scripts/ci/repeat-changed-tests.mjs`) y gate _flaky_ (`scripts/ci/ci-summary.mjs --mode flaky-gate`):** el job `Repetición de pruebas cambiadas` ejecuta 3 veces los archivos de integración (`--sequence.shuffle`) y E2E (`--repeat-each=3 --retries=0`) nuevos o modificados del PR; es requerido por `calidad` y `e2e`. Además, el agregador `e2e` falla si el informe combinado tiene pruebas _flaky_.
+- **Decisiones de variantes (`isolate` y shards):**
+  - `isolate: false` con `pool: 'forks'` se adopta frente a `isolate: true` (reducción preliminar de 294 s a 67 s).
+  - La medición comparativa de shards (E2E 2/3/4 e integración 1 vs 2) y de `final-2026-12-01.json` se completa sobre el PR borrador en `sigoa-verify`.
+
+### Recomendaciones para el equipo local (Windows / WSL2)
+
+- **Exclusiones del antivirus (Windows Defender):** excluir la carpeta del repositorio, la caché de `pnpm` y `%LOCALAPPDATA%\ms-playwright` reduce la sobrecarga al importar módulos con `isolate: false`.
+- **Dev Drive (ReFS):** ubicar el repositorio en un volumen Dev Drive mejora el rendimiento de E/S en `node_modules` y compilaciones.
+- **Plan de energía:** usar «Alto rendimiento» o «Equilibrado» conectado a corriente durante las pruebas locales.
+- **Memoria de WSL2 (`.wslconfig`):** asignar suficiente memoria (ej. `memory=6GB` o superior) para que Docker Desktop ejecute `postgres-test` (`1536M` en `tmpfs`) sin paginar.
