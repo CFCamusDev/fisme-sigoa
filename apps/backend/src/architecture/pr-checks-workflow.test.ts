@@ -52,7 +52,7 @@ describe('pr-checks.yml structure (HU-080)', () => {
     expect(calidadBlock).toMatch(/name:\s*Lint, tipos, pruebas y build/);
     expect(calidadBlock).toMatch(/if:\s*always\(\)/);
     expect(calidadBlock).toMatch(
-      /needs:\s*\[convenciones,\s*estaticas,\s*unitarias,\s*integracion,\s*aislamiento\]/,
+      /needs:\s*\[convenciones,\s*estaticas,\s*unitarias,\s*integracion,\s*aislamiento,\s*repeticion\]/,
     );
     expect(calidadBlock).toMatch(
       /NEEDS_RESULTS:\s*\$\{\{\s*join\(needs\.\*\.result,\s*' '\)\s*\}\}/,
