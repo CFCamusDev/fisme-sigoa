@@ -2136,15 +2136,15 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
 
   describe('postgres-test probe and fsync reporting (T-088-03)', () => {
     it('suggests starting postgres-test when the server does not answer', async () => {
-      const { evaluateTestPostgresStatus, probeTestPostgres } =
-        await import('../../../../scripts/ci/verify-pr-local.mjs');
-
-      const status = evaluateTestPostgresStatus({ reachable: false, error: 'ECONNREFUSED' });
+      const status = verifyPr.evaluateTestPostgresStatus({
+        reachable: false,
+        error: 'ECONNREFUSED',
+      });
       expect(status.reachable).toBe(false);
       expect(status.fsync).toBe('unknown');
       expect(status.warning).toContain('docker compose --profile test up -d postgres-test');
 
-      const probed = await probeTestPostgres(
+      const probed = await verifyPr.probeTestPostgres(
         { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/sigoa_test' },
         {
           openClient: async () => {
@@ -2157,9 +2157,7 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
     });
 
     it('warns without failing when fsync is on', async () => {
-      const { probeTestPostgres } = await import('../../../../scripts/ci/verify-pr-local.mjs');
-
-      const probed = await probeTestPostgres(
+      const probed = await verifyPr.probeTestPostgres(
         { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/sigoa_test' },
         {
           openClient: async () => ({
