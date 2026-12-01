@@ -260,7 +260,7 @@ describe('check-perf-budget (HU-080, T-080-22)', () => {
   });
 
   it('accepts the local block (T-088-10)', () => {
-    const budgetPath = path.resolve(import.meta.dirname, '../../../../scripts/ci/perf-budget.json');
+    const budgetPath = new URL('../../../../scripts/ci/perf-budget.json', import.meta.url);
     const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf-8'));
 
     expect(validatePerfBudgetModes(budget).valid).toBe(true);
@@ -272,7 +272,7 @@ describe('check-perf-budget (HU-080, T-080-22)', () => {
   });
 
   it('rejects a budget above the previous one (T-088-10)', () => {
-    const budgetPath = path.resolve(import.meta.dirname, '../../../../scripts/ci/perf-budget.json');
+    const budgetPath = new URL('../../../../scripts/ci/perf-budget.json', import.meta.url);
     const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf-8'));
 
     expect(budget.total.full).toBeLessThanOrEqual(480);
