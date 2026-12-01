@@ -2459,7 +2459,9 @@ async function runCli() {
     }
 
     if (check.id === 'commit-messages') {
-      const commitLog = getGit(`git log ${baseBranch}..HEAD --pretty=format:"%B---COMMIT---"`);
+      const commitLog = getGit(
+        `git log --no-merges ${baseBranch}..HEAD --pretty=format:"%B---COMMIT---"`,
+      );
       const rawCommits = commitLog
         .split('---COMMIT---')
         .map((c) => c.trim())

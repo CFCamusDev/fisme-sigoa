@@ -131,6 +131,14 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
     expect(res.violations.some((v: string) => /Refs:/i.test(v))).toBe(true);
   });
 
+  it('ignores merge commits in commit-messages check via git log --no-merges', () => {
+    const scriptContent = fs.readFileSync(
+      path.resolve(process.cwd(), '../../scripts/ci/verify-pr-local.mjs'),
+      'utf8',
+    );
+    expect(scriptContent).toMatch(/git log --no-merges \$\{baseBranch\}\.\.HEAD/);
+  });
+
   it('flags Co-Authored-By, generated-with and AI tool mentions and emojis in commit messages', () => {
     // Co-Authored-By
     const coAuthor = `feat(auth): add feature\n\nRefs: HU-002, T-002-01\nCo-Authored-By: Assistant <ai@example.com>`;

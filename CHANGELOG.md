@@ -3,6 +3,64 @@
 Todos los cambios relevantes de FISME-SIGOA se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.2.0] - Catálogo y constituyentes
+
+Segundo release: gestión de versiones de catálogo de OE y AG, plantillas oficiales, registro maestro y listas de constituyentes (Anexo 3), Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), resoluciones, sesiones con constituyentes y generación de anexos en PDF.
+Incluye 29 historias de usuario y el cierre de release (`REL-020`).
+
+### EP-00 Habilitadoras técnicas
+
+- HU-080 Optimización de pruebas y CI.
+- HU-081 Correcciones de las pruebas en staging y reinicio de datos.
+- HU-082 Mejoras de interfaz: navegación, pestañas y paneles.
+- HU-084 Seguridad del repositorio público.
+- HU-085 Pruebas y verificación solo de lo afectado.
+- HU-086 Reglas precisas del motor de pruebas afectadas.
+- HU-087 Integración afectada sin ampliaciones falsas.
+
+### EP-03 M03 Catálogo de OE y AG
+
+- HU-013 Crear versión de catálogo.
+- HU-014 Editar OE y AG de una versión.
+- HU-015 Enviar versión a validación.
+- HU-016 Activar versión al aprobar resolución.
+- HU-017 Consultar historial de catálogos.
+
+### EP-04 M04 Plantillas
+
+- HU-018 Gestionar plantillas oficiales.
+- HU-019 Previsualizar plantilla.
+- HU-020 Generar columnas desde el catálogo.
+
+### EP-05 M05 Constituyentes y Comité de Calidad
+
+- HU-021 Gestionar el registro maestro de constituyentes.
+- HU-022 Gestionar listas del Anexo 3.
+- HU-023 Importar constituyentes desde Excel.
+- HU-025 Gestionar el Comité de Calidad por periodo.
+- HU-026 Exportar Anexo 3 en PDF.
+
+### EP-06 M06 Procesos y cronograma
+
+- HU-027 Crear ejecución de proceso.
+- HU-028 Gestionar el cronograma (Anexo 1).
+- HU-029 Avanzar estados de la ejecución.
+- HU-030 Cerrar o anular ejecución.
+- HU-031 Ver el tablero de la ejecución.
+
+### EP-07 M07 Sesiones y encuestas
+
+- HU-032 Registrar sesión con constituyentes.
+- HU-033 Registrar asistentes.
+
+### EP-08 M08 Actas y resoluciones
+
+- HU-048 Registrar y aprobar resoluciones.
+
+### EP-13 M13 Reportes y transversal
+
+- HU-070 Generar anexos en PDF.
+
 ## [0.1.0] - Base
 
 Primer release: base técnica, seguridad, parámetros y despliegue automatizado.
