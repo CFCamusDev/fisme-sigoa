@@ -1854,6 +1854,10 @@ export const WORKFLOW_EXCLUSIONS = [
     pattern: /check-perf-budget\.mjs/,
     reason: 'Presupuesto por prueba sobre informes JSON del CI (el verificador local reporta presupuestos sin fallar).',
   },
+  {
+    pattern: /ALTER SYSTEM SET fsync=off/,
+    reason: 'Ajuste de durabilidad en el servicio PostgreSQL efímero del CI (el equivalente local es postgres-test).',
+  },
 ];
 
 /**
