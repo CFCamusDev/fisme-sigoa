@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-01",
+  "hu": "HU-088",
+  "commit": "eaf8ffea",
+  "source": "Línea base registrada el 01/12/2026 sobre develop (post HU-034); tiempos locales de referencia de HU-088 sección 1 y medición directa de ci:timing.",
+  "environment": {
+    "os": "win32",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGB": 15.6,
+    "docker": "postgres:16 con fsync=on, shared_buffers=128MB y límite de memoria 512M",
+    "powerPlan": "Equilibrado / Alto rendimiento (completar en corrida manual)",
+    "antivirus": "Windows Defender + antivirus corporativo (completar en corrida manual)"
+  },
+  "commands": {
+    "integrationFull": "pnpm --filter backend exec vitest run --project integration",
+    "verifyPrFullRepeat3": "pnpm verify:pr:full --repeat 3",
+    "staticNoCache": "pnpm lint && pnpm format:check && pnpm typecheck",
+    "verifyPrQuick": "pnpm verify:pr:quick",
+    "ciTiming": "pnpm ci:timing --runs 5"
+  },
+  "local": {
+    "integrationFull": {
+      "seconds": 294,
+      "workers": 4,
+      "fsync": "on",
+      "tests": 1608,
+      "source": "HU-088 sección 1 (medición del 01/12/2026)"
+    },
+    "verifyPrQuick": {
+      "seconds": 87,
+      "source": "HU-088 sección 1 (medición del 01/12/2026)"
+    },
+    "verifyPrFullRepeat3": {
+      "seconds": null,
+      "status": "manual_pending",
+      "note": "Corrida completa local reservada para ejecución manual del practicante (AGENTS.md §9)."
+    },
+    "staticNoCache": {
+      "lintSeconds": null,
+      "formatCheckSeconds": null,
+      "typecheckSeconds": null,
+      "status": "manual_pending"
+    }
+  },
+  "ci": {
+    "command": "pnpm ci:timing --runs 5",
+    "runsObserved": 1,
+    "totalSeconds": 413,
+    "exactMachineMinutes": 24.5,
+    "billedMachineMinutes": 32,
+    "historicalIntegrationSeconds": 201,
+    "jobs": {
+      "estaticas": 90,
+      "integracion": 213,
+      "aislamiento": 296,
+      "e2eShard1": 388,
+      "auditoria": 22
+    }
+  },
+  "targets": {
+    "verifyLocalSeconds": 180,
+    "integrationFullSeconds": 75,
+    "ciWaitMedianSeconds": 180
+  }
+}
