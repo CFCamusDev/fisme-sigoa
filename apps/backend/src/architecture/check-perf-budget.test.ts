@@ -258,4 +258,27 @@ describe('check-perf-budget (HU-080, T-080-22)', () => {
       validatePerfBudgetModes({ affected: { groups: { e2e: -1 }, total: { full: 300 } } }).valid,
     ).toBe(false);
   });
+
+  it('accepts the local block (T-088-10)', () => {
+    const budgetPath = path.resolve(import.meta.dirname, '../../../../scripts/ci/perf-budget.json');
+    const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf-8'));
+
+    expect(validatePerfBudgetModes(budget).valid).toBe(true);
+    expect(budget.local).toBeDefined();
+    expect(budget.local.total.local).toBeLessThanOrEqual(180);
+    expect(
+      validatePerfBudgetModes({ local: { groups: { e2e: 0 }, total: { local: 180 } } }).valid,
+    ).toBe(false);
+  });
+
+  it('rejects a budget above the previous one (T-088-10)', () => {
+    const budgetPath = path.resolve(import.meta.dirname, '../../../../scripts/ci/perf-budget.json');
+    const budget = JSON.parse(fs.readFileSync(budgetPath, 'utf-8'));
+
+    expect(budget.total.full).toBeLessThanOrEqual(480);
+    expect(budget.total.standard).toBeLessThanOrEqual(420);
+    expect(budget.total.quick).toBeLessThanOrEqual(90);
+    expect(budget.groups.integracion).toBeLessThanOrEqual(240);
+    expect(budget.affected.total.full).toBeLessThanOrEqual(300);
+  });
 });

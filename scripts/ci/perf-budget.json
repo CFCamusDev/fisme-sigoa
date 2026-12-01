@@ -4,30 +4,42 @@
   "description": "Presupuestos de tiempo de verify-pr-local (HU-078) y presupuestos por prueba en ms (HU-080).",
   "groups": {
     "convenciones": 10,
-    "estaticas": 150,
-    "integracion": 240,
-    "cobertura": 240,
-    "imagenes": 240,
-    "e2e": 150
+    "estaticas": 60,
+    "integracion": 90,
+    "cobertura": 120,
+    "imagenes": 150,
+    "e2e": 120
   },
   "total": {
-    "quick": 90,
-    "standard": 420,
-    "full": 480
+    "quick": 60,
+    "standard": 210,
+    "full": 300
   },
   "affected": {
     "groups": {
       "convenciones": 10,
-      "estaticas": 90,
-      "integracion": 150,
-      "cobertura": 150,
-      "imagenes": 150,
-      "e2e": 150
+      "estaticas": 60,
+      "integracion": 75,
+      "cobertura": 90,
+      "imagenes": 120,
+      "e2e": 120
     },
     "total": {
-      "quick": 60,
-      "standard": 250,
-      "full": 300
+      "quick": 45,
+      "standard": 160,
+      "full": 220
+    }
+  },
+  "local": {
+    "groups": {
+      "convenciones": 10,
+      "estaticas": 45,
+      "integracion": 60,
+      "cobertura": 30,
+      "e2e": 90
+    },
+    "total": {
+      "local": 180
     }
   },
   "perTest": {
