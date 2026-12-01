@@ -2,6 +2,7 @@ import type { ProcessExecutionStatusValue, SessionDto, SessionListItemDto } from
 import { Can } from '@/components/common/can';
 import { Button } from '@/components/ui/button';
 import { STAKEHOLDER_LIST_TYPE_LABELS } from '@/features/stakeholders';
+import { usePermission } from '@/hooks/use-permission';
 import { SESSION_MODALITY_LABELS, formatSessionDate } from '../lib/session-labels';
 
 const ATTENDEE_COUNT_FORMAT = new Intl.NumberFormat('es-PE');
@@ -12,6 +13,7 @@ export interface SessionsTableProps {
   readonly executionStatusesById?: ReadonlyMap<string, ProcessExecutionStatusValue>;
   readonly onEdit: (session: SessionDto) => void;
   readonly onManageAttendees?: (session: SessionDto) => void;
+  readonly onOpenSurveys?: (session: SessionDto) => void;
 }
 
 export function SessionsTable({
@@ -20,7 +22,11 @@ export function SessionsTable({
   executionStatusesById,
   onEdit,
   onManageAttendees,
+  onOpenSurveys,
 }: SessionsTableProps) {
+  const { allowed: canEditSession } = usePermission('sesion.editar', 'GLOBAL');
+  const { allowed: canViewSurveys } = usePermission('encuesta.ver', 'GLOBAL');
+  const showActionsColumn = canEditSession || (Boolean(onOpenSurveys) && canViewSurveys);
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground">
       <table className="w-full border-collapse text-left text-sm">
@@ -47,11 +53,11 @@ export function SessionsTable({
             <th scope="col" className="px-4 py-3 font-medium">
               Ejecuciones
             </th>
-            <Can permission="sesion.editar">
+            {showActionsColumn && (
               <th scope="col" className="px-4 py-3 text-right font-medium">
                 Acciones
               </th>
-            </Can>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -112,11 +118,37 @@ export function SessionsTable({
                     ))}
                   </ul>
                 </td>
-                <Can permission="sesion.editar">
+                {showActionsColumn && (
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-col items-end gap-1">
                       <div className="flex justify-end gap-2">
-                        {onManageAttendees && (
+                        {onOpenSurveys && (
+                          <Can permission="encuesta.ver" scope="GLOBAL">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onOpenSurveys(session)}
+                            >
+                              Encuestas
+                            </Button>
+                          </Can>
+                        )}
+                        <Can permission="sesion.editar" scope="GLOBAL">
+                          {onManageAttendees && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={allExecutionsClosedOrVoided}
+                              aria-describedby={
+                                allExecutionsClosedOrVoided ? lockedReasonId : undefined
+                              }
+                              onClick={() => onManageAttendees(session)}
+                            >
+                              Asistentes
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
@@ -125,32 +157,20 @@ export function SessionsTable({
                             aria-describedby={
                               allExecutionsClosedOrVoided ? lockedReasonId : undefined
                             }
-                            onClick={() => onManageAttendees(session)}
+                            onClick={() => onEdit(session)}
                           >
-                            Asistentes
+                            Editar
                           </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={allExecutionsClosedOrVoided}
-                          aria-describedby={
-                            allExecutionsClosedOrVoided ? lockedReasonId : undefined
-                          }
-                          onClick={() => onEdit(session)}
-                        >
-                          Editar
-                        </Button>
+                        </Can>
                       </div>
-                      {allExecutionsClosedOrVoided && (
+                      {allExecutionsClosedOrVoided && canEditSession && (
                         <p id={lockedReasonId} className="text-xs text-muted-foreground">
                           Sus ejecuciones están Cerradas o Anuladas
                         </p>
                       )}
                     </div>
                   </td>
-                </Can>
+                )}
               </tr>
             );
           })}
