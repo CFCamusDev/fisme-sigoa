@@ -1,4 +1,39 @@
-import type { ListSessionSurveysResponse, SurveyDto, SurveyQuestionDto } from '@sigoa/shared';
+import type {
+  ListSessionSurveysResponse,
+  ResponseScaleDto,
+  SurveyDto,
+  SurveyQuestionDto,
+} from '@sigoa/shared';
+
+export const SAMPLE_RESPONSE_SCALES: ResponseScaleDto[] = [
+  {
+    id: 'scale-num',
+    code: 'NUMERIC_1_5',
+    name: 'Numérica 1-5',
+    type: 'NUMERIC',
+    inUse: false,
+    levels: [
+      { order: 1, label: 'Totalmente en desacuerdo', value: 1, countsAsAchievement: false },
+      { order: 2, label: 'En desacuerdo', value: 2, countsAsAchievement: false },
+      { order: 3, label: 'Neutral', value: 3, countsAsAchievement: false },
+      { order: 4, label: 'De acuerdo', value: 4, countsAsAchievement: true },
+      { order: 5, label: 'Totalmente de acuerdo', value: 5, countsAsAchievement: true },
+    ],
+  },
+  {
+    id: 'scale-ev',
+    code: 'EVIDENCE_4',
+    name: 'Evidencia 4 niveles',
+    type: 'QUALITATIVE',
+    inUse: false,
+    levels: [
+      { order: 1, label: 'No se evidencia', value: 1, countsAsAchievement: false },
+      { order: 2, label: 'Poco evidente', value: 2, countsAsAchievement: false },
+      { order: 3, label: 'Evidente', value: 3, countsAsAchievement: true },
+      { order: 4, label: 'Muy evidente', value: 4, countsAsAchievement: true },
+    ],
+  },
+];
 
 export const SAMPLE_RESPONDENT_QUESTIONS: SurveyQuestionDto[] = [
   {
