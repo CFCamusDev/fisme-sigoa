@@ -250,7 +250,10 @@ export function evaluateFlakyGate(playwrightReports) {
     '## Gate de pruebas intermitentes (flaky)',
     '',
     'Se detectaron pruebas que pasaron solo al reintentar:',
-    ...flaky.map((item) => `- ${item.title} (${item.attempts} intentos, ${item.file})`),
+    ...flaky.map((item) => {
+      const label = item.title.includes(item.file) ? item.title : `${item.file} > ${item.title}`;
+      return `- ${label} (${item.attempts} intentos)`;
+    }),
   ];
   return {
     ok: false,
