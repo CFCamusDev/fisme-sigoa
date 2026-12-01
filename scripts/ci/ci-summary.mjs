@@ -196,6 +196,8 @@ function parseArgs(argv) {
     vitest: [],
     playwright: [],
     runId: '',
+    job: '',
+    out: '',
     summaryFile: process.env.GITHUB_STEP_SUMMARY || '',
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -210,14 +212,23 @@ function parseArgs(argv) {
       result.playwright.push(...raw.split(',').map((s) => s.trim()).filter(Boolean));
     } else if (arg === '--run-id') {
       result.runId = argv[++i] ?? '';
+    } else if (arg === '--job') {
+      result.job = argv[++i] ?? '';
+    } else if (arg === '--out') {
+      result.out = argv[++i] ?? '';
     } else if (arg === '--summary-file') {
       result.summaryFile = argv[++i] ?? '';
     } else {
       throw new Error(`Argumento desconocido: ${arg}`);
     }
   }
-  if (result.mode !== 'tests' && result.mode !== 'jobs' && result.mode !== 'flaky-gate') {
-    throw new Error('--mode debe ser "tests", "jobs" o "flaky-gate".');
+  if (
+    result.mode !== 'tests' &&
+    result.mode !== 'jobs' &&
+    result.mode !== 'flaky-gate' &&
+    result.mode !== 'facts'
+  ) {
+    throw new Error('--mode debe ser "tests", "jobs", "flaky-gate" o "facts".');
   }
   return result;
 }
@@ -258,6 +269,38 @@ function writeSummary(markdown, summaryFile) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.mode === 'facts') {
+    const vitestReports = args.vitest
+      .filter((p) => fs.existsSync(p))
+      .map((p) => JSON.parse(fs.readFileSync(p, 'utf8')));
+    const playwrightReports = args.playwright
+      .filter((p) => fs.existsSync(p))
+      .map((p) => JSON.parse(fs.readFileSync(p, 'utf8')));
+
+    let executed = 0;
+    for (const rep of vitestReports) {
+      executed += Number(rep.numTotalTests ?? 0);
+    }
+    for (const rep of playwrightReports) {
+      const stats = rep.stats;
+      if (stats && typeof stats === 'object') {
+        executed +=
+          Number(stats.expected ?? 0) +
+          Number(stats.unexpected ?? 0) +
+          Number(stats.flaky ?? 0);
+      }
+    }
+    const flaky = flakyTests(playwrightReports);
+    const outPath = args.out || 'tmp/ci-facts/facts.json';
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(
+      outPath,
+      JSON.stringify({ job: args.job || 'unknown', executed, repeatedTotal: 0, flaky }, null, 2),
+      'utf8',
+    );
+    return;
+  }
+
   if (args.mode === 'flaky-gate') {
     const playwrightReports = args.playwright
       .filter((p) => fs.existsSync(p))

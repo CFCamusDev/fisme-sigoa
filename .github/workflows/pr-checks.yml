@@ -284,6 +284,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/ci/repeat-changed-tests.mjs
+      - name: Subir hechos del job de repetición
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-repeticion
+          path: tmp/ci-facts/repeticion.json
+          retention-days: 7
 
   calidad:
     name: Lint, tipos, pruebas y build
@@ -355,6 +362,15 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/ci/affected/audit.mjs --vitest tmp/ci-reports/integration-report.json,tmp/ci-reports/isolation-integration.json --base "origin/${BASE_REF:-develop}"
+      - name: Generar y subir hechos del job de calidad
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/ci-summary.mjs --mode facts --job "Lint, tipos, pruebas y build" --vitest tmp/ci-reports/integration-report.json --out tmp/ci-facts/calidad.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-calidad
+          path: tmp/ci-facts/calidad.json
+          retention-days: 7
 
   aislamiento:
     name: Calidad y E2E · Aislamiento de workers
@@ -618,4 +634,13 @@ jobs:
         with:
           name: playwright-report
           path: apps/frontend/playwright-report/
+          retention-days: 7
+      - name: Generar y subir hechos del job E2E
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/ci-summary.mjs --mode facts --job "Pruebas end-to-end (Playwright)" --playwright tmp/ci-reports/e2e-report.json --out tmp/ci-facts/e2e.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-e2e
+          path: tmp/ci-facts/e2e.json
           retention-days: 7

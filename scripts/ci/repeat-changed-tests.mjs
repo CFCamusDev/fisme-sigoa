@@ -118,6 +118,16 @@ function writeOutput(key, value) {
   }
 }
 
+function writeFacts(data) {
+  const factsPath = path.join(REPO_ROOT, 'tmp', 'ci-facts', 'repeticion.json');
+  fs.mkdirSync(path.dirname(factsPath), { recursive: true });
+  fs.writeFileSync(
+    factsPath,
+    JSON.stringify({ job: 'Repetición de pruebas cambiadas', ...data, flaky: [] }, null, 2),
+    'utf8',
+  );
+}
+
 function main() {
   const { detectOnly, dryRun, repeat } = parseCliArgs(process.argv.slice(2));
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
@@ -147,6 +157,7 @@ function main() {
   if (!hasAny) {
     console.log('[repeat-changed-tests] sin pruebas que repetir.');
     appendSummary('### Repetición de pruebas cambiadas\n- Estado: **sin pruebas que repetir** (0 archivos de integración o E2E nuevos/modificados).');
+    writeFacts({ repeatedIntegration: 0, repeatedE2e: 0, repeatedTotal: 0 });
     return;
   }
 
@@ -181,6 +192,11 @@ function main() {
   appendSummary(
     `### Repetición de pruebas cambiadas\n- Integración (${repeat}x shuffle): ${selected.integration.length} archivo(s)\n- E2E (${repeat}x sin reintentos): ${selected.e2e.length} archivo(s)`,
   );
+  writeFacts({
+    repeatedIntegration: selected.integration.length * repeat,
+    repeatedE2e: selected.e2e.length * repeat,
+    repeatedTotal: (selected.integration.length + selected.e2e.length) * repeat,
+  });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
