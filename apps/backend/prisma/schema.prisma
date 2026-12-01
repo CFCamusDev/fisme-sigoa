@@ -467,6 +467,7 @@ model CatalogVersion {
   attributes        GraduateAttribute[]
   resolutions       Resolution[]
   processExecutions ProcessExecution[]
+  surveySections    SurveySection[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -597,7 +598,8 @@ model TemplateVersion {
   createdAt   DateTime              @default(now())
   updatedAt   DateTime              @updatedAt
 
-  template Template @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  template       Template        @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  surveySections SurveySection[]
 
   @@unique([templateId, number])
   @@index([templateId, status])
@@ -747,6 +749,7 @@ model ProcessExecution {
   catalogVersion     CatalogVersion     @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
   sessionLinks       SessionExecution[]
   scheduleActivities ScheduleActivity[]
+  surveySections     SurveySection[]
 
   @@index([type, year])
   @@index([status])
@@ -919,10 +922,44 @@ model Survey {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  session  Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  sections SurveySection[]
 
   @@unique([sessionId, title])
   @@index([sessionId])
   @@index([status])
   @@map("surveys")
+}
+
+enum SurveySectionKind {
+  RESPONDENT
+  PROCESS
+  OPEN
+}
+
+model SurveySection {
+  id                 String            @id @default(cuid())
+  surveyId           String
+  kind               SurveySectionKind
+  title              String
+  order              Int
+  processExecutionId String?
+  processType        ProcessType?
+  templateVersionId  String?
+  catalogVersionId   String?
+  createdBy          String
+  createdAt          DateTime          @default(now())
+
+  survey           Survey            @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+  processExecution ProcessExecution? @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
+  templateVersion  TemplateVersion?  @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  catalogVersion   CatalogVersion?   @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([surveyId, order])
+  @@unique([surveyId, processExecutionId])
+  @@index([surveyId])
+  @@index([processExecutionId])
+  @@index([templateVersionId])
+  @@index([catalogVersionId])
+  @@map("survey_sections")
 }
