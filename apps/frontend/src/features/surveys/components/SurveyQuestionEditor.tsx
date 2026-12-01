@@ -81,7 +81,6 @@ export function SurveyQuestionEditor({
   });
 
   const resetForm = form.reset;
-  const resetMutation = updateMutation.reset;
   const requiredValue = useWatch({ control: form.control, name: 'required' });
 
   useEffect(() => {
@@ -91,9 +90,8 @@ export function SurveyQuestionEditor({
         scaleId: question.scaleId ?? '',
         required: LOCKED_REQUIRED_TYPES.has(question.type) ? true : question.required,
       });
-      resetMutation();
     }
-  }, [open, question, resetForm, resetMutation]);
+  }, [open, question, resetForm]);
 
   if (!question) {
     return null;
@@ -139,6 +137,9 @@ export function SurveyQuestionEditor({
       open={open}
       onOpenChange={(nextOpen) => {
         if (!updateMutation.isPending) {
+          if (!nextOpen) {
+            updateMutation.reset();
+          }
           onOpenChange(nextOpen);
         }
       }}

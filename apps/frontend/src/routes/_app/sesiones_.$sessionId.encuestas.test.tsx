@@ -22,7 +22,9 @@ describe('SessionSurveysRoute (/sesiones/$sessionId/encuestas) (HU-034, T-034-02
 
     renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />);
 
-    expect(screen.getByRole('heading', { name: 'Encuestas de la sesión' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Encuestas de la sesión' }),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByText('Aún no hay encuestas registradas')).toBeInTheDocument(),
     );

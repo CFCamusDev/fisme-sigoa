@@ -48,7 +48,9 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    expect(screen.getByText(/cargando/i)).toBeInTheDocument();
+    expect(
+      (await screen.findAllByText(/cargando encuestas de la sesión/i)).length,
+    ).toBeGreaterThanOrEqual(1);
     gate.release();
 
     expect(
@@ -69,10 +71,8 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    expect(
-      await screen.findByText('Esta sesión aún no tiene encuestas registradas.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nueva encuesta' })).toBeEnabled();
+    expect(await screen.findByText('Aún no hay encuestas registradas')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Crear encuesta' })[0]).toBeEnabled();
   });
 
   it('shows one section per process with its questions (CA1)', async () => {
@@ -95,7 +95,7 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
     const agSection = agHeading.closest('section')!;
 
     expect(within(oeSection).getByText('¿Considera vigente el OEP1?')).toBeInTheDocument();
-    expect(within(agSection).getByText('AG-C01')).toBeInTheDocument();
+    expect(within(agSection).getAllByText('AG-C01').length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows the respondent data, the declaration and the three open questions (CA3)', async () => {
@@ -111,13 +111,20 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
+    const respHeading = await screen.findByRole('heading', {
+      name: 'Datos del encuestado y declaración',
+    });
+    const respSection = respHeading.closest('section')!;
+    expect(within(respSection).getAllByText('Nombres y apellidos').length).toBeGreaterThanOrEqual(
+      1,
+    );
     expect(
-      await screen.findByRole('heading', { name: 'Datos del encuestado y declaración' }),
+      within(respSection).getByText('Documento Nacional de Identidad (DNI)'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Nombres y apellidos')).toBeInTheDocument();
-    expect(screen.getByText('Documento Nacional de Identidad (DNI)')).toBeInTheDocument();
-    expect(screen.getByText('Cargo o institución')).toBeInTheDocument();
-    expect(screen.getByText('Declaración de participación voluntaria')).toBeInTheDocument();
+    expect(within(respSection).getByText('Cargo o institución')).toBeInTheDocument();
+    expect(
+      within(respSection).getByText('Declaración de participación voluntaria'),
+    ).toBeInTheDocument();
 
     const openHeading = screen.getByRole('heading', {
       name: 'Preguntas abiertas de mejora continua',
@@ -139,9 +146,7 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    expect(
-      await screen.findByText(/1 pregunta cerrada aún no tiene escala de respuesta asignada/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('1 pregunta sin escala')).toBeInTheDocument();
   });
 
   it('creates a survey with the title and shows its sections', async () => {
@@ -166,8 +171,8 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    const createBtn = await screen.findByRole('button', { name: 'Nueva encuesta' });
-    await user.click(createBtn);
+    await screen.findByText('Aún no hay encuestas registradas');
+    await user.click(screen.getAllByRole('button', { name: 'Crear encuesta' })[0]!);
 
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Título de la encuesta'), 'Encuesta comité 2027');
@@ -188,7 +193,12 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       ),
       http.post('*/sessions/:sessionId/surveys', () =>
         HttpResponse.json(
-          { message: 'Ya existe una encuesta con ese título en la sesión' },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Ya existe una encuesta con ese título en la sesión',
+            },
+          },
           { status: 409 },
         ),
       ),
@@ -199,7 +209,8 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    await user.click(await screen.findByRole('button', { name: 'Nueva encuesta' }));
+    await screen.findByText('Aún no hay encuestas registradas');
+    await user.click(screen.getAllByRole('button', { name: 'Crear encuesta' })[0]!);
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Título de la encuesta'), 'Encuesta repetida');
     await user.click(within(dialog).getByRole('button', { name: 'Crear encuesta' }));
@@ -225,7 +236,7 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
     expect(
       await screen.findByRole('heading', { name: SAMPLE_SURVEY_DTO.title }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Nueva encuesta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Crear encuesta' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Editar/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Subir/i })).not.toBeInTheDocument();
   });
@@ -245,9 +256,7 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
       permissions: FULL_PERMISSIONS,
     });
 
-    expect(
-      await screen.findByText(/esta encuesta ya no está en borrador y es de solo lectura/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Esta encuesta ya no admite cambios.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Editar pregunta/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Bajar pregunta/i })).not.toBeInTheDocument();
   });

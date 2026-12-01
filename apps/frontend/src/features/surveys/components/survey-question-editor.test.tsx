@@ -220,7 +220,12 @@ describe('SurveyQuestionEditor (HU-034, T-034-34)', () => {
     server.use(
       http.patch('*/survey-questions/:id', () =>
         HttpResponse.json(
-          { message: 'Solo se pueden editar preguntas de encuestas en borrador' },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Solo se pueden editar preguntas de encuestas en borrador',
+            },
+          },
           { status: 409 },
         ),
       ),

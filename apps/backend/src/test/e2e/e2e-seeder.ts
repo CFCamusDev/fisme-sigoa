@@ -394,6 +394,8 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
           sessionDate: new Date('2026-12-10T00:00:00.000Z'),
           startTime: '10:00',
           modality: 'VIRTUAL',
+          meetingUrl: 'https://meet.example.test/e2e-session',
+          recordingUrl: 'https://meet.example.test/e2e-recording',
           createdBy: 'SEED',
           executions: {
             create: [

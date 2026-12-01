@@ -12,7 +12,7 @@ test.describe('Constructor de encuestas (HU-034, T-034-35)', () => {
 
     await page.goto(`/sesiones/${sessionId}/encuestas`);
 
-    const createButton = page.getByRole('button', { name: 'Nueva encuesta' });
+    const createButton = page.getByRole('button', { name: 'Crear encuesta' }).first();
     await expect(createButton).toBeVisible();
     await createButton.click();
 
