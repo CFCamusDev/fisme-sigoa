@@ -608,6 +608,8 @@ jobs:
       - name: Publicar resumen de pruebas más lentas y reintentadas (E2E)
         if: ${{ !cancelled() }}
         run: node scripts/ci/ci-summary.mjs --mode tests --playwright tmp/ci-reports/e2e-report.json
+      - name: Fallar si hubo pruebas flaky (E2E)
+        run: node scripts/ci/ci-summary.mjs --mode flaky-gate --playwright tmp/ci-reports/e2e-report.json,tmp/ci-reports/isolation-e2e.json
       - name: Verificar presupuesto por prueba (E2E)
         run: node scripts/ci/check-perf-budget.mjs --tier e2e --playwright tmp/ci-reports/e2e-report.json
       - name: Subir reporte HTML combinado de Playwright

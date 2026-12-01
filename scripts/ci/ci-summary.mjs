@@ -216,10 +216,36 @@ function parseArgs(argv) {
       throw new Error(`Argumento desconocido: ${arg}`);
     }
   }
-  if (result.mode !== 'tests' && result.mode !== 'jobs') {
-    throw new Error('--mode debe ser "tests" o "jobs".');
+  if (result.mode !== 'tests' && result.mode !== 'jobs' && result.mode !== 'flaky-gate') {
+    throw new Error('--mode debe ser "tests", "jobs" o "flaky-gate".');
   }
   return result;
+}
+
+/**
+ * Evalúa si los informes de Playwright contienen pruebas intermitentes (flaky).
+ * @param {Array<Record<string, unknown>>} playwrightReports
+ */
+export function evaluateFlakyGate(playwrightReports) {
+  const flaky = flakyTests(playwrightReports);
+  if (flaky.length === 0) {
+    return {
+      ok: true,
+      flaky: [],
+      summary: '## Gate de pruebas intermitentes (flaky)\n\nNinguna prueba requirió reintento.',
+    };
+  }
+  const lines = [
+    '## Gate de pruebas intermitentes (flaky)',
+    '',
+    'Se detectaron pruebas que pasaron solo al reintentar:',
+    ...flaky.map((item) => `- ${item.title} (${item.attempts} intentos, ${item.file})`),
+  ];
+  return {
+    ok: false,
+    flaky,
+    summary: lines.join('\n'),
+  };
 }
 
 function writeSummary(markdown, summaryFile) {
@@ -232,6 +258,21 @@ function writeSummary(markdown, summaryFile) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.mode === 'flaky-gate') {
+    const playwrightReports = args.playwright
+      .filter((p) => fs.existsSync(p))
+      .map((p) => JSON.parse(fs.readFileSync(p, 'utf8')));
+    const gate = evaluateFlakyGate(playwrightReports);
+    writeSummary(gate.summary, args.summaryFile);
+    if (!gate.ok) {
+      console.error(
+        `::error::Se detectaron ${gate.flaky.length} prueba(s) flaky en Playwright: ${gate.flaky.map((f) => f.title).join(', ')}`,
+      );
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   if (args.mode === 'tests') {
     const vitestReports = args.vitest
       .filter((p) => fs.existsSync(p))

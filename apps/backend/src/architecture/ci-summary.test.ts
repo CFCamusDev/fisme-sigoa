@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  evaluateFlakyGate,
   flakyTests,
   renderJobTimes,
   slowestTests,
@@ -115,5 +116,87 @@ describe('ci-summary script (T-080-11)', () => {
     expect(markdown).toContain('E2E · Shard 1/3');
     expect(markdown).toContain('180.0 s');
     expect(markdown).toContain('21.3 min');
+  });
+
+  describe('flaky gate mode (T-088-14)', () => {
+    it('fails when a test passed only on retry', () => {
+      const gate = evaluateFlakyGate([
+        {
+          suites: [
+            {
+              title: 'e2e/auth.spec.ts',
+              specs: [
+                {
+                  title: 'logs in after retry',
+                  file: 'e2e/auth.spec.ts',
+                  tests: [
+                    {
+                      results: [
+                        { status: 'failed', duration: 500 },
+                        { status: 'passed', duration: 700 },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      expect(gate.ok).toBe(false);
+      expect(gate.flaky).toHaveLength(1);
+    });
+
+    it('lists every flaky test', () => {
+      const gate = evaluateFlakyGate([
+        {
+          suites: [
+            {
+              title: 'e2e/a.spec.ts',
+              specs: [
+                {
+                  title: 'first flaky',
+                  file: 'e2e/a.spec.ts',
+                  tests: [{ results: [{ status: 'failed' }, { status: 'passed' }] }],
+                },
+                {
+                  title: 'second flaky',
+                  file: 'e2e/a.spec.ts',
+                  tests: [{ results: [{ status: 'timedOut' }, { status: 'passed' }] }],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      expect(gate.ok).toBe(false);
+      expect(gate.flaky).toHaveLength(2);
+      expect(gate.summary).toContain('e2e/a.spec.ts > first flaky');
+      expect(gate.summary).toContain('e2e/a.spec.ts > second flaky');
+    });
+
+    it('passes without retries', () => {
+      const gate = evaluateFlakyGate([
+        {
+          suites: [
+            {
+              title: 'e2e/clean.spec.ts',
+              specs: [
+                {
+                  title: 'clean test',
+                  file: 'e2e/clean.spec.ts',
+                  tests: [{ results: [{ status: 'passed', duration: 300 }] }],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      expect(gate.ok).toBe(true);
+      expect(gate.flaky).toEqual([]);
+    });
   });
 });
