@@ -6,6 +6,7 @@ name: PR checks
 on:
   pull_request:
     branches: [develop, main]
+    # No se incluye ready_for_review (HU-088 D12): el run del borrador queda asociado al PR por SHA.
     types: [opened, edited, synchronize, reopened]
 
 permissions:

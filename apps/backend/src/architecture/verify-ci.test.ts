@@ -188,4 +188,52 @@ describe('verify-ci script (T-088-15, T-088-16)', () => {
     expect(evaluation.ok).toBe(false);
     expect(evaluation.missingFacts).toEqual(['Lint, tipos, pruebas y build']);
   });
+
+  it('picks the latest run for the sha across draft and ready events', () => {
+    const picked = pickRunForSha(
+      [
+        {
+          databaseId: 301,
+          headSha: 'same-sha',
+          event: 'pull_request',
+          status: 'completed',
+          conclusion: 'success',
+          createdAt: '2026-12-01T09:00:00Z',
+        },
+        {
+          databaseId: 302,
+          headSha: 'same-sha',
+          event: 'pull_request_target',
+          status: 'completed',
+          conclusion: 'success',
+          createdAt: '2026-12-01T10:30:00Z',
+        },
+      ],
+      'same-sha',
+    );
+    expect(picked?.databaseId).toBe(302);
+  });
+
+  it('ignores cancelled runs', () => {
+    const picked = pickRunForSha(
+      [
+        {
+          databaseId: 401,
+          headSha: 'same-sha',
+          status: 'completed',
+          conclusion: 'cancelled',
+          createdAt: '2026-12-01T11:00:00Z',
+        },
+        {
+          databaseId: 400,
+          headSha: 'same-sha',
+          status: 'completed',
+          conclusion: 'success',
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+      'same-sha',
+    );
+    expect(picked?.databaseId).toBe(400);
+  });
 });
