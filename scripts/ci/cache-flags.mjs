@@ -110,20 +110,12 @@ function main() {
     ensureCacheParentDir(tool, pkg, DEFAULT_REPO_ROOT);
   }
 
-  const result =
-    process.platform === 'win32'
-      ? spawnSync(`pnpm ${args.map(quoteShellArg).join(' ')}`, {
-          cwd: process.cwd(),
-          env: process.env,
-          stdio: 'inherit',
-          shell: true,
-        })
-      : spawnSync('pnpm', args, {
-          cwd: process.cwd(),
-          env: process.env,
-          stdio: 'inherit',
-          shell: false,
-        });
+  const result = spawnSync(`pnpm ${args.map(quoteShellArg).join(' ')}`, {
+    cwd: process.cwd(),
+    env: process.env,
+    stdio: 'inherit',
+    shell: true,
+  });
   process.exitCode = result.status ?? 1;
 }
 
