@@ -8,7 +8,7 @@ test.describe('Constructor de encuestas (HU-034, T-034-35)', () => {
 
   test('member builds a survey with review and measurement sections', async ({ page }) => {
     const { sessionId } = await seedSurveySession();
-    await loginAsTestUser(page, { roles: ['ADMINISTRATOR'] });
+    await loginAsTestUser(page, { roles: ['COMMITTEE_MEMBER'] });
 
     await page.goto(`/sesiones/${sessionId}/encuestas`);
 
@@ -29,13 +29,11 @@ test.describe('Constructor de encuestas (HU-034, T-034-35)', () => {
     expect(createResponse.status()).toBe(201);
 
     await expect(page.getByRole('heading', { name: 'Encuesta empleadores E2E' })).toBeVisible();
-    await expect(page.getByText('Nombres y apellidos')).toBeVisible();
-    await expect(page.getByText('OEP1')).toBeVisible();
-    await expect(page.getByText('AG-C01')).toBeVisible();
+    await expect(page.getByText('Nombres y apellidos').first()).toBeVisible();
+    await expect(page.getByText('OEP1').first()).toBeVisible();
+    await expect(page.getByText('AG-C01').first()).toBeVisible();
 
-    const agSection = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: /Medición indirecta AG 2026/i }) });
+    const agSection = page.getByRole('region', { name: /Medición indirecta AG 2026/i });
     const firstAgEditButton = agSection.getByRole('button', { name: /^Editar pregunta:/i }).first();
     await firstAgEditButton.click();
 
