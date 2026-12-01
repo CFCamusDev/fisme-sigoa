@@ -2,6 +2,8 @@ import {
   createSurveyRequestSchema,
   listSessionSurveysQuerySchema,
   sessionIdParamSchema,
+  surveyQuestionIdParamSchema,
+  updateSurveyQuestionRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -43,6 +45,24 @@ export function createSessionSurveysRouter(deps: SurveysRouterDependencies): Rou
       body: createSurveyRequestSchema,
     }),
     deps.controller.createSurvey,
+  );
+
+  return router;
+}
+
+export function createSurveyQuestionsRouter(deps: SurveysRouterDependencies): Router {
+  const router = Router();
+
+  // PATCH /survey-questions/:id (HU-034, T-034-16, RF-034, RS-002, RNF-008, RNF-009)
+  router.patch(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('encuesta.editar', 'GLOBAL'),
+    validateRequest({
+      params: surveyQuestionIdParamSchema,
+      body: updateSurveyQuestionRequestSchema,
+    }),
+    deps.controller.editSurveyQuestion,
   );
 
   return router;

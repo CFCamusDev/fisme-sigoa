@@ -3,11 +3,13 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
+import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
   createSessionSurveysRouter,
+  createSurveyQuestionsRouter,
   type SurveyRoutePermissionScope,
 } from './infrastructure/http/surveys.routes.js';
 import {
@@ -39,11 +41,12 @@ export interface SurveysModuleDependencies {
 
 export interface SurveysModuleRouters {
   readonly sessionSurveys: Router;
+  readonly surveyQuestions: Router;
 }
 
 export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysModuleRouters {
   if (!deps) {
-    return { sessionSurveys: Router() };
+    return { sessionSurveys: Router(), surveyQuestions: Router() };
   }
 
   const surveyRepository = new PrismaSurveyRepository(deps.dbProvider);
@@ -84,13 +87,31 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     permissionChecker: deps.permissionChecker,
   });
 
+  const editSurveyQuestionUseCase = new EditSurveyQuestionUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    catalogReader,
+    scaleReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new SurveysController({
     createSurveyFromTemplateUseCase,
     listSessionSurveysUseCase,
+    editSurveyQuestionUseCase,
   });
 
   return {
     sessionSurveys: createSessionSurveysRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    surveyQuestions: createSurveyQuestionsRouter({
       controller,
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
