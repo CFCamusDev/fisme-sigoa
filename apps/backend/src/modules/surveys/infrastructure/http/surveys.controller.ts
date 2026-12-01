@@ -23,7 +23,7 @@ export class SurveysController {
   listSessionSurveys: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
-      const { id: sessionId } = getValidated(req).params as SessionIdParam;
+      const { id: sessionId } = getValidated(res).params as SessionIdParam;
 
       const response = await this.listSessionSurveysUseCase.execute({
         sessionId,
@@ -39,8 +39,8 @@ export class SurveysController {
   createSurvey: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
-      const { id: sessionId } = getValidated(req).params as SessionIdParam;
-      const body = getValidated(req).body as CreateSurveyRequest;
+      const { id: sessionId } = getValidated(res).params as SessionIdParam;
+      const body = getValidated(res).body as CreateSurveyRequest;
 
       const response = await this.createSurveyFromTemplateUseCase.execute({
         sessionId,

@@ -6,6 +6,7 @@ import { setupAppRoutes } from '../../../../routes.js';
 import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { seedParameterDefaults } from '../../../parameters/index.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
@@ -59,12 +60,10 @@ describe('POST /sessions/:id/surveys (PostgreSQL real, HU-034, T-034-31)', () =>
       },
     });
 
-    await prisma.parameter.create({
-      data: {
-        key: 'MIN_PARTICIPACION',
-        value: 4,
-        effectiveFromSemesterId: null,
-      },
+    await seedParameterDefaults(prisma);
+    await prisma.parameter.updateMany({
+      where: { key: 'MIN_PARTICIPACION' },
+      data: { value: 4 },
     });
 
     await prisma.catalogVersion.create({
