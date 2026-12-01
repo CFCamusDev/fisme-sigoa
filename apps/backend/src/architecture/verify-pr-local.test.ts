@@ -2187,4 +2187,14 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(formatReportTable(report)).toContain('Base de pruebas: fsync=off');
     });
   });
+
+  describe('clean environment cache flags (T-088-06)', () => {
+    it('clean environment disables tool caches', () => {
+      const env = buildCleanEnvironment('postgresql://test:test@localhost:5434/sigoa_test', {
+        PATH: '/usr/bin',
+      });
+      expect(env.CI).toBe('true');
+      expect(env.SIGOA_NO_CACHE).toBe('1');
+    });
+  });
 });

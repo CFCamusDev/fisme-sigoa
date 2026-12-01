@@ -764,6 +764,7 @@ export function buildCleanEnvironment(disposableDbUrl, baseEnv = process.env) {
   env.DATABASE_URL = disposableDbUrl;
   env.NODE_ENV = 'test';
   env.CI = 'true';
+  env.SIGOA_NO_CACHE = '1';
 
   return env;
 }

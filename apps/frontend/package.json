@@ -7,10 +7,10 @@
     "dev": "pnpm --filter @sigoa/shared build && vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . && node scripts/check-design-tokens.mjs",
+    "lint": "node ../../scripts/ci/cache-flags.mjs eslint frontend -- . && node scripts/check-design-tokens.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
-    "typecheck": "tsc --noEmit",
+    "format:check": "node ../../scripts/ci/cache-flags.mjs prettier frontend -- --check \"src/**/*.{ts,tsx,json}\"",
+    "typecheck": "node ../../scripts/ci/cache-flags.mjs tsc frontend -- --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test"

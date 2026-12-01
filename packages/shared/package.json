@@ -13,10 +13,10 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "typecheck": "node ../../scripts/ci/cache-flags.mjs tsc shared -- --noEmit",
+    "lint": "node ../../scripts/ci/cache-flags.mjs eslint shared -- .",
     "format": "prettier --write \"src/**/*.{ts,tsx,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\"",
+    "format:check": "node ../../scripts/ci/cache-flags.mjs prettier shared -- --check \"src/**/*.{ts,tsx,json}\"",
     "test": "vitest run",
     "test:coverage": "node -e \"process.exit(0)\""
   },
