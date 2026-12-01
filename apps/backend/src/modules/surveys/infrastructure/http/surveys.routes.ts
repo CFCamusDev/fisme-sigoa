@@ -1,4 +1,8 @@
-import { createSurveyRequestSchema, sessionIdParamSchema } from '@sigoa/shared';
+import {
+  createSurveyRequestSchema,
+  listSessionSurveysQuerySchema,
+  sessionIdParamSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { SurveysController } from './surveys.controller.js';
@@ -16,6 +20,18 @@ export interface SurveysRouterDependencies {
 
 export function createSessionSurveysRouter(deps: SurveysRouterDependencies): Router {
   const router = Router();
+
+  // GET /sessions/:id/surveys (HU-034, T-034-15 D11, RF-034, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/surveys',
+    deps.authenticate,
+    deps.requirePermission('encuesta.ver', 'GLOBAL'),
+    validateRequest({
+      params: sessionIdParamSchema,
+      query: listSessionSurveysQuerySchema,
+    }),
+    deps.controller.listSessionSurveys,
+  );
 
   // POST /sessions/:id/surveys (HU-034, T-034-15, RF-034, RS-002, RNF-008, RNF-009)
   router.post(

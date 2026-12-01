@@ -24,6 +24,7 @@ export const SURVEY_QUESTION_TEXT_MAX_LENGTH = 2000;
 export const SURVEY_MAX_EXECUTIONS = 10;
 export const SURVEY_MAX_SECTIONS = 20;
 export const SURVEY_MAX_QUESTIONS_PER_SECTION = 100;
+export const SURVEY_MAX_PER_SESSION = 20;
 
 export const surveyStatusSchema = z.enum(SURVEY_STATUSES, {
   message: 'El estado de la encuesta debe ser DRAFT, PUBLISHED o CLOSED',
@@ -161,3 +162,11 @@ export const surveyDtoSchema = z.object({
 });
 
 export type SurveyDto = z.infer<typeof surveyDtoSchema>;
+
+export const listSessionSurveysQuerySchema = z.object({}).strict();
+
+export const listSessionSurveysResponseSchema = z.object({
+  items: z.array(surveyDtoSchema),
+});
+
+export type ListSessionSurveysResponse = z.infer<typeof listSessionSurveysResponseSchema>;

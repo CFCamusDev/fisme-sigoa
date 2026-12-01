@@ -3,6 +3,7 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
+import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
@@ -73,8 +74,19 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const listSessionSurveysUseCase = new ListSessionSurveysUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    sessionReader,
+    catalogReader,
+    scaleReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new SurveysController({
     createSurveyFromTemplateUseCase,
+    listSessionSurveysUseCase,
   });
 
   return {
@@ -101,6 +113,8 @@ export * from './application/create-survey-from-template.js';
 export * from './application/create-survey-from-template.types.js';
 export * from './application/edit-survey-question.js';
 export * from './application/edit-survey-question.types.js';
+export * from './application/list-session-surveys.js';
+export * from './application/list-session-surveys.types.js';
 export * from './application/reorder-survey-questions.js';
 export * from './application/reorder-survey-questions.types.js';
 export * from './application/survey-dto.js';
