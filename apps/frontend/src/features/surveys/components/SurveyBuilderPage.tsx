@@ -18,6 +18,7 @@ import { getSurveyErrorMessage } from '../lib/survey-error-message';
 import { buildReorderRequest } from '../lib/survey-order';
 import { findQuestionsWithoutScale } from '../lib/survey-readiness';
 import { CreateSurveyDialog } from './CreateSurveyDialog';
+import { SurveyPreview } from './SurveyPreview';
 import { SurveyQuestionEditor } from './SurveyQuestionEditor';
 import { SurveySectionCard } from './SurveySectionCard';
 
@@ -201,7 +202,7 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   </TabsContent>
 
                   <TabsContent value="preview" className="mt-4">
-                    <p className="text-muted-foreground text-sm">Vista previa en preparación.</p>
+                    <SurveyPreview survey={survey} scales={scalesQuery.data?.items} />
                   </TabsContent>
                 </Tabs>
               </article>
