@@ -3,6 +3,7 @@ PLANTILLA POR DEFECTO · Ramas de trabajo → develop
 Tipos: feature/ · fix/ · bug/ · docs/ · refactor/ · test/ · chore/
 Rama:   tipo/HU-xxx-descripcion-corta
 Título: tipo(módulo): HU-xxx descripción      ej. feat(encuestas): HU-034 constructor de encuestas
+Flujo:  Se abre como borrador al iniciar la verificación; el CI certifica sobre el último commit (HEAD). Con el CI en verde y la evidencia completa, se marca listo para revisión.
 Merge:  Squash merge (el título será el commit en develop)
 DoD completa: docs/DEFINITION_OF_DONE.md (sección 2)
 Marca [x] lo cumplido. Si un ítem no aplica, márcalo y escribe "N/A" al lado.
@@ -30,7 +31,7 @@ Marca [x] lo cumplido. Si un ítem no aplica, márcalo y escribe "N/A" al lado.
 
 **Qué cambia:**
 
-**Cómo probarlo localmente:**
+**Cómo probarlo localmente** (pasos de la funcionalidad; `pnpm verify:local` es solo ayuda opcional y no sustituye al CI):
 
 1.
 2.
@@ -46,14 +47,31 @@ Marca [x] lo cumplido. Si un ítem no aplica, márcalo y escribe "N/A" al lado.
 
 ## 4. DoD base (todos los PR)
 
-**Validado por el CI** (no se puede hacer merge si falla)
+**Validado por el CI** (certifica sobre el último commit; no se puede hacer merge si falla)
 
 - [ ] Nombre de rama y título del PR con el formato correcto
-- [ ] Lint, Prettier y typecheck sin errores
-- [ ] Pruebas en verde; cobertura ≥ 80 % en casos de uso y dominio (RNF-030)
+- [ ] Estáticas en verde (paridad `.env`, rutas Windows, patrones de pruebas, Lint, Prettier y typecheck)
+- [ ] Unitarias en verde; cobertura ≥ 80 % en casos de uso y dominio (RNF-030)
+- [ ] Integración y aislamiento de workers en verde
+- [ ] Pruebas end-to-end (Playwright) en verde, sin pruebas _flaky_
+- [ ] Pruebas nuevas o modificadas (integración y E2E) ejecutadas 3 veces en el CI
 - [ ] Build de frontend y backend correcto
-- [ ] `npm audit` sin vulnerabilidades altas ni críticas (RNF-011)
+- [ ] `pnpm audit` sin vulnerabilidades altas ni críticas (RNF-011)
 - [ ] Regla de dependencias de la arquitectura hexagonal cumplida (RNF-026)
+
+### 4.1 Evidencia de la verificación
+
+<!-- `pnpm verify:ci --status` imprime el run y los valores de esta tabla. -->
+
+| Campo                              | Valor                                 |
+| ---------------------------------- | ------------------------------------- |
+| Run de CI                          | `#______` (enlace al run)             |
+| Commit certificado (`HEAD`)        | `_______`                             |
+| Espera total del CI                | `mm:ss`                               |
+| Pruebas repetidas 3 veces          | Ninguna / lista de archivos           |
+| Pruebas _flaky_                    | Ninguna (0)                           |
+| Jobs omitidos por alcance          | Ninguno / lista de jobs               |
+| Puerta local (`pnpm verify:local`) | Opcional · mm:ss (no sustituye al CI) |
 
 **Revisión manual**
 
@@ -147,3 +165,4 @@ Marca [x] lo cumplido. Si un ítem no aplica, márcalo y escribe "N/A" al lado.
 ---
 
 - [ ] Revisé mi propio diff completo antes de pedir el merge
+- [ ] CI en verde sobre el último commit y PR marcado listo para revisión

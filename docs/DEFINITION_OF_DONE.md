@@ -1,7 +1,7 @@
 # Definition of Done (DoD)
 
 **FISME-SIGOA · Sistema Integrado de Gestión de Objetivos Educacionales y Atributos del Graduado — EPIS / UNTRM**
-Código: DOD-OEAG-001 · Versión 1.0 (22/10/2026) · Autor: Est. Camus Aguirre Cristoper Fernando
+Código: DOD-OEAG-001 · Versión 1.1 (01/12/2026) · Autor: Est. Camus Aguirre Cristoper Fernando
 
 Documentos relacionados: LN-OEAG-001 (reglas RN) · LS-OEAG-001 (reglas RS) · RQ-OEAG-001 (RF/RNF) · HU-OEAG-001 (historias) · Definición Técnica (sección 6, GitFlow).
 
@@ -48,15 +48,17 @@ Tipos de rama y su prefijo de commit: `feature→feat`, `fix/bug→fix`, `docs�
 | F02 | Todos los criterios de aceptación de la HU cumplidos, cada uno con al menos una prueba | Manual | HU-OEAG-001 |
 | F03 | Nombre de rama y título del PR con formato correcto; misma HU en ambos | **CI** | GitFlow |
 | F04 | Lint, Prettier y typecheck sin errores | **CI** | RNF-029, RNF-031 |
-| F05 | Pruebas en verde; cobertura ≥ 80 % en casos de uso y dominio | **CI** | RNF-030 |
+| F05 | Unitarias con cobertura ≥ 80 % en casos de uso y dominio, integración, end-to-end y aislamiento en verde en el CI sobre el último commit del PR; ninguna prueba *flaky*; las pruebas nuevas o modificadas de integración y E2E se ejecutan 3 veces en el CI | **CI** | RNF-030 |
 | F06 | Build correcto | **CI** | — |
-| F07 | `npm audit` sin vulnerabilidades altas ni críticas | **CI** | RNF-011 |
+| F07 | `pnpm audit` sin vulnerabilidades altas ni críticas | **CI** | RNF-011 |
 | F08 | Regla de dependencias hexagonal: el dominio no importa infraestructura | **CI** + manual | RNF-026 |
 | F09 | `shared` solo con código usado por 3+ módulos, sin lógica de negocio | Manual | RNF-027 |
 | F10 | Sin secretos ni datos reales en código, logs o pruebas | Manual | RNF-010 |
 | F11 | Errores claros al usuario, sin trazas internas | Manual | RNF-024, RNF-037 |
 | F12 | Conventional Commits; documentación actualizada si cambia el uso | Manual | RNF-031, RNF-032 |
 | F13 | Autorrevisión del diff completo | Manual | — |
+
+**Flujo del PR borrador:** al iniciar la verificación se abre el PR en estado borrador para que el CI certifique sobre ese último commit (`HEAD`). Cuando todos los checks requeridos están en verde y la evidencia está completa, el PR se marca listo para revisión; el merge lo realiza el mantenedor del repositorio.
 
 ### 2.2 Condicionales (según lo que toque el PR)
 
@@ -81,7 +83,7 @@ Para `docs/`, `test/` y `chore/` las secciones que no aplican se marcan **N/A**.
 | Bloque | Criterios | Origen |
 |---|---|---|
 | Contenido | Lista de HU con su PR; HU que quedan fuera y motivo; sin funcionalidades nuevas en la rama release | Plan de entregas HU-OEAG-001 |
-| Calidad | CI en verde sobre la rama release; `npm audit` limpio | RNF-011, RNF-030 |
+| Calidad | CI en verde sobre la rama release; `pnpm audit` limpio | RNF-011, RNF-030 |
 | Pruebas | End-to-end de los flujos del release; acceso por cada rol; encuesta en 360 px; desempeño; inmutabilidad | RNF-017 a RNF-021, RNF-034 |
 | Datos | Migraciones sobre copia de producción; seed probado; backup previo; restauración probada; integridad de auditoría antes y después | RNF-015, RNF-023 |
 | Documentación | CHANGELOG; versión en package.json; manual de usuario; OpenAPI; `.env.example` | RNF-032 |
@@ -104,20 +106,37 @@ Un hotfix **nunca** corrige datos a mano: si hay que corregir datos, se usa un s
 
 ## 5. Verificación automática (CI)
 
-Workflow: `.github/workflows/pr-checks.yml`. Configurar sus jobs como *required status checks* en la protección de `main` y `develop`.
+Workflow: `.github/workflows/pr-checks.yml`. Configurar sus checks requeridos como *required status checks* en la protección de `main` y `develop`.
 
-| Job | Verifica | Criterio DoD |
-|---|---|---|
-| `convenciones` | Nombre de rama, título del PR, HU coincidente; a main solo release/hotfix | F03 |
-| `calidad` | Lint, Prettier, typecheck, dependency-cruiser, migraciones desde cero, pruebas con cobertura ≥ 80 %, build | F04, F05, F06, F08 |
-| `seguridad` | `pnpm audit --audit-level high` | F07 |
+| Check (nombre exacto en el workflow) | Qué verifica | Criterio DoD | Requerido | Se omite |
+|---|---|---|---|---|
+| `Rama y título del PR` | Formato de rama y título, HU coincidente; a `main` solo `release/*` o `hotfix/*` | F03 | Sí, directo | No |
+| `Seguridad de publicación` | `check:public-safety` sobre el rango del PR | F10 (parcial) | No (ni directo ni vía agregador) | No |
+| `Calidad · Estáticas` | Paridad de `.env`, rutas de Windows, patrones de pruebas, lint, formato, typecheck, `dependency-cruiser` y build | F04, F06, F08 | Vía `Lint, tipos, pruebas y build` | No |
+| `Calidad · Unitarias con cobertura` | Pruebas unitarias (backend, frontend y shared) con cobertura ≥ 80 % y presupuesto por prueba | F05 | Vía `Lint, tipos, pruebas y build` | No |
+| `Calidad · Integración (shard 1/1)` | Migraciones desde cero, pruebas de integración con PostgreSQL y estabilidad de PDF con Chromium (3 pasadas); el número de shards depende de la matriz | F05 | Vía `Lint, tipos, pruebas y build` | No |
+| `Repetición de pruebas cambiadas` | Repite 3 veces las pruebas de integración y E2E nuevas o modificadas en el PR | F05 | Vía `Lint, tipos, pruebas y build` y `Pruebas end-to-end (Playwright)` | Sin trabajo si no hay pruebas cambiadas |
+| `Calidad y E2E · Aislamiento de workers` | Aislamiento de base de datos por worker en integración y E2E | F05 | Vía `Lint, tipos, pruebas y build` y `Pruebas end-to-end (Playwright)` | Parte E2E solo en PR a `develop` o `release/*` → `main` |
+| `Lint, tipos, pruebas y build` | Agregador de calidad: exige éxito de sus dependencias, combina informes, verifica completitud de shards y presupuesto por prueba | F04, F05, F06, F08 | Sí, directo | No |
+| `Auditoría de dependencias` | `pnpm audit --audit-level high` | F07 | Sí, directo | No |
+| `Construcción, endurecimiento e imágenes Docker` | Endurecimiento de Docker Compose, humo de imágenes y despliegue desde cero | — | No | Por alcance (`image-scope`); siempre en PR a `main` y con etiqueta `force-all` |
+| `E2E · Shard N/2` | Pruebas Playwright distribuidas en shards; el total depende de la matriz | F05 | Vía `Pruebas end-to-end (Playwright)` | Solo corre en PR a `develop` o `release/*` → `main` (omitido en `hotfix/*` → `main`) |
+| `Pruebas end-to-end (Playwright)` | Agregador E2E: completitud de shards, regla de *flaky* (cero reintentos exitosos) y presupuesto por prueba | F05 | Sí, directo | Omitido en `hotfix/*` → `main` |
 
 Configuración requerida en el repositorio:
 
 - `package.json` raíz con los scripts `lint`, `format:check`, `typecheck`, `test:coverage`, `build`, `depcruise`.
 - `vitest.config.ts` con `coverage.thresholds` en 80 para casos de uso y dominio.
 - `.dependency-cruiser.cjs` con la regla: `modules/*/domain` no puede importar `express`, `@prisma/client`, `infrastructure` ni otro módulo.
-- Protección de ramas en GitHub: `main` y `develop` solo por PR, checks obligatorios, sin push directo; squash habilitado para develop y merge commit para main.
+- `scripts/ci/perf-budget.json` con el presupuesto por prueba (2 000 ms unitaria, 5 000 ms integración, 20 000 ms E2E), con excepciones explícitas y justificadas en el mismo archivo.
+- Protección de ramas en GitHub: `main` y `develop` solo por PR, checks obligatorios, sin push directo; squash habilitado para `develop` y merge commit para `main`.
+
+### 5.1 Verificación local y certificación
+
+- **Quién certifica:** la certificación de la DoD la emite el CI de GitHub sobre el último commit del PR (incluido el PR en borrador; al marcarlo listo no se vuelve a ejecutar si el `HEAD` no cambió). La exigencia de CI en verde, sin pruebas *flaky* y sobre el último commit aplica a los tres niveles: feature, release y hotfix.
+- **Puerta local:** `pnpm verify:local` es una comprobación rápida previa para detectar fallos antes de empujar; **no sustituye al CI ni se exige en el PR**.
+- **Costo del CI:** el repositorio es público y todos los jobs usan runners estándar (`ubuntu-latest`), sin costo por minuto de máquina.
+- **Fallos en el runner:** un fallo que solo ocurre en el CI es un defecto (carrera, aislamiento o portabilidad) que se diagnostica y corrige en el código o en la prueba; nunca se relanza el workflow esperando que pase ni se aceptan pruebas *flaky*.
 
 ---
 

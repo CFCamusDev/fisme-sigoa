@@ -8,26 +8,26 @@ DoD completa: docs/DEFINITION_OF_DONE.md (sección 3)
 
 ## 1. Identificación
 
-| Campo | Valor |
-|---|---|
-| Versión | vX.Y.Z |
-| Nombre | |
-| Fase del Plan de Prácticas | Fase x |
+| Campo                        | Valor      |
+| ---------------------------- | ---------- |
+| Versión                      | vX.Y.Z     |
+| Nombre                       |            |
+| Fase del Plan de Prácticas   | Fase x     |
 | Fecha prevista de despliegue | dd/mm/aaaa |
 
 ## 2. Contenido del release
 
-| HU | Título | RF | PR a develop |
-|---|---|---|---|
-| HU-xxx | | RF-xxx | #nn |
+| HU     | Título | RF     | PR a develop |
+| ------ | ------ | ------ | ------------ |
+| HU-xxx |        | RF-xxx | #nn          |
 
 **HU planificadas que quedan fuera** (y motivo):
 
 ## 3. Calidad del código
 
 - [ ] Todas las HU listadas tienen su PR a develop aprobado con la DoD de feature completa
-- [ ] CI en verde sobre `release/X.Y.Z`: lint, typecheck, pruebas, cobertura ≥ 80 %, build, regla hexagonal
-- [ ] `npm audit` sin vulnerabilidades altas ni críticas (RNF-011)
+- [ ] CI en verde sobre `release/X.Y.Z` (run #______ · sin pruebas _flaky_): rama/título, estáticas, unitarias con cobertura ≥ 80 %, integración, E2E, aislamiento, build y regla hexagonal
+- [ ] `pnpm audit` sin vulnerabilidades altas ni críticas (RNF-011)
 - [ ] Solo correcciones menores en la rama release; sin funcionalidades nuevas
 
 ## 4. Pruebas del release
