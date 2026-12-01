@@ -187,13 +187,7 @@ jobs:
       - name: Ajustar PostgreSQL de pruebas
         env:
           PGPASSWORD: test
-        run: >-
-          psql -h 127.0.0.1 -U test -d oeag_test
-          -c "ALTER SYSTEM SET fsync=off"
-          -c "ALTER SYSTEM SET synchronous_commit=off"
-          -c "ALTER SYSTEM SET full_page_writes=off"
-          -c "SELECT pg_reload_conf()"
-          -c "SHOW fsync"
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -247,13 +241,7 @@ jobs:
       - name: Ajustar PostgreSQL de pruebas
         env:
           PGPASSWORD: test
-        run: >-
-          psql -h 127.0.0.1 -U test -d oeag_test
-          -c "ALTER SYSTEM SET fsync=off"
-          -c "ALTER SYSTEM SET synchronous_commit=off"
-          -c "ALTER SYSTEM SET full_page_writes=off"
-          -c "SELECT pg_reload_conf()"
-          -c "SHOW fsync"
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - name: Detectar pruebas cambiadas para repetir
         id: detect
@@ -396,13 +384,7 @@ jobs:
       - name: Ajustar PostgreSQL de pruebas
         env:
           PGPASSWORD: test
-        run: >-
-          psql -h 127.0.0.1 -U test -d oeag_test
-          -c "ALTER SYSTEM SET fsync=off"
-          -c "ALTER SYSTEM SET synchronous_commit=off"
-          -c "ALTER SYSTEM SET full_page_writes=off"
-          -c "SELECT pg_reload_conf()"
-          -c "SHOW fsync"
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -529,13 +511,7 @@ jobs:
       - name: Ajustar PostgreSQL de pruebas
         env:
           PGPASSWORD: test
-        run: >-
-          psql -h 127.0.0.1 -U test -d oeag_test
-          -c "ALTER SYSTEM SET fsync=off"
-          -c "ALTER SYSTEM SET synchronous_commit=off"
-          -c "ALTER SYSTEM SET full_page_writes=off"
-          -c "SELECT pg_reload_conf()"
-          -c "SHOW fsync"
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
