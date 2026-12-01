@@ -41,7 +41,7 @@ describe('Playwright browser cache composite action (T-088-07)', () => {
   });
 
   it('is used by e2e, isolation and repeat jobs', () => {
-    for (const jobId of ['aislamiento', 'e2e-shards']) {
+    for (const jobId of ['aislamiento', 'e2e-shards', 'repeticion']) {
       const block = extractJobBlock(workflowYml, jobId);
       expect(block).toContain('uses: ./.github/actions/playwright-browsers');
       expect(block).not.toContain('playwright install --with-deps chromium');

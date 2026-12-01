@@ -1997,6 +1997,10 @@ export const WORKFLOW_EXCLUSIONS = [
     pattern: /scripts\/ci\/image-scope\.mjs/,
     reason: 'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
   },
+  {
+    pattern: /scripts\/ci\/repeat-changed-tests\.mjs/,
+    reason: 'Repetición 3x de pruebas nuevas o modificadas en el CI (HU-088).',
+  },
 ];
 
 /**
