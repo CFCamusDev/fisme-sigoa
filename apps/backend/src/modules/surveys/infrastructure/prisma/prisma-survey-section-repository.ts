@@ -37,6 +37,13 @@ export class PrismaSurveySectionRepository implements SurveySectionRepository {
     return rows.map(mapPrismaSurveySectionRowToDomain).sort((a, b) => a.order - b.order);
   }
 
+  async findById(id: string): Promise<SurveySection | null> {
+    const row = await this.dbProvider.get().surveySection.findUnique({
+      where: { id },
+    });
+    return row ? mapPrismaSurveySectionRowToDomain(row) : null;
+  }
+
   async listBySurvey(surveyId: string): Promise<readonly SurveySection[]> {
     const rows = await this.dbProvider.get().surveySection.findMany({
       where: { surveyId },

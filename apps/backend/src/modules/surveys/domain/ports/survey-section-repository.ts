@@ -22,6 +22,7 @@ export interface SectionOrderChange {
 
 export interface SurveySectionRepository {
   createMany(inputs: readonly CreateSurveySectionInput[]): Promise<readonly SurveySection[]>;
+  findById(id: string): Promise<SurveySection | null>;
   listBySurvey(surveyId: string): Promise<readonly SurveySection[]>;
   applyOrder(
     surveyId: string,

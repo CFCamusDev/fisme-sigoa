@@ -211,4 +211,33 @@ describe('PrismaSurveySectionRepository Integration (PostgreSQL real, T-034-29)'
     const listed = await sectionRepository.listBySurvey('survey-sec-list');
     expect(listed.map((section) => section.id)).toEqual(['sec-a', 'sec-b']);
   }, 5_000);
+
+  it('finds a survey section by id or returns null', async () => {
+    const sessionId = await createSurveyTestSession(prisma, { id: 'sess-sec-find' });
+    await surveyRepository.create({
+      id: 'survey-sec-find',
+      sessionId,
+      title: 'Encuesta findById',
+      minParticipation: 60,
+      createdBy: 'user-1',
+    });
+
+    await sectionRepository.createMany([
+      {
+        id: 'sec-find-1',
+        surveyId: 'survey-sec-find',
+        kind: 'RESPONDENT',
+        title: 'Encuestado',
+        order: 1,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const found = await sectionRepository.findById('sec-find-1');
+    expect(found?.id).toBe('sec-find-1');
+    expect(found?.surveyId).toBe('survey-sec-find');
+
+    const missing = await sectionRepository.findById('sec-inexistente');
+    expect(missing).toBeNull();
+  }, 5_000);
 });
