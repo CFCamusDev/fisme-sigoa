@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { LogoUrlResolver } from '../../../shared/branding/logo-url-resolver.js';
-import { InMemoryAuditLogger } from '../../../shared/audit/in-memory-audit-logger.js';
-import { renderEmailTemplate } from '../../../shared/email/email-templates.js';
-import { InMemoryEmailSender } from '../../../shared/email/in-memory-email-sender.js';
-import { PrismaUnitOfWork } from '../../../shared/prisma/prisma-unit-of-work.js';
-import { useTestDatabase } from '../../../test/db/use-test-database.js';
+import { LogoUrlResolver } from '../../../../shared/branding/logo-url-resolver.js';
+import { InMemoryAuditLogger } from '../../../../shared/audit/in-memory-audit-logger.js';
+import { renderEmailTemplate } from '../../../../shared/email/email-templates.js';
+import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
+import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import {
   createStakeholderListMemberRow,
   createStakeholderListRow,
-} from '../../../test/factories/stakeholder-lists.js';
-import { createStakeholderRow } from '../../../test/factories/stakeholders.js';
-import { SessionAlreadyConvokedError } from '../domain/errors/index.js';
-import { EmailConvocationMailer } from '../infrastructure/email/email-convocation-mailer.js';
-import { PrismaSessionConvocationRecipientReader } from '../infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
-import { PrismaSessionConvocationRepository } from '../infrastructure/prisma/prisma-session-convocation-repository.js';
-import { PrismaSessionRepository } from '../infrastructure/prisma/prisma-session-repository.js';
-import { ConvokeSessionUseCase } from './convoke-session.js';
+} from '../../../../test/factories/stakeholder-lists.js';
+import { createStakeholderRow } from '../../../../test/factories/stakeholders.js';
+import { SessionAlreadyConvokedError } from '../../domain/errors/index.js';
+import { EmailConvocationMailer } from '../email/email-convocation-mailer.js';
+import { PrismaSessionConvocationRecipientReader } from './prisma-session-convocation-recipient-reader.js';
+import { PrismaSessionConvocationRepository } from './prisma-session-convocation-repository.js';
+import { PrismaSessionRepository } from './prisma-session-repository.js';
+import { ConvokeSessionUseCase } from '../../application/convoke-session.js';
 
 const NOW = new Date('2026-12-02T15:00:00.000Z');
 const MEETING_URL = 'https://meet.example.com/room';
