@@ -1,3 +1,4 @@
+export * from './convoke-session-dialog';
 export * from './session-attendees-field';
 export * from './session-attendees-panel';
 export * from './session-executions-field';
