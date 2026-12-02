@@ -89,6 +89,27 @@ export class PrismaInvitationRepository implements InvitationRepository {
     return updated.count === 1;
   }
 
+  async revokeById(id: string, at: Date, actorId: string): Promise<Invitation | null> {
+    const updated = await this.dbProvider.get().invitation.updateMany({
+      where: {
+        id,
+        status: { in: ['PENDING', 'SENT'] },
+      },
+      data: {
+        status: 'REVOKED',
+        revokedAt: at,
+        revokedBy: actorId,
+        updatedAt: at,
+      },
+    });
+
+    if (updated.count !== 1) {
+      return null;
+    }
+
+    return await this.findById(id);
+  }
+
   async revokeActiveBySurvey(surveyId: string, at: Date, actorId?: string): Promise<number> {
     const updated = await this.dbProvider.get().invitation.updateMany({
       where: {

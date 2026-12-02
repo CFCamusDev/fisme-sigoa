@@ -366,4 +366,67 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
     expect(active).toHaveLength(0);
     expect(finalInvitations[0]?.status).toBe('REVOKED');
   }, 5_000);
+
+  it('revokes by id only while pending or sent', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('revoke-by-id', [
+      { id: 'mem-rbi-1', fullName: 'Siete', email: 'siete@example.com' },
+      { id: 'mem-rbi-2', fullName: 'Ocho', email: 'ocho@example.com' },
+    ]);
+    const [pending, answered] = await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-rbi-1',
+        expiresAt: new Date('2026-12-08T10:00:00.000Z'),
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[1]!,
+        tokenHash: 'hash-rbi-2',
+        expiresAt: new Date('2026-12-08T10:00:00.000Z'),
+        createdBy: 'user-1',
+      },
+    ]);
+    await prisma.invitation.update({
+      where: { id: answered!.id },
+      data: { status: 'ANSWERED', answeredAt: new Date('2026-12-02T09:00:00.000Z') },
+    });
+
+    const at = new Date('2026-12-02T10:00:00.000Z');
+    const revoked = await invitationRepo.revokeById(pending!.id, at, 'user-2');
+    expect(revoked?.status).toBe('REVOKED');
+    expect(revoked?.revokedBy).toBe('user-2');
+    expect(revoked?.revokedAt?.toISOString()).toBe(at.toISOString());
+
+    const secondRevoke = await invitationRepo.revokeById(pending!.id, at, 'user-2');
+    expect(secondRevoke).toBeNull();
+
+    const answeredRevoke = await invitationRepo.revokeById(answered!.id, at, 'user-2');
+    expect(answeredRevoke).toBeNull();
+  }, 5_000);
+
+  it('concurrent revokes of the same invitation have exactly one winner', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('conc-revoke', [
+      { id: 'mem-crev-1', fullName: 'Nueve', email: 'nueve@example.com' },
+    ]);
+    const [created] = await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-crev-1',
+        expiresAt: new Date('2026-12-08T10:00:00.000Z'),
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const at = new Date('2026-12-02T10:00:00.000Z');
+    const results = await Promise.all(
+      [0, 1, 2, 3, 4].map((idx) => invitationRepo.revokeById(created!.id, at, `actor-${idx}`)),
+    );
+
+    const winners = results.filter((r) => r !== null);
+    expect(winners).toHaveLength(1);
+    expect(winners[0]?.status).toBe('REVOKED');
+  }, 5_000);
 });

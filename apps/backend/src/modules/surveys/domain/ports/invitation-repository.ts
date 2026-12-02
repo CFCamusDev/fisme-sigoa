@@ -26,5 +26,6 @@ export interface InvitationRepository {
   findBySurvey(surveyId: string): Promise<readonly Invitation[]>;
   rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null>;
   markSent(tokenHash: string, sentAt: Date): Promise<boolean>;
+  revokeById(id: string, at: Date, actorId: string): Promise<Invitation | null>;
   revokeActiveBySurvey(surveyId: string, at: Date, actorId?: string): Promise<number>;
 }
