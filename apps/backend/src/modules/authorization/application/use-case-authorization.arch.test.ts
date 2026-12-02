@@ -22,6 +22,7 @@ const PUBLIC_OR_SELF_IDENTITY_USE_CASES = new Set<string>([
   'auth/application/reset-password.ts',
   'authorization/application/get-my-permissions.ts',
   'users/application/bootstrap-admin.ts',
+  'surveys/application/expire-overdue-invitations.ts',
   'reference-module/application/create-reference-item.ts',
 ]);
 
