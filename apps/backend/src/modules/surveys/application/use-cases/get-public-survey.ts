@@ -115,7 +115,7 @@ export class GetPublicSurveyUseCase {
     const tokenHash = this.deps.sessionLinkTokenGenerator.hash(token);
     const link = await this.deps.sessionLinkRepository.findActiveByTokenHash(tokenHash);
     const survey = link ? await this.deps.surveyRepository.findById(link.surveyId) : null;
-    assertSessionLinkServable(link, tokenHash, survey);
+    assertSessionLinkServable({ survey, link, presentedTokenHash: tokenHash });
     return survey!.id;
   }
 }
