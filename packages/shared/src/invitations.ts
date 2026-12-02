@@ -24,6 +24,8 @@ export const sendInvitationsRequestSchema = z.object({}).strict();
 
 export const resendInvitationsRequestSchema = z.object({}).strict();
 
+export const revokeInvitationRequestSchema = z.object({}).strict();
+
 export const invitationDtoSchema = z.object({
   id: z.string().min(1),
   surveyId: z.string().min(1),
@@ -76,6 +78,7 @@ export const listSurveyInvitationsResponseSchema = z.object({
 export type InvitationIdParam = z.infer<typeof invitationIdParamSchema>;
 export type SendInvitationsRequest = z.infer<typeof sendInvitationsRequestSchema>;
 export type ResendInvitationsRequest = z.infer<typeof resendInvitationsRequestSchema>;
+export type RevokeInvitationRequest = z.infer<typeof revokeInvitationRequestSchema>;
 export type InvitationDto = z.infer<typeof invitationDtoSchema>;
 export type InvitationsBatchResult = z.infer<typeof invitationsBatchResultSchema>;
 export type ListSurveyInvitationsQuery = z.infer<typeof listSurveyInvitationsQuerySchema>;

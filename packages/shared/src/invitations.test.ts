@@ -5,6 +5,7 @@ import {
   invitationStatusSchema,
   listSurveyInvitationsQuerySchema,
   resendInvitationsRequestSchema,
+  revokeInvitationRequestSchema,
   sendInvitationsRequestSchema,
 } from './invitations.js';
 
@@ -14,6 +15,11 @@ describe('invitation shared contracts (HU-036, T-036-10)', () => {
     expect(resendInvitationsRequestSchema.safeParse({ extra: 1 }).success).toBe(false);
     expect(invitationIdParamSchema.safeParse({ id: 'inv-1', extra: 'x' }).success).toBe(false);
     expect(listSurveyInvitationsQuerySchema.safeParse({ page: 1, extra: 'x' }).success).toBe(false);
+  });
+
+  it('rejects extra fields in the revoke body', () => {
+    expect(revokeInvitationRequestSchema.safeParse({}).success).toBe(true);
+    expect(revokeInvitationRequestSchema.safeParse({ reason: 'extra' }).success).toBe(false);
   });
 
   it('bounds page and pageSize', () => {
