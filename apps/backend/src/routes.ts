@@ -388,11 +388,17 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
     minParticipationResolver: parameterResolver,
+    invitationTtlResolver: parameterResolver,
+    emailSender,
+    logoUrlResolver,
+    publicAppUrl,
+    logger: deps.logger,
     clock: deps.clock,
   });
   app.use('/sessions', surveysModule.sessionSurveys);
   app.use('/survey-questions', surveysModule.surveyQuestions);
   app.use('/surveys', surveysModule.surveys);
+  app.use('/invitations', surveysModule.invitations);
   app.use(
     '/quality-committees',
     createQualityCommitteeModule({

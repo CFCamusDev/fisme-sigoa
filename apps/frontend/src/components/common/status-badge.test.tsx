@@ -19,6 +19,7 @@ const GLOSSARY_STATUSES = [
   'APPROVED',
   'PUBLISHED',
   'OBSOLETE',
+  'PENDING',
   'SENT',
   'ANSWERED',
   'EXPIRED',
@@ -39,9 +40,9 @@ const GLOSSARY_STATUSES = [
 ] as const;
 
 describe('StatusBadge and status coverage', () => {
-  it('covers all 29 glossary statuses plus MET and NOT_MET in STATUS map', () => {
+  it('covers all 30 glossary statuses plus MET and NOT_MET in STATUS map', () => {
     expectStatusCoverage(GLOSSARY_STATUSES);
-    expect(Object.keys(STATUS)).toHaveLength(31);
+    expect(Object.keys(STATUS)).toHaveLength(32);
   });
 
   it('renders badge with icon and localized label', () => {

@@ -19,6 +19,7 @@ import { buildReorderRequest } from '../lib/survey-order';
 import { findQuestionsWithoutScale } from '../lib/survey-readiness';
 import { CreateSurveyDialog } from './CreateSurveyDialog';
 import { CloseSurveyDialog } from './CloseSurveyDialog';
+import { InvitationsPanel } from './InvitationsPanel';
 import { PublishSurveyDialog } from './PublishSurveyDialog';
 import { SurveyPreview } from './SurveyPreview';
 import { SurveyQuestionEditor } from './SurveyQuestionEditor';
@@ -225,6 +226,7 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   <TabsList>
                     <TabsTrigger value="structure">Estructura</TabsTrigger>
                     <TabsTrigger value="preview">Vista previa</TabsTrigger>
+                    {!isDraft && <TabsTrigger value="invitations">Invitaciones</TabsTrigger>}
                   </TabsList>
 
                   <TabsContent value="structure" className="mt-4 space-y-4">
@@ -255,6 +257,12 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   <TabsContent value="preview" className="mt-4">
                     <SurveyPreview survey={survey} scales={scalesQuery.data?.items} />
                   </TabsContent>
+
+                  {!isDraft && (
+                    <TabsContent value="invitations" className="mt-4">
+                      <InvitationsPanel surveyId={survey.id} surveyStatus={survey.status} />
+                    </TabsContent>
+                  )}
                 </Tabs>
               </article>
             );

@@ -1,9 +1,14 @@
 import {
   closeSurveyRequestSchema,
   createSurveyRequestSchema,
+  invitationIdParamSchema,
   listSessionSurveysQuerySchema,
+  listSurveyInvitationsQuerySchema,
   publishSurveyRequestSchema,
   reorderSurveyRequestSchema,
+  resendInvitationsRequestSchema,
+  revokeInvitationRequestSchema,
+  sendInvitationsRequestSchema,
   sessionIdParamSchema,
   surveyIdParamSchema,
   surveyQuestionIdParamSchema,
@@ -109,6 +114,60 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       body: closeSurveyRequestSchema,
     }),
     deps.controller.closeSurvey,
+  );
+
+  // POST /surveys/:id/invitations (HU-036, T-036-11, RF-036, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/invitations',
+    deps.authenticate,
+    deps.requirePermission('invitacion.enviar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: sendInvitationsRequestSchema,
+    }),
+    deps.controller.sendInvitations,
+  );
+
+  // POST /surveys/:id/invitations/resend (HU-036, T-036-12, RF-036, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/invitations/resend',
+    deps.authenticate,
+    deps.requirePermission('invitacion.reenviar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: resendInvitationsRequestSchema,
+    }),
+    deps.controller.resendInvitations,
+  );
+
+  // GET /surveys/:id/invitations (HU-036, T-036-14, RF-036, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/invitations',
+    deps.authenticate,
+    deps.requirePermission('encuesta.ver', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      query: listSurveyInvitationsQuerySchema,
+    }),
+    deps.controller.listSurveyInvitations,
+  );
+
+  return router;
+}
+
+export function createInvitationsRouter(deps: SurveysRouterDependencies): Router {
+  const router = Router();
+
+  // POST /invitations/:id/revoke (HU-036, T-036-13, RF-036, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/revoke',
+    deps.authenticate,
+    deps.requirePermission('invitacion.revocar', 'GLOBAL'),
+    validateRequest({
+      params: invitationIdParamSchema,
+      body: revokeInvitationRequestSchema,
+    }),
+    deps.controller.revokeInvitation,
   );
 
   return router;

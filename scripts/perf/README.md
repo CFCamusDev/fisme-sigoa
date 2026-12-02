@@ -47,12 +47,12 @@ El limitador general (`RATE_LIMIT_GENERAL_MAX`, 300 por minuto y por IP) cuenta 
 
 ## Verificación local (`verify-pr-local`)
 
-| Comando                                | Cobertura                                                            |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm verify:pr:quick`                 | Convenciones, calidad estática, auditoría y Docker Compose.          |
-| `pnpm verify:pr`                       | Lo anterior más integración con PostgreSQL, cobertura y compilación. |
-| `pnpm verify:pr:full`                  | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.   |
-| `pnpm verify:pr:status --require full` | Comprueba que el último informe sirve para el `HEAD` actual.         |
+| Comando                                   | Cobertura                                                                                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify:pr:quick`                    | Convenciones, calidad estática, auditoría y Docker Compose.                                                                                                                  |
+| `pnpm verify:pr`                          | Lo anterior más integración con PostgreSQL, cobertura y compilación.                                                                                                         |
+| `pnpm verify:pr:full`                     | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.                                                                                                           |
+| `pnpm verify:pr:status --require <nivel>` | Comprueba que el último informe sirve para el `HEAD` actual. Niveles: `quick < standard < full` (acumulativos), y `local` o `gate` (exactos; `gate` lee `gate-report.json`). |
 
 Las comprobaciones se reparten en grupos (`convenciones`, `integracion`, `e2e`, `cobertura`, `estaticas`, `imagenes`) que corren en paralelo. La preparación (`build:shared`, `db:generate` y la migración de una plantilla de base de datos) se hace una sola vez antes de los grupos; cada grupo con base de datos usa su propia base desechable `sigoa_verify_<hex>_test`, clonada de esa plantilla, y se elimina al terminar. El grupo `e2e` corre solo, al final, porque es sensible al tiempo.
 
@@ -248,7 +248,7 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 
 ### Nuevo flujo de trabajo
 
-1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local.
+1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local. Escribe su informe en `node_modules/.cache/sigoa-verify/gate-report.json` para no sobrescribir `last-report.json`.
 2. **Puerta local rápida (`pnpm verify:local`):** ejecuta `--mode local` sobre lo afectado (convenciones, estáticas con caché, unitarias sin cobertura global, integración afectada y E2E relacionados), sin `--repeat`, sin imágenes Docker y sin copia limpia. Su presupuesto total es **180 s** (bloque `local` de `scripts/ci/perf-budget.json`).
 3. **Certificación en el CI (`pnpm verify:ci`):** la certificación completa de la HU (suite entera, repetición 3x de pruebas cambiadas, entorno limpio) se realiza en GitHub Actions sobre el PR borrador. `pnpm verify:ci --watch` espera el run de `PR checks` del `HEAD` actual, descarga los artefactos `ci-facts-*`, verifica que no haya jobs fallidos ni pruebas _flaky_, y escribe `node_modules/.cache/sigoa-verify/ci-report.json`. `pnpm verify:ci:status` valida que el informe corresponde al `HEAD` actual y al árbol limpio.
 

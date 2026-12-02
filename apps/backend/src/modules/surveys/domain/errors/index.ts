@@ -1,6 +1,8 @@
 export * from './duplicate-survey-title-error.js';
 export * from './invalid-survey-data-error.js';
 export * from './invalid-survey-order-error.js';
+export * from './invitation-invalid-transition-error.js';
+export * from './invitation-not-found-error.js';
 export * from './survey-catalog-without-items-error.js';
 export * from './survey-execution-not-in-session-error.js';
 export * from './survey-execution-not-open-error.js';
@@ -10,6 +12,7 @@ export * from './survey-low-participation-error.js';
 export * from './survey-not-editable-error.js';
 export * from './survey-not-found-error.js';
 export * from './survey-not-publishable-error.js';
+export * from './survey-not-published-error.js';
 export * from './survey-question-not-found-error.js';
 export * from './survey-scale-not-found-error.js';
 export * from './survey-session-not-found-error.js';

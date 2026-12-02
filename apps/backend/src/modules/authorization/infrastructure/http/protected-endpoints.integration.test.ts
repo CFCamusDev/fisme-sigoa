@@ -600,6 +600,33 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     },
   },
   {
+    method: 'get',
+    openApiPath: '/surveys/{id}/invitations',
+    requestPath: '/surveys/survey-1/invitations',
+    requiredPermission: 'encuesta.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/surveys/{id}/invitations',
+    requestPath: '/surveys/survey-1/invitations',
+    requiredPermission: 'invitacion.enviar',
+    sampleBody: {},
+  },
+  {
+    method: 'post',
+    openApiPath: '/surveys/{id}/invitations/resend',
+    requestPath: '/surveys/survey-1/invitations/resend',
+    requiredPermission: 'invitacion.reenviar',
+    sampleBody: {},
+  },
+  {
+    method: 'post',
+    openApiPath: '/invitations/{id}/revoke',
+    requestPath: '/invitations/inv-1/revoke',
+    requiredPermission: 'invitacion.revocar',
+    sampleBody: {},
+  },
+  {
     method: 'post',
     openApiPath: '/quality-committees',
     requestPath: '/quality-committees',

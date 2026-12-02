@@ -11979,6 +11979,355 @@
           }
         }
       }
+    },
+    "/surveys/{id}/invitations": {
+      "get": {
+        "tags": ["Surveys"],
+        "summary": "Listar invitaciones de una encuesta",
+        "description": "Lista de forma paginada las invitaciones de una encuesta con su estado efectivo (RF-036, CA4).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["PENDING", "SENT", "ANSWERED", "EXPIRED", "REVOKED"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de invitaciones.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ListSurveyInvitationsResponse" },
+                "example": {
+                  "items": [
+                    {
+                      "id": "inv_cuid_1",
+                      "surveyId": "survey_cuid_1",
+                      "listMemberId": "mem_cuid_1",
+                      "fullName": "Ana Torres",
+                      "status": "SENT",
+                      "expiresAt": "2026-12-08T10:00:00.000Z",
+                      "sentAt": "2026-12-01T10:00:00.000Z",
+                      "sendCount": 1,
+                      "answeredAt": null,
+                      "revokedAt": null
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o consulta.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Enviar invitaciones con token único",
+        "description": "Genera enlaces únicos para los miembros con correo de la lista Anexo 3 y los envía por correo (RF-036, CA1).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmptyInvitationRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resumen del envío de invitaciones.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitationsBatchResult" },
+                "example": {
+                  "created": 2,
+                  "skippedExisting": 0,
+                  "withoutEmail": 1,
+                  "failed": 0,
+                  "rotated": 0,
+                  "skipped": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "La encuesta no está publicada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/surveys/{id}/invitations/resend": {
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Reenviar invitaciones a pendientes",
+        "description": "Rota el token de las invitaciones sin responder (PENDING, SENT, EXPIRED) y reenvía los enlaces por correo (RF-036, CA2).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmptyInvitationRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resumen del reenvío de invitaciones.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitationsBatchResult" },
+                "example": {
+                  "created": 0,
+                  "skippedExisting": 0,
+                  "withoutEmail": 0,
+                  "failed": 0,
+                  "rotated": 2,
+                  "skipped": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "La encuesta no está publicada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invitations/{id}/revoke": {
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Revocar invitación",
+        "description": "Revoca una invitación activa (PENDING o SENT) invalidando su enlace (RF-036, CA3).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmptyInvitationRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Invitación revocada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvitationDto" },
+                "example": {
+                  "id": "inv_cuid_1",
+                  "surveyId": "survey_cuid_1",
+                  "listMemberId": "mem_cuid_1",
+                  "fullName": "Ana Torres",
+                  "status": "REVOKED",
+                  "expiresAt": "2026-12-08T10:00:00.000Z",
+                  "sentAt": "2026-12-01T10:00:00.000Z",
+                  "sendCount": 1,
+                  "answeredAt": null,
+                  "revokedAt": "2026-12-02T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Invitación no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "La invitación no se puede revocar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -16139,6 +16488,65 @@
               "$ref": "#/components/schemas/SurveyDto"
             }
           }
+        }
+      },
+      "EmptyInvitationRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "InvitationDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "surveyId",
+          "listMemberId",
+          "fullName",
+          "status",
+          "expiresAt",
+          "sentAt",
+          "sendCount",
+          "answeredAt",
+          "revokedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "surveyId": { "type": "string", "minLength": 1 },
+          "listMemberId": { "type": "string", "minLength": 1 },
+          "fullName": { "type": "string", "minLength": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "SENT", "ANSWERED", "EXPIRED", "REVOKED"]
+          },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "sentAt": { "type": ["string", "null"], "format": "date-time" },
+          "sendCount": { "type": "integer", "minimum": 0 },
+          "answeredAt": { "type": ["string", "null"], "format": "date-time" },
+          "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "InvitationsBatchResult": {
+        "type": "object",
+        "required": ["created", "skippedExisting", "withoutEmail", "failed", "rotated", "skipped"],
+        "properties": {
+          "created": { "type": "integer", "minimum": 0 },
+          "skippedExisting": { "type": "integer", "minimum": 0 },
+          "withoutEmail": { "type": "integer", "minimum": 0 },
+          "failed": { "type": "integer", "minimum": 0 },
+          "rotated": { "type": "integer", "minimum": 0 },
+          "skipped": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "ListSurveyInvitationsResponse": {
+        "type": "object",
+        "required": ["items", "total", "page", "pageSize"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InvitationDto" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
         }
       }
     },

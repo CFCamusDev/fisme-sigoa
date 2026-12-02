@@ -1,32 +1,52 @@
 import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { LogoUrlResolver } from '../../shared/branding/logo-url-resolver.js';
+import type { EmailSender } from '../../shared/email/email-sender.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CloseSurveyUseCase } from './application/close-survey.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
+import { ExpireOverdueInvitationsUseCase } from './application/expire-overdue-invitations.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
+import { ListSurveyInvitationsUseCase } from './application/list-survey-invitations.js';
 import { PublishSurveyUseCase } from './application/publish-survey.js';
 import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
+import { ResendPendingInvitationsUseCase } from './application/resend-pending-invitations.js';
+import { RevokeInvitationUseCase } from './application/revoke-invitation.js';
+import { SendInvitationsUseCase } from './application/send-invitations.js';
+import { DEFAULT_INVITATION_TOKEN_DAYS } from './domain/policies/invitation-token.js';
+import type { InvitationMailer } from './domain/ports/invitation-mailer.js';
 import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-revoker.js';
 import type { SurveyParticipationReader } from './domain/ports/survey-participation-reader.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
 import type { SurveyResultsCalculator } from './domain/ports/survey-results-calculator.js';
-import { EmptySurveyInvitationRevoker } from './infrastructure/empty/empty-survey-invitation-revoker.js';
+import {
+  EmailInvitationMailer,
+  type InvitationMailerLogger,
+} from './infrastructure/email/email-invitation-mailer.js';
 import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-survey-participation-reader.js';
 import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
+  createInvitationsRouter,
   createSessionSurveysRouter,
   createSurveyQuestionsRouter,
   createSurveysRouter,
   type SurveyRoutePermissionScope,
 } from './infrastructure/http/surveys.routes.js';
 import {
+  ParameterInvitationTtlProvider,
+  type InvitationTtlParameterResolver,
+} from './infrastructure/prisma/parameter-invitation-ttl-provider.js';
+import {
   ParameterMinParticipationProvider,
   type MinParticipationParameterResolver,
 } from './infrastructure/prisma/parameter-min-participation-provider.js';
+import { PrismaInvitationRecipientReader } from './infrastructure/prisma/prisma-invitation-recipient-reader.js';
+import { PrismaInvitationRepository } from './infrastructure/prisma/prisma-invitation-repository.js';
 import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
+import { PrismaSurveyInvitationRevoker } from './infrastructure/prisma/prisma-survey-invitation-revoker.js';
 import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
@@ -34,6 +54,11 @@ import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-s
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
 import { PrismaSurveySessionReader } from './infrastructure/prisma/prisma-survey-session-reader.js';
 import { PrismaSurveyTemplateReader } from './infrastructure/prisma/prisma-survey-template-reader.js';
+import {
+  InvitationExpiryScheduler,
+  type InvitationExpiryLogger,
+} from './infrastructure/scheduler/invitation-expiry-scheduler.js';
+import { RandomInvitationTokenGenerator } from './infrastructure/security/random-invitation-token-generator.js';
 
 export interface SurveysModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -46,6 +71,12 @@ export interface SurveysModuleDependencies {
   ) => RequestHandler;
   readonly permissionChecker: SurveyPermissionChecker;
   readonly minParticipationResolver: MinParticipationParameterResolver;
+  readonly invitationTtlResolver?: InvitationTtlParameterResolver;
+  readonly emailSender?: EmailSender;
+  readonly logoUrlResolver?: LogoUrlResolver;
+  readonly publicAppUrl?: string;
+  readonly invitationMailer?: InvitationMailer;
+  readonly logger?: InvitationMailerLogger;
   readonly participationReader?: SurveyParticipationReader;
   readonly invitationRevoker?: SurveyInvitationRevoker;
   readonly resultsCalculator?: SurveyResultsCalculator;
@@ -56,11 +87,17 @@ export interface SurveysModuleRouters {
   readonly sessionSurveys: Router;
   readonly surveyQuestions: Router;
   readonly surveys: Router;
+  readonly invitations: Router;
 }
 
 export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysModuleRouters {
   if (!deps) {
-    return { sessionSurveys: Router(), surveyQuestions: Router(), surveys: Router() };
+    return {
+      sessionSurveys: Router(),
+      surveyQuestions: Router(),
+      surveys: Router(),
+      invitations: Router(),
+    };
   }
 
   const surveyRepository = new PrismaSurveyRepository(deps.dbProvider);
@@ -125,9 +162,74 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const invitationRepository = new PrismaInvitationRepository(deps.dbProvider);
+  const recipientReader = new PrismaInvitationRecipientReader(deps.dbProvider);
+  const tokenGenerator = new RandomInvitationTokenGenerator();
+  const ttlProvider = new ParameterInvitationTtlProvider(
+    deps.invitationTtlResolver ?? {
+      resolveAt: async () => ({ TOKEN_DIAS: DEFAULT_INVITATION_TOKEN_DAYS }),
+    },
+  );
+  const invitationMailer: InvitationMailer =
+    deps.invitationMailer ??
+    (deps.emailSender && deps.logoUrlResolver
+      ? new EmailInvitationMailer({
+          emailSender: deps.emailSender,
+          logoUrlResolver: deps.logoUrlResolver,
+          publicAppUrl: deps.publicAppUrl ?? 'http://localhost:5173',
+          logger: deps.logger,
+        })
+      : {
+          sendBatch: async (items) =>
+            items.map((item) => ({ tokenHash: item.tokenHash, sent: false })),
+        });
   const participationReader = deps.participationReader ?? new EmptySurveyParticipationReader();
-  const invitationRevoker = deps.invitationRevoker ?? new EmptySurveyInvitationRevoker();
+  const invitationRevoker =
+    deps.invitationRevoker ?? new PrismaSurveyInvitationRevoker(invitationRepository);
   const resultsCalculator = deps.resultsCalculator ?? new EmptySurveyResultsCalculator();
+
+  const sendInvitationsUseCase = new SendInvitationsUseCase({
+    surveyRepository,
+    invitationRepository,
+    recipientReader,
+    tokenGenerator,
+    ttlProvider,
+    invitationMailer,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const resendPendingInvitationsUseCase = new ResendPendingInvitationsUseCase({
+    surveyRepository,
+    invitationRepository,
+    recipientReader,
+    tokenGenerator,
+    ttlProvider,
+    invitationMailer,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const revokeInvitationUseCase = new RevokeInvitationUseCase({
+    invitationRepository,
+    surveyRepository,
+    recipientReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const listSurveyInvitationsUseCase = new ListSurveyInvitationsUseCase({
+    surveyRepository,
+    invitationRepository,
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
 
   const publishSurveyUseCase = new PublishSurveyUseCase({
     surveyRepository,
@@ -163,6 +265,10 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     reorderSurveyQuestionsUseCase,
     publishSurveyUseCase,
     closeSurveyUseCase,
+    sendInvitationsUseCase,
+    resendPendingInvitationsUseCase,
+    revokeInvitationUseCase,
+    listSurveyInvitationsUseCase,
   });
 
   return {
@@ -181,7 +287,37 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
     }),
+    invitations: createInvitationsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
   };
+}
+
+export interface CreateInvitationExpiryJobDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly logger: InvitationExpiryLogger;
+  readonly clock?: () => Date;
+}
+
+export function createInvitationExpiryJob(
+  deps: CreateInvitationExpiryJobDependencies,
+): InvitationExpiryScheduler {
+  const invitationRepository = new PrismaInvitationRepository(deps.dbProvider);
+  const useCase = new ExpireOverdueInvitationsUseCase({
+    invitationRepository,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  return new InvitationExpiryScheduler({
+    runSweep: () => useCase.execute(),
+    logger: deps.logger,
+  });
 }
 
 export * from './domain/entities/survey-question.js';

@@ -34,6 +34,7 @@ const {
   buildScopedTypecheckCommand,
   parseRepeatMax,
   selectRepeatableTests,
+  reportFileFor,
 } = verifyPr;
 
 describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
@@ -636,6 +637,154 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       const res = verifyReportStatus(report, validContext, { requireMode: 'standard' });
       expect(res.valid).toBe(true);
       expect(res.errors).toEqual([]);
+    });
+
+    it('accepts a clean local report for the current HEAD', () => {
+      const localReport = createValidReport({
+        mode: 'local',
+        scope: {
+          mode: 'affected',
+          selectedFiles: 4,
+          totalFiles: 120,
+          allReason: null,
+        },
+      });
+      const res = verifyReportStatus(
+        localReport,
+        { ...validContext, changedFiles: ['apps/backend/src/modules/surveys/a.ts'] },
+        { requireMode: 'local', requireScope: true },
+      );
+      expect(res.valid).toBe(true);
+      expect(res.errors).toEqual([]);
+    });
+
+    it('rejects local with another SHA, a dirty tree, failed, omitted or another mode', () => {
+      const baseLocal = createValidReport({
+        mode: 'local',
+        scope: { mode: 'affected', selectedFiles: 2, totalFiles: 100, allReason: null },
+      });
+      const ctx = { ...validContext, changedFiles: [] };
+
+      expect(
+        verifyReportStatus({ ...baseLocal, headSha: 'other' }, ctx, { requireMode: 'local' }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus(baseLocal, { ...ctx, isTreeClean: false }, { requireMode: 'local' })
+          .valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus({ ...baseLocal, overallStatus: 'failed' }, ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus({ ...baseLocal, overallStatus: 'omitted' }, ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus(createValidReport({ mode: 'standard' }), ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+    });
+
+    it('rejects a local report older than 24 hours or without scope', () => {
+      const oldLocal = createValidReport({
+        mode: 'local',
+        completedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+        scope: { mode: 'affected', selectedFiles: 1, totalFiles: 100, allReason: null },
+      });
+      expect(
+        verifyReportStatus(
+          oldLocal,
+          { ...validContext, changedFiles: [] },
+          {
+            requireMode: 'local',
+          },
+        ).valid,
+      ).toBe(false);
+
+      const noScopeLocal = createValidReport({ mode: 'local', scope: undefined });
+      const resNoScope = verifyReportStatus(noScopeLocal, validContext, { requireMode: 'local' });
+      expect(resNoScope.valid).toBe(false);
+      expect(resNoScope.errors.some((e: string) => /scope/i.test(e))).toBe(true);
+    });
+
+    it('accepts a gate report', () => {
+      const gateReport = createValidReport({
+        mode: 'gate',
+        overallStatus: 'omitted',
+      });
+      const res = verifyReportStatus(gateReport, validContext, { requireMode: 'gate' });
+      expect(res.valid).toBe(true);
+      expect(res.errors).toEqual([]);
+    });
+
+    it('keeps quick, standard and full unchanged', () => {
+      const localReport = createValidReport({
+        mode: 'local',
+        scope: { mode: 'all', selectedFiles: 100, totalFiles: 100, allReason: 'global' },
+      });
+      const gateReport = createValidReport({ mode: 'gate' });
+
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'quick' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'standard' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'full' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(gateReport, validContext, { requireMode: 'quick' }).valid).toBe(
+        false,
+      );
+    });
+
+    it('rejects an unknown level', () => {
+      const report = createValidReport();
+      const res = verifyReportStatus(report, validContext, {
+        requireMode: 'invalid-level',
+      });
+      expect(res.valid).toBe(false);
+      expect(res.errors[0]).toMatch(/quick.*standard.*full.*local.*gate/);
+    });
+  });
+
+  describe('reportFileFor (T-036-29)', () => {
+    it('writes the gate report to its own file', () => {
+      expect(reportFileFor('gate')).toBe('gate-report.json');
+    });
+
+    it('keeps last-report.json for the other modes', () => {
+      for (const mode of ['quick', 'standard', 'full', 'local', '']) {
+        expect(reportFileFor(mode)).toBe('last-report.json');
+      }
+    });
+
+    it('a gate run does not overwrite the local report', () => {
+      const tmpDir = fs.mkdtempSync(path.join(process.cwd(), 'tmp-report-file-'));
+      try {
+        const localPath = path.join(tmpDir, reportFileFor('local'));
+        const gatePath = path.join(tmpDir, reportFileFor('gate'));
+        const localPayload = JSON.stringify({ mode: 'local', headSha: 'abc1234' });
+        const gatePayload = JSON.stringify({ mode: 'gate', headSha: 'abc1234' });
+
+        fs.writeFileSync(localPath, localPayload, 'utf-8');
+        fs.writeFileSync(gatePath, gatePayload, 'utf-8');
+
+        expect(JSON.parse(fs.readFileSync(localPath, 'utf-8'))).toEqual({
+          mode: 'local',
+          headSha: 'abc1234',
+        });
+        expect(JSON.parse(fs.readFileSync(gatePath, 'utf-8'))).toEqual({
+          mode: 'gate',
+          headSha: 'abc1234',
+        });
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
     });
   });
 
