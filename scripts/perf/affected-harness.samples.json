@@ -60,5 +60,107 @@
       "packageName": "jose",
       "allowAll": false
     }
+  ],
+  "e2eSamples": [
+    {
+      "target": "authorization",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/authorization/components/create-role-page.tsx"
+    },
+    {
+      "target": "authorization",
+      "kind": "be",
+      "file": "apps/backend/src/modules/authorization/infrastructure/http/permissions.controller.ts"
+    },
+    {
+      "target": "catalog",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/catalog/components/catalog-comparison-page.tsx"
+    },
+    {
+      "target": "catalog",
+      "kind": "be",
+      "file": "apps/backend/src/modules/catalog/infrastructure/http/catalog-versions.controller.ts"
+    },
+    {
+      "target": "parameters",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/parameters/components/parameters-form.tsx"
+    },
+    {
+      "target": "parameters",
+      "kind": "be",
+      "file": "apps/backend/src/modules/parameters/infrastructure/http/parameters.controller.ts"
+    },
+    {
+      "target": "processes",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/processes/components/execution-board-page.tsx"
+    },
+    {
+      "target": "processes",
+      "kind": "be",
+      "file": "apps/backend/src/modules/processes/infrastructure/http/execution-board.controller.ts"
+    },
+    {
+      "target": "resolutions",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/resolutions/components/resolutions-page.tsx"
+    },
+    {
+      "target": "resolutions",
+      "kind": "be",
+      "file": "apps/backend/src/modules/resolutions/infrastructure/http/resolutions.controller.ts"
+    },
+    {
+      "target": "sessions",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/sessions/components/session-attendees-panel.tsx"
+    },
+    {
+      "target": "sessions",
+      "kind": "be",
+      "file": "apps/backend/src/modules/sessions/infrastructure/http/sessions.controller.ts"
+    },
+    {
+      "target": "stakeholders",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/stakeholders/components/create-stakeholder-list-form.tsx"
+    },
+    {
+      "target": "stakeholders",
+      "kind": "be",
+      "file": "apps/backend/src/modules/stakeholders/infrastructure/http/stakeholder-lists.controller.ts"
+    },
+    {
+      "target": "surveys",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/surveys/components/SurveyBuilderPage.tsx"
+    },
+    {
+      "target": "surveys",
+      "kind": "be",
+      "file": "apps/backend/src/modules/surveys/infrastructure/http/surveys.controller.ts"
+    },
+    {
+      "target": "templates",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/templates/components/template-editor-page.tsx"
+    },
+    {
+      "target": "templates",
+      "kind": "be",
+      "file": "apps/backend/src/modules/templates/infrastructure/http/templates.controller.ts"
+    },
+    {
+      "target": "users",
+      "kind": "fe",
+      "file": "apps/frontend/src/features/users/components/create-user-page.tsx"
+    },
+    {
+      "target": "users",
+      "kind": "be",
+      "file": "apps/backend/src/modules/users/infrastructure/http/users.controller.ts"
+    }
   ]
 }
