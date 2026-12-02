@@ -14,6 +14,19 @@ import {
   evaluateTestPostgresStatus,
   probeTestPostgres,
 } from './postgres-test-probe.mjs';
+import {
+  buildCombinedLocalReport,
+  buildRerunPlan,
+  collectFixDiffBetweenCommits,
+  evaluateRerunThreshold,
+  parseRerunArgs,
+  validateCombinedLocalEvidence,
+} from './rerun-failed.mjs';
+import {
+  computePrismaMigrationsHash,
+  planWorkspacePreparation,
+  shouldSkipDisposableMigration,
+} from './prep-cache.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
 
 export {
@@ -267,6 +280,15 @@ export function buildExecutionPlan(mode, options = {}) {
 
   if (mode === 'gate') {
     plan.push({
+      id: 'e2e-map',
+      name: 'Mapa spec–feature E2E (HU-090)',
+      group: 'calidad',
+      command: 'pnpm check:e2e-map',
+      actionSuggestion:
+        'Actualiza apps/frontend/e2e/spec-map.json para cubrir todo spec, feature, ruta y módulo.',
+      timeoutMs: 30_000,
+    });
+    plan.push({
       id: 'format',
       name: 'Verificación de formato Prettier',
       group: 'calidad',
@@ -323,6 +345,15 @@ export function buildExecutionPlan(mode, options = {}) {
     command: 'pnpm check:test-patterns',
     actionSuggestion:
       'Usa seedAuthorizationFast en lugar de seedAuthorization en las pruebas de integración (HU-078).',
+    timeoutMs: 30_000,
+  });
+  plan.push({
+    id: 'e2e-map',
+    name: 'Mapa spec–feature E2E (HU-090)',
+    group: 'calidad',
+    command: 'pnpm check:e2e-map',
+    actionSuggestion:
+      'Actualiza apps/frontend/e2e/spec-map.json para cubrir todo spec, feature, ruta y módulo.',
     timeoutMs: 30_000,
   });
   plan.push({
@@ -750,6 +781,13 @@ export function formatReportTable(report) {
     const activeScopes = formatActiveScopes(report.scope.scopes);
     if (activeScopes.length > 0) {
       lines.push(` Alcances activos: ${activeScopes.join(', ')}`);
+    }
+    if (report.scope.e2e) {
+      if (report.scope.e2e.scope === 'files') {
+        lines.push(` E2E: ${report.scope.e2e.reason}`);
+      } else if (report.scope.e2e.scope === 'full') {
+        lines.push(` E2E completo: ${report.scope.e2e.reason || 'ejecución completa'}`);
+      }
     }
   }
   if (report.testDatabase) {
@@ -1487,7 +1525,10 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         };
       }
       if (options.mode === 'local') {
-        const explicitFiles = Array.isArray(sel.e2e?.files) ? sel.e2e.files : null;
+        const explicitFiles =
+          sel.e2e?.scope === 'files' && Array.isArray(sel.e2e?.files) && sel.e2e.files.length > 0
+            ? sel.e2e.files
+            : null;
         const normalizedChanged = changedFiles.map((f) => f.trim().replace(/\\/g, '/'));
         const changedSpecs = normalizedChanged.filter((f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f));
         const onlyChangedSpecs =
@@ -1502,9 +1543,15 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           return {
             ...step,
             scopedCommand: cmd,
-            scopeReason: `${relSpecs.length} prueba(s) E2E relacionada(s) seleccionada(s).`,
+            scopeReason: explicitFiles
+              ? `E2E: ${sel.e2e.reason || `${relSpecs.length} specs seleccionados`}`
+              : `${relSpecs.length} prueba(s) E2E relacionada(s) seleccionada(s).`,
           };
         }
+        return {
+          ...step,
+          scopeReason: `E2E completo: ${sel.e2e?.reason || 'ejecución completa'}`,
+        };
       }
       return step;
     }
@@ -1891,6 +1938,16 @@ export function verifyReportStatus(report, currentContext, options = {}) {
         `El informe cubre el modo '${report.mode}', pero se requiere el nivel exacto '${requireMode}'.`,
       );
     }
+    if (requireMode === 'local' && report.combined === true) {
+      const combinedCheck = validateCombinedLocalEvidence(
+        report,
+        currentContext,
+        options.fixCommits ?? [],
+      );
+      if (!combinedCheck.valid) {
+        errors.push(...combinedCheck.errors);
+      }
+    }
   } else {
     const reportLevel = modeLevels[report.mode] || 0;
     const requiredLevel = modeLevels[requireMode] || 1;
@@ -2028,6 +2085,10 @@ export const WORKFLOW_EXCLUSIONS = [
     reason: 'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
   },
   {
+    pattern: /scripts\/ci\/job-pass-cache\.mjs/,
+    reason: 'Caché de aprobado por job exclusiva del runner de GitHub Actions (HU-090, T-090-11).',
+  },
+  {
     pattern: /scripts\/ci\/repeat-changed-tests\.mjs/,
     reason: 'Repetición 3x de pruebas nuevas o modificadas en el CI (HU-088).',
   },
@@ -2069,6 +2130,7 @@ export function checkWorkflowDrift(workflowYamlContent, mappedChecks = buildExec
         return true;
       if (rawCommand.includes('check:test-patterns') && mc.includes('check:test-patterns'))
         return true;
+      if (rawCommand.includes('check:e2e-map') && mc.includes('check:e2e-map')) return true;
       if (
         (rawCommand.includes('check-windows-paths') ||
           rawCommand.includes('check:windows-paths')) &&
@@ -2139,6 +2201,7 @@ const STEP_PARALLEL_GROUP = {
   'env-parity': 'estaticas',
   'windows-paths': 'estaticas',
   'test-patterns': 'estaticas',
+  'e2e-map': 'estaticas',
   audit: 'estaticas',
   format: 'estaticas',
   lint: 'estaticas',
@@ -2497,6 +2560,10 @@ async function runCli() {
       base: baseBranchForStatus,
       mergeBase: true,
     });
+    const fixCommitsForStatus =
+      reportData?.combined && reportData?.base?.headSha
+        ? collectFixDiffBetweenCommits(reportData.base.headSha, process.cwd()).fixCommits
+        : [];
     const verification = verifyReportStatus(
       reportData,
       {
@@ -2506,7 +2573,11 @@ async function runCli() {
         changedFiles: statusChangedFiles,
         now: new Date(),
       },
-      { requireMode, requireScope: requireMode === 'full' || requireMode === 'local' },
+      {
+        requireMode,
+        requireScope: requireMode === 'full' || requireMode === 'local',
+        fixCommits: fixCommitsForStatus,
+      },
     );
 
     for (const warn of verification.warnings) {
@@ -2571,19 +2642,88 @@ async function runCli() {
     `\nIniciando verificación local de PR (Modo: ${mode}, Rama: ${currentBranch}, Grupos en paralelo: ${jobs})...\n`,
   );
 
-  const rawPlan = buildExecutionPlan(mode, { only, baseBranch });
   const forceAll = args.includes('--force-all');
   const explainMode = args.includes('--explain');
   const isCi = Boolean(process.env.CI);
-  const changedFilesForScope = collectChangedFiles({
+  let rerunArgs;
+  try {
+    rerunArgs = parseRerunArgs(args);
+  } catch (error) {
+    console.error(`❌ ${error.message}`);
+    process.exit(1);
+  }
+
+  let rerunContext = null;
+  let changedFilesForScope = collectChangedFiles({
     base: baseBranch,
     mergeBase: true,
   });
-  const selectionResult = runSelection({
+  let selectionResult = runSelection({
     base: baseBranch,
     mergeBase: true,
     changedFiles: changedFilesForScope,
   });
+
+  if (rerunArgs.rerunFailed && mode === 'local') {
+    const baseReportPath = path.join(process.cwd(), 'node_modules', '.cache', 'sigoa-verify', 'last-report.json');
+    let baseReport = null;
+    if (fs.existsSync(baseReportPath)) {
+      try {
+        baseReport = JSON.parse(fs.readFileSync(baseReportPath, 'utf-8'));
+      } catch {
+        baseReport = null;
+      }
+    }
+    const { fixDiffFiles, fixCommits } = baseReport?.headSha
+      ? collectFixDiffBetweenCommits(baseReport.headSha, process.cwd())
+      : { fixDiffFiles: [], fixCommits: [] };
+    const fixSelection = runSelection({
+      base: baseReport?.headSha || baseBranch,
+      changedFiles: fixDiffFiles,
+    });
+    const threshold = evaluateRerunThreshold({
+      baseReport,
+      currentHeadSha: currentHeadSha,
+      currentBranch,
+      fixDiffFiles,
+      fixCommits,
+      declaredCauses: rerunArgs.causes,
+      selectionResult: fixSelection,
+    });
+
+    if (threshold.decision === 'blocked') {
+      console.error(`❌ ${threshold.reason}`);
+      process.exit(1);
+    }
+    if (threshold.decision === 'none') {
+      console.log(`✔ ${threshold.reason}`);
+      process.exit(0);
+    }
+    if (threshold.decision === 'full') {
+      if (rerunArgs.noFallback) {
+        console.error(`❌ Repetición parcial rechazada por umbral (${threshold.reason})`);
+        process.exit(1);
+      }
+      console.warn(`⚠ Umbral excedido (${threshold.reason}). Ejecutando verify:local completo...`);
+    } else if (threshold.decision === 'partial') {
+      const rerunPlan = buildRerunPlan({
+        baseReport,
+        thresholdResult: threshold,
+        selectionResult: fixSelection,
+        fixDiffFiles,
+      });
+      only = rerunPlan.onlyCheckIds;
+      changedFilesForScope = rerunPlan.fixDiffFiles;
+      selectionResult = fixSelection;
+      rerunContext = { baseReport, rerunPlan, declaredCauses: rerunArgs.causes, fixCommits };
+      if (rerunArgs.explain) {
+        console.log('Plan de repetición dirigida (--explain):');
+        for (const line of rerunPlan.explain) console.log(`  ${line}`);
+      }
+    }
+  }
+
+  const rawPlan = buildExecutionPlan(mode, { only, baseBranch });
   const scopeSummary = buildScopeSummary(selectionResult, {
     ci: isCi,
     forceAll,
@@ -2758,17 +2898,41 @@ async function runCli() {
     );
     let preparation;
     if (needsPreparation) {
-      preparation = await runStep(
-        {
+      const prepPlan = planWorkspacePreparation({
+        root: process.cwd(),
+        mode,
+        isCi,
+        isClean: args.includes('--clean'),
+      });
+      if (prepPlan.skipAll) {
+        preparation = {
           id: 'workspace-preparation',
           name: 'Preparación (build:shared y db:generate)',
           group: 'calidad',
-          command: PREPARATION_COMMAND,
-          timeoutMs: 180_000,
-          actionSuggestion: 'Corrige los errores de compilación de @sigoa/shared o de Prisma.',
-        },
-        process.env,
-      );
+          status: 'ok',
+          skippedByScope: true,
+          scopeReason: prepPlan.reason,
+          durationMs: 0,
+          finishedAt: new Date().toISOString(),
+        };
+        console.log(`↷ [preparacion] ${preparation.name} — ${prepPlan.reason}`);
+      } else {
+        preparation = await runStep(
+          {
+            id: 'workspace-preparation',
+            name: 'Preparación (build:shared y db:generate)',
+            group: 'calidad',
+            command: prepPlan.command || PREPARATION_COMMAND,
+            ...(prepPlan.reason ? { scopeReason: prepPlan.reason } : {}),
+            timeoutMs: 180_000,
+            actionSuggestion: 'Corrige los errores de compilación de @sigoa/shared o de Prisma.',
+          },
+          process.env,
+        );
+        if (preparation.status === 'ok') {
+          prepPlan.writeCache();
+        }
+      }
     }
 
     // Inspeccionar fsync y conectividad del servidor PostgreSQL de pruebas antes de migrar.
@@ -2781,6 +2945,7 @@ async function runCli() {
 
     // Migración única: una plantilla de la ejecución de la que se clonan las bases de los grupos.
     let templatePreparation;
+    let templatePreparedHash = null;
     if (preparation?.status !== 'failed' && dbNameByGroup.size > 0) {
       const templateStart = Date.now();
       const check = {
@@ -2805,6 +2970,7 @@ async function runCli() {
         );
         if (!migrated.ok) throw new Error(migrated.error);
         await cloneFromTemplate(steps, process.env);
+        templatePreparedHash = computePrismaMigrationsHash(process.cwd());
       } catch (cause) {
         error = cause instanceof Error ? cause.message : String(cause);
       }
@@ -2818,6 +2984,30 @@ async function runCli() {
       console.log(
         `${error ? '✖' : '✔'} [preparacion] ${check.name} (${(templatePreparation.durationMs / 1000).toFixed(1)}s)`,
       );
+    }
+
+    if (templatePreparation?.status === 'ok') {
+      const currentPrismaHash = computePrismaMigrationsHash(process.cwd());
+      const skipMigration = shouldSkipDisposableMigration({
+        mode,
+        isCi,
+        isClean: args.includes('--clean'),
+        templatePreparedHash,
+        currentPrismaHash,
+      });
+      if (skipMigration.skip) {
+        for (const grp of groups) {
+          for (let i = 0; i < grp.steps.length; i += 1) {
+            if (grp.steps[i].id === 'disposable-db') {
+              grp.steps[i] = {
+                ...grp.steps[i],
+                skippedByScope: true,
+                scopeReason: skipMigration.reason,
+              };
+            }
+          }
+        }
+      }
     }
 
     if (preparation?.status === 'failed' || templatePreparation?.status === 'failed') {
@@ -2882,7 +3072,7 @@ async function runCli() {
   });
   if (parsedBudget.warning) timings.warnings.unshift(parsedBudget.warning);
 
-  const reportObj = createReportJson({
+  let reportObj = createReportJson({
     timings,
     jobs,
     branch: currentBranch,
@@ -2900,6 +3090,16 @@ async function runCli() {
     completedAt,
     checks: executedChecks,
   });
+
+  if (rerunContext) {
+    reportObj = buildCombinedLocalReport({
+      baseReport: rerunContext.baseReport,
+      rerunReport: reportObj,
+      declaredCauses: rerunContext.declaredCauses,
+      plan: rerunContext.rerunPlan,
+      fixCommits: rerunContext.fixCommits,
+    });
+  }
 
   // Guardar informe según el modo (gate-report.json para 'gate', last-report.json para el resto)
   const outputReportPath = path.join(cacheDir, reportFileFor(mode));

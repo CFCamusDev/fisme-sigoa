@@ -265,9 +265,14 @@ describe('check-perf-budget (HU-080, T-080-22)', () => {
 
     expect(validatePerfBudgetModes(budget).valid).toBe(true);
     expect(budget.local).toBeDefined();
-    expect(budget.local.total.local).toBeLessThanOrEqual(180);
+    expect(budget.local.total.local).toBeLessThanOrEqual(120);
+    expect(budget.rerun).toBeDefined();
+    expect(budget.rerun.total.rerun).toBeLessThanOrEqual(60);
     expect(
       validatePerfBudgetModes({ local: { groups: { e2e: 0 }, total: { local: 180 } } }).valid,
+    ).toBe(false);
+    expect(
+      validatePerfBudgetModes({ rerun: { groups: { e2e: 0 }, total: { rerun: 60 } } }).valid,
     ).toBe(false);
   });
 

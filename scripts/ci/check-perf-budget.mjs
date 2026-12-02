@@ -78,6 +78,14 @@ export function validatePerfBudgetModes(budget) {
       };
     }
   }
+  if (budget.rerun !== undefined) {
+    if (!budget.rerun || !isMap(budget.rerun.groups) || !isMap(budget.rerun.total)) {
+      return {
+        valid: false,
+        error: 'La sección "rerun" de perf-budget.json debe definir "groups" y "total" con segundos positivos.',
+      };
+    }
+  }
   return { valid: true };
 }
 

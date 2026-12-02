@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createContentReader } from './content-reader.mjs';
@@ -168,29 +169,189 @@ function reachesE2eByGraph(file, graph, rules) {
 }
 
 /**
- * Decide el alcance de E2E (`full` o `none`) según las reglas de disparadores y archivos inertes.
+ * Carga el mapa spec–feature E2E (`apps/frontend/e2e/spec-map.json`) si existe.
+ * @param {string} [root]
+ */
+export function loadSpecMap(root = repoRoot) {
+  const mapPath = path.join(root, 'apps', 'frontend', 'e2e', 'spec-map.json');
+  if (!fs.existsSync(mapPath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function resolveTriggerWithSpecMap(file, specMap, rules) {
+  const normalized = toPosixPath(file);
+
+  if (normalized === 'apps/frontend/e2e/spec-map.json') {
+    return { matched: false, reason: 'Cambio en el mapa spec–feature E2E' };
+  }
+  if (normalized === 'scripts/ci/affected/rules.json') {
+    return { matched: false, reason: 'Cambio en reglas de selección afectada' };
+  }
+  if (normalized.startsWith('apps/frontend/e2e/support/')) {
+    return { matched: false, reason: `Cambio en soporte E2E: ${normalized}` };
+  }
+  if (normalized.startsWith('packages/shared/')) {
+    return { matched: false, reason: `Cambio en paquete compartido: ${normalized}` };
+  }
+  if ((rules.compositionRoots ?? []).includes(normalized)) {
+    return { matched: false, reason: `Cambio en raíz de composición: ${normalized}` };
+  }
+  if (
+    normalized.startsWith('apps/frontend/src/components/') ||
+    normalized.startsWith('apps/frontend/src/lib/') ||
+    normalized.startsWith('apps/frontend/src/stores/') ||
+    normalized.startsWith('apps/frontend/src/hooks/')
+  ) {
+    return { matched: false, reason: `Cambio transversal en frontend: ${normalized}` };
+  }
+  if (
+    normalized.startsWith('apps/frontend/src/routes/__root') ||
+    normalized === 'apps/frontend/src/routes/_app.tsx' ||
+    normalized === 'apps/frontend/src/routes/_auth.tsx'
+  ) {
+    return { matched: false, reason: `Cambio en layout o ruta raíz: ${normalized}` };
+  }
+  if (
+    normalized.startsWith('apps/frontend/src/features/auth/') ||
+    normalized.startsWith('apps/backend/src/modules/auth/') ||
+    normalized.startsWith('apps/frontend/src/routes/_auth/')
+  ) {
+    return { matched: false, reason: `Cambio en autenticación: ${normalized}` };
+  }
+
+  const entries = Object.entries(specMap.specs ?? {});
+
+  const specMatch = normalized.match(/^apps\/frontend\/e2e\/([^/]+\.spec\.ts)$/);
+  if (specMatch) {
+    const specName = specMatch[1];
+    const entry = specMap.specs?.[specName];
+    if (entry && entry.transversal === false) {
+      return {
+        matched: true,
+        specs: [specName],
+        via: `spec:${specName}`,
+        file: normalized,
+      };
+    }
+    return { matched: false, reason: `Cambio en spec transversal o sin mapa: ${normalized}` };
+  }
+
+  const featureMatch = normalized.match(/^apps\/frontend\/src\/features\/([^/]+)\//);
+  if (featureMatch) {
+    const feature = featureMatch[1];
+    const specs = entries
+      .filter(([, entry]) => entry.transversal === false && entry.features?.includes(feature))
+      .map(([name]) => name);
+    if (specs.length > 0) {
+      return { matched: true, specs, via: `feature:${feature}`, file: normalized };
+    }
+    return { matched: false, reason: `Feature sin specs E2E dedicados: ${feature}` };
+  }
+
+  const routeMatch = normalized.match(/^apps\/frontend\/src\/routes\/(.+)\.tsx$/);
+  if (routeMatch && !normalized.endsWith('.test.tsx')) {
+    const routeId = routeMatch[1];
+    const specs = entries
+      .filter(([, entry]) => entry.transversal === false && entry.routes?.includes(routeId))
+      .map(([name]) => name);
+    if (specs.length > 0) {
+      return { matched: true, specs, via: `route:${routeId}`, file: normalized };
+    }
+    return { matched: false, reason: `Ruta sin specs E2E dedicados: ${routeId}` };
+  }
+
+  const moduleMatch = normalized.match(/^apps\/backend\/src\/modules\/([^/]+)\//);
+  if (moduleMatch) {
+    const mod = moduleMatch[1];
+    const specs = entries
+      .filter(([, entry]) => entry.transversal === false && entry.modules?.includes(mod))
+      .map(([name]) => name);
+    if (specs.length > 0) {
+      return { matched: true, specs, via: `module:${mod}`, file: normalized };
+    }
+    return { matched: false, reason: `Módulo sin specs E2E dedicados: ${mod}` };
+  }
+
+  return { matched: false, reason: `Archivo sin asociación en spec-map.json: ${normalized}` };
+}
+
+/**
+ * Decide el alcance de E2E (`full`, `files` o `none`) según las reglas de disparadores y el mapa spec–feature.
  * @param {string[]} changedFiles
  * @param {ReturnType<typeof loadRules>} rules
  * @param {ReturnType<typeof buildGraph> | null} [graph]
- * @returns {{ scope: 'full' | 'none', reason: string }}
+ * @param {{ specs?: Record<string, { features?: string[], routes?: string[], modules?: string[], transversal?: boolean }> } | null} [specMap]
+ * @returns {{ scope: 'full' | 'files' | 'none', files?: string[], reason: string, explain?: Array<{ target: string, reason: string, via: string }> }}
  */
-export function decideE2eScope(changedFiles, rules = loadRules(), graph = null) {
+export function decideE2eScope(
+  changedFiles,
+  rules = loadRules(),
+  graph = null,
+  specMap = null,
+) {
   if (!changedFiles || changedFiles.length === 0) {
     return { scope: 'none', reason: 'No hay archivos cambiados' };
   }
 
-  if (changedFiles.every((file) => isInertFile(file, rules))) {
+  const normalizedFiles = changedFiles.map((file) => toPosixPath(file));
+  if (normalizedFiles.every((file) => isInertFile(file, rules))) {
     return { scope: 'none', reason: 'Solo cambiaron archivos de documentación o inertes' };
   }
 
-  const triggers = changedFiles.filter(
+  const triggers = normalizedFiles.filter(
     (file) => matchesE2eFullTrigger(file, rules) || (graph && reachesE2eByGraph(file, graph, rules)),
   );
-  if (triggers.length > 0) {
+  if (triggers.length === 0) {
+    return { scope: 'none', reason: 'Sin cambios que afecten E2E' };
+  }
+
+  if (!specMap || !specMap.specs) {
     return { scope: 'full', reason: `Cambios que afectan E2E: ${triggers.join(', ')}` };
   }
 
-  return { scope: 'none', reason: 'Sin cambios que afecten E2E' };
+  const selectedSpecs = new Set();
+  const explain = [];
+
+  for (const trigger of triggers) {
+    const res = resolveTriggerWithSpecMap(trigger, specMap, rules);
+    if (!res.matched) {
+      return { scope: 'full', reason: res.reason };
+    }
+    for (const spec of res.specs) {
+      selectedSpecs.add(spec);
+      explain.push({
+        target: `apps/frontend/e2e/${spec}`,
+        reason: `Asociado por ${res.via} desde ${res.file}`,
+        via: res.file,
+      });
+    }
+  }
+
+  for (const [specName, entry] of Object.entries(specMap.specs)) {
+    if (entry.transversal === true) {
+      selectedSpecs.add(specName);
+      explain.push({
+        target: `apps/frontend/e2e/${specName}`,
+        reason: 'Spec transversal incluido siempre en selección parcial E2E',
+        via: 'transversal',
+      });
+    }
+  }
+
+  const files = Array.from(selectedSpecs)
+    .sort()
+    .map((specName) => `apps/frontend/e2e/${specName}`);
+  const totalSpecs = Object.keys(specMap.specs).length;
+  return {
+    scope: 'files',
+    files,
+    reason: `${files.length} de ${totalSpecs} specs (asociación spec–feature)`,
+    explain,
+  };
 }
 
 function buildDefaultScopes() {
@@ -224,7 +385,13 @@ function buildAllScopes() {
  *   contentReader?: { readBase: (f: string) => string | null, readHead: (f: string) => string | null } | null,
  * }} params
  */
-export function selectAffected({ changedFiles, graph, rules = loadRules(), contentReader = null }) {
+export function selectAffected({
+  changedFiles,
+  graph,
+  rules = loadRules(),
+  contentReader = null,
+  specMap = loadSpecMap(),
+}) {
   const allTests = collectAllTests(graph, rules);
 
   if (changedFiles === null || changedFiles === undefined) {
@@ -619,12 +786,24 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
     }
   }
 
-  let e2eScope = decideE2eScope(normalizedChanged, rules, graph);
+  let e2eScope = decideE2eScope(normalizedChanged, rules, graph, specMap);
   if (e2eScope.scope !== 'full' && extraE2eTriggers.size > 0) {
     e2eScope = {
       scope: 'full',
       reason: `Cambios que afectan E2E: ${Array.from(extraE2eTriggers).sort().join(', ')}`,
     };
+  }
+  if (e2eScope.scope === 'files' && Array.isArray(e2eScope.explain)) {
+    for (const entry of e2eScope.explain) {
+      if (!explainMap.has(entry.target)) {
+        explainMap.set(entry.target, {
+          target: entry.target,
+          reason: entry.reason,
+          via: entry.via,
+          direct: true,
+        });
+      }
+    }
   }
 
   // Pruebas orquestadoras (ej. worker-isolation) que ejecutan en subproceso otras pruebas referenciadas por ruta.
@@ -681,7 +860,8 @@ export function selectAffected({ changedFiles, graph, rules = loadRules(), conte
     selection.backendIntegration.length > 0 ||
     selection.frontend.length > 0 ||
     selection.shared.length > 0 ||
-    e2eScope.scope === 'full';
+    e2eScope.scope === 'full' ||
+    e2eScope.scope === 'files';
 
   return {
     mode: 'affected',

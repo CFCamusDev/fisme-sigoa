@@ -271,3 +271,51 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 - **Dev Drive (ReFS):** ubicar el repositorio en un volumen Dev Drive mejora el rendimiento de E/S en `node_modules` y compilaciones.
 - **Plan de energía:** usar «Alto rendimiento» o «Equilibrado» conectado a corriente durante las pruebas locales.
 - **Memoria de WSL2 (`.wslconfig`):** asignar suficiente memoria (ej. `memory=6GB` o superior) para que Docker Desktop ejecute `postgres-test` (`1536M` en `tmpfs`) sin paginar.
+
+---
+
+## Repetición dirigida y puerta local sin duplicados (HU-090)
+
+### 1. Puerta única (`pnpm verify:local`)
+
+- En cada tramo, `pnpm verify:local` es la **única** ejecución de la puerta (no se ejecutan `lint`, `typecheck`, `depcruise` ni `test:affected` sueltos antes).
+- La caché de preparación (`scripts/ci/prep-cache.mjs`) guarda los hashes de `packages/shared/src/**` y `apps/backend/prisma/schema.prisma` en `node_modules/.cache/sigoa-verify/prep.json` para omitir `build:shared` y `db:generate` cuando no cambiaron (solo en `local` y `gate`).
+- En `local`, si la plantilla de base de datos se migró en esa misma ejecución con el mismo hash de `schema.prisma` y `migrations/`, se omite la migración doble (`disposable-db`).
+
+### 2. Repetición dirigida (`--rerun-failed`) y umbral
+
+- Tras un fallo en `verify:local`, una vez confirmado el commit `fix(...)`, ejecuta:
+  ```bash
+  pnpm verify:local --rerun-failed --causes 1 --explain
+  ```
+- Lógica en `scripts/ci/rerun-failed.mjs`: repite únicamente las comprobaciones fallidas (`--only`), los archivos de prueba fallidos, las pruebas afectadas por el diff `base.headSha..HEAD` y `format`/`lint`/`typecheck` de ese diff.
+- **Umbral (obliga a `verify:local` completo, o falla con `--no-fallback`):**
+  1. 3 o más causas distintas (`--causes N`; el script rechaza subdeclaraciones frente a los grupos fallidos).
+  2. Fallos en 2 o más grupos a la vez.
+  3. Corrección transversal (`packages/shared/**`, `apps/backend/prisma/**`, ayudantes bajo `**/test/**`, `setup*.ts`, `src/test/db/**`, configuraciones de Vitest/Playwright/TS, `package.json`, `pnpm-lock.yaml`, o motor de selección en modo `all`).
+  4. Más de 10 archivos modificados en la corrección o cambios en contratos (`*.dto.ts`, `openapi.json`, permisos/seed).
+  5. Fallo de infraestructura en el informe base (timeout, base caída, puerto ocupado, proceso terminado).
+  6. Informe base con más de 24 h, de otra rama, o diff con commits que no son `fix(...)`.
+- **Tercera ronda sobre la misma causa:** si el informe base ya era combinado (`round >= 2`), `--rerun-failed` bloquea la ejecución y remite a `AGENTS.md §12`.
+
+### 3. Evidencia combinada (`base` / `rerun`)
+
+- El informe generado por `--rerun-failed` incluye `base { headSha, completedAt, failedChecks, failedFiles, causes }`, `rerun { headSha, executed, reason, fixCommits }` y `overallStatus`.
+- `pnpm verify:pr:status --require local` acepta la evidencia combinada solo si `rerun.headSha === HEAD`, el árbol está limpio, todos los commits entre `base.headSha` y `HEAD` son `fix(...)` y `overallStatus === 'ok'`.
+
+### 4. Mapa spec–feature E2E (`apps/frontend/e2e/spec-map.json`)
+
+- **Mantenimiento obligatorio:** cada spec en `apps/frontend/e2e/*.spec.ts` declara `features`, `routes`, `modules` y `transversal`. Cualquier feature, ruta o módulo sin spec debe figurar en `sinE2E` con un motivo no vacío.
+- **Validación:** `pnpm check:e2e-map` (`scripts/ci/check-e2e-map.mjs`) corre en `verify:local`, `verify:gate` y el job `estaticas` del CI.
+- **Cuándo se ejecuta `files` vs `full`:** `decideE2eScope` selecciona solo los specs no transversales asociados + todos los specs `transversal: true` únicamente cuando todo archivo que dispara E2E pertenece a un feature, ruta, módulo o spec no transversal mapeado. Cualquier cambio transversal (`components/`, `lib/`, `stores/`, `hooks/`, `routes/__root*`, autenticación, `routes.ts`, `packages/shared/**`, `spec-map.json`, `rules.json`, `e2e/support/`) amplía a `full`.
+- **Agregar un spec o feature nuevo:**
+  1. Crea el spec en `apps/frontend/e2e/<nombre>.spec.ts` (o la carpeta en `apps/frontend/src/features/<nombre>`).
+  2. Regístralo en `apps/frontend/e2e/spec-map.json` (en `specs` o en `sinE2E` con motivo).
+  3. Verifica con `pnpm check:e2e-map` y `node scripts/perf/affected-harness.mjs --mode inject-e2e --history-only`.
+
+### 5. Caché de aprobado por job en el CI
+
+- `scripts/ci/job-inputs.json` declara los globs de entrada por cada job (`estaticas`, `unitarias`, `integracion`, `aislamiento`, `seguridad`, `imagenes`, `e2e-shards`).
+- `scripts/ci/job-pass-cache.mjs` calcula un SHA-256 estable con `git ls-files -s` y usa `actions/cache/restore@v4` / `save@v4` con clave `pass-<job>[-shard]-<hash>`.
+- Si un run anterior en verde del mismo PR tuvo el mismo hash, el job termina en verde publicando `aprobado por caché (run #id, hash H)` y restaurando los blobs requeridos por `calidad` y `e2e`.
+- **Desactivación obligatoria:** nunca se usa en `push` a `develop`/`main`, en ramas `release/*` ni cuando el PR tiene la etiqueta `force-all`.

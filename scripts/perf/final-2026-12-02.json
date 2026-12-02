@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-02",
+  "hu": "HU-090",
+  "commit": "b4e5d085",
+  "source": "Medición final de HU-090 (02/12/2026). El bloque ci queda pending_pr_runs (D10) hasta que existan el primer y segundo run del PR en sigoa-verify.",
+  "environment": {
+    "os": "win32",
+    "arch": "x64",
+    "cpuCores": 12,
+    "memoryGB": 15.6,
+    "docker": "postgres-test en tmpfs (fsync=off, synchronous_commit=off, full_page_writes=off, shared_buffers=256MB, límite 1536M)"
+  },
+  "commands": {
+    "verifyLocal": "pnpm verify:local",
+    "rerunFailed": "pnpm verify:local --rerun-failed --causes 1",
+    "checkE2eMap": "pnpm check:e2e-map",
+    "injectE2eHistory": "node scripts/perf/affected-harness.mjs --mode inject-e2e --history-only"
+  },
+  "e2eSelectionByHu": {
+    "HU-035": {
+      "commit": "36ee955b",
+      "scope": "full",
+      "specsSelected": 26,
+      "reason": "Cambio en paquete compartido: packages/shared/src/surveys.ts (regla D3)"
+    },
+    "HU-036": {
+      "commit": "28a4f475",
+      "scope": "full",
+      "specsSelected": 26,
+      "reason": "Cambio en raíz de composición: apps/backend/src/routes.ts (regla D3)"
+    },
+    "featureScopedSample": {
+      "changedFile": "apps/frontend/src/features/surveys/components/SurveyBuilderPage.tsx",
+      "scope": "files",
+      "specsSelected": 11,
+      "totalSpecs": 26,
+      "reason": "11 de 26 specs (asociación spec–feature: survey-builder.spec.ts + 10 transversales)"
+    }
+  },
+  "local": {
+    "baselineVerifyLocalSeconds": {
+      "HU-035": 164.6,
+      "HU-036": 213.9
+    },
+    "baselineRerunFullSeconds": 200.2,
+    "prepCacheSavings": {
+      "workspacePreparationBaselineSeconds": 5.4,
+      "disposableDbDuplicateMigrationBaselineSeconds": 4.8
+    },
+    "verifyLocalBudgetSeconds": 120,
+    "rerunDirectedBudgetSeconds": 60,
+    "e2eMapHarnessHistory": {
+      "report": "scripts/perf/inject-e2e-report.json",
+      "omissions": 0
+    }
+  },
+  "ci": {
+    "command": "pnpm ci:timing --runs 5",
+    "runsObserved": 0,
+    "status": "pending_pr_runs",
+    "baselineFlowMeanSeconds": 218.6,
+    "secondRunWaitSeconds": null,
+    "targetSecondRunWaitSeconds": 120,
+    "jobs": {
+      "estaticas": null,
+      "unitarias": null,
+      "integracion": null,
+      "aislamiento": null,
+      "seguridad": null,
+      "imagenes": null,
+      "e2eShard1": null,
+      "e2eShard2": null
+    }
+  },
+  "targets": {
+    "verifyLocalSeconds": 120,
+    "rerunDirectedSeconds": 60,
+    "ciSecondRunWaitSeconds": 120
+  }
+}

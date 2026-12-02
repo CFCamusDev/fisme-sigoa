@@ -32,14 +32,26 @@
   },
   "local": {
     "groups": {
-      "convenciones": 10,
-      "estaticas": 45,
+      "convenciones": 5,
+      "estaticas": 75,
       "integracion": 60,
-      "cobertura": 30,
-      "e2e": 90
+      "cobertura": 45,
+      "e2e": 60
     },
     "total": {
-      "local": 180
+      "local": 120
+    }
+  },
+  "rerun": {
+    "groups": {
+      "convenciones": 5,
+      "estaticas": 25,
+      "integracion": 25,
+      "cobertura": 20,
+      "e2e": 35
+    },
+    "total": {
+      "rerun": 60
     }
   },
   "perTest": {

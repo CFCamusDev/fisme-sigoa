@@ -2358,6 +2358,7 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         'forbidden-files',
         'public-safety',
         'branch-sync',
+        'e2e-map',
         'format',
         'lint',
         'typecheck',
@@ -2443,6 +2444,105 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
       expect(e2eStep?.skippedByScope).toBeFalsy();
       expect(e2eStep?.scopedCommand).toBe('pnpm --filter frontend test:e2e e2e/users.spec.ts');
+    });
+
+    it('uses sel.e2e.files when scope is files and formats E2E report summary', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'files',
+              files: [
+                'apps/frontend/e2e/login.spec.ts',
+                'apps/frontend/e2e/survey-builder.spec.ts',
+              ],
+              reason: '2 de 26 specs (asociación spec–feature)',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/src/features/surveys/components/SurveyEditor.tsx'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe(
+        'pnpm --filter frontend test:e2e e2e/login.spec.ts e2e/survey-builder.spec.ts',
+      );
+      expect(e2eStep?.scopeReason).toBe('E2E: 2 de 26 specs (asociación spec–feature)');
+
+      const formatted = verifyPr.formatReportTable({
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'abc1234',
+        overallStatus: 'ok',
+        checks: [],
+        scope: {
+          mode: 'affected',
+          selected: 2,
+          total: 10,
+          reason: 'Selección calculada para 1 archivo(s) cambiado(s)',
+          e2e: {
+            scope: 'files',
+            reason: '2 de 26 specs (asociación spec–feature)',
+          },
+        },
+      });
+      expect(formatted).toContain('E2E: 2 de 26 specs (asociación spec–feature)');
+    });
+
+    it('accepts valid combined local evidence and rejects non-fix diffs in verifyReportStatus', () => {
+      const combinedReport = {
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'bbb2222',
+        completedAt: new Date().toISOString(),
+        cleanWorkingTree: true,
+        overallStatus: 'ok',
+        combined: true,
+        round: 2,
+        scope: {
+          mode: 'all',
+          reason: 'test',
+        },
+        base: {
+          headSha: 'aaa1111',
+          completedAt: new Date().toISOString(),
+          failedChecks: ['unit-tests'],
+          failedFiles: [],
+          causes: 1,
+        },
+        rerun: {
+          headSha: 'bbb2222',
+          executed: ['unit-tests'],
+          reason: 'Repetición dirigida',
+          fixCommits: ['fix(ci): resolve issue'],
+        },
+        checks: [],
+      };
+
+      const okStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['fix(ci): resolve issue'] },
+      );
+      expect(okStatus.valid).toBe(true);
+
+      const badStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['feat(ci): not a fix'] },
+      );
+      expect(badStatus.valid).toBe(false);
     });
   });
 });
