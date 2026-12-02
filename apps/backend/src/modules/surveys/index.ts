@@ -5,6 +5,7 @@ import type { EmailSender } from '../../shared/email/email-sender.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CloseSurveyUseCase } from './application/close-survey.js';
+import { StoreSurveyResultsCalculator } from './application/store-survey-results.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ExpireOverdueInvitationsUseCase } from './application/expire-overdue-invitations.js';
@@ -30,7 +31,6 @@ import {
   EmailInvitationMailer,
   type InvitationMailerLogger,
 } from './infrastructure/email/email-invitation-mailer.js';
-import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { PublicSurveysController } from './infrastructure/http/public-surveys.controller.js';
 import { createPublicSurveysRouter } from './infrastructure/http/public-surveys.routes.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
@@ -61,6 +61,8 @@ import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/pris
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
 import { PrismaSurveyRespondentReader } from './infrastructure/prisma/prisma-survey-respondent-reader.js';
+import { PrismaSurveyResultsDataReader } from './infrastructure/prisma/prisma-survey-results-data-reader.js';
+import { PrismaSurveyResultsRepository } from './infrastructure/prisma/prisma-survey-results-repository.js';
 import { PrismaSurveyResponseRepository } from './infrastructure/prisma/prisma-survey-response-repository.js';
 import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-scale-reader.js';
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
@@ -206,7 +208,16 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     deps.participationReader ?? new PrismaSurveyParticipationReader(deps.dbProvider);
   const invitationRevoker =
     deps.invitationRevoker ?? new PrismaSurveyInvitationRevoker(invitationRepository);
-  const resultsCalculator = deps.resultsCalculator ?? new EmptySurveyResultsCalculator();
+  const resultsDataReader = new PrismaSurveyResultsDataReader(deps.dbProvider);
+  const resultsRepository = new PrismaSurveyResultsRepository(deps.dbProvider);
+  const resultsCalculator =
+    deps.resultsCalculator ??
+    new StoreSurveyResultsCalculator({
+      surveyRepository,
+      dataReader: resultsDataReader,
+      resultsRepository,
+      clock: deps.clock,
+    });
 
   const sendInvitationsUseCase = new SendInvitationsUseCase({
     surveyRepository,
@@ -455,6 +466,7 @@ export * from './application/use-cases/respond-by-session-link.js';
 export * from './application/calculate-survey-results.js';
 export * from './application/calculate-survey-results.types.js';
 export * from './application/close-survey.js';
+export * from './application/store-survey-results.js';
 export * from './application/close-survey.types.js';
 export * from './application/create-survey-from-template.js';
 export * from './application/create-survey-from-template.types.js';

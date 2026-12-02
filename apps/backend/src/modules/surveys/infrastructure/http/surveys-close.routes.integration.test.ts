@@ -162,7 +162,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
     expect(survey?.status).toBe('PUBLISHED');
   }, 5_000);
 
-  it('closes the survey with a reason and keeps the audit record', async () => {
+  it('closes the survey with a reason, stores the results and keeps the audit record', async () => {
     await seedPublishedSurvey('PUBLISHED');
     const president = await createActor(['COMMITTEE_PRESIDENT']);
 
@@ -188,6 +188,14 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
       answered: 0,
       minParticipation: 3,
       revokedInvitations: 0,
+      results: { respondents: 0, items: 1, openQuestions: 0 },
+    });
+
+    const stored = await prisma.surveyResult.findUnique({ where: { surveyId: 'survey-1' } });
+    expect(stored).toMatchObject({
+      totalRespondents: 0,
+      calculatedBy: president.user.id,
+      parametersSnapshot: { minParticipation: 3, answered: 0 },
     });
   }, 5_000);
 
@@ -230,7 +238,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
     expect(response.status).toBe(404);
   }, 5_000);
 
-  it('returns 409 for the loser of two simultaneous closes', async () => {
+  it('closes concurrently and stores exactly one result (returns 409 for the loser)', async () => {
     await seedPublishedSurvey('PUBLISHED');
     const president = await createActor(['COMMITTEE_PRESIDENT']);
     const payload = { reason: 'Cierre simultáneo controlado por transacción' };
@@ -247,6 +255,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
       where: { entity: 'Survey', entityId: 'survey-1', action: 'STATE_CHANGE' },
     });
     expect(audits).toHaveLength(1);
+    expect(await prisma.surveyResult.count({ where: { surveyId: 'survey-1' } })).toBe(1);
   }, 5_000);
 
   it('closes without reason when participation meets minimum and invokes revoker and calculator', async () => {
@@ -254,7 +263,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
     const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     const revokePending = vi.fn().mockResolvedValue(4);
-    const calculate = vi.fn().mockResolvedValue(undefined);
+    const calculate = vi.fn().mockResolvedValue({ respondents: 3, items: 1, openQuestions: 0 });
     const customApp = createApp({
       env,
       setupRoutes: (instance) => {
@@ -284,7 +293,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
     expect(response.status).toBe(200);
     expect(revokePending).toHaveBeenCalledTimes(1);
-    expect(calculate).toHaveBeenCalledWith('survey-1');
+    expect(calculate).toHaveBeenCalledWith('survey-1', president.user.id);
     const parsed = surveyDtoSchema.parse(response.body);
     expect(parsed.status).toBe('CLOSED');
     expect(parsed.closeReason).toBeNull();
