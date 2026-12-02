@@ -57,6 +57,7 @@ export const STATUS = {
   // Invitaciones y encuestas
   PENDING: { label: 'Pendiente', tone: 'neutral' },
   SENT: { label: 'Enviada', tone: 'info' },
+  FAILED: { label: 'Fallida', tone: 'danger' },
   ANSWERED: { label: 'Respondida', tone: 'success' },
   EXPIRED: { label: 'Expirada', tone: 'warning' },
   REVOKED: { label: 'Revocada', tone: 'danger' },

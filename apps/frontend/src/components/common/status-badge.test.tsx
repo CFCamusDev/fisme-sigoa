@@ -21,6 +21,7 @@ const GLOSSARY_STATUSES = [
   'OBSOLETE',
   'PENDING',
   'SENT',
+  'FAILED',
   'ANSWERED',
   'EXPIRED',
   'REVOKED',
@@ -40,9 +41,16 @@ const GLOSSARY_STATUSES = [
 ] as const;
 
 describe('StatusBadge and status coverage', () => {
-  it('covers all 30 glossary statuses plus MET and NOT_MET in STATUS map', () => {
+  it('covers all 30 glossary statuses plus MET, NOT_MET and FAILED in STATUS map', () => {
     expectStatusCoverage(GLOSSARY_STATUSES);
-    expect(Object.keys(STATUS)).toHaveLength(32);
+    expect(Object.keys(STATUS)).toHaveLength(33);
+  });
+
+  it('renders the failed delivery status with icon and text, never color alone', () => {
+    const { container } = render(<StatusBadge status="FAILED" />);
+
+    expect(screen.getByText('Fallida')).toBeInTheDocument();
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('renders badge with icon and localized label', () => {
