@@ -18,3 +18,4 @@ export * from './survey-session-reader.js';
 export * from './survey-template-reader.js';
 export * from './survey-session-link-repository.js';
 export * from './session-link-token-generator.js';
+export * from './survey-response-repository.js';
