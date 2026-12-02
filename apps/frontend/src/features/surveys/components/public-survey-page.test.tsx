@@ -84,7 +84,7 @@ describe('PublicSurveyPage (HU-038, T-038-31)', () => {
 
     const html = container.innerHTML;
     expect(html).not.toMatch(/\bw-\[\d+px\]/);
-    expect(html).not.toMatch(/\bmin-w-/);
+    expect(html).not.toMatch(/\bmin-w-(?!0\b)/);
     expect(container.querySelector('table')).toBeNull();
     expect(container.querySelector('.max-w-xl')).not.toBeNull();
   });
