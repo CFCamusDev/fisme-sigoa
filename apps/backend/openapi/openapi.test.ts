@@ -81,6 +81,12 @@ import {
   listStakeholdersResponseSchema,
   registerStakeholderRequestSchema,
   stakeholderDtoSchema,
+  stakeholderHistoryListSchema,
+  stakeholderHistoryMinutesSchema,
+  stakeholderHistoryResponseSchema,
+  stakeholderHistorySessionSchema,
+  stakeholderHistorySurveySchema,
+  stakeholderHistoryYearSchema,
   voidStakeholderRequestSchema,
   addStakeholderListMemberRequestSchema,
   copyStakeholderListRequestSchema,
@@ -2683,8 +2689,25 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           .success,
       ).toBe(true);
 
+      const historyOp = spec.paths['/stakeholders/{id}/history'].get;
+      expect(historyOp.operationId).toBe('getStakeholderHistory');
+      expect(historyOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(Object.keys(historyOp.responses).sort()).toEqual(['200', '400', '401', '403', '404']);
+      expect(historyOp.responses['200'].headers['Cache-Control'].example).toBe('no-store');
+      expect(
+        stakeholderHistoryResponseSchema.safeParse(
+          historyOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
       const pairs: [string, { shape: Record<string, unknown> }][] = [
         ['StakeholderDto', stakeholderDtoSchema],
+        ['StakeholderHistoryResponse', stakeholderHistoryResponseSchema],
+        ['StakeholderHistoryYear', stakeholderHistoryYearSchema],
+        ['StakeholderHistoryList', stakeholderHistoryListSchema],
+        ['StakeholderHistorySession', stakeholderHistorySessionSchema],
+        ['StakeholderHistorySurvey', stakeholderHistorySurveySchema],
+        ['StakeholderHistoryMinutes', stakeholderHistoryMinutesSchema],
         ['EditStakeholderRequest', editStakeholderRequestSchema],
         ['VoidStakeholderRequest', voidStakeholderRequestSchema],
         ['ListStakeholdersResponse', listStakeholdersResponseSchema],
@@ -2705,6 +2728,8 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(spec.paths['/stakeholders']?.delete).toBeUndefined();
       expect(spec.paths['/stakeholders/{id}']?.delete).toBeUndefined();
       expect(spec.paths['/stakeholders/{id}/void']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}/history']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}/history']?.post).toBeUndefined();
     });
 
     it('has bidirectional parity between openapi spec and createStakeholdersRouter', () => {
@@ -2714,6 +2739,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           editStakeholder: vi.fn(),
           voidStakeholder: vi.fn(),
           listStakeholders: vi.fn(),
+          getStakeholderHistory: vi.fn(),
         } as unknown as StakeholdersController,
         authenticate: vi.fn(),
         requirePermission: vi.fn(() => vi.fn()),
@@ -2733,6 +2759,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       expect(routerEndpoints.sort()).toEqual([
         'get /stakeholders',
+        'get /stakeholders/{id}/history',
         'patch /stakeholders/{id}',
         'post /stakeholders',
         'post /stakeholders/{id}/void',

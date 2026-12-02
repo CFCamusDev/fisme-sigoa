@@ -3,11 +3,13 @@ import type {
   EditStakeholderRequest,
   ListStakeholdersQuery,
   RegisterStakeholderRequest,
+  StakeholderHistoryParams,
   StakeholderIdParams,
   VoidStakeholderRequest,
 } from '@sigoa/shared';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { EditStakeholderUseCase } from '../../application/edit-stakeholder.js';
+import type { GetStakeholderHistoryUseCase } from '../../application/get-stakeholder-history.js';
 import type { RegisterStakeholderUseCase } from '../../application/register-stakeholder.js';
 import type { SearchStakeholdersUseCase } from '../../application/search-stakeholders.js';
 import type { VoidStakeholderUseCase } from '../../application/void-stakeholder.js';
@@ -18,6 +20,7 @@ export interface StakeholdersControllerDependencies {
   readonly editStakeholderUseCase: EditStakeholderUseCase;
   readonly voidStakeholderUseCase: VoidStakeholderUseCase;
   readonly searchStakeholdersUseCase: SearchStakeholdersUseCase;
+  readonly getStakeholderHistoryUseCase: GetStakeholderHistoryUseCase;
 }
 
 /** Controlador de `/stakeholders` (HU-021). */
@@ -26,12 +29,14 @@ export class StakeholdersController {
   private readonly editStakeholderUseCase: EditStakeholderUseCase;
   private readonly voidStakeholderUseCase: VoidStakeholderUseCase;
   private readonly searchStakeholdersUseCase: SearchStakeholdersUseCase;
+  private readonly getStakeholderHistoryUseCase: GetStakeholderHistoryUseCase;
 
   constructor(deps: StakeholdersControllerDependencies) {
     this.registerStakeholderUseCase = deps.registerStakeholderUseCase;
     this.editStakeholderUseCase = deps.editStakeholderUseCase;
     this.voidStakeholderUseCase = deps.voidStakeholderUseCase;
     this.searchStakeholdersUseCase = deps.searchStakeholdersUseCase;
+    this.getStakeholderHistoryUseCase = deps.getStakeholderHistoryUseCase;
   }
 
   registerStakeholder: RequestHandler = async (req, res, next) => {
@@ -102,6 +107,22 @@ export class StakeholdersController {
         document: query.document,
         page: query.page,
         pageSize: query.pageSize,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getStakeholderHistory: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id } = req.params as StakeholderHistoryParams;
+
+      const response = await this.getStakeholderHistoryUseCase.execute({
+        actorId,
+        stakeholderId: id,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);

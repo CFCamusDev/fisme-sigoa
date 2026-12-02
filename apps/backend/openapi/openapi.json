@@ -8030,6 +8030,188 @@
         }
       }
     },
+    "/stakeholders/{id}/history": {
+      "get": {
+        "tags": ["Stakeholders"],
+        "summary": "Ver ficha e historial del constituyente",
+        "description": "Devuelve la ficha del constituyente y su historial de participación agrupado por año (más reciente primero): listas del Anexo 3, sesiones con asistencia marcada, encuestas respondidas y actas. No incluye las respuestas de las encuestas. Un constituyente anulado también se consulta. Requiere `constituyente.ver` (GLOBAL). No admite parámetros de consulta.",
+        "operationId": "getStakeholderHistory",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ficha e historial por año.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store",
+                "description": "Evita almacenar datos personales en cachés intermedios (RNF-012)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StakeholderHistoryResponse"
+                },
+                "example": {
+                  "stakeholder": {
+                    "id": "stk_person_1",
+                    "kind": "PERSON",
+                    "fullName": "Ana Lucia Torres",
+                    "dni": "45678912",
+                    "ruc": null,
+                    "email": "ana.torres@example.com",
+                    "mobile": "987654321",
+                    "position": "Egresada",
+                    "institution": "UNTRM",
+                    "sector": "Educacion",
+                    "graduationYear": 2022,
+                    "cycle": null,
+                    "status": "ACTIVE",
+                    "voidReason": null,
+                    "voidedAt": null,
+                    "voidedBy": null,
+                    "createdAt": "2026-11-16T10:00:00.000Z",
+                    "updatedAt": "2026-11-16T10:00:00.000Z"
+                  },
+                  "years": [
+                    {
+                      "year": 2027,
+                      "lists": [
+                        {
+                          "listId": "lst_2027",
+                          "type": "GRADUATE",
+                          "studyPlanNumber": "2024-II",
+                          "version": "v1",
+                          "position": "Ingeniera"
+                        }
+                      ],
+                      "sessions": [
+                        {
+                          "sessionId": "ses_2027",
+                          "sessionDate": "2027-04-02",
+                          "startTime": "11:00",
+                          "modality": "VIRTUAL",
+                          "stakeholderType": "GRADUATE",
+                          "position": null
+                        }
+                      ],
+                      "surveys": [
+                        {
+                          "surveyId": "sur_2027",
+                          "title": "Encuesta de egresados 2027",
+                          "sessionId": "ses_2027",
+                          "sessionDate": "2027-04-02",
+                          "submittedAt": "2027-04-03T15:00:00.000Z",
+                          "channel": "INVITATION"
+                        }
+                      ],
+                      "minutes": []
+                    },
+                    {
+                      "year": 2026,
+                      "lists": [
+                        {
+                          "listId": "lst_2026",
+                          "type": "GRADUATE",
+                          "studyPlanNumber": null,
+                          "version": null,
+                          "position": null
+                        }
+                      ],
+                      "sessions": [],
+                      "surveys": [],
+                      "minutes": []
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido o parámetros de consulta desconocidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "El identificador no puede exceder 64 caracteres."
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "No autenticado."
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso constituyente.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "FORBIDDEN",
+                    "message": "Acceso denegado."
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Constituyente no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "No se encontró el constituyente solicitado."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stakeholder-lists": {
       "get": {
         "tags": ["StakeholderLists"],
@@ -15575,6 +15757,166 @@
           "totalPages": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "StakeholderHistoryList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["listId", "type", "studyPlanNumber", "version", "position"],
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["ADVISORY_BOARD", "EMPLOYER", "GRADUATE", "STUDENT", "TEACHER"]
+          },
+          "studyPlanNumber": {
+            "type": ["string", "null"]
+          },
+          "version": {
+            "type": ["string", "null"]
+          },
+          "position": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "StakeholderHistorySession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "sessionDate",
+          "startTime",
+          "modality",
+          "stakeholderType",
+          "position"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "modality": {
+            "type": "string",
+            "enum": ["VIRTUAL", "IN_PERSON", "HYBRID"]
+          },
+          "stakeholderType": {
+            "type": "string",
+            "enum": ["ADVISORY_BOARD", "EMPLOYER", "GRADUATE", "STUDENT", "TEACHER"]
+          },
+          "position": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "StakeholderHistorySurvey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["surveyId", "title", "sessionId", "sessionDate", "submittedAt", "channel"],
+        "properties": {
+          "surveyId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["INVITATION", "SESSION_LINK"]
+          }
+        }
+      },
+      "StakeholderHistoryMinutes": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["minutesId", "number", "sessionId", "sessionDate", "status"],
+        "properties": {
+          "minutesId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "IN_REVIEW", "SIGNED"]
+          }
+        }
+      },
+      "StakeholderHistoryYear": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["year", "lists", "sessions", "surveys", "minutes"],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StakeholderHistoryList"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StakeholderHistorySession"
+            }
+          },
+          "surveys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StakeholderHistorySurvey"
+            }
+          },
+          "minutes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StakeholderHistoryMinutes"
+            }
+          }
+        }
+      },
+      "StakeholderHistoryResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stakeholder", "years"],
+        "properties": {
+          "stakeholder": {
+            "$ref": "#/components/schemas/StakeholderDto"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StakeholderHistoryYear"
+            }
           }
         }
       },

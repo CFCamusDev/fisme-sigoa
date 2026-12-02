@@ -8,6 +8,7 @@ import { CopyStakeholderListToNewYearUseCase } from './application/copy-stakehol
 import { CreateStakeholderListUseCase } from './application/create-stakeholder-list.js';
 import { DownloadStakeholderImportTemplateUseCase } from './application/download-stakeholder-import-template.js';
 import { EditStakeholderUseCase } from './application/edit-stakeholder.js';
+import { GetStakeholderHistoryUseCase } from './application/get-stakeholder-history.js';
 import { ExportStakeholderListPdfUseCase } from './application/export-stakeholder-list-pdf.js';
 import { ListStakeholderListsUseCase } from './application/list-stakeholder-lists.js';
 import { PreviewStakeholderImportUseCase } from './application/preview-stakeholder-import.js';
@@ -25,6 +26,7 @@ import {
   createStakeholdersRouter,
   type StakeholderRoutePermissionScope,
 } from './infrastructure/http/stakeholders.routes.js';
+import { PrismaStakeholderHistoryReader } from './infrastructure/prisma/prisma-stakeholder-history-reader.js';
 import { PrismaStakeholderListMemberRepository } from './infrastructure/prisma/prisma-stakeholder-list-member-repository.js';
 import { PrismaStakeholderListProgramResolver } from './infrastructure/prisma/prisma-stakeholder-list-program-resolver.js';
 import { PrismaStakeholderListRepository } from './infrastructure/prisma/prisma-stakeholder-list-repository.js';
@@ -80,11 +82,18 @@ export function createStakeholdersModule(deps?: StakeholdersModuleDependencies):
     permissionChecker: deps.permissionChecker,
   });
 
+  const getStakeholderHistoryUseCase = new GetStakeholderHistoryUseCase({
+    stakeholderLookup: stakeholderRepository,
+    historyReader: new PrismaStakeholderHistoryReader(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new StakeholdersController({
     registerStakeholderUseCase,
     editStakeholderUseCase,
     voidStakeholderUseCase,
     searchStakeholdersUseCase,
+    getStakeholderHistoryUseCase,
   });
 
   return createStakeholdersRouter({
