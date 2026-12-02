@@ -16,6 +16,9 @@ import type { EditSurveyQuestionUseCase } from '../../application/edit-survey-qu
 import type { ListSessionSurveysUseCase } from '../../application/list-session-surveys.js';
 import type { PublishSurveyUseCase } from '../../application/publish-survey.js';
 import type { ReorderSurveyQuestionsUseCase } from '../../application/reorder-survey-questions.js';
+import type { ResendPendingInvitationsUseCase } from '../../application/resend-pending-invitations.js';
+import type { RevokeInvitationUseCase } from '../../application/revoke-invitation.js';
+import type { SendInvitationsUseCase } from '../../application/send-invitations.js';
 
 export interface SurveysControllerDependencies {
   readonly createSurveyFromTemplateUseCase: CreateSurveyFromTemplateUseCase;
@@ -24,9 +27,12 @@ export interface SurveysControllerDependencies {
   readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   readonly publishSurveyUseCase: PublishSurveyUseCase;
   readonly closeSurveyUseCase: CloseSurveyUseCase;
+  readonly sendInvitationsUseCase?: SendInvitationsUseCase;
+  readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
+  readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
 }
 
-/** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/*` (HU-034, HU-035). */
+/** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/*` (HU-034, HU-035, HU-036). */
 export class SurveysController {
   private readonly createSurveyFromTemplateUseCase: CreateSurveyFromTemplateUseCase;
   private readonly listSessionSurveysUseCase: ListSessionSurveysUseCase;
@@ -34,6 +40,9 @@ export class SurveysController {
   private readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   private readonly publishSurveyUseCase: PublishSurveyUseCase;
   private readonly closeSurveyUseCase: CloseSurveyUseCase;
+  private readonly sendInvitationsUseCase?: SendInvitationsUseCase;
+  private readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
+  private readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
 
   constructor(deps: SurveysControllerDependencies) {
     this.createSurveyFromTemplateUseCase = deps.createSurveyFromTemplateUseCase;
@@ -42,6 +51,9 @@ export class SurveysController {
     this.reorderSurveyQuestionsUseCase = deps.reorderSurveyQuestionsUseCase;
     this.publishSurveyUseCase = deps.publishSurveyUseCase;
     this.closeSurveyUseCase = deps.closeSurveyUseCase;
+    this.sendInvitationsUseCase = deps.sendInvitationsUseCase;
+    this.resendPendingInvitationsUseCase = deps.resendPendingInvitationsUseCase;
+    this.revokeInvitationUseCase = deps.revokeInvitationUseCase;
   }
 
   listSessionSurveys: RequestHandler = async (req, res, next) => {
