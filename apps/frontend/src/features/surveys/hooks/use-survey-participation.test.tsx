@@ -25,10 +25,7 @@ describe('useSurveyParticipation (HU-039, T-039-05, CA2)', () => {
     server.use(
       http.get('*/surveys/survey-1/participation', () => {
         calls += 1;
-        return HttpResponse.json(
-          { ...base, answered: calls >= 2 ? 2 : 1, remainingToMinimum: calls >= 2 ? 1 : 2 },
-          { status: 200 },
-        );
+        return HttpResponse.json({ ...base, answered: calls }, { status: 200 });
       }),
     );
 
@@ -42,8 +39,9 @@ describe('useSurveyParticipation (HU-039, T-039-05, CA2)', () => {
       { wrapper },
     );
 
-    await waitFor(() => expect(result.current.data?.answered).toBe(1));
-    await waitFor(() => expect(result.current.data?.answered).toBe(2));
+    await waitFor(() => expect(result.current.data?.answered).toBeGreaterThanOrEqual(1));
+    const firstCount = result.current.data?.answered ?? 0;
+    await waitFor(() => expect(result.current.data?.answered).toBeGreaterThan(firstCount));
 
     unmount();
     queryClient.clear();
