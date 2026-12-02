@@ -14,6 +14,7 @@ export interface SessionsTableProps {
   readonly onEdit: (session: SessionDto) => void;
   readonly onManageAttendees?: (session: SessionDto) => void;
   readonly onOpenSurveys?: (session: SessionDto) => void;
+  readonly onOpenConvocation?: (session: SessionDto) => void;
 }
 
 export function SessionsTable({
@@ -23,6 +24,7 @@ export function SessionsTable({
   onEdit,
   onManageAttendees,
   onOpenSurveys,
+  onOpenConvocation,
 }: SessionsTableProps) {
   const { allowed: canEditSession } = usePermission('sesion.editar', 'GLOBAL');
   const { allowed: canViewSurveys } = usePermission('encuesta.ver', 'GLOBAL');
@@ -147,6 +149,16 @@ export function SessionsTable({
                               onClick={() => onManageAttendees(session)}
                             >
                               Asistentes
+                            </Button>
+                          )}
+                          {onOpenConvocation && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onOpenConvocation(session)}
+                            >
+                              Convocatoria
                             </Button>
                           )}
                           <Button

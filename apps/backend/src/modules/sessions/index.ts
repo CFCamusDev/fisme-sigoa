@@ -1,12 +1,17 @@
 import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { LogoUrlResolver } from '../../shared/branding/logo-url-resolver.js';
+import type { EmailSender } from '../../shared/email/email-sender.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ConvokeSessionUseCase } from './application/convoke-session.js';
 import { EditSessionUseCase } from './application/edit-session.js';
+import { GetSessionConvocationsUseCase } from './application/get-session-convocations.js';
 import { ListSessionAttendeesUseCase } from './application/list-session-attendees.js';
 import { ListSessionsByExecutionUseCase } from './application/list-sessions-by-execution.js';
 import { RegisterAttendeesUseCase } from './application/register-attendees.js';
 import { RegisterSessionUseCase } from './application/register-session.js';
+import { RetryConvocationUseCase } from './application/retry-convocation.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
 import { createExecutionSessionsRouter } from './infrastructure/http/execution-sessions.routes.js';
 import { SessionsController } from './infrastructure/http/sessions.controller.js';
@@ -14,7 +19,14 @@ import {
   createSessionsRouter,
   type SessionRoutePermissionScope,
 } from './infrastructure/http/sessions.routes.js';
+import {
+  EmailConvocationMailer,
+  type ConvocationMailerLogger,
+} from './infrastructure/email/email-convocation-mailer.js';
 import { PrismaAttendeeRepository } from './infrastructure/prisma/prisma-attendee-repository.js';
+import { PrismaConvocationActorReader } from './infrastructure/prisma/prisma-convocation-actor-reader.js';
+import { PrismaSessionConvocationRecipientReader } from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
+import { PrismaSessionConvocationRepository } from './infrastructure/prisma/prisma-session-convocation-repository.js';
 import { PrismaSessionExecutionRepository } from './infrastructure/prisma/prisma-session-execution-repository.js';
 import { PrismaSessionListMemberReader } from './infrastructure/prisma/prisma-session-list-member-reader.js';
 import { PrismaSessionProcessExecutionReader } from './infrastructure/prisma/prisma-session-process-execution-reader.js';
@@ -31,6 +43,9 @@ export interface SessionsModuleDependencies {
     scope?: SessionRoutePermissionScope,
   ) => RequestHandler;
   readonly permissionChecker: SessionPermissionChecker;
+  readonly emailSender: EmailSender;
+  readonly logoUrlResolver: LogoUrlResolver;
+  readonly logger?: ConvocationMailerLogger;
   readonly clock?: () => Date;
 }
 
@@ -98,7 +113,48 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     permissionChecker: deps.permissionChecker,
   });
 
+  const convocationRepository = new PrismaSessionConvocationRepository(deps.dbProvider);
+  const convocationRecipientReader = new PrismaSessionConvocationRecipientReader(deps.dbProvider);
+  const convocationMailer = new EmailConvocationMailer({
+    emailSender: deps.emailSender,
+    logoUrlResolver: deps.logoUrlResolver,
+    logger: deps.logger,
+  });
+
+  const convokeSessionUseCase = new ConvokeSessionUseCase({
+    sessionRepository,
+    convocationRepository,
+    recipientReader: convocationRecipientReader,
+    mailer: convocationMailer,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const retryConvocationUseCase = new RetryConvocationUseCase({
+    sessionRepository,
+    convocationRepository,
+    mailer: convocationMailer,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const getSessionConvocationsUseCase = new GetSessionConvocationsUseCase({
+    sessionRepository,
+    convocationRepository,
+    recipientReader: convocationRecipientReader,
+    actorReader: new PrismaConvocationActorReader(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
+
   const controller = new SessionsController({
+    getSessionConvocationsUseCase,
+    convokeSessionUseCase,
+    retryConvocationUseCase,
     registerSessionUseCase,
     editSessionUseCase,
     listSessionsByExecutionUseCase,
@@ -144,3 +200,16 @@ export * from './infrastructure/http/sessions.controller.js';
 export * from './infrastructure/http/sessions.routes.js';
 export * from './infrastructure/http/execution-sessions.routes.js';
 export * from './infrastructure/prisma/prisma-execution-board-sessions-reader.js';
+export * from './domain/entities/convocation-kind.js';
+export * from './domain/policies/convocation-content.js';
+export * from './domain/policies/convocation-recipient-status.js';
+export * from './application/convocation-dto.js';
+export * from './application/convoke-session.js';
+export * from './application/convoke-session.types.js';
+export * from './infrastructure/email/email-convocation-mailer.js';
+export * from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
+export * from './infrastructure/prisma/prisma-session-convocation-repository.js';
+export * from './application/retry-convocation.js';
+export * from './application/get-session-convocations.js';
+export * from './domain/policies/convocation-block-reason.js';
+export * from './infrastructure/prisma/prisma-convocation-actor-reader.js';

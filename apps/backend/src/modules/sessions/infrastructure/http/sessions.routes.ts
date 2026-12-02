@@ -1,6 +1,8 @@
 import {
+  convokeSessionRequestSchema,
   createSessionRequestSchema,
   registerSessionAttendeesRequestSchema,
+  retryConvocationRequestSchema,
   sessionIdParamSchema,
   updateSessionRequestSchema,
 } from '@sigoa/shared';
@@ -65,6 +67,33 @@ export function createSessionsRouter(deps: SessionsRouterDependencies): Router {
       query: emptyQuerySchema,
     }),
     deps.controller.listAttendees,
+  );
+
+  // GET /sessions/:id/convocations (HU-083, T-083-13, RF-032, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/convocations',
+    deps.authenticate,
+    deps.requirePermission('sesion.ver', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, query: emptyQuerySchema }),
+    deps.controller.getSessionConvocations,
+  );
+
+  // POST /sessions/:id/convocations (HU-083, T-083-11, RF-032, RF-036, RS-002, RS-020, RNF-008)
+  router.post(
+    '/:id/convocations',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, body: convokeSessionRequestSchema }),
+    deps.controller.convokeSession,
+  );
+
+  // POST /sessions/:id/convocations/retry (HU-083, T-083-12, RF-032, RS-002, RS-020, RNF-008)
+  router.post(
+    '/:id/convocations/retry',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, body: retryConvocationRequestSchema }),
+    deps.controller.retryConvocation,
   );
 
   return router;

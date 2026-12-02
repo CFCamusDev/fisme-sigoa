@@ -46,6 +46,7 @@ function createHarness(existing: Session | null = makeExistingSession()) {
   const sessionRepository: SessionRepository = {
     save: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockResolvedValue(undefined),
+    findById: vi.fn().mockResolvedValue(null),
     findByIdForUpdate: vi.fn().mockResolvedValue(existing),
   };
 

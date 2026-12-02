@@ -5,4 +5,5 @@ export const sessionKeys = {
   byExecution: (executionId: string, params: GetExecutionSessionsParams = {}) =>
     [...sessionKeys.all, 'by-execution', executionId, params] as const,
   attendees: (sessionId: string) => [...sessionKeys.all, 'attendees', sessionId] as const,
+  convocations: (sessionId: string) => [...sessionKeys.all, 'convocations', sessionId] as const,
 };
