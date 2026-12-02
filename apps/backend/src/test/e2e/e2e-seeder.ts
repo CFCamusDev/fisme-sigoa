@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import ExcelJS from 'exceljs';
 import { createPrismaClient } from '../../shared/prisma/prisma-client.js';
 import { seedAuthorizationFast } from '../factories/authorization-fast.js';
@@ -35,6 +36,16 @@ export interface SeedSurveySessionResult {
   readonly agExecutionId: string;
 }
 
+export interface SeedPublicSurveyResult {
+  readonly surveyId: string;
+  readonly invitationToken: string;
+  readonly invitationTokenSecond: string;
+  readonly sessionLinkToken: string;
+  readonly listedDni: string;
+  readonly secondListedDni: string;
+  readonly unlistedDni: string;
+}
+
 export interface E2ESeeder {
   seedUser(options: SeedUserOptions): Promise<{ id: string; email: string }>;
   resetCatalog(): Promise<void>;
@@ -53,6 +64,7 @@ export interface E2ESeeder {
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
+  seedPublicSurvey(): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
 
@@ -84,6 +96,17 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetCatalog() {
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
+      await prisma.surveyQuestion.deleteMany();
+      await prisma.surveySection.deleteMany();
+      await prisma.survey.deleteMany();
+      await prisma.sessionExecution.deleteMany();
+      await prisma.attendee.deleteMany();
+      await prisma.session.deleteMany();
+      await prisma.processExecution.deleteMany();
       await prisma.resolution.deleteMany();
       await prisma.storedFile.deleteMany({ where: { publicId: { startsWith: 'resolutions/' } } });
       await prisma.educationalObjective.deleteMany();
@@ -298,6 +321,13 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetStakeholders() {
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.session.updateMany({
+        where: { stakeholderListId: { not: null } },
+        data: { stakeholderListId: null },
+      });
       await prisma.stakeholderListMember.deleteMany();
       await prisma.stakeholderList.deleteMany();
       await prisma.stakeholder.deleteMany();
@@ -348,6 +378,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
       await prisma.surveyQuestion.deleteMany();
       await prisma.surveySection.deleteMany();
       await prisma.survey.deleteMany();
@@ -410,6 +444,313 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         sessionId: session.id,
         oeExecutionId: oeExecution.id,
         agExecutionId: agExecution.id,
+      };
+    },
+
+    async seedPublicSurvey() {
+      await ensureAuthorization();
+      await seedParameterDefaults(prisma);
+      await seedResponseScaleDefaults(prisma);
+      await seedCatalogVersionDefaults(prisma);
+      await seedTemplateDefaults(prisma);
+
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
+      await prisma.surveyQuestion.deleteMany();
+      await prisma.surveySection.deleteMany();
+      await prisma.survey.deleteMany();
+      await prisma.sessionExecution.deleteMany();
+      await prisma.attendee.deleteMany();
+      await prisma.session.deleteMany();
+      await prisma.processExecution.deleteMany();
+      await prisma.stakeholderListMember.deleteMany();
+      await prisma.stakeholderList.deleteMany();
+      await prisma.stakeholder.deleteMany();
+
+      const program = await prisma.program.findFirstOrThrow({
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      const catalogVersion = await prisma.catalogVersion.findFirstOrThrow({
+        where: { programId: program.id, status: 'APPROVED' },
+        orderBy: [{ number: 'desc' }],
+      });
+      const objective = await prisma.educationalObjective.findFirstOrThrow({
+        where: { versionId: catalogVersion.id },
+        orderBy: [{ order: 'asc' }],
+      });
+      const templateVersion = await prisma.templateVersion.findFirstOrThrow({
+        where: { status: 'PUBLISHED' },
+        orderBy: [{ createdAt: 'asc' }],
+      });
+      const scale = await prisma.responseScale.findFirstOrThrow({
+        include: { levels: { orderBy: { order: 'asc' } } },
+        orderBy: [{ createdAt: 'asc' }],
+      });
+
+      const execution = await prisma.processExecution.create({
+        data: {
+          programId: program.id,
+          type: 'P612',
+          name: 'Medición anual OE E2E 2026',
+          year: 2026,
+          catalogVersionId: catalogVersion.id,
+          status: 'IN_PROGRESS',
+          createdBy: 'SEED',
+        },
+      });
+
+      const list = await prisma.stakeholderList.create({
+        data: {
+          programId: program.id,
+          type: 'EMPLOYER',
+          year: 2026,
+          createdBy: 'SEED',
+        },
+      });
+
+      const listedDni = '41111111';
+      const secondListedDni = '42222222';
+      const thirdListedDni = '43333333';
+      const unlistedDni = '49999999';
+
+      const [stk1, stk2, stk3] = await Promise.all([
+        prisma.stakeholder.create({
+          data: {
+            kind: 'PERSON',
+            fullName: 'Elena Mendoza',
+            dni: listedDni,
+            email: 'elena.mendoza@example.test',
+            position: 'Jefa de Sistemas',
+            status: 'ACTIVE',
+            createdBy: 'SEED',
+          },
+        }),
+        prisma.stakeholder.create({
+          data: {
+            kind: 'PERSON',
+            fullName: 'Jorge Salazar',
+            dni: secondListedDni,
+            email: 'jorge.salazar@example.test',
+            position: 'Arquitecto',
+            status: 'ACTIVE',
+            createdBy: 'SEED',
+          },
+        }),
+        prisma.stakeholder.create({
+          data: {
+            kind: 'PERSON',
+            fullName: 'Rosa Huamán',
+            dni: thirdListedDni,
+            email: 'rosa.huaman@example.test',
+            position: 'Analista',
+            status: 'ACTIVE',
+            createdBy: 'SEED',
+          },
+        }),
+      ]);
+
+      const [mem1, mem2] = await Promise.all([
+        prisma.stakeholderListMember.create({
+          data: {
+            listId: list.id,
+            stakeholderId: stk1.id,
+            fullName: stk1.fullName,
+            email: stk1.email,
+            position: stk1.position,
+            createdBy: 'SEED',
+          },
+        }),
+        prisma.stakeholderListMember.create({
+          data: {
+            listId: list.id,
+            stakeholderId: stk2.id,
+            fullName: stk2.fullName,
+            email: stk2.email,
+            position: stk2.position,
+            createdBy: 'SEED',
+          },
+        }),
+        prisma.stakeholderListMember.create({
+          data: {
+            listId: list.id,
+            stakeholderId: stk3.id,
+            fullName: stk3.fullName,
+            email: stk3.email,
+            position: stk3.position,
+            createdBy: 'SEED',
+          },
+        }),
+      ]);
+
+      const session = await prisma.session.create({
+        data: {
+          stakeholderType: 'EMPLOYER',
+          stakeholderListId: list.id,
+          sessionDate: new Date('2026-12-10T00:00:00.000Z'),
+          startTime: '10:00',
+          modality: 'IN_PERSON',
+          createdBy: 'SEED',
+          executions: {
+            create: [{ processExecutionId: execution.id, createdBy: 'SEED' }],
+          },
+        },
+      });
+
+      const survey = await prisma.survey.create({
+        data: {
+          sessionId: session.id,
+          title: 'Encuesta pública E2E 2026',
+          status: 'PUBLISHED',
+          minParticipation: 3,
+          publishedAt: new Date('2026-12-01T10:00:00.000Z'),
+          publishedBy: 'SEED',
+          createdBy: 'SEED',
+        },
+      });
+
+      await prisma.surveySection.create({
+        data: {
+          surveyId: survey.id,
+          kind: 'RESPONDENT',
+          title: 'Datos del participante',
+          order: 1,
+          createdBy: 'SEED',
+          questions: {
+            create: [
+              {
+                type: 'RESPONDENT_NAME',
+                text: 'Nombres y apellidos',
+                required: true,
+                order: 1,
+                createdBy: 'SEED',
+              },
+              {
+                type: 'RESPONDENT_DNI',
+                text: 'DNI',
+                required: true,
+                order: 2,
+                createdBy: 'SEED',
+              },
+              {
+                type: 'RESPONDENT_POSITION',
+                text: 'Cargo o condición',
+                required: true,
+                order: 3,
+                createdBy: 'SEED',
+              },
+              {
+                type: 'DECLARATION',
+                text: 'Acepto participar voluntariamente',
+                required: true,
+                order: 4,
+                createdBy: 'SEED',
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.surveySection.create({
+        data: {
+          surveyId: survey.id,
+          kind: 'PROCESS',
+          title: 'Objetivos Educacionales',
+          order: 2,
+          processExecutionId: execution.id,
+          processType: 'P612',
+          templateVersionId: templateVersion.id,
+          catalogVersionId: catalogVersion.id,
+          createdBy: 'SEED',
+          questions: {
+            create: [
+              {
+                type: 'OE',
+                educationalObjectiveId: objective.id,
+                text: 'Evalúe el objetivo educacional principal',
+                scaleId: scale.id,
+                required: true,
+                order: 1,
+                createdBy: 'SEED',
+              },
+            ],
+          },
+        },
+      });
+
+      await prisma.surveySection.create({
+        data: {
+          surveyId: survey.id,
+          kind: 'OPEN',
+          title: 'Comentarios',
+          order: 3,
+          createdBy: 'SEED',
+          questions: {
+            create: [
+              {
+                type: 'OPEN',
+                text: 'Comentarios adicionales',
+                required: false,
+                order: 1,
+                createdBy: 'SEED',
+              },
+            ],
+          },
+        },
+      });
+
+      const invitationToken = 'e2e-inv-token-1-0123456789abcdef01234567';
+      const invitationTokenSecond = 'e2e-inv-token-2-0123456789abcdef01234567';
+      const sessionLinkToken = 'e2e-ses-token-1-0123456789abcdef01234567';
+      const hashToken = (tok: string) => createHash('sha256').update(tok, 'utf8').digest('hex');
+
+      await prisma.invitation.createMany({
+        data: [
+          {
+            surveyId: survey.id,
+            listMemberId: mem1.id,
+            tokenHash: hashToken(invitationToken),
+            status: 'SENT',
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            sentAt: new Date(),
+            sendCount: 1,
+            createdBy: 'SEED',
+          },
+          {
+            surveyId: survey.id,
+            listMemberId: mem2.id,
+            tokenHash: hashToken(invitationTokenSecond),
+            status: 'SENT',
+            expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            sentAt: new Date(),
+            sendCount: 1,
+            createdBy: 'SEED',
+          },
+        ],
+      });
+
+      await prisma.surveySessionLink.create({
+        data: {
+          surveyId: survey.id,
+          tokenHash: hashToken(sessionLinkToken),
+          enabledAt: new Date(),
+          enabledBy: 'SEED',
+        },
+      });
+
+      return {
+        surveyId: survey.id,
+        invitationToken,
+        invitationTokenSecond,
+        sessionLinkToken,
+        listedDni,
+        secondListedDni,
+        unlistedDni,
       };
     },
 

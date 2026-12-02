@@ -431,7 +431,8 @@ model ScaleLevel {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
-  scale ResponseScale @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+  scale         ResponseScale  @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+  responseItems ResponseItem[]
 
   @@unique([scaleId, order])
   @@unique([scaleId, value])
@@ -706,6 +707,7 @@ model StakeholderListMember {
   attendees   Attendee[]
   invitations Invitation[]
   convocationRecipients SessionConvocationRecipient[]
+  responses   SurveyResponse[]
 
   @@unique([listId, stakeholderId])
   @@index([stakeholderId])
@@ -991,6 +993,7 @@ model Survey {
   sections    SurveySection[]
   invitations Invitation[]
   sessionLink SurveySessionLink?
+  responses   SurveyResponse[]
 
   @@unique([sessionId, title])
   @@index([sessionId])
@@ -1061,6 +1064,7 @@ model SurveyQuestion {
   educationalObjective EducationalObjective? @relation(fields: [educationalObjectiveId], references: [id], onDelete: Restrict)
   graduateAttribute    GraduateAttribute?    @relation(fields: [graduateAttributeId], references: [id], onDelete: Restrict)
   scale                ResponseScale?        @relation(fields: [scaleId], references: [id], onDelete: Restrict)
+  responseItems        ResponseItem[]
 
   @@unique([sectionId, order])
   @@index([sectionId])
@@ -1096,6 +1100,7 @@ model Invitation {
 
   survey     Survey                @relation(fields: [surveyId], references: [id], onDelete: Restrict)
   listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+  response   SurveyResponse?
 
   @@unique([surveyId, listMemberId])
   @@index([surveyId, status])
@@ -1117,4 +1122,50 @@ model SurveySessionLink {
   survey Survey @relation(fields: [surveyId], references: [id], onDelete: Restrict)
 
   @@map("survey_session_links")
+}
+
+enum ResponseChannel {
+  INVITATION
+  SESSION_LINK
+}
+
+model SurveyResponse {
+  id                  String          @id @default(cuid())
+  surveyId            String
+  listMemberId        String
+  channel             ResponseChannel
+  invitationId        String?         @unique
+  respondentName      String?
+  respondentPosition  String?
+  declarationAccepted Boolean
+  submittedAt         DateTime
+  createdAt           DateTime        @default(now())
+
+  survey     Survey                @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+  listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+  invitation Invitation?           @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  items      ResponseItem[]
+
+  @@unique([surveyId, listMemberId])
+  @@index([surveyId])
+  @@index([listMemberId])
+  @@map("survey_responses")
+}
+
+model ResponseItem {
+  id           String   @id @default(cuid())
+  responseId   String
+  questionId   String
+  scaleLevelId String?
+  value        Int?
+  openText     String?
+  createdAt    DateTime @default(now())
+
+  response   SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Restrict)
+  question   SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  scaleLevel ScaleLevel?    @relation(fields: [scaleLevelId], references: [id], onDelete: Restrict)
+
+  @@unique([responseId, questionId])
+  @@index([questionId])
+  @@map("response_items")
 }

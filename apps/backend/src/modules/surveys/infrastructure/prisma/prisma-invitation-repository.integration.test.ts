@@ -547,4 +547,108 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
     expect(finalInv?.status).toBe('PENDING');
     expect(finalInv?.expiresAt.toISOString()).toBe(future.toISOString());
   }, 5_000);
+
+  it('finds by tokenHash, consumes once, and marks answered by member', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('consume-lookup', [
+      { id: 'mem-cl-1', fullName: 'Uno', email: 'cl1@example.com' },
+      { id: 'mem-cl-2', fullName: 'Dos', email: 'cl2@example.com' },
+    ]);
+    const now = new Date('2026-12-02T10:00:00.000Z');
+    const future = new Date('2026-12-09T10:00:00.000Z');
+    const past = new Date('2026-12-01T10:00:00.000Z');
+
+    await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-cl-1',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[1]!,
+        tokenHash: 'hash-cl-2',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const found = await invitationRepo.findByTokenHash('hash-cl-1');
+    expect(found?.listMemberId).toBe(memberIds[0]);
+    expect(await invitationRepo.findByTokenHash('hash-unknown')).toBeNull();
+
+    // Expired invitation cannot be consumed
+    expect(await invitationRepo.consumeByTokenHash({ tokenHash: 'hash-cl-2', now })).toBeNull();
+
+    await invitationRepo.markSent('hash-cl-1', now);
+    const consumed = await invitationRepo.consumeByTokenHash({ tokenHash: 'hash-cl-1', now });
+    expect(consumed?.previousStatus).toBe('SENT');
+    expect(consumed?.invitation.status).toBe('ANSWERED');
+    expect(consumed?.invitation.answeredAt).toEqual(now);
+
+    // Second consume returns null
+    expect(await invitationRepo.consumeByTokenHash({ tokenHash: 'hash-cl-1', now })).toBeNull();
+
+    // markAnsweredByMember marks an active PENDING/SENT invitation
+    const { surveyId: survey2, memberIds: members2 } = await seedSurveyWithMembers('mark-member', [
+      { id: 'mem-mm-1', fullName: 'Tres', email: 'mm1@example.com' },
+    ]);
+    await invitationRepo.createMany([
+      {
+        surveyId: survey2,
+        listMemberId: members2[0]!,
+        tokenHash: 'hash-mm-1',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+    ]);
+    const marked = await invitationRepo.markAnsweredByMember({
+      surveyId: survey2,
+      listMemberId: members2[0]!,
+      now,
+    });
+    expect(marked?.previousStatus).toBe('PENDING');
+    expect(marked?.invitation.status).toBe('ANSWERED');
+    expect(
+      await invitationRepo.markAnsweredByMember({
+        surveyId: survey2,
+        listMemberId: members2[0]!,
+        now,
+      }),
+    ).toBeNull();
+  }, 5_000);
+
+  it('consumes a token exactly once under concurrency', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('conc-consume', [
+      { id: 'mem-cc-1', fullName: 'Concurrente', email: 'cc@example.com' },
+    ]);
+    const now = new Date('2026-12-02T10:00:00.000Z');
+    const future = new Date('2026-12-09T10:00:00.000Z');
+
+    await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-cc-1',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => {
+        const txUow = new PrismaUnitOfWork(prisma);
+        const txRepo = new PrismaInvitationRepository(txUow);
+        return txUow.run(() => txRepo.consumeByTokenHash({ tokenHash: 'hash-cc-1', now }));
+      }),
+    );
+
+    const winners = results.filter((r) => r !== null);
+    const losers = results.filter((r) => r === null);
+
+    expect(winners).toHaveLength(1);
+    expect(losers).toHaveLength(4);
+    expect(winners[0]?.invitation.status).toBe('ANSWERED');
+  }, 5_000);
 });

@@ -157,4 +157,18 @@ describe('createE2ESeeder (HU-080, T-080-16)', () => {
       0,
     );
   });
+
+  it('seeds a published public survey with invitations, session link, and Annex 3 list', async () => {
+    const s = getSeeder();
+    const seeded = await s.seedPublicSurvey();
+
+    expect(seeded.surveyId).toBeTruthy();
+    expect(await prisma.invitation.count({ where: { surveyId: seeded.surveyId } })).toBe(2);
+    expect(
+      await prisma.surveySessionLink.count({
+        where: { surveyId: seeded.surveyId, tokenHash: { not: null } },
+      }),
+    ).toBe(1);
+    expect(await prisma.stakeholderListMember.count()).toBe(3);
+  });
 });

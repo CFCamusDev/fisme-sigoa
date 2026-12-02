@@ -1,14 +1,22 @@
-import type { Prisma } from '../../../../shared/prisma/generated/client.js';
+import {
+  Prisma,
+  type Invitation as PrismaInvitationRow,
+} from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { Invitation } from '../../domain/entities/invitation.js';
 import type {
+  ConsumedInvitationResult,
+  ConsumeInvitationInput,
   CreateInvitationItem,
   InvitationRepository,
   ListSurveyInvitationsInput,
   ListSurveyInvitationsPage,
+  MarkInvitationAnsweredByMemberInput,
   RotateInvitationTokenInput,
 } from '../../domain/ports/invitation-repository.js';
 import { mapPrismaInvitationRowToDomain } from './prisma-invitation-mapper.js';
+
+type ConsumedInvitationQueryRow = PrismaInvitationRow & { previousStatus: 'PENDING' | 'SENT' };
 
 export class PrismaInvitationRepository implements InvitationRepository {
   constructor(private readonly dbProvider: DbProvider) {}
@@ -179,5 +187,75 @@ export class PrismaInvitationRepository implements InvitationRepository {
     });
 
     return updated.count;
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<Invitation | null> {
+    const row = await this.dbProvider.get().invitation.findUnique({
+      where: { tokenHash },
+    });
+    return row ? mapPrismaInvitationRowToDomain(row) : null;
+  }
+
+  async consumeByTokenHash(
+    input: ConsumeInvitationInput,
+  ): Promise<ConsumedInvitationResult | null> {
+    return this.consumeMatching(Prisma.sql`"tokenHash" = ${input.tokenHash}`, input.now);
+  }
+
+  async markAnsweredByMember(
+    input: MarkInvitationAnsweredByMemberInput,
+  ): Promise<ConsumedInvitationResult | null> {
+    return this.consumeMatching(
+      Prisma.sql`"surveyId" = ${input.surveyId} AND "listMemberId" = ${input.listMemberId}`,
+      input.now,
+    );
+  }
+
+  private async consumeMatching(
+    predicate: Prisma.Sql,
+    now: Date,
+  ): Promise<ConsumedInvitationResult | null> {
+    const rows = await this.dbProvider.get().$queryRaw<ConsumedInvitationQueryRow[]>`
+      WITH target AS (
+        SELECT "id", "status"
+        FROM "invitations"
+        WHERE ${predicate}
+          AND "status" IN ('PENDING', 'SENT')
+          AND "expiresAt" > ${now}
+        FOR UPDATE
+      )
+      UPDATE "invitations" AS i
+      SET
+        "status" = 'ANSWERED',
+        "answeredAt" = ${now},
+        "updatedAt" = ${now}
+      FROM target
+      WHERE i."id" = target."id"
+      RETURNING
+        i."id",
+        i."surveyId",
+        i."listMemberId",
+        i."tokenHash",
+        i."status",
+        i."expiresAt",
+        i."sentAt",
+        i."sendCount",
+        i."answeredAt",
+        i."revokedAt",
+        i."revokedBy",
+        i."createdBy",
+        i."createdAt",
+        i."updatedAt",
+        target."status"::text AS "previousStatus"
+    `;
+    const row = rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      invitation: mapPrismaInvitationRowToDomain(row),
+      previousStatus: row.previousStatus,
+    };
   }
 }

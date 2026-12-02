@@ -11,3 +11,5 @@ export * from './use-send-invitations';
 export * from './use-session-surveys';
 export * from './use-set-session-link';
 export * from './use-update-survey-question';
+export * from './use-public-survey';
+export * from './use-submit-public-response';

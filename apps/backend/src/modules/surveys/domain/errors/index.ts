@@ -19,3 +19,6 @@ export * from './survey-session-not-found-error.js';
 export * from './survey-template-not-published-error.js';
 export * from './survey-without-processes-error.js';
 export * from './session-link-unavailable-error.js';
+export * from './already-answered-error.js';
+export * from './respondent-not-eligible-error.js';
+export * from './invitation-unavailable-error.js';

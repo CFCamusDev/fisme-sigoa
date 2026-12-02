@@ -38,13 +38,34 @@ export interface ListSurveyInvitationsPage {
   readonly total: number;
 }
 
+export interface ConsumeInvitationInput {
+  readonly tokenHash: string;
+  readonly now: Date;
+}
+
+export interface MarkInvitationAnsweredByMemberInput {
+  readonly surveyId: string;
+  readonly listMemberId: string;
+  readonly now: Date;
+}
+
+export interface ConsumedInvitationResult {
+  readonly invitation: Invitation;
+  readonly previousStatus: 'PENDING' | 'SENT';
+}
+
 export interface InvitationRepository {
   createMany(items: readonly CreateInvitationItem[]): Promise<readonly Invitation[]>;
   findById(id: string): Promise<Invitation | null>;
+  findByTokenHash(tokenHash: string): Promise<Invitation | null>;
   findBySurvey(surveyId: string): Promise<readonly Invitation[]>;
   listPage(input: ListSurveyInvitationsInput): Promise<ListSurveyInvitationsPage>;
   rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null>;
   markSent(tokenHash: string, sentAt: Date): Promise<boolean>;
+  consumeByTokenHash(input: ConsumeInvitationInput): Promise<ConsumedInvitationResult | null>;
+  markAnsweredByMember(
+    input: MarkInvitationAnsweredByMemberInput,
+  ): Promise<ConsumedInvitationResult | null>;
   revokeById(id: string, at: Date, actorId: string): Promise<Invitation | null>;
   expireOverdue(now: Date): Promise<number>;
   revokeActiveBySurvey(surveyId: string, at: Date, actorId?: string): Promise<number>;

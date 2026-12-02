@@ -117,6 +117,12 @@
       "modules": ["auth", "surveys"],
       "transversal": true
     },
+    "public-survey.spec.ts": {
+      "features": ["surveys"],
+      "routes": ["encuesta/$token", "encuesta/sesion/$token"],
+      "modules": ["surveys"],
+      "transversal": false
+    },
     "recovery.spec.ts": {
       "features": ["auth"],
       "routes": ["_auth/recuperar-contrasena", "_auth/restablecer.$token", "_auth/login"],

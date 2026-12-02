@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
+  publicSurveySchema,
+  submitInvitationResponseRequestSchema,
+  submitResponseResultSchema,
+  submitSessionResponseRequestSchema,
   activateAccountResponseSchema,
   apiErrorResponseSchema,
   executionBoardResponseSchema,
@@ -3309,6 +3313,60 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         sessionLinkResponseSchema.safeParse(op.responses['200'].content['application/json'].example)
           .success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for public survey responses (HU-038, T-038-15, RF-038, RNF-032)', () => {
+    it('documents all four public endpoints with security: [], Encuestas públicas tag, and valid examples', () => {
+      const getByToken = spec.paths['/public/surveys/{token}']?.get;
+      const postByToken = spec.paths['/public/surveys/{token}/responses']?.post;
+      const getBySession = spec.paths['/public/session-surveys/{token}']?.get;
+      const postBySession = spec.paths['/public/session-surveys/{token}/responses']?.post;
+
+      for (const op of [getByToken, postByToken, getBySession, postBySession]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([]);
+        expect(op.tags).toEqual(['Encuestas públicas']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['429']).toBeDefined();
+      }
+
+      expect(getByToken.responses['409']).toBeDefined();
+      expect(postByToken.responses['409']).toBeDefined();
+      expect(postBySession.responses['403']).toBeDefined();
+      expect(postBySession.responses['403'].description).toContain('D6');
+
+      expect(
+        publicSurveySchema.safeParse(
+          getByToken.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        publicSurveySchema.safeParse(
+          getBySession.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitInvitationResponseRequestSchema.safeParse(
+          postByToken.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitSessionResponseRequestSchema.safeParse(
+          postBySession.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitResponseResultSchema.safeParse(
+          postByToken.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitResponseResultSchema.safeParse(
+          postBySession.responses['201'].content['application/json'].example,
+        ).success,
       ).toBe(true);
     });
   });

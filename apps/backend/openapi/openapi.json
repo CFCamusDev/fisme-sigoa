@@ -12891,6 +12891,280 @@
           }
         }
       }
+    },
+    "/public/surveys/{token}": {
+      "get": {
+        "tags": ["Encuestas públicas"],
+        "summary": "Obtener encuesta pública por invitación",
+        "description": "Devuelve la vista pública de una encuesta publicada usando el token de invitación, omitiendo preguntas de identidad (D8). No requiere autenticación (RS-002).",
+        "operationId": "getPublicSurveyByToken",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vista pública de la encuesta.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublicSurveyDto" },
+                "example": {
+                  "title": "Encuesta de validación OE 2026",
+                  "access": { "via": "INVITATION", "requiresRespondentData": false },
+                  "sections": [
+                    {
+                      "id": "sec_1",
+                      "kind": "PROCESS",
+                      "title": "Objetivos Educacionales",
+                      "questions": [
+                        {
+                          "id": "q_1",
+                          "type": "OE",
+                          "text": "Evalúe la pertinencia de OEP1",
+                          "required": true,
+                          "scale": {
+                            "levels": [
+                              { "id": "lvl_1", "label": "Bajo", "value": 1 },
+                              { "id": "lvl_4", "label": "Alto", "value": 4 }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Token con formato inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Encuesta no disponible, token revocado o enlace vencido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "La invitación ya fue respondida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "429": {
+            "description": "Límite de solicitudes excedido (RNF-007).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/public/surveys/{token}/responses": {
+      "post": {
+        "tags": ["Encuestas públicas"],
+        "summary": "Enviar respuesta pública por invitación",
+        "description": "Registra la respuesta de una encuesta publicada consumiendo el token de un solo uso y auditando sin contenido personal (RF-038, RS-033).",
+        "operationId": "respondPublicSurveyByToken",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SubmitInvitationResponseRequest" },
+              "example": {
+                "declarationAccepted": true,
+                "answers": [{ "questionId": "q_1", "scaleLevelId": "lvl_4" }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubmitResponseResult" },
+                "example": { "submitted": true }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en respuestas o declaración.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Encuesta no disponible o enlace vencido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El token ya fue usado o la persona ya respondió por otra vía.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "429": {
+            "description": "Límite de solicitudes excedido (RNF-007).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/public/session-surveys/{token}": {
+      "get": {
+        "tags": ["Encuestas públicas"],
+        "summary": "Obtener encuesta pública por enlace de sesión",
+        "description": "Devuelve la vista pública de la encuesta para el enlace compartido de la sesión, solicitando datos del respondiente (RF-038, RS-002).",
+        "operationId": "getPublicSurveyBySessionLink",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vista pública de la encuesta con datos de identidad.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PublicSurveyDto" },
+                "example": {
+                  "title": "Encuesta de validación OE 2026",
+                  "access": { "via": "SESSION_LINK", "requiresRespondentData": true },
+                  "sections": [
+                    {
+                      "id": "sec_resp",
+                      "kind": "RESPONDENT",
+                      "title": "Datos del participante",
+                      "questions": [
+                        {
+                          "id": "q_dni",
+                          "type": "RESPONDENT_DNI",
+                          "text": "DNI",
+                          "required": true,
+                          "scale": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Token con formato inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Enlace desactivado, regenerado o encuesta cerrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "429": {
+            "description": "Límite de solicitudes excedido (RNF-007).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/public/session-surveys/{token}/responses": {
+      "post": {
+        "tags": ["Encuestas públicas"],
+        "summary": "Enviar respuesta pública por enlace de sesión",
+        "description": "Valida el DNI contra la lista Anexo 3 de la sesión sin almacenarlo y registra una única respuesta por persona y encuesta (RS-033). Política anti-enumeración (D6): tanto DNI fuera de lista como persona que ya respondió devuelven el mismo 403 con idéntico mensaje.",
+        "operationId": "respondPublicSurveyBySessionLink",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 20, "maxLength": 128 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SubmitSessionResponseRequest" },
+              "example": {
+                "declarationAccepted": true,
+                "respondent": {
+                  "fullName": "Lucía Paredes",
+                  "dni": "12345678",
+                  "position": "Gerente de TI"
+                },
+                "answers": [{ "questionId": "q_1", "scaleLevelId": "lvl_4" }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Respuesta registrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SubmitResponseResult" },
+                "example": { "submitted": true }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en datos del respondiente o respuestas.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "DNI fuera de la lista Anexo 3 o persona que ya respondió (política anti-enumeración D6: mismo mensaje).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Enlace desactivado, regenerado o encuesta cerrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "429": {
+            "description": "Límite de solicitudes excedido (RNF-007).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17491,6 +17765,54 @@
           "total": { "type": "integer", "minimum": 0 },
           "page": { "type": "integer", "minimum": 1 },
           "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
+        }
+      },
+      "PublicSurveyDto": {
+        "type": "object",
+        "required": ["title", "access", "sections"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "access": {
+            "type": "object",
+            "required": ["via", "requiresRespondentData"],
+            "properties": {
+              "via": { "type": "string", "enum": ["INVITATION", "SESSION_LINK"] },
+              "requiresRespondentData": { "type": "boolean" }
+            }
+          },
+          "sections": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "SubmitInvitationResponseRequest": {
+        "type": "object",
+        "required": ["declarationAccepted", "answers"],
+        "properties": {
+          "declarationAccepted": { "type": "boolean", "enum": [true] },
+          "answers": { "type": "array", "maxItems": 150, "items": { "type": "object" } }
+        }
+      },
+      "SubmitSessionResponseRequest": {
+        "type": "object",
+        "required": ["declarationAccepted", "respondent", "answers"],
+        "properties": {
+          "declarationAccepted": { "type": "boolean", "enum": [true] },
+          "respondent": {
+            "type": "object",
+            "required": ["fullName", "dni", "position"],
+            "properties": {
+              "fullName": { "type": "string", "minLength": 1, "maxLength": 200 },
+              "dni": { "type": "string", "pattern": "^\\d{8}$" },
+              "position": { "type": "string", "minLength": 1, "maxLength": 200 }
+            }
+          },
+          "answers": { "type": "array", "maxItems": 150, "items": { "type": "object" } }
+        }
+      },
+      "SubmitResponseResult": {
+        "type": "object",
+        "required": ["submitted"],
+        "properties": {
+          "submitted": { "type": "boolean", "enum": [true] }
         }
       }
     },
