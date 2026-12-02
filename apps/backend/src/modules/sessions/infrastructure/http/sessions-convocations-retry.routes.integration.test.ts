@@ -1,8 +1,9 @@
 import { sessionConvocationDtoSchema, sessionConvocationOverviewSchema } from '@sigoa/shared';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../../app.js';
 import { setupAppRoutes } from '../../../../routes.js';
+import type { EmailMessage, EmailSendResult } from '../../../../shared/email/email-sender.js';
 import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
@@ -18,6 +19,18 @@ import { createTestEnv } from '../../../../test/test-env.js';
 
 const RECORDING_URL = 'https://rec.example.com/secret-recording';
 
+/** Remitente que retiene los envíos hasta que la prueba libera la compuerta (sin pausas fijas). */
+class GatedEmailSender extends InMemoryEmailSender {
+  gate: Promise<void> | null = null;
+
+  override async send(message: EmailMessage): Promise<EmailSendResult> {
+    if (this.gate) {
+      await this.gate;
+    }
+    return await super.send(message);
+  }
+}
+
 /** Error permanente del proveedor (4xx): no se reintenta ni se espera entre intentos. */
 function permanentProviderError(): Error {
   return Object.assign(new Error('provider rejected the message'), { status: 400 });
@@ -31,7 +44,7 @@ describe('GET & POST /sessions/:id/convocations(/retry) (PostgreSQL real, HU-083
     AUTH_JWT_SECRET: 'test-secret-at-least-32-chars-long-sessions-convocations-retry',
   });
 
-  const emailSender = new InMemoryEmailSender();
+  const emailSender = new GatedEmailSender();
   const uow = new PrismaUnitOfWork(prisma);
   const auditServices = createPrismaAuditServices(uow);
 
@@ -50,6 +63,7 @@ describe('GET & POST /sessions/:id/convocations(/retry) (PostgreSQL real, HU-083
 
   beforeEach(async () => {
     emailSender.clear();
+    emailSender.gate = null;
     await seedAuthorizationFast(prisma);
   });
 
@@ -171,24 +185,38 @@ describe('GET & POST /sessions/:id/convocations(/retry) (PostgreSQL real, HU-083
       expect(forbidden.status).toBe(403);
     }, 5_000);
 
-    it('N=5 concurrent retries: exactly one succeeds and each person gets one email', async () => {
+    it('N=5 concurrent retries: exactly one wins while its send is still in flight', async () => {
       const sessionId = await createConvocableSession(2);
       const member = await createActor(['COMMITTEE_MEMBER']);
       emailSender.simulateFailure = permanentProviderError();
       await convoke(sessionId, member.token);
       emailSender.simulateFailure = null;
 
-      const responses = await Promise.all(
-        Array.from({ length: 5 }, () =>
-          request(app)
-            .post(`/sessions/${sessionId}/convocations/retry`)
-            .set('Authorization', `Bearer ${member.token}`)
-            .send({}),
-        ),
+      let release!: () => void;
+      emailSender.gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const statuses: number[] = [];
+      const calls = Array.from({ length: 5 }, () =>
+        request(app)
+          .post(`/sessions/${sessionId}/convocations/retry`)
+          .set('Authorization', `Bearer ${member.token}`)
+          .send({})
+          .then((res) => {
+            statuses.push(res.status);
+            return res;
+          }),
       );
 
-      const statuses = responses.map((r) => r.status).sort();
-      expect(statuses).toEqual([200, 409, 409, 409, 409]);
+      // Los 4 perdedores responden mientras el envío del ganador sigue retenido.
+      await vi.waitFor(() => expect(statuses).toHaveLength(4), { timeout: 3_000 });
+      expect(statuses.every((status) => status === 409)).toBe(true);
+      expect(emailSender.sent).toHaveLength(0);
+
+      release();
+      const responses = await Promise.all(calls);
+
+      expect(responses.map((r) => r.status).sort()).toEqual([200, 409, 409, 409, 409]);
       expect(emailSender.sent).toHaveLength(2);
     }, 5_000);
   });
