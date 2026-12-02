@@ -29,3 +29,4 @@ export * from './quality-committees.js';
 export * from './annexes.js';
 export * from './surveys.js';
 export * from './invitations.js';
+export * from './public-survey-responses.js';

@@ -52,10 +52,12 @@ const fullNameSchema = z
     `El nombre no puede exceder ${STAKEHOLDER_FULL_NAME_MAX_LENGTH} caracteres`,
   );
 
-const dniSchema = z
+export const stakeholderDniSchema = z
   .string()
   .trim()
   .regex(STAKEHOLDER_DNI_PATTERN, 'El DNI debe tener exactamente 8 dígitos');
+
+const dniSchema = stakeholderDniSchema;
 
 const rucSchema = z
   .string()
