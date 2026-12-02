@@ -11,6 +11,7 @@ export * from './survey-low-participation-error.js';
 export * from './survey-not-editable-error.js';
 export * from './survey-not-found-error.js';
 export * from './survey-not-publishable-error.js';
+export * from './survey-not-published-error.js';
 export * from './survey-question-not-found-error.js';
 export * from './survey-scale-not-found-error.js';
 export * from './survey-session-not-found-error.js';
