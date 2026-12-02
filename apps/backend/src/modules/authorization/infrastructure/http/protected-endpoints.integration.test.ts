@@ -366,6 +366,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     sampleBody: { position: 'Cargo de muestra' },
   },
   {
+    method: 'get',
+    openApiPath: '/stakeholders/{id}/history',
+    requestPath: '/stakeholders/stakeholder_target_1/history',
+    requiredPermission: 'constituyente.ver',
+  },
+  {
     method: 'post',
     openApiPath: '/stakeholders/{id}/void',
     requestPath: '/stakeholders/stakeholder_target_1/void',

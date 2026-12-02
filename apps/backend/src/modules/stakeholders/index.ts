@@ -8,6 +8,7 @@ import { CopyStakeholderListToNewYearUseCase } from './application/copy-stakehol
 import { CreateStakeholderListUseCase } from './application/create-stakeholder-list.js';
 import { DownloadStakeholderImportTemplateUseCase } from './application/download-stakeholder-import-template.js';
 import { EditStakeholderUseCase } from './application/edit-stakeholder.js';
+import { GetStakeholderHistoryUseCase } from './application/get-stakeholder-history.js';
 import { ExportStakeholderListPdfUseCase } from './application/export-stakeholder-list-pdf.js';
 import { ListStakeholderListsUseCase } from './application/list-stakeholder-lists.js';
 import { PreviewStakeholderImportUseCase } from './application/preview-stakeholder-import.js';
@@ -25,6 +26,7 @@ import {
   createStakeholdersRouter,
   type StakeholderRoutePermissionScope,
 } from './infrastructure/http/stakeholders.routes.js';
+import { PrismaStakeholderHistoryReader } from './infrastructure/prisma/prisma-stakeholder-history-reader.js';
 import { PrismaStakeholderListMemberRepository } from './infrastructure/prisma/prisma-stakeholder-list-member-repository.js';
 import { PrismaStakeholderListProgramResolver } from './infrastructure/prisma/prisma-stakeholder-list-program-resolver.js';
 import { PrismaStakeholderListRepository } from './infrastructure/prisma/prisma-stakeholder-list-repository.js';
@@ -80,11 +82,18 @@ export function createStakeholdersModule(deps?: StakeholdersModuleDependencies):
     permissionChecker: deps.permissionChecker,
   });
 
+  const getStakeholderHistoryUseCase = new GetStakeholderHistoryUseCase({
+    stakeholderLookup: stakeholderRepository,
+    historyReader: new PrismaStakeholderHistoryReader(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new StakeholdersController({
     registerStakeholderUseCase,
     editStakeholderUseCase,
     voidStakeholderUseCase,
     searchStakeholdersUseCase,
+    getStakeholderHistoryUseCase,
   });
 
   return createStakeholdersRouter({
@@ -202,10 +211,12 @@ export * from './domain/entities/stakeholder-list.js';
 export * from './domain/entities/stakeholder-list-member.js';
 export * from './domain/entities/stakeholder.js';
 export * from './domain/policies/build-annex3-render-data.js';
+export * from './domain/policies/group-stakeholder-history-by-year.js';
 export * from './domain/policies/stakeholder-list-type-fields.js';
 export * from './domain/policies/stakeholder-state-machine.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
+export * from './infrastructure/prisma/prisma-stakeholder-history-reader.js';
 export * from './infrastructure/prisma/prisma-stakeholder-mapper.js';
 export * from './infrastructure/prisma/prisma-stakeholder-repository.js';
 export * from './infrastructure/prisma/prisma-stakeholder-list-mapper.js';
@@ -227,6 +238,8 @@ export * from './application/download-stakeholder-import-template.js';
 export * from './application/download-stakeholder-import-template.types.js';
 export * from './application/export-stakeholder-list-pdf.js';
 export * from './application/export-stakeholder-list-pdf.types.js';
+export * from './application/get-stakeholder-history.js';
+export * from './application/get-stakeholder-history.types.js';
 export * from './application/list-stakeholder-lists.js';
 export * from './application/list-stakeholder-lists.types.js';
 export * from './application/preview-stakeholder-import.js';

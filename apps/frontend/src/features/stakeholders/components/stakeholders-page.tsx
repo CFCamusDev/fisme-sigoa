@@ -34,9 +34,11 @@ type ActivePanel =
 
 export interface StakeholdersPageProps {
   readonly initialEditId?: string;
+  /** Abre la ficha del constituyente (HU-024); sin esta función no se muestra «Ver ficha». */
+  readonly onViewDetail?: (stakeholder: StakeholderDto) => void;
 }
 
-export function StakeholdersPage({ initialEditId }: StakeholdersPageProps = {}) {
+export function StakeholdersPage({ initialEditId, onViewDetail }: StakeholdersPageProps = {}) {
   const [filters, setFilters] = useState<StakeholdersFiltersState>({
     search: '',
     kind: '',
@@ -275,6 +277,7 @@ export function StakeholdersPage({ initialEditId }: StakeholdersPageProps = {}) 
         <div className="space-y-4">
           <StakeholdersTable
             items={items}
+            onViewDetail={onViewDetail}
             onEdit={(stakeholder) => {
               captureActiveElement();
               setSuccessMessage(null);

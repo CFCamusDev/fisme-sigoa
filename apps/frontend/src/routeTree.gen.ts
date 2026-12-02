@@ -29,6 +29,7 @@ import { Route as AppConfiguracionEscalasRouteImport } from './routes/_app/confi
 import { Route as AppConfiguracionParametrosRouteImport } from './routes/_app/configuracion/parametros'
 import { Route as AppConfiguracionProgramaRouteImport } from './routes/_app/configuracion/programa'
 import { Route as AppConfiguracionSemestresRouteImport } from './routes/_app/configuracion/semestres'
+import { Route as AppConstituyentesStakeholderIdRouteImport } from './routes/_app/constituyentes_.$stakeholderId'
 import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cronograma.$executionId'
 import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
 import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
@@ -146,6 +147,12 @@ const AppConfiguracionSemestresRoute =
     path: '/configuracion/semestres',
     getParentRoute: () => AppRoute,
   } as any)
+const AppConstituyentesStakeholderIdRoute =
+  AppConstituyentesStakeholderIdRouteImport.update({
+    id: '/constituyentes_/$stakeholderId',
+    path: '/constituyentes/$stakeholderId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppCronogramaExecutionIdRoute =
   AppCronogramaExecutionIdRouteImport.update({
     id: '/cronograma/$executionId',
@@ -245,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
@@ -280,6 +288,7 @@ export interface FileRoutesByTo {
   '/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
@@ -318,6 +327,7 @@ export interface FileRoutesById {
   '/_app/configuracion/parametros': typeof AppConfiguracionParametrosRoute
   '/_app/configuracion/programa': typeof AppConfiguracionProgramaRoute
   '/_app/configuracion/semestres': typeof AppConfiguracionSemestresRoute
+  '/_app/constituyentes_/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/_app/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
@@ -355,6 +365,7 @@ export interface FileRouteTypes {
     | '/configuracion/parametros'
     | '/configuracion/programa'
     | '/configuracion/semestres'
+    | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
     | '/plantillas/$templateId'
@@ -390,6 +401,7 @@ export interface FileRouteTypes {
     | '/configuracion/parametros'
     | '/configuracion/programa'
     | '/configuracion/semestres'
+    | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
     | '/plantillas/$templateId'
@@ -427,6 +439,7 @@ export interface FileRouteTypes {
     | '/_app/configuracion/parametros'
     | '/_app/configuracion/programa'
     | '/_app/configuracion/semestres'
+    | '/_app/constituyentes_/$stakeholderId'
     | '/_app/cronograma/$executionId'
     | '/_app/ejecuciones_/$executionId'
     | '/_app/plantillas_/$templateId'
@@ -593,6 +606,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConfiguracionSemestresRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/constituyentes_/$stakeholderId': {
+      id: '/_app/constituyentes_/$stakeholderId'
+      path: '/constituyentes/$stakeholderId'
+      fullPath: '/constituyentes/$stakeholderId'
+      preLoaderRoute: typeof AppConstituyentesStakeholderIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/cronograma/$executionId': {
       id: '/_app/cronograma/$executionId'
       path: '/cronograma/$executionId'
@@ -717,6 +737,7 @@ interface AppRouteChildren {
   AppConfiguracionParametrosRoute: typeof AppConfiguracionParametrosRoute
   AppConfiguracionProgramaRoute: typeof AppConfiguracionProgramaRoute
   AppConfiguracionSemestresRoute: typeof AppConfiguracionSemestresRoute
+  AppConstituyentesStakeholderIdRoute: typeof AppConstituyentesStakeholderIdRoute
   AppCronogramaExecutionIdRoute: typeof AppCronogramaExecutionIdRoute
   AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
   AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
@@ -747,6 +768,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConfiguracionParametrosRoute: AppConfiguracionParametrosRoute,
   AppConfiguracionProgramaRoute: AppConfiguracionProgramaRoute,
   AppConfiguracionSemestresRoute: AppConfiguracionSemestresRoute,
+  AppConstituyentesStakeholderIdRoute: AppConstituyentesStakeholderIdRoute,
   AppCronogramaExecutionIdRoute: AppCronogramaExecutionIdRoute,
   AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
   AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
