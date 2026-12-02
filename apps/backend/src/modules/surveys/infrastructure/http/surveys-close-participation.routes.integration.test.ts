@@ -206,7 +206,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
 
     const closeAudit = await prisma.auditLog.findFirst({
       where: { entity: 'Survey', entityId: seeded.surveyId, action: 'STATE_CHANGE' },
-      orderBy: { timestamp: 'desc' },
+      orderBy: { sequence: 'desc' },
     });
     expect((closeAudit?.after as { answered?: number } | null)?.answered).toBe(storedCount);
   }, 5_000);
