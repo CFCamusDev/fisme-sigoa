@@ -28,6 +28,14 @@ const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
   ['POST /process-executions/{id}/advance', 'Transición de estado con su propia máquina'],
   ['POST /process-executions/{id}/close', 'Transición de cierre hacia CLOSED'],
   ['POST /process-executions/{id}/void', 'Transición de anulación hacia VOIDED'],
+  [
+    'POST /sessions/{id}/convocations',
+    'Envía avisos por correo y registra el lote; no cambia el contenido de la sesión ni de la ejecución (HU-083)',
+  ],
+  [
+    'POST /sessions/{id}/convocations/retry',
+    'Reenvía avisos fallidos del lote existente; no cambia el contenido de la sesión ni de la ejecución (HU-083)',
+  ],
 ]);
 
 describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', () => {
