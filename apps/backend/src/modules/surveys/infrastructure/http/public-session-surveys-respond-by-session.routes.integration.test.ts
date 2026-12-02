@@ -49,7 +49,7 @@ describe('POST /public/session-surveys/:token/responses (PostgreSQL real, HU-038
         declarationAccepted: true,
         respondent: {
           fullName: 'Lucía Paredes',
-          dni: '12345678',
+          dni: seeded.dni1,
           position: 'Directora de TI',
         },
         answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
@@ -76,8 +76,9 @@ describe('POST /public/session-surveys/:token/responses (PostgreSQL real, HU-038
 
     const audits = await prisma.auditLog.findMany({
       where: { entity: { in: ['SurveyResponse', 'Invitation'] } },
+      select: { entity: true, action: true, before: true, after: true },
     });
-    expect(JSON.stringify(audits)).not.toContain('12345678');
+    expect(JSON.stringify(audits)).not.toContain(seeded.dni1);
     expect(JSON.stringify(audits)).not.toContain('Lucía Paredes');
   }, 5_000);
 
@@ -113,7 +114,7 @@ describe('POST /public/session-surveys/:token/responses (PostgreSQL real, HU-038
         declarationAccepted: true,
         respondent: {
           fullName: 'Lucía Paredes',
-          dni: '12345678',
+          dni: seeded.dni1,
           position: 'Gerente de TI',
         },
         answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
@@ -229,7 +230,7 @@ describe('POST /public/session-surveys/:token/responses (PostgreSQL real, HU-038
             declarationAccepted: true,
             respondent: {
               fullName: 'Mateo Quispe',
-              dni: '87654321',
+              dni: seeded.dni2,
               position: 'Arquitecto',
             },
             answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],

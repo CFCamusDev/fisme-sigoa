@@ -16,6 +16,8 @@ export interface SeededPublicSurvey {
   readonly listId: string;
   readonly member1Id: string;
   readonly member2Id: string;
+  readonly dni1: string;
+  readonly dni2: string;
   readonly oeQuestionId: string;
   readonly openQuestionId: string;
   readonly level1Id: string;
@@ -26,6 +28,8 @@ export interface SeededPublicSurvey {
   readonly sessionLinkToken: string;
 }
 
+let fixtureSeq = 0;
+
 export async function seedPublicSurveyFixture(
   prisma: PrismaClient,
   options: {
@@ -35,15 +39,21 @@ export async function seedPublicSurveyFixture(
     invitationStatus?: 'PENDING' | 'SENT' | 'ANSWERED' | 'EXPIRED' | 'REVOKED';
     invitationExpiresAt?: Date;
     sessionLinkActive?: boolean;
+    dni1?: string;
+    dni2?: string;
   } = {},
 ): Promise<SeededPublicSurvey> {
-  const suffix = options.suffix ?? 'pub';
+  fixtureSeq += 1;
+  const suffix = options.suffix ?? `pub-${fixtureSeq}`;
+  const dni1 = options.dni1 ?? String(10_000_000 + fixtureSeq * 2);
+  const dni2 = options.dni2 ?? String(10_000_001 + fixtureSeq * 2);
+  const startTime = `${String(8 + (fixtureSeq % 12)).padStart(2, '0')}:${String((fixtureSeq * 7) % 60).padStart(2, '0')}`;
   const programId = await createSurveyTestProgram(prisma, `prog-${suffix}`);
   const { catalogVersionId, executionId, templateVersionId, objectiveId } =
     await createSurveyTestCatalogAndExecution(prisma, {
       programId,
       catalogVersionId: `cat-${suffix}`,
-      catalogNumber: 1,
+      catalogNumber: fixtureSeq,
       executionId: `exec-${suffix}`,
       templateId: `tpl-${suffix}`,
       templateCode: `ENC-${suffix.toUpperCase()}`,
@@ -89,7 +99,7 @@ export async function seedPublicSurveyFixture(
         id: `stk-1-${suffix}`,
         kind: 'PERSON',
         fullName: 'Lucía Paredes',
-        dni: '12345678',
+        dni: dni1,
         email: 'lucia@example.com',
         position: 'Gerente de TI',
         status: 'ACTIVE',
@@ -99,7 +109,7 @@ export async function seedPublicSurveyFixture(
         id: `stk-2-${suffix}`,
         kind: 'PERSON',
         fullName: 'Mateo Quispe',
-        dni: '87654321',
+        dni: dni2,
         email: 'mateo@example.com',
         position: 'Arquitecto',
         status: 'ACTIVE',
@@ -139,7 +149,7 @@ export async function seedPublicSurveyFixture(
       stakeholderType: 'EMPLOYER',
       stakeholderListId: list.id,
       sessionDate: new Date('2026-12-02T00:00:00.000Z'),
-      startTime: '10:00',
+      startTime,
       modality: 'IN_PERSON',
       createdBy: 'user-1',
     },
@@ -296,6 +306,8 @@ export async function seedPublicSurveyFixture(
     listId: list.id,
     member1Id,
     member2Id,
+    dni1,
+    dni2,
     oeQuestionId,
     openQuestionId,
     level1Id,

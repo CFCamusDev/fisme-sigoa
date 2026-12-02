@@ -12,7 +12,11 @@ describe('PrismaSurveyParticipationReader Integration (PostgreSQL real, HU-038, 
 
   it('counts responses from both channels for the target survey only', async () => {
     const target = await seedPublicSurveyFixture(prisma, { suffix: 'part-1' });
-    const other = await seedPublicSurveyFixture(prisma, { suffix: 'part-2' });
+    const other = await seedPublicSurveyFixture(prisma, {
+      suffix: 'part-2',
+      dni1: '22345678',
+      dni2: '27654321',
+    });
 
     expect(await reader.countAnswered(target.surveyId)).toBe(0);
 

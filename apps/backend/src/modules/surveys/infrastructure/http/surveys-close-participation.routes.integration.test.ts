@@ -43,7 +43,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
     createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['PRESIDENTE_COMITE'],
+      roles: ['COMMITTEE_PRESIDENT'],
     });
 
   async function addExtraMember(listId: string, suffix: string, dni: string): Promise<string> {
@@ -186,8 +186,8 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
         });
 
     const [r1, r2, r3, closeRes] = await Promise.all([
-      submit('12345678', 'Lucía Paredes'),
-      submit('87654321', 'Mateo Quispe'),
+      submit(seeded.dni1, 'Lucía Paredes'),
+      submit(seeded.dni2, 'Mateo Quispe'),
       submit('55667788', 'Miembro r3'),
       request(app)
         .post(`/surveys/${seeded.surveyId}/close`)
