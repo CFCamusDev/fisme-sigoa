@@ -14,6 +14,14 @@ import {
   evaluateTestPostgresStatus,
   probeTestPostgres,
 } from './postgres-test-probe.mjs';
+import {
+  buildCombinedLocalReport,
+  buildRerunPlan,
+  collectFixDiffBetweenCommits,
+  evaluateRerunThreshold,
+  parseRerunArgs,
+  validateCombinedLocalEvidence,
+} from './rerun-failed.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
 
 export {
@@ -2607,19 +2615,88 @@ async function runCli() {
     `\nIniciando verificación local de PR (Modo: ${mode}, Rama: ${currentBranch}, Grupos en paralelo: ${jobs})...\n`,
   );
 
-  const rawPlan = buildExecutionPlan(mode, { only, baseBranch });
   const forceAll = args.includes('--force-all');
   const explainMode = args.includes('--explain');
   const isCi = Boolean(process.env.CI);
-  const changedFilesForScope = collectChangedFiles({
+  let rerunArgs;
+  try {
+    rerunArgs = parseRerunArgs(args);
+  } catch (error) {
+    console.error(`❌ ${error.message}`);
+    process.exit(1);
+  }
+
+  let rerunContext = null;
+  let changedFilesForScope = collectChangedFiles({
     base: baseBranch,
     mergeBase: true,
   });
-  const selectionResult = runSelection({
+  let selectionResult = runSelection({
     base: baseBranch,
     mergeBase: true,
     changedFiles: changedFilesForScope,
   });
+
+  if (rerunArgs.rerunFailed && mode === 'local') {
+    const baseReportPath = path.join(process.cwd(), 'node_modules', '.cache', 'sigoa-verify', 'last-report.json');
+    let baseReport = null;
+    if (fs.existsSync(baseReportPath)) {
+      try {
+        baseReport = JSON.parse(fs.readFileSync(baseReportPath, 'utf-8'));
+      } catch {
+        baseReport = null;
+      }
+    }
+    const { fixDiffFiles, fixCommits } = baseReport?.headSha
+      ? collectFixDiffBetweenCommits(baseReport.headSha, process.cwd())
+      : { fixDiffFiles: [], fixCommits: [] };
+    const fixSelection = runSelection({
+      base: baseReport?.headSha || baseBranch,
+      changedFiles: fixDiffFiles,
+    });
+    const threshold = evaluateRerunThreshold({
+      baseReport,
+      currentHeadSha: currentHeadSha,
+      currentBranch,
+      fixDiffFiles,
+      fixCommits,
+      declaredCauses: rerunArgs.causes,
+      selectionResult: fixSelection,
+    });
+
+    if (threshold.decision === 'blocked') {
+      console.error(`❌ ${threshold.reason}`);
+      process.exit(1);
+    }
+    if (threshold.decision === 'none') {
+      console.log(`✔ ${threshold.reason}`);
+      process.exit(0);
+    }
+    if (threshold.decision === 'full') {
+      if (rerunArgs.noFallback) {
+        console.error(`❌ Repetición parcial rechazada por umbral (${threshold.reason})`);
+        process.exit(1);
+      }
+      console.warn(`⚠ Umbral excedido (${threshold.reason}). Ejecutando verify:local completo...`);
+    } else if (threshold.decision === 'partial') {
+      const rerunPlan = buildRerunPlan({
+        baseReport,
+        thresholdResult: threshold,
+        selectionResult: fixSelection,
+        fixDiffFiles,
+      });
+      only = rerunPlan.onlyCheckIds;
+      changedFilesForScope = rerunPlan.fixDiffFiles;
+      selectionResult = fixSelection;
+      rerunContext = { baseReport, rerunPlan, declaredCauses: rerunArgs.causes, fixCommits };
+      if (rerunArgs.explain) {
+        console.log('Plan de repetición dirigida (--explain):');
+        for (const line of rerunPlan.explain) console.log(`  ${line}`);
+      }
+    }
+  }
+
+  const rawPlan = buildExecutionPlan(mode, { only, baseBranch });
   const scopeSummary = buildScopeSummary(selectionResult, {
     ci: isCi,
     forceAll,

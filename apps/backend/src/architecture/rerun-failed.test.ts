@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildCombinedLocalReport,
+  buildRerunPlan,
+  evaluateRerunThreshold,
+  validateCombinedLocalEvidence,
+  // @ts-expect-error script ESM sin declaraciones .d.ts
+} from '../../../../scripts/ci/rerun-failed.mjs';
+
+function makeBaseReport(overrides: Record<string, unknown> = {}) {
+  return {
+    mode: 'local',
+    branch: 'feature/HU-090-test',
+    headSha: 'aaa1111',
+    completedAt: new Date().toISOString(),
+    cleanWorkingTree: true,
+    overallStatus: 'failed',
+    testDatabase: { reachable: true, fsync: 'off' },
+    checks: [
+      {
+        id: 'unit-tests',
+        group: 'cobertura',
+        parallelGroup: 'cobertura',
+        status: 'failed',
+        error: 'apps/backend/src/modules/users/application/create-user.test.ts failed',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe('rerun-failed (HU-090, CA2, CA3, CA4)', () => {
+  it('plans only failed checks and affected tests', () => {
+    const baseReport = makeBaseReport();
+    const threshold = evaluateRerunThreshold({
+      baseReport,
+      currentHeadSha: 'bbb2222',
+      currentBranch: 'feature/HU-090-test',
+      fixDiffFiles: ['apps/backend/src/modules/users/application/create-user.ts'],
+      fixCommits: ['fix(users): handle empty email'],
+      declaredCauses: 1,
+      selectionResult: {
+        mode: 'affected',
+        selection: {
+          backendUnit: ['apps/backend/src/modules/users/application/create-user.test.ts'],
+          backendIntegration: [],
+          frontend: [],
+          shared: [],
+          e2e: { scope: 'none', reason: 'Sin cambios E2E' },
+        },
+      },
+    });
+
+    expect(threshold.decision).toBe('partial');
+
+    const plan = buildRerunPlan({
+      baseReport,
+      thresholdResult: threshold,
+      selectionResult: {
+        selection: {
+          backendUnit: ['apps/backend/src/modules/users/application/create-user.test.ts'],
+          backendIntegration: [],
+          frontend: [],
+          shared: [],
+          e2e: { scope: 'none' },
+        },
+      },
+      fixDiffFiles: ['apps/backend/src/modules/users/application/create-user.ts'],
+    });
+
+    expect(plan.onlyCheckIds).toEqual(
+      expect.arrayContaining(['unit-tests', 'format', 'lint', 'typecheck']),
+    );
+    expect(plan.onlyCheckIds).not.toContain('e2e');
+    expect(plan.onlyCheckIds).not.toContain('integration-tests');
+    expect(plan.failedTestFiles).toEqual([
+      'apps/backend/src/modules/users/application/create-user.test.ts',
+    ]);
+  });
+
+  it('refuses partial rerun for each threshold condition', () => {
+    // Condición 1: 3+ causas
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport(),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['fix(users): fix a'],
+        declaredCauses: 3,
+      }).decision,
+    ).toBe('full');
+
+    // Condición 2: 2+ grupos fallidos
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport({
+          checks: [
+            { id: 'unit-tests', parallelGroup: 'cobertura', status: 'failed' },
+            { id: 'integration-tests', parallelGroup: 'integracion', status: 'failed' },
+          ],
+        }),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['fix(users): fix a'],
+      }).decision,
+    ).toBe('full');
+
+    // Condición 3: archivo transversal
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport(),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['packages/shared/src/users.ts'],
+        fixCommits: ['fix(shared): update schema'],
+      }).decision,
+    ).toBe('full');
+
+    // Condición 4: > 10 archivos y contrato
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport(),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: Array.from({ length: 11 }, (_, i) => `apps/backend/src/f${i}.ts`),
+        fixCommits: ['fix(users): many files'],
+      }).decision,
+    ).toBe('full');
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport(),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/openapi/openapi.json'],
+        fixCommits: ['fix(api): update openapi'],
+      }).decision,
+    ).toBe('full');
+
+    // Condición 5: fallo de infraestructura
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport({
+          checks: [
+            {
+              id: 'integration-tests',
+              parallelGroup: 'integracion',
+              status: 'failed',
+              error: 'ECONNREFUSED 127.0.0.1:5434',
+            },
+          ],
+        }),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['fix(users): retry'],
+      }).decision,
+    ).toBe('full');
+
+    // Condición 6: > 24 h, otra rama, o commit no fix(...)
+    const oldDate = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport({ completedAt: oldDate }),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['fix(users): late'],
+      }).decision,
+    ).toBe('full');
+    expect(
+      evaluateRerunThreshold({
+        baseReport: makeBaseReport(),
+        currentHeadSha: 'bbb2222',
+        currentBranch: 'feature/HU-090-test',
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['feat(users): add something else'],
+      }).decision,
+    ).toBe('full');
+  });
+
+  it('rejects underdeclared causes', () => {
+    const res = evaluateRerunThreshold({
+      baseReport: makeBaseReport({
+        checks: [
+          { id: 'lint', parallelGroup: 'estaticas', status: 'failed' },
+          { id: 'unit-tests', parallelGroup: 'cobertura', status: 'failed' },
+        ],
+      }),
+      currentHeadSha: 'bbb2222',
+      currentBranch: 'feature/HU-090-test',
+      fixDiffFiles: ['apps/backend/src/a.ts'],
+      fixCommits: ['fix(users): fix'],
+      declaredCauses: 1,
+    });
+    expect(res.decision).toBe('full');
+  });
+
+  it('blocks third round on the same cause', () => {
+    const res = evaluateRerunThreshold({
+      baseReport: makeBaseReport({ combined: true, round: 2 }),
+      currentHeadSha: 'ccc3333',
+      currentBranch: 'feature/HU-090-test',
+      fixDiffFiles: ['apps/backend/src/a.ts'],
+      fixCommits: ['fix(users): third attempt'],
+    });
+    expect(res.decision).toBe('blocked');
+    expect(res.blocked).toBe(true);
+  });
+
+  it('accepts combined evidence only for fix-only diffs on a clean head', () => {
+    const baseReport = makeBaseReport();
+    const combined = buildCombinedLocalReport({
+      baseReport,
+      rerunReport: {
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'bbb2222',
+        completedAt: new Date().toISOString(),
+        cleanWorkingTree: true,
+        overallStatus: 'ok',
+        checks: [],
+      },
+      declaredCauses: 1,
+      plan: { onlyCheckIds: ['unit-tests'], explain: ['Decisión: partial'] },
+      fixCommits: ['fix(users): handle empty email'],
+    });
+
+    expect(
+      validateCombinedLocalEvidence(combined, {
+        currentHeadSha: 'bbb2222',
+        isTreeClean: true,
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      validateCombinedLocalEvidence(combined, {
+        currentHeadSha: 'ccc3333',
+        isTreeClean: true,
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      validateCombinedLocalEvidence(combined, { currentHeadSha: 'bbb2222', isTreeClean: true }, [
+        'feat(users): non fix commit',
+      ]).valid,
+    ).toBe(false);
+  });
+});
