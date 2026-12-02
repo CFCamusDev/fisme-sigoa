@@ -1,4 +1,4 @@
-import { createFileRoute, useSearch } from '@tanstack/react-router';
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
 import { z } from 'zod';
 import { StakeholdersPage } from '@/features/stakeholders';
 import { guardPermission } from '@/lib/permission-guard';
@@ -15,5 +15,16 @@ export const Route = createFileRoute('/_app/constituyentes')({
 
 function StakeholdersRouteComponent() {
   const search = useSearch({ strict: false }) as { editar?: string };
-  return <StakeholdersPage initialEditId={search.editar} />;
+  const navigate = useNavigate();
+  return (
+    <StakeholdersPage
+      initialEditId={search.editar}
+      onViewDetail={(stakeholder) =>
+        void navigate({
+          to: '/constituyentes/$stakeholderId',
+          params: { stakeholderId: stakeholder.id },
+        })
+      }
+    />
+  );
 }
