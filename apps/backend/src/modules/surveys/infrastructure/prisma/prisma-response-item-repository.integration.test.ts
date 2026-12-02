@@ -4,7 +4,11 @@ import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { PrismaResponseItemRepository } from './prisma-response-item-repository.js';
 import { PrismaSurveyRepository } from './prisma-survey-repository.js';
 import { PrismaSurveyResponseRepository } from './prisma-survey-response-repository.js';
-import { createSurveyTestProgram, createSurveyTestScale } from './survey-integration-fixtures.js';
+import {
+  createSurveyTestCatalogAndExecution,
+  createSurveyTestProgram,
+  createSurveyTestScale,
+} from './survey-integration-fixtures.js';
 
 describe('PrismaResponseItemRepository Integration (PostgreSQL real, HU-038, T-038-26)', () => {
   const { getPrisma } = useTestDatabase();
@@ -28,9 +32,19 @@ describe('PrismaResponseItemRepository Integration (PostgreSQL real, HU-038, T-0
     const hour = String(8 + (counter % 12)).padStart(2, '0');
     const minute = String((counter * 13) % 60).padStart(2, '0');
     const programId = await createSurveyTestProgram(prisma, `prog-item-${suffix}`);
+    const { catalogVersionId, executionId, templateVersionId, objectiveId } =
+      await createSurveyTestCatalogAndExecution(prisma, {
+        programId,
+        catalogVersionId: `cat-item-${suffix}`,
+        catalogNumber: counter,
+        executionId: `exec-item-${suffix}`,
+        templateId: `tpl-item-${suffix}`,
+        templateCode: `ENC-ITEM-${counter}`,
+        templateVersionId: `tplv-item-${suffix}`,
+      });
     const scaleId = await createSurveyTestScale(prisma, {
       id: `scale-item-${suffix}`,
-      code: `EVIDENCE_${suffix}`,
+      code: `EVIDENCE_${suffix.toUpperCase()}`,
       name: `Escala ${suffix}`,
     });
 
@@ -98,6 +112,10 @@ describe('PrismaResponseItemRepository Integration (PostgreSQL real, HU-038, T-0
         kind: 'PROCESS',
         title: 'Sección 1',
         order: 1,
+        processExecutionId: executionId,
+        processType: 'P623',
+        templateVersionId,
+        catalogVersionId,
         createdBy: 'user-1',
       },
     });
@@ -121,6 +139,7 @@ describe('PrismaResponseItemRepository Integration (PostgreSQL real, HU-038, T-0
           id: q1Id,
           sectionId: sec1.id,
           type: 'OE',
+          educationalObjectiveId: objectiveId,
           text: 'Pregunta 1',
           scaleId,
           required: true,
@@ -131,6 +150,7 @@ describe('PrismaResponseItemRepository Integration (PostgreSQL real, HU-038, T-0
           id: q2Id,
           sectionId: sec1.id,
           type: 'OE',
+          educationalObjectiveId: objectiveId,
           text: 'Pregunta 2',
           scaleId,
           required: true,
