@@ -52,6 +52,7 @@ import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-s
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
 import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-scale-reader.js';
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
+import { PrismaSurveySessionLinkRepository } from './infrastructure/prisma/prisma-survey-session-link-repository.js';
 import { PrismaSurveySessionReader } from './infrastructure/prisma/prisma-survey-session-reader.js';
 import { PrismaSurveyTemplateReader } from './infrastructure/prisma/prisma-survey-template-reader.js';
 import {
@@ -108,6 +109,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
   const catalogReader = new PrismaSurveyCatalogReader(deps.dbProvider);
   const templateReader = new PrismaSurveyTemplateReader(deps.dbProvider);
   const scaleReader = new PrismaSurveyScaleReader(deps.dbProvider);
+  const sessionLinkRepository = new PrismaSurveySessionLinkRepository(deps.dbProvider);
   const minParticipationProvider = new ParameterMinParticipationProvider(
     deps.minParticipationResolver,
   );
@@ -133,6 +135,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     sectionRepository,
     questionRepository,
     sessionReader,
+    sessionLinkRepository,
     catalogReader,
     scaleReader,
     permissionChecker: deps.permissionChecker,

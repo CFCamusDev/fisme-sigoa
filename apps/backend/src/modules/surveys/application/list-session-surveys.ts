@@ -40,6 +40,10 @@ export class ListSessionSurveysUseCase {
       }),
     );
 
+    const activeLinkIds = new Set(
+      await this.deps.sessionLinkRepository.listActiveSurveyIds(surveys.map((survey) => survey.id)),
+    );
+
     const allQuestions = perSurveyData.flatMap((entry) => entry.questions);
     const objectiveIds = [
       ...new Set(
@@ -75,6 +79,7 @@ export class ListSessionSurveysUseCase {
         questions,
         items,
         scales,
+        sessionLinkActive: survey.status === 'PUBLISHED' && activeLinkIds.has(survey.id),
       }),
     );
 
