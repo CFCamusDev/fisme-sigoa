@@ -55,6 +55,7 @@ export const STATUS = {
   OBSOLETE: { label: 'Obsoleta', tone: 'neutral' },
 
   // Invitaciones y encuestas
+  PENDING: { label: 'Pendiente', tone: 'neutral' },
   SENT: { label: 'Enviada', tone: 'info' },
   ANSWERED: { label: 'Respondida', tone: 'success' },
   EXPIRED: { label: 'Expirada', tone: 'warning' },
