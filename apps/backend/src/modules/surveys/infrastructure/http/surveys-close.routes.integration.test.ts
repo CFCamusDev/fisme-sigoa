@@ -2,8 +2,6 @@ import { surveyDtoSchema } from '@sigoa/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../../app.js';
-import { createAuthServices } from '../../../../modules/auth/index.js';
-import { createAuthorizationServices } from '../../../../modules/authorization/index.js';
 import { setupAppRoutes } from '../../../../routes.js';
 import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
@@ -260,22 +258,16 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
     const customApp = createApp({
       env,
       setupRoutes: (instance) => {
-        const authServices = createAuthServices({
-          dbProvider: uow,
-          env,
-        });
-        const authzServices = createAuthorizationServices({
-          dbProvider: uow,
-          unitOfWork: uow,
-          auditLogger: auditServices.auditLogger,
-        });
         const surveysModule = createSurveysModule({
           unitOfWork: uow,
           auditLogger: auditServices.auditLogger,
           dbProvider: uow,
-          authenticate: authServices.authenticate,
-          requirePermission: authzServices.requirePermission,
-          permissionChecker: authzServices.authorizer,
+          authenticate: (req, _res, next) => {
+            (req as unknown as { user?: { id: string } }).user = { id: president.userId };
+            next();
+          },
+          requirePermission: () => (_req, _res, next) => next(),
+          permissionChecker: { assertAllowed: async () => undefined },
           minParticipationResolver: { resolveAt: async () => ({ MIN_PARTICIPACION: 3 }) },
           participationReader: { countAnswered: async () => 3 },
           invitationRevoker: { revokePending },
