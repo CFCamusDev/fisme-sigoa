@@ -49,6 +49,17 @@ describe('POST /surveys/:id/invitations/resend (PostgreSQL real, HU-036, T-036-2
     await prisma.program.create({
       data: { id: 'prog-1', code: 'EPIS', name: 'Ingeniería de Sistemas', faculty: 'FISME' },
     });
+    await prisma.parameter.createMany({
+      data: [
+        { key: 'UMBRAL_LOGRADO', value: 14, effectiveFromSemesterId: null },
+        { key: 'META_AG', value: 70, effectiveFromSemesterId: null },
+        { key: 'PESO_DIRECTA', value: 70, effectiveFromSemesterId: null },
+        { key: 'PESO_INDIRECTA', value: 30, effectiveFromSemesterId: null },
+        { key: 'MIN_PARTICIPACION', value: 4, effectiveFromSemesterId: null },
+        { key: 'TOKEN_DIAS', value: 7, effectiveFromSemesterId: null },
+        { key: 'LOGIN_INTENTOS', value: 5, effectiveFromSemesterId: null },
+      ],
+    });
     const list = await prisma.stakeholderList.create({
       data: {
         id: 'list-1',
