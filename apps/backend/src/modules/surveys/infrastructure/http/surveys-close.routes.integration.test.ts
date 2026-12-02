@@ -4,10 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../../app.js';
 import { createAuthServices } from '../../../../modules/auth/index.js';
 import { createAuthorizationServices } from '../../../../modules/authorization/index.js';
-import {
-  ParameterResolver,
-  PrismaParameterRepository,
-} from '../../../../modules/parameters/index.js';
 import { setupAppRoutes } from '../../../../routes.js';
 import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
@@ -266,14 +262,13 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
       setupRoutes: (instance) => {
         const authServices = createAuthServices({
           dbProvider: uow,
-          auditLogger: auditServices.auditLogger,
           env,
         });
         const authzServices = createAuthorizationServices({
           dbProvider: uow,
+          unitOfWork: uow,
           auditLogger: auditServices.auditLogger,
         });
-        const parameterResolver = new ParameterResolver(new PrismaParameterRepository(uow));
         const surveysModule = createSurveysModule({
           unitOfWork: uow,
           auditLogger: auditServices.auditLogger,
@@ -281,7 +276,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
           authenticate: authServices.authenticate,
           requirePermission: authzServices.requirePermission,
           permissionChecker: authzServices.authorizer,
-          minParticipationResolver: parameterResolver,
+          minParticipationResolver: { resolveAt: async () => 3 },
           participationReader: { countAnswered: async () => 3 },
           invitationRevoker: { revokePending },
           resultsCalculator: { calculate },
