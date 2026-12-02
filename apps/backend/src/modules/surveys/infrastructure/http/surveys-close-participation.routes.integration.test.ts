@@ -102,7 +102,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
 
     const rejected = await request(app)
       .post(`/surveys/${seeded.surveyId}/close`)
-      .set('Authorization', `Bearer ${president.accessToken}`)
+      .set('Authorization', `Bearer ${president.token}`)
       .send({});
 
     expect(rejected.status).toBe(409);
@@ -110,7 +110,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
 
     const closed = await request(app)
       .post(`/surveys/${seeded.surveyId}/close`)
-      .set('Authorization', `Bearer ${president.accessToken}`)
+      .set('Authorization', `Bearer ${president.token}`)
       .send({ reason: 'Cierre extraordinario por término del periodo académico' });
 
     expect(closed.status).toBe(200);
@@ -161,7 +161,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
 
     const res = await request(app)
       .post(`/surveys/${seeded.surveyId}/close`)
-      .set('Authorization', `Bearer ${president.accessToken}`)
+      .set('Authorization', `Bearer ${president.token}`)
       .send({});
 
     expect(res.status).toBe(200);
@@ -191,7 +191,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
       submit('55667788', 'Miembro r3'),
       request(app)
         .post(`/surveys/${seeded.surveyId}/close`)
-        .set('Authorization', `Bearer ${president.accessToken}`)
+        .set('Authorization', `Bearer ${president.token}`)
         .send({ reason: 'Cierre concurrente con respuestas en curso' }),
     ]);
 
@@ -206,7 +206,7 @@ describe('POST /surveys/:id/close with real participation (PostgreSQL real, HU-0
 
     const closeAudit = await prisma.auditLog.findFirst({
       where: { entity: 'Survey', entityId: seeded.surveyId, action: 'STATE_CHANGE' },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { timestamp: 'desc' },
     });
     expect((closeAudit?.after as { answered?: number } | null)?.answered).toBe(storedCount);
   }, 5_000);
