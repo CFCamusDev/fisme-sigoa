@@ -50,14 +50,15 @@ export async function seedPublicSurveyFixture(
       templateVersionId: `tplv-${suffix}`,
     });
 
+  const normalizedCodeSuffix = suffix.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
   const scaleId = await createSurveyTestScale(prisma, {
     id: `scale-${suffix}`,
-    code: `EVIDENCE_${suffix.toUpperCase()}`,
+    code: `EVIDENCE_${normalizedCodeSuffix}`,
     name: `Escala ${suffix}`,
   });
   const otherScaleId = await createSurveyTestScale(prisma, {
     id: `scale-other-${suffix}`,
-    code: `OTHER_${suffix.toUpperCase()}`,
+    code: `OTHER_${normalizedCodeSuffix}`,
     name: `Otra escala ${suffix}`,
   });
 
