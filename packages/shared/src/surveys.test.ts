@@ -130,6 +130,9 @@ describe('surveys schemas', () => {
       title: 'Encuesta EPIS 2026',
       status: 'DRAFT',
       minParticipation: 60,
+      publishedAt: null,
+      closedAt: null,
+      closeReason: null,
       createdAt: '2026-11-30T10:00:00.000Z',
       updatedAt: '2026-11-30T10:00:00.000Z',
       sections: [

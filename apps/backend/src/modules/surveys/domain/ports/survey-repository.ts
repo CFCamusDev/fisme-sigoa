@@ -10,9 +10,19 @@ export interface CreateSurveyInput {
   readonly createdAt?: Date;
 }
 
+export interface TransitionSurveyInput {
+  readonly id: string;
+  readonly from: SurveyStatus;
+  readonly to: SurveyStatus;
+  readonly actorId: string;
+  readonly at: Date;
+  readonly reason?: string | null;
+}
+
 export interface SurveyRepository {
   create(input: CreateSurveyInput): Promise<Survey>;
   findById(id: string): Promise<Survey | null>;
   findByIdForUpdate(id: string): Promise<Survey | null>;
   listBySession(sessionId: string): Promise<readonly Survey[]>;
+  transition(input: TransitionSurveyInput): Promise<Survey | null>;
 }

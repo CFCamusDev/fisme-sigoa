@@ -920,6 +920,11 @@ model Survey {
   title            String
   status           SurveyStatus @default(DRAFT)
   minParticipation Int
+  publishedAt      DateTime?
+  publishedBy      String?
+  closedAt         DateTime?
+  closedBy         String?
+  closeReason      String?
   createdBy        String
   updatedBy        String?
   createdAt        DateTime     @default(now())

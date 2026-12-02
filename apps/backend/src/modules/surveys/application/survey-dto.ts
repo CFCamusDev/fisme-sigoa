@@ -56,6 +56,9 @@ export function buildSurveyDto(params: {
     title: params.survey.title,
     status: params.survey.status,
     minParticipation: params.survey.minParticipation,
+    publishedAt: params.survey.publishedAt ? params.survey.publishedAt.toISOString() : null,
+    closedAt: params.survey.closedAt ? params.survey.closedAt.toISOString() : null,
+    closeReason: params.survey.closeReason,
     createdAt: params.survey.createdAt.toISOString(),
     updatedAt: params.survey.updatedAt.toISOString(),
     sections: sortedSections.map((section) => {
