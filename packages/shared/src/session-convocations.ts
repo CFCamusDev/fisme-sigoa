@@ -97,3 +97,74 @@ export const sessionConvocationDtoSchema = z
   .strict();
 
 export type SessionConvocationDto = z.infer<typeof sessionConvocationDtoSchema>;
+
+export const CONVOCATION_BLOCK_REASONS = [
+  'NO_LIST',
+  'NO_RECIPIENTS_WITH_EMAIL',
+  'IN_THE_PAST',
+  'ALREADY_CONVOKED',
+  'NOT_CONVOKED',
+  'UNCHANGED',
+  'IN_PROGRESS',
+] as const;
+export type ConvocationBlockReasonValue = (typeof CONVOCATION_BLOCK_REASONS)[number];
+
+export const CONVOCATION_CHANGED_FIELDS = [
+  'sessionDate',
+  'startTime',
+  'modality',
+  'meetingUrl',
+] as const;
+export type ConvocationChangedFieldValue = (typeof CONVOCATION_CHANGED_FIELDS)[number];
+
+export const CONVOCATION_HISTORY_MAX = 20;
+
+export const convocationBlockReasonSchema = z.enum(CONVOCATION_BLOCK_REASONS);
+
+export const sessionConvocationDetailSchema = sessionConvocationDtoSchema.extend({
+  createdByName: z.string().nullable(),
+});
+
+export type SessionConvocationDetail = z.infer<typeof sessionConvocationDetailSchema>;
+
+export const convocationHistoryItemSchema = z
+  .object({
+    id: z.string(),
+    kind: convocationKindSchema,
+    createdAt: z.string(),
+    createdBy: z.string(),
+    createdByName: z.string().nullable(),
+    summary: convocationSummarySchema,
+  })
+  .strict();
+
+export type ConvocationHistoryItem = z.infer<typeof convocationHistoryItemSchema>;
+
+export const sessionConvocationOverviewSchema = z
+  .object({
+    sessionId: z.string(),
+    status: z.enum(['NOT_CONVOKED', 'CONVOKED']),
+    preview: convocationSnapshotSchema,
+    eligibility: z
+      .object({
+        withEmailCount: z.number().int().min(0),
+        withoutEmail: z.array(
+          z.object({ listMemberId: z.string(), fullName: z.string() }).strict(),
+        ),
+      })
+      .strict(),
+    canConvoke: z.boolean(),
+    convokeBlockReason: convocationBlockReasonSchema.nullable(),
+    change: z
+      .object({ changed: z.boolean(), fields: z.array(z.enum(CONVOCATION_CHANGED_FIELDS)) })
+      .strict(),
+    canUpdate: z.boolean(),
+    updateBlockReason: convocationBlockReasonSchema.nullable(),
+    retryableCount: z.number().int().min(0),
+    inProgress: z.boolean(),
+    latest: sessionConvocationDetailSchema.nullable(),
+    history: z.array(convocationHistoryItemSchema).max(CONVOCATION_HISTORY_MAX),
+  })
+  .strict();
+
+export type SessionConvocationOverview = z.infer<typeof sessionConvocationOverviewSchema>;

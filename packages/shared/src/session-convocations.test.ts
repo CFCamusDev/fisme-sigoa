@@ -3,6 +3,7 @@ import {
   CONVOCATION_MESSAGE_MAX_LENGTH,
   convokeSessionRequestSchema,
   retryConvocationRequestSchema,
+  sessionConvocationOverviewSchema,
   sessionConvocationDtoSchema,
 } from './session-convocations.js';
 
@@ -104,6 +105,69 @@ describe('sessionConvocationDtoSchema', () => {
         ...dto,
         recipients: [{ ...dto.recipients[1], failureReason: 'mailbox ana@example.test full' }],
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe('sessionConvocationOverviewSchema', () => {
+  const overview = {
+    sessionId: 's-1',
+    status: 'NOT_CONVOKED',
+    preview: {
+      sessionDate: '2026-12-10',
+      startTime: '10:00',
+      modality: 'IN_PERSON',
+      meetingUrl: null,
+    },
+    eligibility: { withEmailCount: 0, withoutEmail: [] },
+    canConvoke: false,
+    convokeBlockReason: 'NO_LIST',
+    change: { changed: false, fields: [] },
+    canUpdate: false,
+    updateBlockReason: 'NOT_CONVOKED',
+    retryableCount: 0,
+    inProgress: false,
+    latest: null,
+    history: [],
+  };
+
+  it('accepts an empty overview with every nullable field null', () => {
+    expect(sessionConvocationOverviewSchema.safeParse(overview).success).toBe(true);
+  });
+
+  it('rejects unknown fields, emails in the people without email and more than 20 history items', () => {
+    expect(sessionConvocationOverviewSchema.safeParse({ ...overview, extra: 1 }).success).toBe(
+      false,
+    );
+    expect(
+      sessionConvocationOverviewSchema.safeParse({
+        ...overview,
+        eligibility: {
+          withEmailCount: 0,
+          withoutEmail: [{ listMemberId: 'm', fullName: 'Ana', email: 'a@example.test' }],
+        },
+      }).success,
+    ).toBe(false);
+    const item = {
+      id: 'c',
+      kind: 'UPDATE',
+      createdAt: '2026-12-02T15:00:00.000Z',
+      createdBy: 'u',
+      createdByName: null,
+      summary: { sent: 0, failed: 0, pending: 0, withoutEmail: 0 },
+    };
+    expect(
+      sessionConvocationOverviewSchema.safeParse({
+        ...overview,
+        history: Array.from({ length: 21 }, () => item),
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects an unknown block reason', () => {
+    expect(
+      sessionConvocationOverviewSchema.safeParse({ ...overview, convokeBlockReason: 'OTHER' })
+        .success,
     ).toBe(false);
   });
 });
