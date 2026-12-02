@@ -207,6 +207,7 @@ export * from './domain/policies/stakeholder-list-type-fields.js';
 export * from './domain/policies/stakeholder-state-machine.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
+export * from './infrastructure/prisma/prisma-stakeholder-history-reader.js';
 export * from './infrastructure/prisma/prisma-stakeholder-mapper.js';
 export * from './infrastructure/prisma/prisma-stakeholder-repository.js';
 export * from './infrastructure/prisma/prisma-stakeholder-list-mapper.js';
