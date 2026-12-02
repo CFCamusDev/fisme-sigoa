@@ -13,7 +13,7 @@ import { z } from 'zod';
 
 export interface PublicSurveyFormValues {
   declarationAccepted: boolean;
-  respondent?:
+  respondent:
     | {
         fullName: string;
         dni: string;
@@ -44,9 +44,9 @@ export function buildPublicResponseDefaultValues(survey: PublicSurveyDto): Publi
 
   return {
     declarationAccepted: false,
-    ...(survey.access.requiresRespondentData
-      ? { respondent: { fullName: '', dni: '', position: '' } }
-      : {}),
+    respondent: survey.access.requiresRespondentData
+      ? { fullName: '', dni: '', position: '' }
+      : undefined,
     answers,
   };
 }
