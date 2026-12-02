@@ -59,24 +59,6 @@ export function createSessionSurveysRouter(deps: SurveysRouterDependencies): Rou
   return router;
 }
 
-export function createInvitationsRouter(deps: SurveysRouterDependencies): Router {
-  const router = Router();
-
-  // POST /invitations/:id/revoke (HU-036, T-036-13, RF-036, RS-002, RNF-008, RNF-009)
-  router.post(
-    '/:id/revoke',
-    deps.authenticate,
-    deps.requirePermission('invitacion.revocar', 'GLOBAL'),
-    validateRequest({
-      params: invitationIdParamSchema,
-      body: revokeInvitationRequestSchema,
-    }),
-    deps.controller.revokeInvitation,
-  );
-
-  return router;
-}
-
 export function createSurveyQuestionsRouter(deps: SurveysRouterDependencies): Router {
   const router = Router();
 
@@ -90,24 +72,6 @@ export function createSurveyQuestionsRouter(deps: SurveysRouterDependencies): Ro
       body: updateSurveyQuestionRequestSchema,
     }),
     deps.controller.editSurveyQuestion,
-  );
-
-  return router;
-}
-
-export function createInvitationsRouter(deps: SurveysRouterDependencies): Router {
-  const router = Router();
-
-  // POST /invitations/:id/revoke (HU-036, T-036-13, RF-036, RS-002, RNF-008, RNF-009)
-  router.post(
-    '/:id/revoke',
-    deps.authenticate,
-    deps.requirePermission('invitacion.revocar', 'GLOBAL'),
-    validateRequest({
-      params: invitationIdParamSchema,
-      body: revokeInvitationRequestSchema,
-    }),
-    deps.controller.revokeInvitation,
   );
 
   return router;

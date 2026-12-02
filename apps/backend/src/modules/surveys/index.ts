@@ -96,11 +96,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       sessionSurveys: Router(),
       surveyQuestions: Router(),
       surveys: Router(),
-      invitations: createInvitationsRouter({
-        controller,
-        authenticate: deps.authenticate,
-        requirePermission: deps.requirePermission,
-      }),
+      invitations: Router(),
     };
   }
 
