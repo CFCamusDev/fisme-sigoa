@@ -135,8 +135,8 @@ describe('POST /surveys/:id/invitations (PostgreSQL real, HU-036, T-036-24, CA1)
       skipped: 0,
     });
 
-    expect(emailSender.sentEmails).toHaveLength(2);
-    const urls = emailSender.sentEmails.map((m) => String(m.variables['surveyUrl']));
+    expect(emailSender.sent).toHaveLength(2);
+    const urls = emailSender.sent.map((m) => String(m.variables['surveyUrl']));
     expect(new Set(urls).size).toBe(2);
     expect(urls.every((u) => u.startsWith('https://sigoa.example.com/encuesta/'))).toBe(true);
 
@@ -210,6 +210,6 @@ describe('POST /surveys/:id/invitations (PostgreSQL real, HU-036, T-036-24, CA1)
     const parsed = invitationsBatchResultSchema.parse(response.body);
     expect(parsed.created).toBe(1);
     expect(parsed.withoutEmail).toBe(1);
-    expect(emailSender.sentEmails).toHaveLength(1);
+    expect(emailSender.sent).toHaveLength(1);
   }, 5_000);
 });

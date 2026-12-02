@@ -31,8 +31,8 @@ describe('EmailInvitationMailer (HU-036, T-036-11)', () => {
     ]);
 
     expect(results).toEqual([{ tokenHash: 'hash-1', sent: true }]);
-    expect(emailSender.sentEmails).toHaveLength(1);
-    const sent = emailSender.sentEmails[0]!;
+    expect(emailSender.sent).toHaveLength(1);
+    const sent = emailSender.sent[0]!;
     expect(sent.template).toBe('survey-invitation');
     expect(sent.variables['surveyUrl']).toBe(
       `${publicAppUrl}/encuesta/${encodeURIComponent('tok+1/2=')}`,
