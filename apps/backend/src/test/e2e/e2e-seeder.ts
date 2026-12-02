@@ -310,6 +310,13 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetStakeholders() {
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.session.updateMany({
+        where: { stakeholderListId: { not: null } },
+        data: { stakeholderListId: null },
+      });
       await prisma.stakeholderListMember.deleteMany();
       await prisma.stakeholderList.deleteMany();
       await prisma.stakeholder.deleteMany();
@@ -360,6 +367,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
       await prisma.surveyQuestion.deleteMany();
       await prisma.surveySection.deleteMany();
       await prisma.survey.deleteMany();
@@ -432,6 +443,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
       await prisma.invitation.deleteMany();
