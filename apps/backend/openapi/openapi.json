@@ -11274,6 +11274,9 @@
                       "title": "Encuesta empleadores 2026",
                       "status": "DRAFT",
                       "minParticipation": 3,
+                      "publishedAt": null,
+                      "closedAt": null,
+                      "closeReason": null,
                       "createdAt": "2026-12-01T10:00:00.000Z",
                       "updatedAt": "2026-12-01T10:00:00.000Z",
                       "sections": [
@@ -11416,6 +11419,9 @@
                   "title": "Encuesta empleadores 2026",
                   "status": "DRAFT",
                   "minParticipation": 3,
+                  "publishedAt": null,
+                  "closedAt": null,
+                  "closeReason": null,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -11665,6 +11671,9 @@
                   "title": "Encuesta empleadores 2026",
                   "status": "DRAFT",
                   "minParticipation": 3,
+                  "publishedAt": null,
+                  "closedAt": null,
+                  "closeReason": null,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -11738,6 +11747,228 @@
           },
           "409": {
             "description": "Conflicto de estado o regla de negocio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/surveys/{id}/publish": {
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Publicar encuesta en borrador",
+        "description": "Cambia la encuesta de DRAFT a PUBLISHED, bloquea la edición de preguntas y habilita invitaciones y enlace (RF-035, RS-025).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishSurveyRequest"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Encuesta publicada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyDto"
+                },
+                "example": {
+                  "id": "survey_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "title": "Encuesta empleadores 2026",
+                  "status": "PUBLISHED",
+                  "minParticipation": 3,
+                  "publishedAt": "2026-12-01T12:00:00.000Z",
+                  "closedAt": null,
+                  "closeReason": null,
+                  "createdAt": "2026-12-01T10:00:00.000Z",
+                  "updatedAt": "2026-12-01T12:00:00.000Z",
+                  "sections": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La encuesta no está en borrador o tiene preguntas sin escala.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/surveys/{id}/close": {
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Cerrar encuesta publicada",
+        "description": "Cambia la encuesta de PUBLISHED a CLOSED, revoca tokens pendientes y calcula resultados; bajo participación mínima exige motivo (RF-035, RN-054).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSurveyRequest"
+              },
+              "example": {
+                "reason": "Cierre autorizado por el comité al finalizar el periodo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Encuesta cerrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyDto"
+                },
+                "example": {
+                  "id": "survey_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "title": "Encuesta empleadores 2026",
+                  "status": "CLOSED",
+                  "minParticipation": 3,
+                  "publishedAt": "2026-12-01T12:00:00.000Z",
+                  "closedAt": "2026-12-01T18:00:00.000Z",
+                  "closeReason": "Cierre autorizado por el comité al finalizar el periodo",
+                  "createdAt": "2026-12-01T10:00:00.000Z",
+                  "updatedAt": "2026-12-01T18:00:00.000Z",
+                  "sections": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Transición inválida o participación bajo el mínimo sin motivo.",
             "content": {
               "application/json": {
                 "schema": {
@@ -15831,6 +16062,9 @@
           "title",
           "status",
           "minParticipation",
+          "publishedAt",
+          "closedAt",
+          "closeReason",
           "createdAt",
           "updatedAt",
           "sections"
@@ -15853,6 +16087,18 @@
             "type": "integer",
             "minimum": 0
           },
+          "publishedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "closeReason": {
+            "type": "string",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string"
           },
@@ -15864,6 +16110,22 @@
             "items": {
               "$ref": "#/components/schemas/SurveySectionDto"
             }
+          }
+        }
+      },
+      "PublishSurveyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "CloseSurveyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
           }
         }
       },
