@@ -147,7 +147,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
   it('returns 409 asking for a reason when participation is below the minimum', async () => {
     await seedPublishedSurvey('PUBLISHED');
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     const response = await postClose('survey-1', president.token).send({});
     expect(response.status).toBe(409);
@@ -164,7 +164,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
   it('closes the survey with a reason and keeps the audit record', async () => {
     await seedPublishedSurvey('PUBLISHED');
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     const response = await postClose('survey-1', president.token).send({
       reason: '  Cierre autorizado por el comité al finalizar el plazo  ',
@@ -193,7 +193,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
   it('returns 400 for invalid id, out-of-bounds reason or unknown fields', async () => {
     await seedPublishedSurvey('PUBLISHED');
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     expect((await postClose('s'.repeat(65), president.token).send({})).status).toBe(400);
     expect((await postClose('survey-1', president.token).send({ reason: 'corto' })).status).toBe(
@@ -222,7 +222,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
   }, 5_000);
 
   it('returns 404 when the survey does not exist', async () => {
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     const response = await postClose('survey-inexistente', president.token).send({
       reason: 'Motivo de cierre válido para encuesta inexistente',
@@ -232,7 +232,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
   it('returns 409 for the loser of two simultaneous closes', async () => {
     await seedPublishedSurvey('PUBLISHED');
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const payload = { reason: 'Cierre simultáneo controlado por transacción' };
 
     const [first, second] = await Promise.all([
@@ -251,7 +251,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
   it('closes without reason when participation meets minimum and invokes revoker and calculator', async () => {
     await seedPublishedSurvey('PUBLISHED');
-    const president = await createActor(['PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
 
     const revokePending = vi.fn().mockResolvedValue(4);
     const calculate = vi.fn().mockResolvedValue(undefined);
