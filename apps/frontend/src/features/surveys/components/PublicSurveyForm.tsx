@@ -48,7 +48,7 @@ export function PublicSurveyForm({
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<PublicSurveyFormValues>({
+  } = useForm({
     resolver: zodResolver(schema),
     defaultValues,
     shouldFocusError: true,

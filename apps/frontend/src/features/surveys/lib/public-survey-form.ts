@@ -13,11 +13,13 @@ import { z } from 'zod';
 
 export interface PublicSurveyFormValues {
   declarationAccepted: boolean;
-  respondent?: {
-    fullName: string;
-    dni: string;
-    position: string;
-  };
+  respondent?:
+    | {
+        fullName: string;
+        dni: string;
+        position: string;
+      }
+    | undefined;
   answers: Record<string, string>;
 }
 
