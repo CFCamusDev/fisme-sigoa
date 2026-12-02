@@ -15,10 +15,15 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
   const recipientReader = new PrismaInvitationRecipientReader(uow);
   const surveyRepo = new PrismaSurveyRepository(uow);
 
+  let sessionCounter = 0;
+
   async function seedSurveyWithMembers(
     suffix: string,
     members: Array<{ id: string; fullName: string; email: string | null }>,
   ): Promise<{ sessionId: string; surveyId: string; memberIds: string[] }> {
+    sessionCounter += 1;
+    const hour = String(8 + (sessionCounter % 12)).padStart(2, '0');
+    const minute = String((sessionCounter * 7) % 60).padStart(2, '0');
     const programId = await createSurveyTestProgram(prisma, `prog-${suffix}`);
     const list = await prisma.stakeholderList.create({
       data: {
@@ -57,7 +62,7 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
         stakeholderType: 'EMPLOYER',
         stakeholderListId: list.id,
         sessionDate: new Date('2026-12-01T00:00:00.000Z'),
-        startTime: '10:00',
+        startTime: `${hour}:${minute}`,
         modality: 'IN_PERSON',
         createdBy: 'user-1',
       },
