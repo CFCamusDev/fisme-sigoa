@@ -237,4 +237,68 @@ describe('PrismaSurveyRepository Integration (PostgreSQL real, T-034-28)', () =>
     expect(winners).toHaveLength(1);
     expect(losers).toHaveLength(2);
   }, 5_000);
+
+  it('allows concurrent findByIdForShare while blocking findByIdForUpdate until share finishes', async () => {
+    const sessionId = await createSurveyTestSession(prisma, { id: 'sess-share-lock' });
+    await repository.create({
+      id: 'survey-share-lock',
+      sessionId,
+      title: 'Encuesta con bloqueo compartido',
+      minParticipation: 3,
+      createdBy: 'user-1',
+    });
+
+    const events: string[] = [];
+    let markShareAcquired!: () => void;
+    const shareAcquired = new Promise<void>((resolve) => {
+      markShareAcquired = resolve;
+    });
+    let releaseShare!: () => void;
+    const holdShare = new Promise<void>((resolve) => {
+      releaseShare = resolve;
+    });
+
+    const uow1 = new PrismaUnitOfWork(prisma);
+    const repo1 = new PrismaSurveyRepository(uow1);
+    const firstSharePromise = uow1.run(async () => {
+      const locked = await repo1.findByIdForShare('survey-share-lock');
+      expect(locked?.id).toBe('survey-share-lock');
+      events.push('share1-acquired');
+      markShareAcquired();
+      await holdShare;
+      events.push('share1-releasing');
+    });
+
+    await shareAcquired;
+
+    const uow2 = new PrismaUnitOfWork(prisma);
+    const repo2 = new PrismaSurveyRepository(uow2);
+    await uow2.run(async () => {
+      const sharedAgain = await repo2.findByIdForShare('survey-share-lock');
+      expect(sharedAgain?.id).toBe('survey-share-lock');
+      events.push('share2-acquired');
+    });
+
+    const uowUpdate = new PrismaUnitOfWork(prisma);
+    const repoUpdate = new PrismaSurveyRepository(uowUpdate);
+    const updatePromise = uowUpdate.run(async () => {
+      const exclusive = await repoUpdate.findByIdForUpdate('survey-share-lock');
+      expect(exclusive?.id).toBe('survey-share-lock');
+      events.push('update-acquired');
+    });
+
+    // Yield macrotasks so PostgreSQL receives the FOR UPDATE query before releasing FOR SHARE
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(events).toEqual(['share1-acquired', 'share2-acquired']);
+
+    releaseShare();
+    await Promise.all([firstSharePromise, updatePromise]);
+
+    expect(events).toEqual([
+      'share1-acquired',
+      'share2-acquired',
+      'share1-releasing',
+      'update-acquired',
+    ]);
+  }, 5_000);
 });

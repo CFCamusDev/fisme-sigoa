@@ -23,6 +23,7 @@ export interface SurveyRepository {
   create(input: CreateSurveyInput): Promise<Survey>;
   findById(id: string): Promise<Survey | null>;
   findByIdForUpdate(id: string): Promise<Survey | null>;
+  findByIdForShare(id: string): Promise<Survey | null>;
   listBySession(sessionId: string): Promise<readonly Survey[]>;
   transition(input: TransitionSurveyInput): Promise<Survey | null>;
 }

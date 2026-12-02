@@ -1,4 +1,7 @@
-import type { Survey as PrismaSurveyRow } from '../../../../shared/prisma/generated/client.js';
+import {
+  Prisma,
+  type Survey as PrismaSurveyRow,
+} from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { Survey } from '../../domain/entities/survey.js';
 import { DuplicateSurveyTitleError } from '../../domain/errors/duplicate-survey-title-error.js';
@@ -48,6 +51,15 @@ export class PrismaSurveyRepository implements SurveyRepository {
   }
 
   async findByIdForUpdate(id: string): Promise<Survey | null> {
+    return this.findByIdWithLock(id, 'UPDATE');
+  }
+
+  async findByIdForShare(id: string): Promise<Survey | null> {
+    return this.findByIdWithLock(id, 'SHARE');
+  }
+
+  private async findByIdWithLock(id: string, mode: 'UPDATE' | 'SHARE'): Promise<Survey | null> {
+    const lockClause = mode === 'UPDATE' ? Prisma.raw('FOR UPDATE') : Prisma.raw('FOR SHARE');
     const rows = await this.dbProvider.get().$queryRaw<PrismaSurveyRow[]>`
       SELECT
         "id",
@@ -66,7 +78,7 @@ export class PrismaSurveyRepository implements SurveyRepository {
         "updatedAt"
       FROM "surveys"
       WHERE "id" = ${id}
-      FOR UPDATE
+      ${lockClause}
     `;
     const row = rows[0];
     return row ? mapPrismaSurveyRowToDomain(row) : null;
