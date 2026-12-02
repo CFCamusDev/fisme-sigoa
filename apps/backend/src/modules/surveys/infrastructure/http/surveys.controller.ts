@@ -1,6 +1,7 @@
 import type {
   CloseSurveyRequest,
   CreateSurveyRequest,
+  InvitationIdParam,
   ReorderSurveyRequest,
   SessionIdParam,
   SurveyIdParam,
@@ -186,6 +187,22 @@ export class SurveysController {
 
       const response = await this.resendPendingInvitationsUseCase!.execute({
         surveyId,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  revokeInvitation: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: invitationId } = getValidated(res).params as InvitationIdParam;
+
+      const response = await this.revokeInvitationUseCase!.execute({
+        invitationId,
         actorId,
       });
 

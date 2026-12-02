@@ -28,6 +28,7 @@ import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-sur
 import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
+  createInvitationsRouter,
   createSessionSurveysRouter,
   createSurveyQuestionsRouter,
   createSurveysRouter,
@@ -94,7 +95,11 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       sessionSurveys: Router(),
       surveyQuestions: Router(),
       surveys: Router(),
-      invitations: Router(),
+      invitations: createInvitationsRouter({
+        controller,
+        authenticate: deps.authenticate,
+        requirePermission: deps.requirePermission,
+      }),
     };
   }
 
@@ -277,7 +282,11 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
     }),
-    invitations: Router(),
+    invitations: createInvitationsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
   };
 }
 
