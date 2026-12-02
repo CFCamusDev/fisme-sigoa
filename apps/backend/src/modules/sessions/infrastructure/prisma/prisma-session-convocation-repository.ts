@@ -8,6 +8,7 @@ import type { ConvocationFailureReason } from '../../domain/policies/convocation
 import type {
   ActiveClaimInput,
   ClaimRecipientsInput,
+  ConvocationHistoryRecord,
   ConvocationRecipientRecord,
   ConvocationRecord,
   CreateConvocationInput,
@@ -98,6 +99,37 @@ export class PrismaSessionConvocationRepository implements SessionConvocationRep
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     return row ? mapConvocation(row) : null;
+  }
+
+  async listHistory(
+    sessionId: string,
+    limit: number,
+  ): Promise<readonly ConvocationHistoryRecord[]> {
+    const db = this.dbProvider.get();
+    const rows = await db.sessionConvocation.findMany({
+      where: { sessionId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+    });
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const groups = await db.sessionConvocationRecipient.groupBy({
+      by: ['convocationId', 'status'],
+      where: { convocationId: { in: rows.map((row) => row.id) } },
+      _count: { _all: true },
+    });
+    const countOf = (convocationId: string, status: string): number =>
+      groups.find((g) => g.convocationId === convocationId && g.status === status)?._count._all ??
+      0;
+
+    return rows.map((row) => ({
+      convocation: mapConvocation(row),
+      sent: countOf(row.id, 'SENT'),
+      failed: countOf(row.id, 'FAILED'),
+      pending: countOf(row.id, 'PENDING'),
+    }));
   }
 
   async listRecipients(convocationId: string): Promise<readonly ConvocationRecipientRecord[]> {

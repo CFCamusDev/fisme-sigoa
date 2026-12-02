@@ -64,10 +64,19 @@ export interface ActiveClaimInput {
   readonly leaseMs: number;
 }
 
+export interface ConvocationHistoryRecord {
+  readonly convocation: ConvocationRecord;
+  readonly sent: number;
+  readonly failed: number;
+  readonly pending: number;
+}
+
 export interface SessionConvocationRepository {
   /** Crea el lote con sus destinatarios ya reclamados por quien lo creó (envío en curso). */
   create(input: CreateConvocationInput): Promise<CreatedConvocation>;
   findLatestBySession(sessionId: string): Promise<ConvocationRecord | null>;
+  /** Lotes más recientes primero, con los conteos por estado de sus destinatarios. */
+  listHistory(sessionId: string, limit: number): Promise<readonly ConvocationHistoryRecord[]>;
   listRecipients(convocationId: string): Promise<readonly ConvocationRecipientRecord[]>;
   /**
    * Reclama de forma atómica los destinatarios Pendiente o Fallida sin envío en curso (arrendamiento vencido).

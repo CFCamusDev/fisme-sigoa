@@ -118,6 +118,7 @@ function createHarness(options: HarnessOptions = {}) {
       return { convocation: created, recipients };
     }),
     findLatestBySession: vi.fn().mockResolvedValue(options.latest ?? null),
+    listHistory: vi.fn().mockResolvedValue([]),
     listRecipients: vi.fn(async () => [...stored.values()]),
     claimRecipients: vi.fn().mockResolvedValue([]),
     markSent: vi.fn(async (id: string, sentAt: Date) => {

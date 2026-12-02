@@ -1,4 +1,5 @@
 export * from './attendee-repository.js';
+export * from './convocation-actor-reader.js';
 export * from './convocation-mailer.js';
 export * from './session-convocation-recipient-reader.js';
 export * from './session-convocation-repository.js';
