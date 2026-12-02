@@ -22,6 +22,10 @@ import {
   parseRerunArgs,
   validateCombinedLocalEvidence,
 } from './rerun-failed.mjs';
+import {
+  computePrismaMigrationsHash,
+  shouldSkipDisposableMigration,
+} from './prep-cache.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
 
 export {
@@ -2912,6 +2916,7 @@ async function runCli() {
 
     // Migración única: una plantilla de la ejecución de la que se clonan las bases de los grupos.
     let templatePreparation;
+    let templatePreparedHash = null;
     if (preparation?.status !== 'failed' && dbNameByGroup.size > 0) {
       const templateStart = Date.now();
       const check = {
@@ -2936,6 +2941,7 @@ async function runCli() {
         );
         if (!migrated.ok) throw new Error(migrated.error);
         await cloneFromTemplate(steps, process.env);
+        templatePreparedHash = computePrismaMigrationsHash(process.cwd());
       } catch (cause) {
         error = cause instanceof Error ? cause.message : String(cause);
       }
@@ -2949,6 +2955,30 @@ async function runCli() {
       console.log(
         `${error ? '✖' : '✔'} [preparacion] ${check.name} (${(templatePreparation.durationMs / 1000).toFixed(1)}s)`,
       );
+    }
+
+    if (templatePreparation?.status === 'ok') {
+      const currentPrismaHash = computePrismaMigrationsHash(process.cwd());
+      const skipMigration = shouldSkipDisposableMigration({
+        mode,
+        isCi,
+        isClean: args.includes('--clean'),
+        templatePreparedHash,
+        currentPrismaHash,
+      });
+      if (skipMigration.skip) {
+        for (const grp of groups) {
+          for (let i = 0; i < grp.steps.length; i += 1) {
+            if (grp.steps[i].id === 'disposable-db') {
+              grp.steps[i] = {
+                ...grp.steps[i],
+                skippedByScope: true,
+                scopeReason: skipMigration.reason,
+              };
+            }
+          }
+        }
+      }
     }
 
     if (preparation?.status === 'failed' || templatePreparation?.status === 'failed') {

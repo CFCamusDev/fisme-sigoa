@@ -6,6 +6,10 @@ import {
   validateCombinedLocalEvidence,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/rerun-failed.mjs';
+import {
+  shouldSkipDisposableMigration,
+  // @ts-expect-error script ESM sin declaraciones .d.ts
+} from '../../../../scripts/ci/prep-cache.mjs';
 
 function makeBaseReport(overrides: Record<string, unknown> = {}) {
   return {
@@ -246,5 +250,34 @@ describe('rerun-failed (HU-090, CA2, CA3, CA4)', () => {
         'feat(users): non fix commit',
       ]).valid,
     ).toBe(false);
+  });
+
+  it('skips disposable migration when hash matches template', () => {
+    const res = shouldSkipDisposableMigration({
+      mode: 'local',
+      isCi: false,
+      isClean: false,
+      templatePreparedHash: 'abc12345',
+      currentPrismaHash: 'abc12345',
+    });
+    expect(res.skip).toBe(true);
+    expect(res.reason).toContain('abc12345');
+  });
+
+  it('runs everything in standard full and clean modes', () => {
+    for (const opts of [
+      { mode: 'standard', isCi: false, isClean: false },
+      { mode: 'full', isCi: false, isClean: false },
+      { mode: 'local', isCi: false, isClean: true },
+      { mode: 'local', isCi: true, isClean: false },
+    ]) {
+      expect(
+        shouldSkipDisposableMigration({
+          ...opts,
+          templatePreparedHash: 'abc12345',
+          currentPrismaHash: 'abc12345',
+        }).skip,
+      ).toBe(false);
+    }
   });
 });
