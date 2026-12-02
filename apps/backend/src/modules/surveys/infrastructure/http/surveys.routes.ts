@@ -4,6 +4,7 @@ import {
   listSessionSurveysQuerySchema,
   publishSurveyRequestSchema,
   reorderSurveyRequestSchema,
+  resendInvitationsRequestSchema,
   sendInvitationsRequestSchema,
   sessionIdParamSchema,
   surveyIdParamSchema,
@@ -122,6 +123,18 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       body: sendInvitationsRequestSchema,
     }),
     deps.controller.sendInvitations,
+  );
+
+  // POST /surveys/:id/invitations/resend (HU-036, T-036-12, RF-036, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/invitations/resend',
+    deps.authenticate,
+    deps.requirePermission('invitacion.reenviar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: resendInvitationsRequestSchema,
+    }),
+    deps.controller.resendInvitations,
   );
 
   return router;
