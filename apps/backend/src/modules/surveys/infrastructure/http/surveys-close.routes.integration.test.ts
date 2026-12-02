@@ -276,7 +276,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
           authenticate: authServices.authenticate,
           requirePermission: authzServices.requirePermission,
           permissionChecker: authzServices.authorizer,
-          minParticipationResolver: { resolveAt: async () => 3 },
+          minParticipationResolver: { resolveAt: async () => ({ MIN_PARTICIPACION: 3 }) },
           participationReader: { countAnswered: async () => 3 },
           invitationRevoker: { revokePending },
           resultsCalculator: { calculate },
