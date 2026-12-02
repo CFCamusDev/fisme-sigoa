@@ -32,7 +32,7 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
 
     const stakeholderRows = members.map((m, idx) => ({
       id: `stk-${suffix}-${idx}`,
-      type: 'EMPLOYER' as const,
+      kind: 'EMPLOYER' as const,
       fullName: m.fullName,
       email: m.email,
       createdBy: 'user-1',
