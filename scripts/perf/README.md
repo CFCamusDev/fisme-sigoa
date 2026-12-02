@@ -47,12 +47,12 @@ El limitador general (`RATE_LIMIT_GENERAL_MAX`, 300 por minuto y por IP) cuenta 
 
 ## Verificación local (`verify-pr-local`)
 
-| Comando                                | Cobertura                                                            |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm verify:pr:quick`                 | Convenciones, calidad estática, auditoría y Docker Compose.          |
-| `pnpm verify:pr`                       | Lo anterior más integración con PostgreSQL, cobertura y compilación. |
-| `pnpm verify:pr:full`                  | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.   |
-| `pnpm verify:pr:status --require full` | Comprueba que el último informe sirve para el `HEAD` actual.         |
+| Comando                                   | Cobertura                                                                                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify:pr:quick`                    | Convenciones, calidad estática, auditoría y Docker Compose.                                                                                                                  |
+| `pnpm verify:pr`                          | Lo anterior más integración con PostgreSQL, cobertura y compilación.                                                                                                         |
+| `pnpm verify:pr:full`                     | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.                                                                                                           |
+| `pnpm verify:pr:status --require <nivel>` | Comprueba que el último informe sirve para el `HEAD` actual. Niveles: `quick < standard < full` (acumulativos), y `local` o `gate` (exactos; `gate` lee `gate-report.json`). |
 
 Las comprobaciones se reparten en grupos (`convenciones`, `integracion`, `e2e`, `cobertura`, `estaticas`, `imagenes`) que corren en paralelo. La preparación (`build:shared`, `db:generate` y la migración de una plantilla de base de datos) se hace una sola vez antes de los grupos; cada grupo con base de datos usa su propia base desechable `sigoa_verify_<hex>_test`, clonada de esa plantilla, y se elimina al terminar. El grupo `e2e` corre solo, al final, porque es sensible al tiempo.
 

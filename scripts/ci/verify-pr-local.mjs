@@ -1829,12 +1829,14 @@ export function reportFileFor(mode) {
 }
 
 /**
- * Valida que un informe last-report.json cumpla las reglas de frescura y confiabilidad (Reglas a - g).
+ * Valida que un informe de verificación cumpla las reglas de frescura y confiabilidad (Reglas a - g).
  * @param {Object} report
- * @param {{ currentHeadSha: string, currentBranch: string, isTreeClean: boolean, now?: Date }} currentContext
- * @param {{ requireMode?: 'quick'|'standard'|'full', maxAgeHours?: number, maxAuditAgeHours?: number }} [options={}]
+ * @param {{ currentHeadSha: string, currentBranch: string, isTreeClean: boolean, now?: Date, changedFiles?: string[] | null }} currentContext
+ * @param {{ requireMode?: 'quick'|'standard'|'full'|'local'|'gate', maxAgeHours?: number, maxAuditAgeHours?: number, requireScope?: boolean, rules?: Object }} [options={}]
  * @returns {{ valid: boolean, errors: string[], warnings: string[] }}
  */
+export const VALID_REQUIRE_MODES = ['quick', 'standard', 'full', 'local', 'gate'];
+
 export function verifyReportStatus(report, currentContext, options = {}) {
   const errors = [];
   const warnings = [];
@@ -1842,6 +1844,16 @@ export function verifyReportStatus(report, currentContext, options = {}) {
   const maxAgeHours = options.maxAgeHours || 24;
   const maxAuditAgeHours = options.maxAuditAgeHours || 2;
   const now = currentContext.now || new Date();
+
+  if (!VALID_REQUIRE_MODES.includes(requireMode)) {
+    return {
+      valid: false,
+      errors: [
+        `Nivel '${requireMode}' desconocido para --require. Valores válidos: ${VALID_REQUIRE_MODES.join(', ')}.`,
+      ],
+      warnings,
+    };
+  }
 
   if (!report || typeof report !== 'object') {
     return {
@@ -1871,22 +1883,30 @@ export function verifyReportStatus(report, currentContext, options = {}) {
     );
   }
 
-  // Regla (c): modo del informe cubre el nivel exigido (quick < standard < full)
+  // Regla (c): modo del informe cubre el nivel exigido (quick < standard < full; local y gate exactos)
   const modeLevels = { quick: 1, standard: 2, full: 3 };
-  const reportLevel = modeLevels[report.mode] || 0;
-  const requiredLevel = modeLevels[requireMode] || 1;
+  if (requireMode === 'local' || requireMode === 'gate') {
+    if (report.mode !== requireMode) {
+      errors.push(
+        `El informe cubre el modo '${report.mode}', pero se requiere el nivel exacto '${requireMode}'.`,
+      );
+    }
+  } else {
+    const reportLevel = modeLevels[report.mode] || 0;
+    const requiredLevel = modeLevels[requireMode] || 1;
 
-  if (reportLevel < requiredLevel) {
-    errors.push(
-      `El informe cubre el modo '${report.mode}', pero se requiere el nivel requerido '${requireMode}'.`,
-    );
+    if (reportLevel < requiredLevel) {
+      errors.push(
+        `El informe cubre el modo '${report.mode}', pero se requiere el nivel requerido '${requireMode}'.`,
+      );
+    }
   }
 
   // Regla (d): ningún check con fallos ni omitidos en el alcance requerido
   if (report.overallStatus === 'failed') {
     errors.push('El informe contiene verificaciones con estado de fallos.');
   }
-  if (report.overallStatus === 'omitted' && requireMode !== 'quick') {
+  if (report.overallStatus === 'omitted' && requireMode !== 'quick' && requireMode !== 'gate') {
     errors.push(
       'El informe contiene verificaciones con estado de omitidos dentro del alcance requerido.',
     );
@@ -1917,9 +1937,9 @@ export function verifyReportStatus(report, currentContext, options = {}) {
 
   // Regla (g): coherencia del alcance (scope) con los disparadores globales del diff
   if (!report.scope) {
-    if (options.requireScope) {
+    if (options.requireScope || requireMode === 'local') {
       errors.push(
-        'El informe no registra el alcance de ejecución (scope); con --require full es obligatorio. Ejecuta pnpm verify:pr:clean.',
+        `El informe no registra el alcance de ejecución (scope); con --require ${requireMode} es obligatorio. Ejecuta ${requireMode === 'local' ? 'pnpm verify:local' : 'pnpm verify:pr:clean'}.`,
       );
     } else {
       warnings.push(
@@ -2441,21 +2461,35 @@ async function runCli() {
       requireMode = args[reqIndex + 1];
     }
 
-    if (!fs.existsSync(reportPath)) {
+    if (!VALID_REQUIRE_MODES.includes(requireMode)) {
       console.error(
-        '❌ [verify:pr:status] No existe un informe previo en node_modules/.cache/sigoa-verify/last-report.json.',
+        `❌ [verify:pr:status] Nivel '${requireMode}' desconocido para --require. Valores válidos: ${VALID_REQUIRE_MODES.join(', ')}.`,
       );
+      process.exit(1);
+    }
+
+    const statusReportFile = reportFileFor(requireMode);
+    const statusReportPath = path.join(cacheDir, statusReportFile);
+
+    if (!fs.existsSync(statusReportPath)) {
+      const commandHint =
+        requireMode === 'local'
+          ? 'pnpm verify:local'
+          : requireMode === 'gate'
+            ? 'pnpm verify:gate'
+            : `pnpm verify:pr${requireMode === 'full' ? ':full' : requireMode === 'standard' ? '' : ':quick'}`;
       console.error(
-        `👉 Ejecuta 'pnpm verify:pr${requireMode === 'full' ? ':full' : requireMode === 'standard' ? '' : ':quick'}' primero.`,
+        `❌ [verify:pr:status] No existe un informe previo en node_modules/.cache/sigoa-verify/${statusReportFile}.`,
       );
+      console.error(`👉 Ejecuta '${commandHint}' primero.`);
       process.exit(1);
     }
 
     let reportData;
     try {
-      reportData = JSON.parse(fs.readFileSync(reportPath, 'utf-8'));
+      reportData = JSON.parse(fs.readFileSync(statusReportPath, 'utf-8'));
     } catch {
-      console.error('❌ [verify:pr:status] Error al parsear last-report.json.');
+      console.error(`❌ [verify:pr:status] Error al parsear ${statusReportFile}.`);
       process.exit(1);
     }
 
@@ -2472,7 +2506,7 @@ async function runCli() {
         changedFiles: statusChangedFiles,
         now: new Date(),
       },
-      { requireMode, requireScope: requireMode === 'full' },
+      { requireMode, requireScope: requireMode === 'full' || requireMode === 'local' },
     );
 
     for (const warn of verification.warnings) {
