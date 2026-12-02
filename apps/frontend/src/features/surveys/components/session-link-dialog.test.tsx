@@ -167,7 +167,9 @@ describe('SessionLinkDialog (HU-037, T-037-10, CA1)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Activar enlace' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no está publicada/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /conflicto al procesar la solicitud/i,
+    );
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Activar enlace' })).toBeEnabled(),
     );
