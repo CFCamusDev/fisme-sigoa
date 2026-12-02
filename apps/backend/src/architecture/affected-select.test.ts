@@ -425,7 +425,7 @@ describe('affected selection engine (T-085-18, CA1, CA3, CA4, CA7)', () => {
 
     it('always includes transversal specs', () => {
       const res = decideE2eScope(
-        ['apps/backend/src/modules/catalog/application/update-catalog.ts'],
+        ['apps/frontend/src/features/catalog/components/CatalogPage.tsx'],
         rules,
         null,
         sampleSpecMap,
