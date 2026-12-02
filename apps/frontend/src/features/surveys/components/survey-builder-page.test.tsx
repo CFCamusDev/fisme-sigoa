@@ -479,16 +479,19 @@ describe('SurveyBuilderPage publish and close (HU-035, T-035-15)', () => {
         if (!body.reason) {
           return HttpResponse.json(
             {
-              code: 'CONFLICT',
-              message:
-                'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
-              details: [
-                {
-                  path: 'reason',
-                  message:
-                    'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
-                },
-              ],
+              error: {
+                code: 'CONFLICT',
+                message:
+                  'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
+                details: [
+                  {
+                    path: 'reason',
+                    message:
+                      'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
+                  },
+                ],
+                requestId: 'req-close-conflict',
+              },
             },
             { status: 409 },
           );
