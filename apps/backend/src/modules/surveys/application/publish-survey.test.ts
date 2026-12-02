@@ -74,6 +74,8 @@ describe('PublishSurveyUseCase (T-035-11, CA1)', () => {
         processType: 'P623',
         templateVersionId: 'tpl-1',
         catalogVersionId: 'cat-1',
+        createdBy: 'user-1',
+        createdAt: new Date('2026-12-01T10:00:00.000Z'),
       },
     ];
 
@@ -88,6 +90,10 @@ describe('PublishSurveyUseCase (T-035-11, CA1)', () => {
         scaleId: 'scale-1',
         required: true,
         order: 1,
+        createdBy: 'user-1',
+        updatedBy: null,
+        createdAt: new Date('2026-12-01T10:00:00.000Z'),
+        updatedAt: new Date('2026-12-01T10:00:00.000Z'),
       },
     ];
 

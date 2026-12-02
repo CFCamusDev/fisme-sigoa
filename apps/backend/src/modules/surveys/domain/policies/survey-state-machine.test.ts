@@ -48,7 +48,7 @@ describe('survey state machine (T-035-10, CA1)', () => {
     expect(captured?.httpStatus).toBe(409);
     expect(captured?.details).toEqual([
       {
-        field: 'reason',
+        path: 'reason',
         message: expect.stringContaining('participación mínima es 3'),
       },
     ]);
