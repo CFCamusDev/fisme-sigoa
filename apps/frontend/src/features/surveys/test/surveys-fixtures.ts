@@ -159,6 +159,7 @@ export const SAMPLE_SURVEY_DTO: SurveyDto = {
   publishedAt: null,
   closedAt: null,
   closeReason: null,
+  sessionLinkActive: false,
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
   sections: [

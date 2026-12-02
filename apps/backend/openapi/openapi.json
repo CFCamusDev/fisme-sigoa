@@ -11731,6 +11731,7 @@
                       "publishedAt": null,
                       "closedAt": null,
                       "closeReason": null,
+                      "sessionLinkActive": false,
                       "createdAt": "2026-12-01T10:00:00.000Z",
                       "updatedAt": "2026-12-01T10:00:00.000Z",
                       "sections": [
@@ -11876,6 +11877,7 @@
                   "publishedAt": null,
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -12128,6 +12130,7 @@
                   "publishedAt": null,
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -12262,6 +12265,7 @@
                   "publishedAt": "2026-12-01T12:00:00.000Z",
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T12:00:00.000Z",
                   "sections": []
@@ -12374,6 +12378,7 @@
                   "publishedAt": "2026-12-01T12:00:00.000Z",
                   "closedAt": "2026-12-01T18:00:00.000Z",
                   "closeReason": "Cierre autorizado por el comité al finalizar el periodo",
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T18:00:00.000Z",
                   "sections": []
@@ -17218,6 +17223,7 @@
           "publishedAt",
           "closedAt",
           "closeReason",
+          "sessionLinkActive",
           "createdAt",
           "updatedAt",
           "sections"
@@ -17251,6 +17257,9 @@
           "closeReason": {
             "type": "string",
             "nullable": true
+          },
+          "sessionLinkActive": {
+            "type": "boolean"
           },
           "createdAt": {
             "type": "string"
