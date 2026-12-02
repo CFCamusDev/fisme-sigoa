@@ -115,6 +115,8 @@ jobs:
         run: pnpm check:windows-paths
       - name: Verificación de patrones de pruebas
         run: pnpm check:test-patterns
+      - name: Verificación del mapa spec–feature
+        run: pnpm check:e2e-map
       - name: Lint y formato
         run: pnpm lint && pnpm format:check
       - name: Typecheck (TypeScript estricto)

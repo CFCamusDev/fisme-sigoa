@@ -267,6 +267,15 @@ export function buildExecutionPlan(mode, options = {}) {
 
   if (mode === 'gate') {
     plan.push({
+      id: 'e2e-map',
+      name: 'Mapa spec–feature E2E (HU-090)',
+      group: 'calidad',
+      command: 'pnpm check:e2e-map',
+      actionSuggestion:
+        'Actualiza apps/frontend/e2e/spec-map.json para cubrir todo spec, feature, ruta y módulo.',
+      timeoutMs: 30_000,
+    });
+    plan.push({
       id: 'format',
       name: 'Verificación de formato Prettier',
       group: 'calidad',
@@ -323,6 +332,15 @@ export function buildExecutionPlan(mode, options = {}) {
     command: 'pnpm check:test-patterns',
     actionSuggestion:
       'Usa seedAuthorizationFast en lugar de seedAuthorization en las pruebas de integración (HU-078).',
+    timeoutMs: 30_000,
+  });
+  plan.push({
+    id: 'e2e-map',
+    name: 'Mapa spec–feature E2E (HU-090)',
+    group: 'calidad',
+    command: 'pnpm check:e2e-map',
+    actionSuggestion:
+      'Actualiza apps/frontend/e2e/spec-map.json para cubrir todo spec, feature, ruta y módulo.',
     timeoutMs: 30_000,
   });
   plan.push({
@@ -2069,6 +2087,7 @@ export function checkWorkflowDrift(workflowYamlContent, mappedChecks = buildExec
         return true;
       if (rawCommand.includes('check:test-patterns') && mc.includes('check:test-patterns'))
         return true;
+      if (rawCommand.includes('check:e2e-map') && mc.includes('check:e2e-map')) return true;
       if (
         (rawCommand.includes('check-windows-paths') ||
           rawCommand.includes('check:windows-paths')) &&
@@ -2139,6 +2158,7 @@ const STEP_PARALLEL_GROUP = {
   'env-parity': 'estaticas',
   'windows-paths': 'estaticas',
   'test-patterns': 'estaticas',
+  'e2e-map': 'estaticas',
   audit: 'estaticas',
   format: 'estaticas',
   lint: 'estaticas',
