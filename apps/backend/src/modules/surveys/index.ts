@@ -152,6 +152,8 @@ export * from './domain/policies/survey-publication-readiness.js';
 export * from './domain/policies/survey-question-rules.js';
 export * from './domain/policies/survey-state-machine.js';
 export * from './domain/ports/index.js';
+export * from './application/close-survey.js';
+export * from './application/close-survey.types.js';
 export * from './application/create-survey-from-template.js';
 export * from './application/create-survey-from-template.types.js';
 export * from './application/edit-survey-question.js';
