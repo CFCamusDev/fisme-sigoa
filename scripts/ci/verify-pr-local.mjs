@@ -769,6 +769,13 @@ export function formatReportTable(report) {
     if (activeScopes.length > 0) {
       lines.push(` Alcances activos: ${activeScopes.join(', ')}`);
     }
+    if (report.scope.e2e) {
+      if (report.scope.e2e.scope === 'files') {
+        lines.push(` E2E: ${report.scope.e2e.reason}`);
+      } else if (report.scope.e2e.scope === 'full') {
+        lines.push(` E2E completo: ${report.scope.e2e.reason || 'ejecución completa'}`);
+      }
+    }
   }
   if (report.testDatabase) {
     lines.push(` Base de pruebas: fsync=${report.testDatabase.fsync}`);
@@ -1505,7 +1512,10 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         };
       }
       if (options.mode === 'local') {
-        const explicitFiles = Array.isArray(sel.e2e?.files) ? sel.e2e.files : null;
+        const explicitFiles =
+          sel.e2e?.scope === 'files' && Array.isArray(sel.e2e?.files) && sel.e2e.files.length > 0
+            ? sel.e2e.files
+            : null;
         const normalizedChanged = changedFiles.map((f) => f.trim().replace(/\\/g, '/'));
         const changedSpecs = normalizedChanged.filter((f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f));
         const onlyChangedSpecs =
@@ -1520,9 +1530,15 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           return {
             ...step,
             scopedCommand: cmd,
-            scopeReason: `${relSpecs.length} prueba(s) E2E relacionada(s) seleccionada(s).`,
+            scopeReason: explicitFiles
+              ? `E2E: ${sel.e2e.reason || `${relSpecs.length} specs seleccionados`}`
+              : `${relSpecs.length} prueba(s) E2E relacionada(s) seleccionada(s).`,
           };
         }
+        return {
+          ...step,
+          scopeReason: `E2E completo: ${sel.e2e?.reason || 'ejecución completa'}`,
+        };
       }
       return step;
     }

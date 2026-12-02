@@ -2444,5 +2444,59 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(e2eStep?.skippedByScope).toBeFalsy();
       expect(e2eStep?.scopedCommand).toBe('pnpm --filter frontend test:e2e e2e/users.spec.ts');
     });
+
+    it('uses sel.e2e.files when scope is files and formats E2E report summary', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'files',
+              files: [
+                'apps/frontend/e2e/login.spec.ts',
+                'apps/frontend/e2e/survey-builder.spec.ts',
+              ],
+              reason: '2 de 26 specs (asociación spec–feature)',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/src/features/surveys/components/SurveyEditor.tsx'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe(
+        'pnpm --filter frontend test:e2e e2e/login.spec.ts e2e/survey-builder.spec.ts',
+      );
+      expect(e2eStep?.scopeReason).toBe('E2E: 2 de 26 specs (asociación spec–feature)');
+
+      const formatted = verifyPr.formatReport({
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'abc1234',
+        overallStatus: 'ok',
+        checks: [],
+        scope: {
+          mode: 'affected',
+          selected: 2,
+          total: 10,
+          reason: 'Selección calculada para 1 archivo(s) cambiado(s)',
+          e2e: {
+            scope: 'files',
+            reason: '2 de 26 specs (asociación spec–feature)',
+          },
+        },
+      });
+      expect(formatted).toContain('E2E: 2 de 26 specs (asociación spec–feature)');
+    });
   });
 });
