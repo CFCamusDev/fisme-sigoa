@@ -429,4 +429,122 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
     expect(winners).toHaveLength(1);
     expect(winners[0]?.status).toBe('REVOKED');
   }, 5_000);
+
+  it('expireOverdue marks only overdue active invitations', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('expire-overdue', [
+      { id: 'mem-eo-1', fullName: 'Vencida Pendiente', email: 'eo1@example.com' },
+      { id: 'mem-eo-2', fullName: 'Vigente Enviada', email: 'eo2@example.com' },
+      { id: 'mem-eo-3', fullName: 'Vencida Respondida', email: 'eo3@example.com' },
+    ]);
+
+    const past = new Date('2026-12-01T10:00:00.000Z');
+    const future = new Date('2026-12-10T10:00:00.000Z');
+    const now = new Date('2026-12-02T10:00:00.000Z');
+
+    const [overduePending, activeSent, overdueAnswered] = await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-eo-1',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[1]!,
+        tokenHash: 'hash-eo-2',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[2]!,
+        tokenHash: 'hash-eo-3',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    await invitationRepo.markSent(activeSent!.tokenHash, new Date('2026-12-01T12:00:00.000Z'));
+    await prisma.invitation.update({
+      where: { id: overdueAnswered!.id },
+      data: { status: 'ANSWERED', answeredAt: new Date('2026-12-01T09:00:00.000Z') },
+    });
+
+    const expiredCount = await invitationRepo.expireOverdue(now);
+    expect(expiredCount).toBeGreaterThanOrEqual(1);
+
+    const stored = await invitationRepo.findBySurvey(surveyId);
+    expect(stored.find((i) => i.id === overduePending!.id)?.status).toBe('EXPIRED');
+    expect(stored.find((i) => i.id === activeSent!.id)?.status).toBe('SENT');
+    expect(stored.find((i) => i.id === overdueAnswered!.id)?.status).toBe('ANSWERED');
+  }, 5_000);
+
+  it('expiry sweep marks each overdue invitation once when run concurrently', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('conc-expire', [
+      { id: 'mem-ce-1', fullName: 'Uno', email: 'ce1@example.com' },
+      { id: 'mem-ce-2', fullName: 'Dos', email: 'ce2@example.com' },
+    ]);
+    const past = new Date('2026-12-01T10:00:00.000Z');
+    await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-ce-1',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[1]!,
+        tokenHash: 'hash-ce-2',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const now = new Date('2026-12-02T10:00:00.000Z');
+    const counts = await Promise.all([0, 1, 2, 3].map(() => invitationRepo.expireOverdue(now)));
+    const totalMarked = counts.reduce((acc, c) => acc + c, 0);
+
+    expect(totalMarked).toBe(2);
+    const stored = await invitationRepo.findBySurvey(surveyId);
+    expect(stored.every((i) => i.status === 'EXPIRED')).toBe(true);
+  }, 5_000);
+
+  it('resend racing with the expiry sweep never leaves an expired token valid', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('resend-vs-expire', [
+      { id: 'mem-rve-1', fullName: 'Carrera', email: 'rve@example.com' },
+    ]);
+    const past = new Date('2026-12-01T10:00:00.000Z');
+    const [created] = await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-rve-old',
+        expiresAt: past,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    const now = new Date('2026-12-02T10:00:00.000Z');
+    const future = new Date('2026-12-09T10:00:00.000Z');
+
+    await Promise.all([
+      invitationRepo.expireOverdue(now),
+      invitationRepo.rotateToken({
+        id: created!.id,
+        expectedTokenHash: 'hash-rve-old',
+        allowedStatuses: RESENDABLE_INVITATION_STATUSES,
+        newTokenHash: 'hash-rve-new',
+        newExpiresAt: future,
+        now,
+      }),
+    ]);
+
+    const finalInv = await invitationRepo.findById(created!.id);
+    expect(finalInv?.tokenHash).toBe('hash-rve-new');
+    expect(finalInv?.status).toBe('PENDING');
+    expect(finalInv?.expiresAt.toISOString()).toBe(future.toISOString());
+  }, 5_000);
 });

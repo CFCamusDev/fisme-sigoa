@@ -27,5 +27,6 @@ export interface InvitationRepository {
   rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null>;
   markSent(tokenHash: string, sentAt: Date): Promise<boolean>;
   revokeById(id: string, at: Date, actorId: string): Promise<Invitation | null>;
+  expireOverdue(now: Date): Promise<number>;
   revokeActiveBySurvey(surveyId: string, at: Date, actorId?: string): Promise<number>;
 }

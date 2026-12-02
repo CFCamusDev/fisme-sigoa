@@ -110,6 +110,21 @@ export class PrismaInvitationRepository implements InvitationRepository {
     return await this.findById(id);
   }
 
+  async expireOverdue(now: Date): Promise<number> {
+    const updated = await this.dbProvider.get().invitation.updateMany({
+      where: {
+        status: { in: ['PENDING', 'SENT'] },
+        expiresAt: { lte: now },
+      },
+      data: {
+        status: 'EXPIRED',
+        updatedAt: now,
+      },
+    });
+
+    return updated.count;
+  }
+
   async revokeActiveBySurvey(surveyId: string, at: Date, actorId?: string): Promise<number> {
     const updated = await this.dbProvider.get().invitation.updateMany({
       where: {
