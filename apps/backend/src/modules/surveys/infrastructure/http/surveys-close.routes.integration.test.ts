@@ -151,7 +151,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
 
     const response = await postClose('survey-1', president.token).send({});
     expect(response.status).toBe(409);
-    expect(response.body.details).toEqual([
+    expect(response.body.error.details).toEqual([
       {
         path: 'reason',
         message: expect.stringContaining('participación mínima es 3'),
@@ -263,7 +263,7 @@ describe('POST /surveys/:id/close (PostgreSQL real, HU-035, T-035-14, CA2, CA3)'
           auditLogger: auditServices.auditLogger,
           dbProvider: uow,
           authenticate: (req, _res, next) => {
-            (req as unknown as { user?: { id: string } }).user = { id: president.userId };
+            (req as unknown as { user?: { id: string } }).user = { id: president.user.id };
             next();
           },
           requirePermission: () => (_req, _res, next) => next(),
