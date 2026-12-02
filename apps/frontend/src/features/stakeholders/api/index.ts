@@ -1,4 +1,5 @@
 export * from './edit-stakeholder';
+export * from './get-stakeholder-history';
 export * from './get-stakeholders';
 export * from './register-stakeholder';
 export * from './void-stakeholder';
