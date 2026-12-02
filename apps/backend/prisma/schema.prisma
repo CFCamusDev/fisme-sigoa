@@ -704,6 +704,7 @@ model StakeholderListMember {
   list        StakeholderList @relation(fields: [listId], references: [id], onDelete: Restrict)
   stakeholder Stakeholder     @relation(fields: [stakeholderId], references: [id], onDelete: Restrict)
   attendees   Attendee[]
+  invitations Invitation[]
 
   @@unique([listId, stakeholderId])
   @@index([stakeholderId])
@@ -930,8 +931,9 @@ model Survey {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  session  Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  sections SurveySection[]
+  session     Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  sections    SurveySection[]
+  invitations Invitation[]
 
   @@unique([sessionId, title])
   @@index([sessionId])
@@ -1009,4 +1011,37 @@ model SurveyQuestion {
   @@index([graduateAttributeId])
   @@index([scaleId])
   @@map("survey_questions")
+}
+
+enum InvitationStatus {
+  PENDING
+  SENT
+  ANSWERED
+  EXPIRED
+  REVOKED
+}
+
+model Invitation {
+  id           String           @id @default(cuid())
+  surveyId     String
+  listMemberId String
+  tokenHash    String           @unique
+  status       InvitationStatus @default(PENDING)
+  expiresAt    DateTime
+  sentAt       DateTime?
+  sendCount    Int              @default(0)
+  answeredAt   DateTime?
+  revokedAt    DateTime?
+  revokedBy    String?
+  createdBy    String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  survey     Survey                @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+  listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([surveyId, listMemberId])
+  @@index([surveyId, status])
+  @@index([status, expiresAt])
+  @@map("invitations")
 }
