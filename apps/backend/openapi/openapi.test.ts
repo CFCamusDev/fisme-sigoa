@@ -6,6 +6,7 @@ import {
   activateAccountRequestSchema,
   publicSurveySchema,
   submitInvitationResponseRequestSchema,
+  surveyParticipationResponseSchema,
   submitResponseResultSchema,
   submitSessionResponseRequestSchema,
   activateAccountResponseSchema,
@@ -3341,6 +3342,22 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         sessionLinkResponseSchema.safeParse(op.responses['200'].content['application/json'].example)
           .success,
       ).toBe(true);
+    });
+
+    it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
+      const op = spec.paths['/surveys/{id}/participation']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        surveyParticipationResponseSchema.safeParse(
+          op.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(spec.components.schemas.SurveyParticipationResponse).toBeDefined();
     });
   });
 

@@ -12904,6 +12904,68 @@
         }
       }
     },
+    "/surveys/{id}/participation": {
+      "get": {
+        "tags": ["Surveys"],
+        "summary": "Ver avance de participación de una encuesta",
+        "description": "Devuelve invitados, respondidos, pendientes, vencidos y el mínimo requerido de la encuesta (RF-039, RN-054). Solo lectura; no audita.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contadores de participación de la encuesta.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SurveyParticipationResponse" },
+                "example": {
+                  "surveyId": "survey_cuid_1",
+                  "surveyStatus": "PUBLISHED",
+                  "invited": 10,
+                  "answered": 4,
+                  "pending": 5,
+                  "expired": 1,
+                  "minRequired": 3,
+                  "remainingToMinimum": 0,
+                  "minimumReached": true,
+                  "generatedAt": "2026-12-02T15:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o consulta.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/surveys/{id}/invitations/resend": {
       "post": {
         "tags": ["Surveys"],
@@ -18094,6 +18156,34 @@
           "failed": { "type": "integer", "minimum": 0 },
           "rotated": { "type": "integer", "minimum": 0 },
           "skipped": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "SurveyParticipationResponse": {
+        "type": "object",
+        "required": [
+          "surveyId",
+          "surveyStatus",
+          "invited",
+          "answered",
+          "pending",
+          "expired",
+          "minRequired",
+          "remainingToMinimum",
+          "minimumReached",
+          "generatedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "surveyId": { "type": "string", "minLength": 1 },
+          "surveyStatus": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CLOSED"] },
+          "invited": { "type": "integer", "minimum": 0 },
+          "answered": { "type": "integer", "minimum": 0 },
+          "pending": { "type": "integer", "minimum": 0 },
+          "expired": { "type": "integer", "minimum": 0 },
+          "minRequired": { "type": "integer", "minimum": 0 },
+          "remainingToMinimum": { "type": "integer", "minimum": 0 },
+          "minimumReached": { "type": "boolean" },
+          "generatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ListSurveyInvitationsResponse": {

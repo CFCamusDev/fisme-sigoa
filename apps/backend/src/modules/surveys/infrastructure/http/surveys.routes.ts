@@ -12,6 +12,7 @@ import {
   setSessionLinkRequestSchema,
   sessionIdParamSchema,
   surveyIdParamSchema,
+  surveyParticipationQuerySchema,
   surveyQuestionIdParamSchema,
   updateSurveyQuestionRequestSchema,
 } from '@sigoa/shared';
@@ -163,6 +164,18 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       query: listSurveyInvitationsQuerySchema,
     }),
     deps.controller.listSurveyInvitations,
+  );
+
+  // GET /surveys/:id/participation (HU-039, T-039-03, RF-039, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/participation',
+    deps.authenticate,
+    deps.requirePermission('encuesta.ver', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      query: surveyParticipationQuerySchema,
+    }),
+    deps.controller.getSurveyParticipation,
   );
 
   return router;
