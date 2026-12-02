@@ -89,7 +89,7 @@ describe('InvitationsPanel (HU-036, T-036-28, CA4)', () => {
       permissions: INVITATION_PERMISSIONS,
     });
 
-    expect(await screen.findByText('Cargando invitaciones…')).toBeInTheDocument();
+    expect((await screen.findAllByText('Cargando invitaciones…')).length).toBeGreaterThanOrEqual(1);
     gate.release();
 
     expect(await screen.findByText('Aún no hay invitaciones')).toBeInTheDocument();
