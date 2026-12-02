@@ -1,4 +1,8 @@
-import { publicTokenParamSchema, submitInvitationResponseRequestSchema } from '@sigoa/shared';
+import {
+  publicTokenParamSchema,
+  submitInvitationResponseRequestSchema,
+  submitSessionResponseRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { PublicSurveysController } from './public-surveys.controller.js';
@@ -37,6 +41,16 @@ export function createPublicSurveysRouter(deps: PublicSurveysRouterDependencies)
     '/session-surveys/:token',
     validateRequest({ params: publicTokenParamSchema }),
     deps.controller.getBySessionToken,
+  );
+
+  // POST /public/session-surveys/:token/responses (HU-038, T-038-14, RF-038, RS-002, RNF-007, RNF-008)
+  router.post(
+    '/session-surveys/:token/responses',
+    validateRequest({
+      params: publicTokenParamSchema,
+      body: submitSessionResponseRequestSchema,
+    }),
+    deps.controller.respondBySessionToken,
   );
 
   return router;
