@@ -12966,6 +12966,142 @@
         }
       }
     },
+    "/surveys/{id}/results": {
+      "get": {
+        "tags": ["Surveys"],
+        "summary": "Ver los resultados de una encuesta",
+        "description": "Devuelve el porcentaje por nivel de cada ítem OE/AG (respuestas del nivel / total de respondientes × 100, RN-053) y las respuestas abiertas agrupadas por pregunta sin identidad del respondiente (RF-040). Una encuesta cerrada devuelve el resultado definitivo guardado al cerrarla (isFinal: true); una publicada devuelve una vista previa calculada en el momento. Solo lectura; no audita. Una encuesta en borrador responde 409.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados de la encuesta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResultsResponse"
+                },
+                "example": {
+                  "surveyId": "survey_cuid_1",
+                  "surveyStatus": "CLOSED",
+                  "isFinal": true,
+                  "calculatedAt": "2026-12-02T15:00:00.000Z",
+                  "totalRespondents": 8,
+                  "minRequired": 3,
+                  "minimumReached": true,
+                  "parametersSnapshot": {
+                    "minParticipation": 3,
+                    "answered": 8
+                  },
+                  "items": [
+                    {
+                      "questionId": "question_cuid_1",
+                      "sectionId": "section_cuid_1",
+                      "sectionTitle": "Revisión OE 2026",
+                      "kind": "OE",
+                      "code": "OEP1",
+                      "statement": "Enunciado del objetivo educacional",
+                      "answered": 8,
+                      "unanswered": 0,
+                      "hasResponses": true,
+                      "levels": [
+                        {
+                          "scaleLevelId": "level_cuid_1",
+                          "label": "Se evidencia totalmente",
+                          "value": 4,
+                          "count": 4,
+                          "percentage": 50
+                        },
+                        {
+                          "scaleLevelId": "level_cuid_2",
+                          "label": "Se evidencia mayormente",
+                          "value": 3,
+                          "count": 4,
+                          "percentage": 50
+                        }
+                      ]
+                    }
+                  ],
+                  "openAnswers": [
+                    {
+                      "questionId": "question_cuid_9",
+                      "sectionTitle": "Comentarios",
+                      "questionText": "Comentarios adicionales",
+                      "answers": ["Fortalecer las prácticas preprofesionales"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o consulta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La encuesta aún no está publicada; no hay resultados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/surveys/{id}/invitations/resend": {
       "post": {
         "tags": ["Surveys"],
@@ -18184,6 +18320,187 @@
           "remainingToMinimum": { "type": "integer", "minimum": 0 },
           "minimumReached": { "type": "boolean" },
           "generatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "SurveyResultLevel": {
+        "type": "object",
+        "required": ["scaleLevelId", "label", "value", "count", "percentage"],
+        "additionalProperties": false,
+        "properties": {
+          "scaleLevelId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "percentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "SurveyResultItem": {
+        "type": "object",
+        "required": [
+          "questionId",
+          "sectionId",
+          "sectionTitle",
+          "kind",
+          "code",
+          "statement",
+          "answered",
+          "unanswered",
+          "hasResponses",
+          "levels"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sectionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["OE", "AG"]
+          },
+          "code": {
+            "type": ["string", "null"],
+            "description": "Código institucional del OE/AG (OEP1, AG-C01); nulo si la pregunta no tiene ítem del catálogo."
+          },
+          "statement": {
+            "type": "string"
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unanswered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasResponses": {
+            "type": "boolean"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyResultLevel"
+            }
+          }
+        }
+      },
+      "SurveyResultOpenAnswers": {
+        "type": "object",
+        "required": ["questionId", "sectionTitle", "questionText", "answers"],
+        "additionalProperties": false,
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sectionTitle": {
+            "type": "string"
+          },
+          "questionText": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SurveyResultParametersSnapshot": {
+        "type": "object",
+        "required": ["minParticipation", "answered"],
+        "additionalProperties": false,
+        "properties": {
+          "minParticipation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answered": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SurveyResultsResponse": {
+        "type": "object",
+        "required": [
+          "surveyId",
+          "surveyStatus",
+          "isFinal",
+          "calculatedAt",
+          "totalRespondents",
+          "minRequired",
+          "minimumReached",
+          "parametersSnapshot",
+          "items",
+          "openAnswers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "surveyId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surveyStatus": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "CLOSED"]
+          },
+          "isFinal": {
+            "type": "boolean"
+          },
+          "calculatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalRespondents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minRequired": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minimumReached": {
+            "type": "boolean"
+          },
+          "parametersSnapshot": {
+            "$ref": "#/components/schemas/SurveyResultParametersSnapshot"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyResultItem"
+            }
+          },
+          "openAnswers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SurveyResultOpenAnswers"
+            }
+          }
         }
       },
       "ListSurveyInvitationsResponse": {
