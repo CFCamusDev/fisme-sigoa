@@ -9,3 +9,4 @@ export * from './revoke-invitation';
 export * from './send-invitations';
 export * from './set-session-link';
 export * from './update-survey-question';
+export * from './public-survey';
