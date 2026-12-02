@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { SurveyDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
@@ -379,7 +380,7 @@ describe('SurveyBuilderPage publish and close (HU-035, T-035-15)', () => {
   it('publishes the survey after the member confirms', async () => {
     const user = userEvent.setup();
     const gate = createGate();
-    let currentSurvey = makeReadyDraftSurvey();
+    let currentSurvey: SurveyDto = makeReadyDraftSurvey();
     setupScalesHandler();
 
     server.use(
@@ -462,9 +463,9 @@ describe('SurveyBuilderPage publish and close (HU-035, T-035-15)', () => {
 
   it('asks for a reason when participation is below the minimum', async () => {
     const user = userEvent.setup();
-    let currentSurvey = {
+    let currentSurvey: SurveyDto = {
       ...makeReadyDraftSurvey(),
-      status: 'PUBLISHED' as const,
+      status: 'PUBLISHED',
       publishedAt: '2026-12-01T12:00:00.000Z',
     };
     setupScalesHandler();
