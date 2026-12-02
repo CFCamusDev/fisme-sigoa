@@ -71,7 +71,7 @@ export function InvitationsPanel({ surveyId, surveyStatus }: InvitationsPanelPro
       const result = await sendMutation.mutateAsync();
       setBatchSummary({ action: 'send', result });
     } catch (error) {
-      setActionError(getSurveyErrorMessage(error, 'No se pudieron enviar las invitaciones.'));
+      setActionError(getSurveyErrorMessage(error));
     }
   }
 
@@ -84,7 +84,7 @@ export function InvitationsPanel({ surveyId, surveyStatus }: InvitationsPanelPro
       const result = await resendMutation.mutateAsync();
       setBatchSummary({ action: 'resend', result });
     } catch (error) {
-      setActionError(getSurveyErrorMessage(error, 'No se pudieron reenviar las invitaciones.'));
+      setActionError(getSurveyErrorMessage(error));
     }
   }
 
@@ -97,7 +97,7 @@ export function InvitationsPanel({ surveyId, surveyStatus }: InvitationsPanelPro
       await revokeMutation.mutateAsync(revokingTarget.id);
       setRevokingTarget(null);
     } catch (error) {
-      setActionError(getSurveyErrorMessage(error, 'No se pudo revocar la invitación.'));
+      setActionError(getSurveyErrorMessage(error));
     }
   }
 
@@ -186,10 +186,7 @@ export function InvitationsPanel({ surveyId, surveyStatus }: InvitationsPanelPro
       ) : listQuery.isError ? (
         <ErrorState
           title="No se pudieron cargar las invitaciones"
-          description={getSurveyErrorMessage(
-            listQuery.error,
-            'Ocurrió un error al consultar las invitaciones.',
-          )}
+          message={getSurveyErrorMessage(listQuery.error)}
           onRetry={() => void listQuery.refetch()}
         />
       ) : !listQuery.data || listQuery.data.items.length === 0 ? (
