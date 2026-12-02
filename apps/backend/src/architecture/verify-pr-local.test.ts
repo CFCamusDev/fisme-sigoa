@@ -745,7 +745,6 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
     it('rejects an unknown level', () => {
       const report = createValidReport();
       const res = verifyReportStatus(report, validContext, {
-        // @ts-expect-error prueba de nivel desconocido
         requireMode: 'invalid-level',
       });
       expect(res.valid).toBe(false);
