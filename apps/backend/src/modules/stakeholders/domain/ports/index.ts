@@ -1,5 +1,6 @@
 export * from './annex-pdf-generator.js';
 export * from './stakeholder-document-lookup.js';
+export * from './stakeholder-history-reader.js';
 export * from './stakeholder-import-file-reader.js';
 export * from './stakeholder-import-template-builder.js';
 export * from './stakeholder-list-member-repository.js';
