@@ -124,6 +124,8 @@ import {
   publishSurveyRequestSchema,
   closeSurveyRequestSchema,
   surveyDtoSchema,
+  sessionLinkResponseSchema,
+  setSessionLinkRequestSchema,
   surveyQuestionDtoSchema,
   listSessionSurveysResponseSchema,
 } from '@sigoa/shared';
@@ -3286,6 +3288,26 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       ).toBe(true);
       expect(
         surveyDtoSchema.safeParse(postCloseOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for the survey session link (HU-037, T-037-04, RF-037, RNF-032)', () => {
+    it('documents POST /surveys/{id}/session-link with schemas and error codes', () => {
+      const op = spec.paths['/surveys/{id}/session-link']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        setSessionLinkRequestSchema.safeParse(op.requestBody.content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        sessionLinkResponseSchema.safeParse(op.responses['200'].content['application/json'].example)
           .success,
       ).toBe(true);
     });
