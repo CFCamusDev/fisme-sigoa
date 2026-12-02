@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { win32 as win32Path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,8 +8,7 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/check-e2e-map.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, '../../../../');
+const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 
 describe('check-e2e-map (HU-090, CA5)', () => {
   it('fails when a spec or feature is not mapped', () => {
@@ -74,7 +73,7 @@ describe('check-e2e-map (HU-090, CA5)', () => {
   });
 
   it('normalizes windows separators with path.win32', () => {
-    const winRoute = path.win32.join('_app', 'usuarios', 'index');
+    const winRoute = win32Path.join('_app', 'usuarios', 'index');
     expect(normalizeRepoPath(winRoute)).toBe('_app/usuarios/index');
 
     const result = validateE2eMap({
