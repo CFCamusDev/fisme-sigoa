@@ -614,6 +614,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/surveys/{id}/session-link',
+    requestPath: '/surveys/survey-1/session-link',
+    requiredPermission: 'encuesta.publicar',
+    sampleBody: { enabled: true },
+  },
+  {
+    method: 'post',
     openApiPath: '/surveys/{id}/close',
     requestPath: '/surveys/survey-1/close',
     requiredPermission: 'encuesta.cerrar',

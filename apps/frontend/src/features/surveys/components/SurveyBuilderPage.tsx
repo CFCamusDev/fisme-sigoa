@@ -21,6 +21,7 @@ import { CreateSurveyDialog } from './CreateSurveyDialog';
 import { CloseSurveyDialog } from './CloseSurveyDialog';
 import { InvitationsPanel } from './InvitationsPanel';
 import { PublishSurveyDialog } from './PublishSurveyDialog';
+import { SessionLinkDialog } from './SessionLinkDialog';
 import { SurveyPreview } from './SurveyPreview';
 import { SurveyQuestionEditor } from './SurveyQuestionEditor';
 import { SurveySectionCard } from './SurveySectionCard';
@@ -46,6 +47,7 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
   const [editingQuestion, setEditingQuestion] = useState<SurveyQuestionDto | null>(null);
   const [publishingSurvey, setPublishingSurvey] = useState<SurveyDto | null>(null);
   const [closingSurvey, setClosingSurvey] = useState<SurveyDto | null>(null);
+  const [linkSurveyId, setLinkSurveyId] = useState<string | null>(null);
 
   const surveys = data?.items ?? [];
   const scalesQuery = useResponseScales(undefined, { enabled: surveys.length > 0 });
@@ -174,6 +176,18 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                       </Can>
                     )}
                     {survey.status === 'PUBLISHED' && (
+                      <Can permission="encuesta.publicar" scope="GLOBAL">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setLinkSurveyId(survey.id)}
+                        >
+                          Enlace de sesión
+                        </Button>
+                      </Can>
+                    )}
+                    {survey.status === 'PUBLISHED' && (
                       <Can permission="encuesta.cerrar" scope="GLOBAL">
                         <Button
                           type="button"
@@ -278,6 +292,16 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
             setPublishingSurvey(null);
+          }
+        }}
+      />
+      <SessionLinkDialog
+        sessionId={sessionId}
+        survey={surveys.find((item) => item.id === linkSurveyId) ?? null}
+        open={linkSurveyId !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setLinkSurveyId(null);
           }
         }}
       />

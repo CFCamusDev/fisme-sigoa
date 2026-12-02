@@ -200,6 +200,7 @@ export const surveyDtoSchema = z.object({
   publishedAt: z.string().nullable(),
   closedAt: z.string().nullable(),
   closeReason: z.string().nullable(),
+  sessionLinkActive: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
   sections: z.array(surveySectionDtoSchema),
@@ -214,3 +215,19 @@ export const listSessionSurveysResponseSchema = z.object({
 });
 
 export type ListSessionSurveysResponse = z.infer<typeof listSessionSurveysResponseSchema>;
+
+export const setSessionLinkRequestSchema = z
+  .object({
+    enabled: z.boolean({ error: 'Indica si el enlace de sesión debe estar activo.' }),
+  })
+  .strict();
+
+export type SetSessionLinkRequest = z.infer<typeof setSessionLinkRequestSchema>;
+
+export const sessionLinkResponseSchema = z.object({
+  surveyId: z.string().min(1),
+  active: z.boolean(),
+  url: z.string().url().nullable(),
+});
+
+export type SessionLinkResponse = z.infer<typeof sessionLinkResponseSchema>;

@@ -7,4 +7,5 @@ export * from './reorder-survey';
 export * from './resend-invitations';
 export * from './revoke-invitation';
 export * from './send-invitations';
+export * from './set-session-link';
 export * from './update-survey-question';

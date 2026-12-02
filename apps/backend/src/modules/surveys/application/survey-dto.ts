@@ -34,6 +34,7 @@ export function buildSurveyDto(params: {
   readonly questions: readonly SurveyQuestion[];
   readonly items: readonly SurveyCatalogItemSummary[];
   readonly scales: readonly SurveyScaleSummary[];
+  readonly sessionLinkActive?: boolean;
 }): SurveyDto {
   const itemsById = new Map(params.items.map((item) => [item.id, item]));
   const scalesById = new Map(params.scales.map((scale) => [scale.id, scale]));
@@ -59,6 +60,7 @@ export function buildSurveyDto(params: {
     publishedAt: params.survey.publishedAt ? params.survey.publishedAt.toISOString() : null,
     closedAt: params.survey.closedAt ? params.survey.closedAt.toISOString() : null,
     closeReason: params.survey.closeReason,
+    sessionLinkActive: params.sessionLinkActive ?? false,
     createdAt: params.survey.createdAt.toISOString(),
     updatedAt: params.survey.updatedAt.toISOString(),
     sections: sortedSections.map((section) => {

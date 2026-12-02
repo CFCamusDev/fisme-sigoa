@@ -15,6 +15,7 @@ import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-ques
 import { ResendPendingInvitationsUseCase } from './application/resend-pending-invitations.js';
 import { RevokeInvitationUseCase } from './application/revoke-invitation.js';
 import { SendInvitationsUseCase } from './application/send-invitations.js';
+import { SetSessionLinkUseCase } from './application/set-session-link.js';
 import { DEFAULT_INVITATION_TOKEN_DAYS } from './domain/policies/invitation-token.js';
 import type { InvitationMailer } from './domain/ports/invitation-mailer.js';
 import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-revoker.js';
@@ -52,6 +53,7 @@ import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-s
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
 import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-scale-reader.js';
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
+import { PrismaSurveySessionLinkRepository } from './infrastructure/prisma/prisma-survey-session-link-repository.js';
 import { PrismaSurveySessionReader } from './infrastructure/prisma/prisma-survey-session-reader.js';
 import { PrismaSurveyTemplateReader } from './infrastructure/prisma/prisma-survey-template-reader.js';
 import {
@@ -59,6 +61,7 @@ import {
   type InvitationExpiryLogger,
 } from './infrastructure/scheduler/invitation-expiry-scheduler.js';
 import { RandomInvitationTokenGenerator } from './infrastructure/security/random-invitation-token-generator.js';
+import { RandomSessionLinkTokenGenerator } from './infrastructure/security/random-session-link-token-generator.js';
 
 export interface SurveysModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -108,6 +111,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
   const catalogReader = new PrismaSurveyCatalogReader(deps.dbProvider);
   const templateReader = new PrismaSurveyTemplateReader(deps.dbProvider);
   const scaleReader = new PrismaSurveyScaleReader(deps.dbProvider);
+  const sessionLinkRepository = new PrismaSurveySessionLinkRepository(deps.dbProvider);
   const minParticipationProvider = new ParameterMinParticipationProvider(
     deps.minParticipationResolver,
   );
@@ -133,6 +137,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     sectionRepository,
     questionRepository,
     sessionReader,
+    sessionLinkRepository,
     catalogReader,
     scaleReader,
     permissionChecker: deps.permissionChecker,
@@ -243,6 +248,17 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const setSessionLinkUseCase = new SetSessionLinkUseCase({
+    surveyRepository,
+    sessionLinkRepository,
+    tokenGenerator: new RandomSessionLinkTokenGenerator(),
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    publicBaseUrl: deps.publicAppUrl ?? 'http://localhost:5173',
+    clock: deps.clock,
+  });
+
   const closeSurveyUseCase = new CloseSurveyUseCase({
     surveyRepository,
     sectionRepository,
@@ -265,6 +281,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     reorderSurveyQuestionsUseCase,
     publishSurveyUseCase,
     closeSurveyUseCase,
+    setSessionLinkUseCase,
     sendInvitationsUseCase,
     resendPendingInvitationsUseCase,
     revokeInvitationUseCase,

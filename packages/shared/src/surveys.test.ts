@@ -9,6 +9,8 @@ import {
   closeSurveyRequestSchema,
   createSurveyRequestSchema,
   publishSurveyRequestSchema,
+  sessionLinkResponseSchema,
+  setSessionLinkRequestSchema,
   reorderSurveyRequestSchema,
   surveyDtoSchema,
   surveyIdParamSchema,
@@ -133,6 +135,7 @@ describe('surveys schemas', () => {
       publishedAt: null,
       closedAt: null,
       closeReason: null,
+      sessionLinkActive: false,
       createdAt: '2026-11-30T10:00:00.000Z',
       updatedAt: '2026-11-30T10:00:00.000Z',
       sections: [
@@ -257,5 +260,53 @@ describe('surveys schemas', () => {
       }).success,
     ).toBe(false);
     expect(closeSurveyRequestSchema.safeParse({ extra: 1 }).success).toBe(false);
+  });
+});
+
+describe('session link schemas', () => {
+  it('accepts a strict boolean request and rejects other shapes', () => {
+    expect(setSessionLinkRequestSchema.safeParse({ enabled: true }).success).toBe(true);
+    expect(setSessionLinkRequestSchema.safeParse({ enabled: false }).success).toBe(true);
+    expect(setSessionLinkRequestSchema.safeParse({}).success).toBe(false);
+    expect(setSessionLinkRequestSchema.safeParse({ enabled: 'true' }).success).toBe(false);
+    expect(setSessionLinkRequestSchema.safeParse({ enabled: true, extra: 1 }).success).toBe(false);
+  });
+
+  it('parses an active and a deactivated response', () => {
+    expect(
+      sessionLinkResponseSchema.safeParse({
+        surveyId: 'survey-1',
+        active: true,
+        url: 'https://sigoa.example.com/encuesta/sesion/abc',
+      }).success,
+    ).toBe(true);
+    expect(
+      sessionLinkResponseSchema.safeParse({ surveyId: 'survey-1', active: false, url: null })
+        .success,
+    ).toBe(true);
+    expect(
+      sessionLinkResponseSchema.safeParse({ surveyId: '', active: false, url: null }).success,
+    ).toBe(false);
+    expect(
+      sessionLinkResponseSchema.safeParse({ surveyId: 's', active: true, url: 'no-url' }).success,
+    ).toBe(false);
+  });
+
+  it('requires sessionLinkActive in the survey dto', () => {
+    const base = {
+      id: 's',
+      sessionId: 'x',
+      title: 't',
+      status: 'PUBLISHED',
+      minParticipation: 1,
+      publishedAt: null,
+      closedAt: null,
+      closeReason: null,
+      createdAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-01T10:00:00.000Z',
+      sections: [],
+    };
+    expect(surveyDtoSchema.safeParse(base).success).toBe(false);
+    expect(surveyDtoSchema.safeParse({ ...base, sessionLinkActive: true }).success).toBe(true);
   });
 });

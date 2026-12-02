@@ -18,3 +18,4 @@ export * from './survey-scale-not-found-error.js';
 export * from './survey-session-not-found-error.js';
 export * from './survey-template-not-published-error.js';
 export * from './survey-without-processes-error.js';
+export * from './session-link-unavailable-error.js';

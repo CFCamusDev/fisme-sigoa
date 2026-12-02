@@ -11731,6 +11731,7 @@
                       "publishedAt": null,
                       "closedAt": null,
                       "closeReason": null,
+                      "sessionLinkActive": false,
                       "createdAt": "2026-12-01T10:00:00.000Z",
                       "updatedAt": "2026-12-01T10:00:00.000Z",
                       "sections": [
@@ -11876,6 +11877,7 @@
                   "publishedAt": null,
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -12128,6 +12130,7 @@
                   "publishedAt": null,
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T10:00:00.000Z",
                   "sections": [
@@ -12262,6 +12265,7 @@
                   "publishedAt": "2026-12-01T12:00:00.000Z",
                   "closedAt": null,
                   "closeReason": null,
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T12:00:00.000Z",
                   "sections": []
@@ -12311,6 +12315,110 @@
           },
           "409": {
             "description": "La encuesta no está en borrador o tiene preguntas sin escala.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/surveys/{id}/session-link": {
+      "post": {
+        "tags": ["Surveys"],
+        "summary": "Activar, regenerar o desactivar el enlace de sesión",
+        "description": "Con enabled=true genera un enlace público nuevo (y deja de servir el anterior) y devuelve su URL una sola vez; con enabled=false lo desactiva. Solo se activa con la encuesta publicada. La respuesta contiene un secreto y no se almacena en caché (RF-037, RS-002).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSessionLinkRequest"
+              },
+              "example": {
+                "enabled": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estado del enlace de sesión; la URL solo viene al activar o regenerar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionLinkResponse"
+                },
+                "example": {
+                  "surveyId": "survey_cuid_1",
+                  "active": true,
+                  "url": "https://sigoa.example.com/encuesta/sesion/Wk3x9Qe1R0aB7cD2eF5gH8iJ1kL4mN6oP9qS2tU5vXY"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación en parámetros o cuerpo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso para esta operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Encuesta no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La encuesta no está publicada.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12374,6 +12482,7 @@
                   "publishedAt": "2026-12-01T12:00:00.000Z",
                   "closedAt": "2026-12-01T18:00:00.000Z",
                   "closeReason": "Cierre autorizado por el comité al finalizar el periodo",
+                  "sessionLinkActive": false,
                   "createdAt": "2026-12-01T10:00:00.000Z",
                   "updatedAt": "2026-12-01T18:00:00.000Z",
                   "sections": []
@@ -17218,6 +17327,7 @@
           "publishedAt",
           "closedAt",
           "closeReason",
+          "sessionLinkActive",
           "createdAt",
           "updatedAt",
           "sections"
@@ -17252,6 +17362,9 @@
             "type": "string",
             "nullable": true
           },
+          "sessionLinkActive": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -17270,6 +17383,33 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {}
+      },
+      "SetSessionLinkRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SessionLinkResponse": {
+        "type": "object",
+        "required": ["surveyId", "active", "url"],
+        "properties": {
+          "surveyId": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
       },
       "CloseSurveyRequest": {
         "type": "object",
