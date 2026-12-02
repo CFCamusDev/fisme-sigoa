@@ -44,11 +44,17 @@ describe('EmailInvitationMailer (HU-036, T-036-11)', () => {
     const transientErr = Object.assign(new Error('rate limited'), { status: 429 });
     const permanentErr = Object.assign(new Error('invalid address'), { status: 400 });
 
-    const send = vi
-      .fn()
-      .mockRejectedValueOnce(transientErr)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(permanentErr);
+    let unoAttempts = 0;
+    const send = vi.fn(async (message: { to: string }) => {
+      if (message.to === 'uno@example.com') {
+        unoAttempts += 1;
+        if (unoAttempts === 1) {
+          throw transientErr;
+        }
+        return { messageId: 'msg-ok' };
+      }
+      throw permanentErr;
+    });
 
     const emailSender: EmailSender = { send };
     const mailer = new EmailInvitationMailer({
