@@ -452,6 +452,8 @@ export * from './domain/ports/index.js';
 export * from './application/use-cases/get-public-survey.js';
 export * from './application/use-cases/respond-by-token.js';
 export * from './application/use-cases/respond-by-session-link.js';
+export * from './application/calculate-survey-results.js';
+export * from './application/calculate-survey-results.types.js';
 export * from './application/close-survey.js';
 export * from './application/close-survey.types.js';
 export * from './application/create-survey-from-template.js';
