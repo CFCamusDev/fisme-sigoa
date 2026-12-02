@@ -38,6 +38,7 @@ import { Route as AppUsuariosIndexRouteImport } from './routes/_app/usuarios/ind
 import { Route as AppUsuariosNuevoRouteImport } from './routes/_app/usuarios/nuevo'
 import { Route as AuthActivarTokenRouteImport } from './routes/_auth/activar.$token'
 import { Route as AuthRestablecerTokenRouteImport } from './routes/_auth/restablecer.$token'
+import { Route as EncuestaSesionTokenRouteImport } from './routes/encuesta/sesion/$token'
 import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
@@ -192,6 +193,11 @@ const AuthRestablecerTokenRoute = AuthRestablecerTokenRouteImport.update({
   path: '/restablecer/$token',
   getParentRoute: () => AuthRoute,
 } as any)
+const EncuestaSesionTokenRoute = EncuestaSesionTokenRouteImport.update({
+  id: '/encuesta/sesion/$token',
+  path: '/encuesta/sesion/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppCatalogoVersionesVersionIdRoute =
   AppCatalogoVersionesVersionIdRouteImport.update({
     id: '/catalogo/versiones_/$versionId',
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/activar/$token': typeof AuthActivarTokenRoute
   '/restablecer/$token': typeof AuthRestablecerTokenRoute
+  '/encuesta/sesion/$token': typeof EncuestaSesionTokenRoute
   '/roles/': typeof AppRolesIndexRoute
   '/usuarios/': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
@@ -280,6 +287,7 @@ export interface FileRoutesByTo {
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/activar/$token': typeof AuthActivarTokenRoute
   '/restablecer/$token': typeof AuthRestablecerTokenRoute
+  '/encuesta/sesion/$token': typeof EncuestaSesionTokenRoute
   '/roles': typeof AppRolesIndexRoute
   '/usuarios': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
   '/_auth/activar/$token': typeof AuthActivarTokenRoute
   '/_auth/restablecer/$token': typeof AuthRestablecerTokenRoute
+  '/encuesta/sesion/$token': typeof EncuestaSesionTokenRoute
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/usuarios/': typeof AppUsuariosIndexRoute
   '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
@@ -353,6 +362,7 @@ export interface FileRouteTypes {
     | '/usuarios/nuevo'
     | '/activar/$token'
     | '/restablecer/$token'
+    | '/encuesta/sesion/$token'
     | '/roles/'
     | '/usuarios/'
     | '/catalogo/versiones/$versionId'
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/usuarios/nuevo'
     | '/activar/$token'
     | '/restablecer/$token'
+    | '/encuesta/sesion/$token'
     | '/roles'
     | '/usuarios'
     | '/catalogo/versiones/$versionId'
@@ -423,6 +434,7 @@ export interface FileRouteTypes {
     | '/_app/usuarios/nuevo'
     | '/_auth/activar/$token'
     | '/_auth/restablecer/$token'
+    | '/encuesta/sesion/$token'
     | '/_app/roles/'
     | '/_app/usuarios/'
     | '/_app/catalogo/versiones_/$versionId'
@@ -436,6 +448,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   EncuestaTokenRoute: typeof EncuestaTokenRoute
+  EncuestaSesionTokenRoute: typeof EncuestaSesionTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -643,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRestablecerTokenRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/encuesta/sesion/$token': {
+      id: '/encuesta/sesion/$token'
+      path: '/encuesta/sesion/$token'
+      fullPath: '/encuesta/sesion/$token'
+      preLoaderRoute: typeof EncuestaSesionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/catalogo/versiones_/$versionId': {
       id: '/_app/catalogo/versiones_/$versionId'
       path: '/catalogo/versiones/$versionId'
@@ -763,6 +783,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   EncuestaTokenRoute: EncuestaTokenRoute,
+  EncuestaSesionTokenRoute: EncuestaSesionTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
