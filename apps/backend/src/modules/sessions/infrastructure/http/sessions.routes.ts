@@ -69,6 +69,15 @@ export function createSessionsRouter(deps: SessionsRouterDependencies): Router {
     deps.controller.listAttendees,
   );
 
+  // GET /sessions/:id/convocations (HU-083, T-083-13, RF-032, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/convocations',
+    deps.authenticate,
+    deps.requirePermission('sesion.ver', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, query: emptyQuerySchema }),
+    deps.controller.getSessionConvocations,
+  );
+
   // POST /sessions/:id/convocations (HU-083, T-083-11, RF-032, RF-036, RS-002, RS-020, RNF-008)
   router.post(
     '/:id/convocations',

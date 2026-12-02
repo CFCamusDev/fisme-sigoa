@@ -6,6 +6,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ConvokeSessionUseCase } from './application/convoke-session.js';
 import { EditSessionUseCase } from './application/edit-session.js';
+import { GetSessionConvocationsUseCase } from './application/get-session-convocations.js';
 import { ListSessionAttendeesUseCase } from './application/list-session-attendees.js';
 import { ListSessionsByExecutionUseCase } from './application/list-sessions-by-execution.js';
 import { RegisterAttendeesUseCase } from './application/register-attendees.js';
@@ -23,6 +24,7 @@ import {
   type ConvocationMailerLogger,
 } from './infrastructure/email/email-convocation-mailer.js';
 import { PrismaAttendeeRepository } from './infrastructure/prisma/prisma-attendee-repository.js';
+import { PrismaConvocationActorReader } from './infrastructure/prisma/prisma-convocation-actor-reader.js';
 import { PrismaSessionConvocationRecipientReader } from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
 import { PrismaSessionConvocationRepository } from './infrastructure/prisma/prisma-session-convocation-repository.js';
 import { PrismaSessionExecutionRepository } from './infrastructure/prisma/prisma-session-execution-repository.js';
@@ -140,7 +142,17 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     clock: deps.clock,
   });
 
+  const getSessionConvocationsUseCase = new GetSessionConvocationsUseCase({
+    sessionRepository,
+    convocationRepository,
+    recipientReader: convocationRecipientReader,
+    actorReader: new PrismaConvocationActorReader(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
+
   const controller = new SessionsController({
+    getSessionConvocationsUseCase,
     convokeSessionUseCase,
     retryConvocationUseCase,
     registerSessionUseCase,
