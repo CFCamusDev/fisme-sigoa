@@ -153,3 +153,4 @@ export * from './application/convoke-session.types.js';
 export * from './infrastructure/email/email-convocation-mailer.js';
 export * from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
 export * from './infrastructure/prisma/prisma-session-convocation-repository.js';
+export * from './application/retry-convocation.js';
