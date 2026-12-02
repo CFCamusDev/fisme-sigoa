@@ -20,7 +20,7 @@ describe('PrismaStakeholderHistoryReader Integration (PostgreSQL real, HU-024, T
         stakeholderListId: listId,
         sessionDate: new Date(`${date}T00:00:00.000Z`),
         startTime,
-        modality: 'VIRTUAL',
+        modality: 'IN_PERSON',
         createdBy: 'SEED',
       },
     });

@@ -64,7 +64,7 @@ describe('GET /stakeholders/:id/history (PostgreSQL real, HU-024, T-024-08, RF-0
         stakeholderListId: listId,
         sessionDate: new Date(`${date}T00:00:00.000Z`),
         startTime: '10:00',
-        modality: 'VIRTUAL',
+        modality: 'IN_PERSON',
         createdBy: 'SEED',
       },
     });
