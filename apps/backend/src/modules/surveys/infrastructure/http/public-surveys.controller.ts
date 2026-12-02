@@ -46,4 +46,18 @@ export class PublicSurveysController {
       next(error);
     }
   };
+
+  getBySessionToken = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { token } = req.params as PublicTokenParam;
+      const result = await this.deps.getPublicSurveyUseCase.execute({
+        via: 'SESSION_LINK',
+        token,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
 }

@@ -32,5 +32,12 @@ export function createPublicSurveysRouter(deps: PublicSurveysRouterDependencies)
     deps.controller.respondByInvitationToken,
   );
 
+  // GET /public/session-surveys/:token (HU-038, T-038-13, RF-038, RS-002, RNF-007, RNF-008)
+  router.get(
+    '/session-surveys/:token',
+    validateRequest({ params: publicTokenParamSchema }),
+    deps.controller.getBySessionToken,
+  );
+
   return router;
 }
