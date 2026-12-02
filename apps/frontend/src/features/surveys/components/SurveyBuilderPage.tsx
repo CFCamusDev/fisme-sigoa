@@ -20,6 +20,7 @@ import { findQuestionsWithoutScale } from '../lib/survey-readiness';
 import { CreateSurveyDialog } from './CreateSurveyDialog';
 import { CloseSurveyDialog } from './CloseSurveyDialog';
 import { InvitationsPanel } from './InvitationsPanel';
+import { ParticipationPanel } from './ParticipationPanel';
 import { PublishSurveyDialog } from './PublishSurveyDialog';
 import { SessionLinkDialog } from './SessionLinkDialog';
 import { SurveyPreview } from './SurveyPreview';
@@ -240,6 +241,7 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   <TabsList>
                     <TabsTrigger value="structure">Estructura</TabsTrigger>
                     <TabsTrigger value="preview">Vista previa</TabsTrigger>
+                    {!isDraft && <TabsTrigger value="participation">Participación</TabsTrigger>}
                     {!isDraft && <TabsTrigger value="invitations">Invitaciones</TabsTrigger>}
                   </TabsList>
 
@@ -271,6 +273,12 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   <TabsContent value="preview" className="mt-4">
                     <SurveyPreview survey={survey} scales={scalesQuery.data?.items} />
                   </TabsContent>
+
+                  {!isDraft && (
+                    <TabsContent value="participation" className="mt-4">
+                      <ParticipationPanel surveyId={survey.id} />
+                    </TabsContent>
+                  )}
 
                   {!isDraft && (
                     <TabsContent value="invitations" className="mt-4">
