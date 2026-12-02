@@ -990,6 +990,7 @@ model Survey {
   session     Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   sections    SurveySection[]
   invitations Invitation[]
+  sessionLink SurveySessionLink?
 
   @@unique([sessionId, title])
   @@index([sessionId])
@@ -1100,4 +1101,20 @@ model Invitation {
   @@index([surveyId, status])
   @@index([status, expiresAt])
   @@map("invitations")
+}
+
+model SurveySessionLink {
+  id         String    @id @default(cuid())
+  surveyId   String    @unique
+  tokenHash  String?   @unique
+  enabledAt  DateTime?
+  enabledBy  String?
+  disabledAt DateTime?
+  disabledBy String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+
+  @@map("survey_session_links")
 }

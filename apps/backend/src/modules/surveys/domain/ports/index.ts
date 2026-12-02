@@ -16,3 +16,4 @@ export * from './survey-scale-reader.js';
 export * from './survey-section-repository.js';
 export * from './survey-session-reader.js';
 export * from './survey-template-reader.js';
+export * from './survey-session-link-repository.js';
