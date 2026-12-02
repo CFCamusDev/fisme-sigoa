@@ -4,6 +4,7 @@ import type {
   ListSessionsByExecutionQuery,
   ProcessExecutionIdParam,
   RegisterSessionAttendeesRequest,
+  RetryConvocationRequest,
   SessionIdParam,
   UpdateSessionRequest,
 } from '@sigoa/shared';
@@ -16,9 +17,11 @@ import type { ListSessionAttendeesUseCase } from '../../application/list-session
 import type { ListSessionsByExecutionUseCase } from '../../application/list-sessions-by-execution.js';
 import type { RegisterAttendeesUseCase } from '../../application/register-attendees.js';
 import type { RegisterSessionUseCase } from '../../application/register-session.js';
+import type { RetryConvocationUseCase } from '../../application/retry-convocation.js';
 
 export interface SessionsControllerDependencies {
   readonly convokeSessionUseCase: ConvokeSessionUseCase;
+  readonly retryConvocationUseCase: RetryConvocationUseCase;
   readonly registerSessionUseCase: RegisterSessionUseCase;
   readonly editSessionUseCase: EditSessionUseCase;
   readonly listSessionsByExecutionUseCase: ListSessionsByExecutionUseCase;
@@ -29,6 +32,7 @@ export interface SessionsControllerDependencies {
 /** HTTP controller for `/sessions` and `/process-executions/:id/sessions` (HU-032, HU-033). */
 export class SessionsController {
   private readonly convokeSessionUseCase: ConvokeSessionUseCase;
+  private readonly retryConvocationUseCase: RetryConvocationUseCase;
   private readonly registerSessionUseCase: RegisterSessionUseCase;
   private readonly editSessionUseCase: EditSessionUseCase;
   private readonly listSessionsByExecutionUseCase: ListSessionsByExecutionUseCase;
@@ -37,6 +41,7 @@ export class SessionsController {
 
   constructor(deps: SessionsControllerDependencies) {
     this.convokeSessionUseCase = deps.convokeSessionUseCase;
+    this.retryConvocationUseCase = deps.retryConvocationUseCase;
     this.registerSessionUseCase = deps.registerSessionUseCase;
     this.editSessionUseCase = deps.editSessionUseCase;
     this.listSessionsByExecutionUseCase = deps.listSessionsByExecutionUseCase;
@@ -58,6 +63,23 @@ export class SessionsController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  retryConvocation: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<RetryConvocationRequest, SessionIdParam>(res);
+
+      const response = await this.retryConvocationUseCase.execute({
+        sessionId: params.id,
+        actorId,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }

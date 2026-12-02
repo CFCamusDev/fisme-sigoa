@@ -10,6 +10,7 @@ import { ListSessionAttendeesUseCase } from './application/list-session-attendee
 import { ListSessionsByExecutionUseCase } from './application/list-sessions-by-execution.js';
 import { RegisterAttendeesUseCase } from './application/register-attendees.js';
 import { RegisterSessionUseCase } from './application/register-session.js';
+import { RetryConvocationUseCase } from './application/retry-convocation.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
 import { createExecutionSessionsRouter } from './infrastructure/http/execution-sessions.routes.js';
 import { SessionsController } from './infrastructure/http/sessions.controller.js';
@@ -129,8 +130,19 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     clock: deps.clock,
   });
 
+  const retryConvocationUseCase = new RetryConvocationUseCase({
+    sessionRepository,
+    convocationRepository,
+    mailer: convocationMailer,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new SessionsController({
     convokeSessionUseCase,
+    retryConvocationUseCase,
     registerSessionUseCase,
     editSessionUseCase,
     listSessionsByExecutionUseCase,

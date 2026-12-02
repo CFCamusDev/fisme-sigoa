@@ -2,6 +2,7 @@ import {
   convokeSessionRequestSchema,
   createSessionRequestSchema,
   registerSessionAttendeesRequestSchema,
+  retryConvocationRequestSchema,
   sessionIdParamSchema,
   updateSessionRequestSchema,
 } from '@sigoa/shared';
@@ -75,6 +76,15 @@ export function createSessionsRouter(deps: SessionsRouterDependencies): Router {
     deps.requirePermission('sesion.editar', 'GLOBAL'),
     validateRequest({ params: sessionIdParamSchema, body: convokeSessionRequestSchema }),
     deps.controller.convokeSession,
+  );
+
+  // POST /sessions/:id/convocations/retry (HU-083, T-083-12, RF-032, RS-002, RS-020, RNF-008)
+  router.post(
+    '/:id/convocations/retry',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, body: retryConvocationRequestSchema }),
+    deps.controller.retryConvocation,
   );
 
   return router;
