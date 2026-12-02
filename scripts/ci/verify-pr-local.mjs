@@ -1933,6 +1933,16 @@ export function verifyReportStatus(report, currentContext, options = {}) {
         `El informe cubre el modo '${report.mode}', pero se requiere el nivel exacto '${requireMode}'.`,
       );
     }
+    if (requireMode === 'local' && report.combined === true) {
+      const combinedCheck = validateCombinedLocalEvidence(
+        report,
+        currentContext,
+        options.fixCommits ?? [],
+      );
+      if (!combinedCheck.valid) {
+        errors.push(...combinedCheck.errors);
+      }
+    }
   } else {
     const reportLevel = modeLevels[report.mode] || 0;
     const requiredLevel = modeLevels[requireMode] || 1;
@@ -2541,6 +2551,10 @@ async function runCli() {
       base: baseBranchForStatus,
       mergeBase: true,
     });
+    const fixCommitsForStatus =
+      reportData?.combined && reportData?.base?.headSha
+        ? collectFixDiffBetweenCommits(reportData.base.headSha, process.cwd()).fixCommits
+        : [];
     const verification = verifyReportStatus(
       reportData,
       {
@@ -2550,7 +2564,11 @@ async function runCli() {
         changedFiles: statusChangedFiles,
         now: new Date(),
       },
-      { requireMode, requireScope: requireMode === 'full' || requireMode === 'local' },
+      {
+        requireMode,
+        requireScope: requireMode === 'full' || requireMode === 'local',
+        fixCommits: fixCommitsForStatus,
+      },
     );
 
     for (const warn of verification.warnings) {
@@ -2995,7 +3013,7 @@ async function runCli() {
   });
   if (parsedBudget.warning) timings.warnings.unshift(parsedBudget.warning);
 
-  const reportObj = createReportJson({
+  let reportObj = createReportJson({
     timings,
     jobs,
     branch: currentBranch,
@@ -3013,6 +3031,16 @@ async function runCli() {
     completedAt,
     checks: executedChecks,
   });
+
+  if (rerunContext) {
+    reportObj = buildCombinedLocalReport({
+      baseReport: rerunContext.baseReport,
+      rerunReport: reportObj,
+      declaredCauses: rerunContext.declaredCauses,
+      plan: rerunContext.rerunPlan,
+      fixCommits: rerunContext.fixCommits,
+    });
+  }
 
   // Guardar informe según el modo (gate-report.json para 'gate', last-report.json para el resto)
   const outputReportPath = path.join(cacheDir, reportFileFor(mode));

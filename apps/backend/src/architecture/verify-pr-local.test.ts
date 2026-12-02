@@ -2498,5 +2498,46 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       });
       expect(formatted).toContain('E2E: 2 de 26 specs (asociación spec–feature)');
     });
+
+    it('accepts valid combined local evidence and rejects non-fix diffs in verifyReportStatus', () => {
+      const combinedReport = {
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'bbb2222',
+        completedAt: new Date().toISOString(),
+        cleanWorkingTree: true,
+        overallStatus: 'ok',
+        combined: true,
+        round: 2,
+        base: {
+          headSha: 'aaa1111',
+          completedAt: new Date().toISOString(),
+          failedChecks: ['unit-tests'],
+          failedFiles: [],
+          causes: 1,
+        },
+        rerun: {
+          headSha: 'bbb2222',
+          executed: ['unit-tests'],
+          reason: 'Repetición dirigida',
+          fixCommits: ['fix(ci): resolve issue'],
+        },
+        checks: [],
+      };
+
+      const okStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['fix(ci): resolve issue'] },
+      );
+      expect(okStatus.valid).toBe(true);
+
+      const badStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['feat(ci): not a fix'] },
+      );
+      expect(badStatus.valid).toBe(false);
+    });
   });
 });
