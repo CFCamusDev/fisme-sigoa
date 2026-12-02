@@ -585,6 +585,22 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/surveys/{id}/publish',
+    requestPath: '/surveys/survey-1/publish',
+    requiredPermission: 'encuesta.publicar',
+    sampleBody: {},
+  },
+  {
+    method: 'post',
+    openApiPath: '/surveys/{id}/close',
+    requestPath: '/surveys/survey-1/close',
+    requiredPermission: 'encuesta.cerrar',
+    sampleBody: {
+      reason: 'Cierre de prueba para cobertura de autorización',
+    },
+  },
+  {
+    method: 'post',
     openApiPath: '/quality-committees',
     requestPath: '/quality-committees',
     requiredPermission: 'comite.editar',
