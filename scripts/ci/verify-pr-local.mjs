@@ -1819,6 +1819,16 @@ export function checkLockfileConsistency(exitCode, output) {
 }
 
 /**
+ * Devuelve el nombre del archivo de informe para el modo dado.
+ * El modo 'gate' usa su propio archivo para no sobrescribir la evidencia de 'local'.
+ * @param {string} mode
+ * @returns {'gate-report.json' | 'last-report.json'}
+ */
+export function reportFileFor(mode) {
+  return mode === 'gate' ? 'gate-report.json' : 'last-report.json';
+}
+
+/**
  * Valida que un informe last-report.json cumpla las reglas de frescura y confiabilidad (Reglas a - g).
  * @param {Object} report
  * @param {{ currentHeadSha: string, currentBranch: string, isTreeClean: boolean, now?: Date }} currentContext
@@ -2857,12 +2867,13 @@ async function runCli() {
     checks: executedChecks,
   });
 
-  // Guardar last-report.json
+  // Guardar informe según el modo (gate-report.json para 'gate', last-report.json para el resto)
+  const outputReportPath = path.join(cacheDir, reportFileFor(mode));
   try {
     fs.mkdirSync(cacheDir, { recursive: true });
-    fs.writeFileSync(reportPath, JSON.stringify(reportObj, null, 2), 'utf-8');
+    fs.writeFileSync(outputReportPath, JSON.stringify(reportObj, null, 2), 'utf-8');
   } catch (err) {
-    console.warn(`Advertencia: no se pudo escribir en ${reportPath}:`, err.message);
+    console.warn(`Advertencia: no se pudo escribir en ${outputReportPath}:`, err.message);
   }
 
   if (isJson) {

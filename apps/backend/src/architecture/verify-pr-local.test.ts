@@ -34,6 +34,7 @@ const {
   buildScopedTypecheckCommand,
   parseRepeatMax,
   selectRepeatableTests,
+  reportFileFor,
 } = verifyPr;
 
 describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
@@ -636,6 +637,42 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       const res = verifyReportStatus(report, validContext, { requireMode: 'standard' });
       expect(res.valid).toBe(true);
       expect(res.errors).toEqual([]);
+    });
+  });
+
+  describe('reportFileFor (T-036-29)', () => {
+    it('writes the gate report to its own file', () => {
+      expect(reportFileFor('gate')).toBe('gate-report.json');
+    });
+
+    it('keeps last-report.json for the other modes', () => {
+      for (const mode of ['quick', 'standard', 'full', 'local', '']) {
+        expect(reportFileFor(mode)).toBe('last-report.json');
+      }
+    });
+
+    it('a gate run does not overwrite the local report', () => {
+      const tmpDir = fs.mkdtempSync(path.join(process.cwd(), 'tmp-report-file-'));
+      try {
+        const localPath = path.join(tmpDir, reportFileFor('local'));
+        const gatePath = path.join(tmpDir, reportFileFor('gate'));
+        const localPayload = JSON.stringify({ mode: 'local', headSha: 'abc1234' });
+        const gatePayload = JSON.stringify({ mode: 'gate', headSha: 'abc1234' });
+
+        fs.writeFileSync(localPath, localPayload, 'utf-8');
+        fs.writeFileSync(gatePath, gatePayload, 'utf-8');
+
+        expect(JSON.parse(fs.readFileSync(localPath, 'utf-8'))).toEqual({
+          mode: 'local',
+          headSha: 'abc1234',
+        });
+        expect(JSON.parse(fs.readFileSync(gatePath, 'utf-8'))).toEqual({
+          mode: 'gate',
+          headSha: 'abc1234',
+        });
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
     });
   });
 

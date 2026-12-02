@@ -248,7 +248,7 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 
 ### Nuevo flujo de trabajo
 
-1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local.
+1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local. Escribe su informe en `node_modules/.cache/sigoa-verify/gate-report.json` para no sobrescribir `last-report.json`.
 2. **Puerta local rápida (`pnpm verify:local`):** ejecuta `--mode local` sobre lo afectado (convenciones, estáticas con caché, unitarias sin cobertura global, integración afectada y E2E relacionados), sin `--repeat`, sin imágenes Docker y sin copia limpia. Su presupuesto total es **180 s** (bloque `local` de `scripts/ci/perf-budget.json`).
 3. **Certificación en el CI (`pnpm verify:ci`):** la certificación completa de la HU (suite entera, repetición 3x de pruebas cambiadas, entorno limpio) se realiza en GitHub Actions sobre el PR borrador. `pnpm verify:ci --watch` espera el run de `PR checks` del `HEAD` actual, descarga los artefactos `ci-facts-*`, verifica que no haya jobs fallidos ni pruebas _flaky_, y escribe `node_modules/.cache/sigoa-verify/ci-report.json`. `pnpm verify:ci:status` valida que el informe corresponde al `HEAD` actual y al árbol limpio.
 
