@@ -16,6 +16,9 @@ import { ResendPendingInvitationsUseCase } from './application/resend-pending-in
 import { RevokeInvitationUseCase } from './application/revoke-invitation.js';
 import { SendInvitationsUseCase } from './application/send-invitations.js';
 import { SetSessionLinkUseCase } from './application/set-session-link.js';
+import { GetPublicSurveyUseCase } from './application/use-cases/get-public-survey.js';
+import { RespondBySessionLinkUseCase } from './application/use-cases/respond-by-session-link.js';
+import { RespondByTokenUseCase } from './application/use-cases/respond-by-token.js';
 import { DEFAULT_INVITATION_TOKEN_DAYS } from './domain/policies/invitation-token.js';
 import type { InvitationMailer } from './domain/ports/invitation-mailer.js';
 import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-revoker.js';
@@ -46,11 +49,15 @@ import {
 } from './infrastructure/prisma/parameter-min-participation-provider.js';
 import { PrismaInvitationRecipientReader } from './infrastructure/prisma/prisma-invitation-recipient-reader.js';
 import { PrismaInvitationRepository } from './infrastructure/prisma/prisma-invitation-repository.js';
+import { PrismaPublicSurveyReader } from './infrastructure/prisma/prisma-public-survey-reader.js';
+import { PrismaResponseItemRepository } from './infrastructure/prisma/prisma-response-item-repository.js';
 import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
 import { PrismaSurveyInvitationRevoker } from './infrastructure/prisma/prisma-survey-invitation-revoker.js';
 import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
+import { PrismaSurveyRespondentReader } from './infrastructure/prisma/prisma-survey-respondent-reader.js';
+import { PrismaSurveyResponseRepository } from './infrastructure/prisma/prisma-survey-response-repository.js';
 import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-scale-reader.js';
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
 import { PrismaSurveySessionLinkRepository } from './infrastructure/prisma/prisma-survey-session-link-repository.js';
@@ -337,9 +344,70 @@ export function createInvitationExpiryJob(
   });
 }
 
+export interface PublicSurveyUseCases {
+  readonly getPublicSurveyUseCase: GetPublicSurveyUseCase;
+  readonly respondByTokenUseCase: RespondByTokenUseCase;
+  readonly respondBySessionLinkUseCase: RespondBySessionLinkUseCase;
+}
+
+export function createPublicSurveyUseCases(deps: {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly clock?: () => Date;
+}): PublicSurveyUseCases {
+  const surveyRepository = new PrismaSurveyRepository(deps.dbProvider);
+  const invitationRepository = new PrismaInvitationRepository(deps.dbProvider);
+  const sessionLinkRepository = new PrismaSurveySessionLinkRepository(deps.dbProvider);
+  const publicSurveyReader = new PrismaPublicSurveyReader(deps.dbProvider);
+  const surveyResponseRepository = new PrismaSurveyResponseRepository(deps.dbProvider);
+  const responseItemRepository = new PrismaResponseItemRepository(deps.dbProvider);
+  const surveyRespondentReader = new PrismaSurveyRespondentReader(deps.dbProvider);
+  const invitationTokenGenerator = new RandomInvitationTokenGenerator();
+  const sessionLinkTokenGenerator = new RandomSessionLinkTokenGenerator();
+
+  return {
+    getPublicSurveyUseCase: new GetPublicSurveyUseCase({
+      invitationRepository,
+      invitationTokenGenerator,
+      sessionLinkRepository,
+      sessionLinkTokenGenerator,
+      surveyRepository,
+      publicSurveyReader,
+      now: deps.clock,
+    }),
+    respondByTokenUseCase: new RespondByTokenUseCase({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      invitationRepository,
+      invitationTokenGenerator,
+      surveyRepository,
+      publicSurveyReader,
+      surveyResponseRepository,
+      responseItemRepository,
+      now: deps.clock,
+    }),
+    respondBySessionLinkUseCase: new RespondBySessionLinkUseCase({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      sessionLinkRepository,
+      sessionLinkTokenGenerator,
+      surveyRepository,
+      surveyRespondentReader,
+      publicSurveyReader,
+      surveyResponseRepository,
+      responseItemRepository,
+      invitationRepository,
+      now: deps.clock,
+    }),
+  };
+}
+
 export * from './domain/entities/survey-question.js';
 export * from './domain/entities/survey-section.js';
 export * from './domain/entities/survey.js';
+export * from './domain/entities/survey-response.js';
+export * from './domain/entities/response-item.js';
 export * from './domain/errors/index.js';
 export * from './domain/policies/standard-questions.js';
 export * from './domain/policies/survey-generator.js';
@@ -348,7 +416,13 @@ export * from './domain/policies/survey-process-rules.js';
 export * from './domain/policies/survey-publication-readiness.js';
 export * from './domain/policies/survey-question-rules.js';
 export * from './domain/policies/survey-state-machine.js';
+export * from './domain/policies/response-uniqueness.js';
+export * from './domain/policies/respondent-eligibility.js';
+export * from './domain/policies/survey-answers-validation.js';
 export * from './domain/ports/index.js';
+export * from './application/use-cases/get-public-survey.js';
+export * from './application/use-cases/respond-by-token.js';
+export * from './application/use-cases/respond-by-session-link.js';
 export * from './application/close-survey.js';
 export * from './application/close-survey.types.js';
 export * from './application/create-survey-from-template.js';
