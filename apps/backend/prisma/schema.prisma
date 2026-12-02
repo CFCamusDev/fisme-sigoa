@@ -706,6 +706,7 @@ model StakeholderListMember {
   attendees   Attendee[]
   invitations Invitation[]
   convocationRecipients SessionConvocationRecipient[]
+  responses   SurveyResponse[]
 
   @@unique([listId, stakeholderId])
   @@index([stakeholderId])
@@ -991,6 +992,7 @@ model Survey {
   sections    SurveySection[]
   invitations Invitation[]
   sessionLink SurveySessionLink?
+  responses   SurveyResponse[]
 
   @@unique([sessionId, title])
   @@index([sessionId])
@@ -1096,6 +1098,7 @@ model Invitation {
 
   survey     Survey                @relation(fields: [surveyId], references: [id], onDelete: Restrict)
   listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+  response   SurveyResponse?
 
   @@unique([surveyId, listMemberId])
   @@index([surveyId, status])
@@ -1117,4 +1120,31 @@ model SurveySessionLink {
   survey Survey @relation(fields: [surveyId], references: [id], onDelete: Restrict)
 
   @@map("survey_session_links")
+}
+
+enum ResponseChannel {
+  INVITATION
+  SESSION_LINK
+}
+
+model SurveyResponse {
+  id                  String          @id @default(cuid())
+  surveyId            String
+  listMemberId        String
+  channel             ResponseChannel
+  invitationId        String?         @unique
+  respondentName      String?
+  respondentPosition  String?
+  declarationAccepted Boolean
+  submittedAt         DateTime
+  createdAt           DateTime        @default(now())
+
+  survey     Survey                @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+  listMember StakeholderListMember @relation(fields: [listMemberId], references: [id], onDelete: Restrict)
+  invitation Invitation?           @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+
+  @@unique([surveyId, listMemberId])
+  @@index([surveyId])
+  @@index([listMemberId])
+  @@map("survey_responses")
 }
