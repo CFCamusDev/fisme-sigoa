@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "jobs": {
+    "estaticas": {
+      "passDir": ".sigoa-pass/estaticas",
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".nvmrc",
+        ".npmrc",
+        ".prettierrc",
+        ".prettierignore",
+        ".editorconfig",
+        "eslint.config.mjs",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "scripts/ci/**",
+        "packages/shared/**",
+        "apps/backend/**",
+        "apps/frontend/**"
+      ]
+    },
+    "unitarias": {
+      "passDir": ".sigoa-pass/unitarias",
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".nvmrc",
+        ".npmrc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "scripts/ci/ci-summary.mjs",
+        "scripts/ci/check-perf-budget.mjs",
+        "scripts/ci/perf-budget.json",
+        "scripts/ci/affected/**",
+        "packages/shared/**",
+        "apps/backend/**",
+        "apps/frontend/**"
+      ]
+    },
+    "integracion": {
+      "passDir": ".sigoa-pass/integracion",
+      "artifactDirs": ["tmp/integration-blobs"],
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".nvmrc",
+        ".npmrc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "scripts/ci/perf-budget.json",
+        "packages/shared/**",
+        "apps/backend/**"
+      ]
+    },
+    "aislamiento": {
+      "passDir": ".sigoa-pass/aislamiento",
+      "artifactDirs": ["tmp/ci-reports"],
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".github/actions/playwright-browsers/**",
+        ".nvmrc",
+        ".npmrc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "packages/shared/**",
+        "apps/backend/**",
+        "apps/frontend/**"
+      ]
+    },
+    "seguridad": {
+      "passDir": ".sigoa-pass/seguridad",
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".nvmrc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "apps/*/package.json",
+        "packages/*/package.json"
+      ]
+    },
+    "imagenes": {
+      "passDir": ".sigoa-pass/imagenes",
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".nvmrc",
+        ".dockerignore",
+        "**/Dockerfile*",
+        "docker-compose*.yml",
+        "deploy/**",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "apps/frontend/nginx.conf",
+        "apps/frontend/security-headers.conf",
+        "scripts/ci/image-scope.mjs",
+        "scripts/ci/verify-compose-hardening.mjs",
+        "scripts/ci/smoke-image.sh",
+        "scripts/ci/smoke-fresh-deploy.sh",
+        "packages/shared/**",
+        "apps/backend/**",
+        "apps/frontend/**"
+      ]
+    },
+    "e2e-shards": {
+      "passDir": ".sigoa-pass/e2e-shards",
+      "artifactDirs": ["apps/frontend/blob-report"],
+      "inputs": [
+        ".github/workflows/pr-checks.yml",
+        ".github/actions/playwright-browsers/**",
+        ".nvmrc",
+        ".npmrc",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "tsconfig*.json",
+        "packages/shared/**",
+        "apps/backend/**",
+        "apps/frontend/**"
+      ]
+    }
+  }
+}
