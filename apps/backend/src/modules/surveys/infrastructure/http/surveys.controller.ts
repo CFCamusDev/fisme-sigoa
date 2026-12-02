@@ -2,6 +2,7 @@ import type {
   CloseSurveyRequest,
   CreateSurveyRequest,
   InvitationIdParam,
+  ListSurveyInvitationsQuery,
   ReorderSurveyRequest,
   SessionIdParam,
   SurveyIdParam,
@@ -15,6 +16,7 @@ import type { CloseSurveyUseCase } from '../../application/close-survey.js';
 import type { CreateSurveyFromTemplateUseCase } from '../../application/create-survey-from-template.js';
 import type { EditSurveyQuestionUseCase } from '../../application/edit-survey-question.js';
 import type { ListSessionSurveysUseCase } from '../../application/list-session-surveys.js';
+import type { ListSurveyInvitationsUseCase } from '../../application/list-survey-invitations.js';
 import type { PublishSurveyUseCase } from '../../application/publish-survey.js';
 import type { ReorderSurveyQuestionsUseCase } from '../../application/reorder-survey-questions.js';
 import type { ResendPendingInvitationsUseCase } from '../../application/resend-pending-invitations.js';
@@ -31,6 +33,7 @@ export interface SurveysControllerDependencies {
   readonly sendInvitationsUseCase?: SendInvitationsUseCase;
   readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
   readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
+  readonly listSurveyInvitationsUseCase?: ListSurveyInvitationsUseCase;
 }
 
 /** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/*` (HU-034, HU-035, HU-036). */
@@ -44,6 +47,7 @@ export class SurveysController {
   private readonly sendInvitationsUseCase?: SendInvitationsUseCase;
   private readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
   private readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
+  private readonly listSurveyInvitationsUseCase?: ListSurveyInvitationsUseCase;
 
   constructor(deps: SurveysControllerDependencies) {
     this.createSurveyFromTemplateUseCase = deps.createSurveyFromTemplateUseCase;
@@ -55,6 +59,7 @@ export class SurveysController {
     this.sendInvitationsUseCase = deps.sendInvitationsUseCase;
     this.resendPendingInvitationsUseCase = deps.resendPendingInvitationsUseCase;
     this.revokeInvitationUseCase = deps.revokeInvitationUseCase;
+    this.listSurveyInvitationsUseCase = deps.listSurveyInvitationsUseCase;
   }
 
   listSessionSurveys: RequestHandler = async (req, res, next) => {
@@ -203,6 +208,26 @@ export class SurveysController {
 
       const response = await this.revokeInvitationUseCase!.execute({
         invitationId,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listSurveyInvitations: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: surveyId } = getValidated(res).params as SurveyIdParam;
+      const query = getValidated(res).query as ListSurveyInvitationsQuery;
+
+      const response = await this.listSurveyInvitationsUseCase!.execute({
+        surveyId,
+        page: query.page,
+        pageSize: query.pageSize,
+        status: query.status,
         actorId,
       });
 

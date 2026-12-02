@@ -9,6 +9,7 @@ import { CreateSurveyFromTemplateUseCase } from './application/create-survey-fro
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ExpireOverdueInvitationsUseCase } from './application/expire-overdue-invitations.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
+import { ListSurveyInvitationsUseCase } from './application/list-survey-invitations.js';
 import { PublishSurveyUseCase } from './application/publish-survey.js';
 import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
 import { ResendPendingInvitationsUseCase } from './application/resend-pending-invitations.js';
@@ -227,6 +228,13 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const listSurveyInvitationsUseCase = new ListSurveyInvitationsUseCase({
+    surveyRepository,
+    invitationRepository,
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
+
   const publishSurveyUseCase = new PublishSurveyUseCase({
     surveyRepository,
     sectionRepository,
@@ -264,6 +272,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     sendInvitationsUseCase,
     resendPendingInvitationsUseCase,
     revokeInvitationUseCase,
+    listSurveyInvitationsUseCase,
   });
 
   return {
