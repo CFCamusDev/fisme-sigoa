@@ -53,6 +53,8 @@ function convokedOverview(overrides: Parameters<typeof makeConvocationOverview>[
 
 function renderPanel(permissions = EDITOR) {
   const onClose = vi.fn();
+  // El contenido con permisos se monta tras cargar la consulta; con gcTime 0 la caché sembrada se pierde.
+  server.use(http.get('*/me/permissions', () => HttpResponse.json({ permissions })));
   renderWithProviders(<SessionConvocationPanel session={SAMPLE_SESSION_DTO} onClose={onClose} />, {
     permissions,
   });
@@ -74,7 +76,7 @@ describe('SessionConvocationPanel (HU-083, T-083-26)', () => {
     renderPanel();
 
     expect(await screen.findByText('Sin convocar')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Convocar por correo' }));
+    await user.click(await screen.findByRole('button', { name: 'Convocar por correo' }));
     const dialog = await screen.findByRole('dialog', { name: 'Convocar por correo' });
     await user.click(within(dialog).getByRole('button', { name: 'Enviar convocatoria' }));
 
@@ -92,7 +94,7 @@ describe('SessionConvocationPanel (HU-083, T-083-26)', () => {
     renderPanel();
 
     expect(await screen.findByText(text)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Convocar por correo' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Convocar por correo' })).toBeDisabled();
   });
 
   it('shows the state of each person and the history with the author (CA7)', async () => {
@@ -127,7 +129,7 @@ describe('SessionConvocationPanel (HU-083, T-083-26)', () => {
         'La sesión cambió desde la última convocatoria: la hora y el enlace de la reunión.',
       ),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Enviar actualización' }));
+    await user.click(await screen.findByRole('button', { name: 'Enviar actualización' }));
     expect(await screen.findByRole('dialog', { name: 'Enviar actualización' })).toBeVisible();
   });
 
@@ -142,6 +144,7 @@ describe('SessionConvocationPanel (HU-083, T-083-26)', () => {
     );
     renderPanel();
 
+    await screen.findByText('Convocada');
     expect(await screen.findByRole('button', { name: 'Enviar actualización' })).toBeDisabled();
     expect(screen.getAllByText(/Hay un envío en curso/).length).toBeGreaterThan(0);
   });

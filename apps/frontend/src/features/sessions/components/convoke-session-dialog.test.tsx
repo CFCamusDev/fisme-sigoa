@@ -175,7 +175,10 @@ describe('ConvokeSessionDialog (HU-083, T-083-26)', () => {
     const user = userEvent.setup();
     server.use(
       http.post('*/sessions/sess-1/convocations', () =>
-        HttpResponse.json({ message: 'La sesión ya fue convocada.' }, { status: 409 }),
+        HttpResponse.json(
+          { error: { code: 'CONFLICT', message: 'La sesión ya fue convocada.' } },
+          { status: 409 },
+        ),
       ),
     );
     const { onConvoked } = renderDialog();
