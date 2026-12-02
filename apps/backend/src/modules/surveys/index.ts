@@ -9,6 +9,7 @@ import { CreateSurveyFromTemplateUseCase } from './application/create-survey-fro
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ExpireOverdueInvitationsUseCase } from './application/expire-overdue-invitations.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
+import { GetSurveyParticipationUseCase } from './application/get-survey-participation.js';
 import { ListSurveyInvitationsUseCase } from './application/list-survey-invitations.js';
 import { PublishSurveyUseCase } from './application/publish-survey.js';
 import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
@@ -55,6 +56,7 @@ import { PrismaResponseItemRepository } from './infrastructure/prisma/prisma-res
 import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
 import { PrismaSurveyInvitationRevoker } from './infrastructure/prisma/prisma-survey-invitation-revoker.js';
 import { PrismaSurveyParticipationReader } from './infrastructure/prisma/prisma-survey-participation-reader.js';
+import { PrismaSurveyParticipationSummaryReader } from './infrastructure/prisma/prisma-survey-participation-summary-reader.js';
 import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
@@ -249,6 +251,13 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const getSurveyParticipationUseCase = new GetSurveyParticipationUseCase({
+    surveyRepository,
+    summaryReader: new PrismaSurveyParticipationSummaryReader(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
+
   const publishSurveyUseCase = new PublishSurveyUseCase({
     surveyRepository,
     sectionRepository,
@@ -299,6 +308,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     resendPendingInvitationsUseCase,
     revokeInvitationUseCase,
     listSurveyInvitationsUseCase,
+    getSurveyParticipationUseCase,
   });
 
   const publicUseCases = createPublicSurveyUseCases({

@@ -19,3 +19,5 @@ export const surveyParticipationResponseSchema = z
   .strict();
 
 export type SurveyParticipationResponse = z.infer<typeof surveyParticipationResponseSchema>;
+
+export const surveyParticipationQuerySchema = z.object({}).strict();

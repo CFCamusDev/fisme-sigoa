@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { surveyParticipationResponseSchema } from './survey-participation.js';
+import {
+  surveyParticipationQuerySchema,
+  surveyParticipationResponseSchema,
+} from './survey-participation.js';
 
 const valid = {
   surveyId: 'survey-1',
@@ -44,5 +47,12 @@ describe('survey participation contract (HU-039, T-039-02)', () => {
     expect(
       surveyParticipationResponseSchema.safeParse({ ...valid, surveyStatus: 'OPEN' }).success,
     ).toBe(false);
+  });
+});
+
+describe('survey participation query (HU-039, T-039-03)', () => {
+  it('accepts no query and rejects unknown parameters', () => {
+    expect(surveyParticipationQuerySchema.safeParse({}).success).toBe(true);
+    expect(surveyParticipationQuerySchema.safeParse({ page: '1' }).success).toBe(false);
   });
 });
