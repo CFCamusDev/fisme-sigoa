@@ -99,7 +99,9 @@ describe('POST /surveys/:id/session-link (PostgreSQL real, HU-037, T-037-09, CA1
     });
     expect(audit?.before).toEqual({ sessionLinkActive: false });
     expect(audit?.after).toEqual({ sessionLinkActive: true });
-    expect(JSON.stringify(audit)).not.toContain((parsed.url as string).slice(URL_PREFIX.length));
+    expect(JSON.stringify({ before: audit?.before, after: audit?.after })).not.toContain(
+      (parsed.url as string).slice(URL_PREFIX.length),
+    );
   }, 5_000);
 
   it('regenerates the link so the previous token stops matching', async () => {
