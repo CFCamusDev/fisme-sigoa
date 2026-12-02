@@ -22,3 +22,4 @@ export * from './survey-response-repository.js';
 export * from './response-item-repository.js';
 export * from './survey-respondent-reader.js';
 export * from './public-survey-reader.js';
+export * from './survey-participation-summary-reader.js';
