@@ -261,32 +261,20 @@ export function PublicSurveyForm({
 
       <fieldset className="space-y-2 rounded-lg border border-border bg-card p-5 text-card-foreground">
         <legend className="px-1 text-h3 font-semibold text-foreground">Confirmación</legend>
-        <Controller
-          control={control}
-          name="declarationAccepted"
-          render={({ field }) => (
-            <div className="flex min-h-11 items-start gap-3">
-              <Checkbox
-                id="declaration-accepted"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
-                aria-invalid={Boolean(errors.declarationAccepted)}
-                aria-describedby={
-                  errors.declarationAccepted ? 'declaration-accepted-error' : undefined
-                }
-                className="mt-1"
-              />
-              <Label
-                htmlFor="declaration-accepted"
-                className="cursor-pointer leading-snug break-words"
-              >
-                {declarationQuestion?.text ??
-                  'Declaro que la información proporcionada refleja mi apreciación personal y autorizo su uso para fines de mejora académica.'}{' '}
-                <span className="text-muted-foreground">(obligatoria)</span>
-              </Label>
-            </div>
-          )}
-        />
+        <div className="flex min-h-11 items-start gap-3">
+          <Checkbox
+            id="declaration-accepted"
+            aria-invalid={Boolean(errors.declarationAccepted)}
+            aria-describedby={errors.declarationAccepted ? 'declaration-accepted-error' : undefined}
+            className="mt-1"
+            {...register('declarationAccepted')}
+          />
+          <Label htmlFor="declaration-accepted" className="cursor-pointer leading-snug break-words">
+            {declarationQuestion?.text ??
+              'Declaro que la información proporcionada refleja mi apreciación personal y autorizo su uso para fines de mejora académica.'}{' '}
+            <span className="text-muted-foreground">(obligatoria)</span>
+          </Label>
+        </div>
         {errors.declarationAccepted ? (
           <p id="declaration-accepted-error" role="alert" className="text-meta text-destructive">
             {errors.declarationAccepted.message}

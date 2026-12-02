@@ -57,7 +57,9 @@ export function buildPublicResponseFormSchema(survey: PublicSurveyDto) {
       declarationAccepted: z.boolean().refine((value) => value === true, {
         message: 'Debes aceptar la declaración para enviar tu respuesta',
       }),
-      ...(survey.access.requiresRespondentData ? { respondent: publicRespondentInputSchema } : {}),
+      respondent: survey.access.requiresRespondentData
+        ? publicRespondentInputSchema
+        : publicRespondentInputSchema.optional(),
       answers: z.record(z.string(), z.string()),
     })
     .superRefine((values, ctx) => {
