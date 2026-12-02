@@ -31,6 +31,8 @@ import {
 } from './infrastructure/email/email-invitation-mailer.js';
 import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-survey-participation-reader.js';
 import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
+import { PublicSurveysController } from './infrastructure/http/public-surveys.controller.js';
+import { createPublicSurveysRouter } from './infrastructure/http/public-surveys.routes.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
   createInvitationsRouter,
@@ -90,6 +92,7 @@ export interface SurveysModuleDependencies {
   readonly participationReader?: SurveyParticipationReader;
   readonly invitationRevoker?: SurveyInvitationRevoker;
   readonly resultsCalculator?: SurveyResultsCalculator;
+  readonly publicRateLimiter?: RequestHandler;
   readonly clock?: () => Date;
 }
 
@@ -98,6 +101,7 @@ export interface SurveysModuleRouters {
   readonly surveyQuestions: Router;
   readonly surveys: Router;
   readonly invitations: Router;
+  readonly publicSurveys: Router;
 }
 
 export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysModuleRouters {
@@ -107,6 +111,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       surveyQuestions: Router(),
       surveys: Router(),
       invitations: Router(),
+      publicSurveys: Router(),
     };
   }
 
@@ -295,6 +300,15 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     listSurveyInvitationsUseCase,
   });
 
+  const publicUseCases = createPublicSurveyUseCases({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    clock: deps.clock,
+  });
+
+  const publicController = new PublicSurveysController(publicUseCases);
+
   return {
     sessionSurveys: createSessionSurveysRouter({
       controller,
@@ -315,6 +329,10 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       controller,
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
+    }),
+    publicSurveys: createPublicSurveysRouter({
+      controller: publicController,
+      rateLimiter: deps.publicRateLimiter,
     }),
   };
 }
@@ -438,3 +456,5 @@ export * from './application/reorder-survey-questions.types.js';
 export * from './application/survey-dto.js';
 export * from './infrastructure/http/surveys.controller.js';
 export * from './infrastructure/http/surveys.routes.js';
+export * from './infrastructure/http/public-surveys.controller.js';
+export * from './infrastructure/http/public-surveys.routes.js';
