@@ -1,3 +1,4 @@
+export * from './invitation-repository.js';
 export * from './invitation-token-generator.js';
 export * from './survey-catalog-reader.js';
 export * from './survey-invitation-revoker.js';
