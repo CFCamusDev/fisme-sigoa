@@ -341,4 +341,106 @@ describe('affected selection engine (T-085-18, CA1, CA3, CA4, CA7)', () => {
     expect(directExplain?.direct).toBe(true);
     expect(transitiveExplain?.direct).toBe(false);
   });
+
+  describe('spec-map E2E selection (HU-090, CA6)', () => {
+    const sampleSpecMap = {
+      version: 1,
+      specs: {
+        'login.spec.ts': {
+          features: ['auth'],
+          routes: ['_auth/login'],
+          modules: ['auth'],
+          transversal: true,
+        },
+        'survey-builder.spec.ts': {
+          features: ['surveys'],
+          routes: ['_app/sesiones_.$sessionId.encuestas'],
+          modules: ['surveys'],
+          transversal: false,
+        },
+        'catalog-editor.spec.ts': {
+          features: ['catalog'],
+          routes: ['_app/catalogo/versiones'],
+          modules: ['catalog'],
+          transversal: false,
+        },
+      },
+      sinE2E: {
+        features: { annexes: 'sin E2E' },
+        routes: {},
+        modules: {},
+      },
+    };
+
+    it('selects only mapped specs for a feature change', () => {
+      const res = decideE2eScope(
+        ['apps/frontend/src/features/surveys/components/SurveyEditor.tsx'],
+        rules,
+        null,
+        sampleSpecMap,
+      );
+      expect(res.scope).toBe('files');
+      expect(res.files).toEqual([
+        'apps/frontend/e2e/login.spec.ts',
+        'apps/frontend/e2e/survey-builder.spec.ts',
+      ]);
+      expect(res.files).not.toContain('apps/frontend/e2e/catalog-editor.spec.ts');
+      expect(res.explain?.some((e) => e.target.endsWith('survey-builder.spec.ts'))).toBe(true);
+    });
+
+    it('widens to full for unmapped or transversal files', () => {
+      expect(
+        decideE2eScope(
+          ['apps/frontend/src/components/common/Header.tsx'],
+          rules,
+          null,
+          sampleSpecMap,
+        ).scope,
+      ).toBe('full');
+      expect(
+        decideE2eScope(
+          ['apps/frontend/src/features/auth/LoginForm.tsx'],
+          rules,
+          null,
+          sampleSpecMap,
+        ).scope,
+      ).toBe('full');
+      expect(
+        decideE2eScope(
+          ['apps/frontend/src/features/annexes/AnnexesPage.tsx'],
+          rules,
+          null,
+          sampleSpecMap,
+        ).scope,
+      ).toBe('full');
+      expect(decideE2eScope(['apps/backend/src/routes.ts'], rules, null, sampleSpecMap).scope).toBe(
+        'full',
+      );
+      expect(
+        decideE2eScope(['packages/shared/src/schemas/survey.ts'], rules, null, sampleSpecMap).scope,
+      ).toBe('full');
+    });
+
+    it('always includes transversal specs', () => {
+      const res = decideE2eScope(
+        ['apps/backend/src/modules/catalog/application/update-catalog.ts'],
+        rules,
+        null,
+        sampleSpecMap,
+      );
+      expect(res.scope).toBe('files');
+      expect(res.files).toContain('apps/frontend/e2e/login.spec.ts');
+      expect(res.files).toContain('apps/frontend/e2e/catalog-editor.spec.ts');
+    });
+
+    it('treats map changes as full', () => {
+      expect(
+        decideE2eScope(['apps/frontend/e2e/spec-map.json'], rules, null, sampleSpecMap).scope,
+      ).toBe('full');
+      expect(
+        decideE2eScope(['apps/frontend/e2e/support/seed-user.ts'], rules, null, sampleSpecMap)
+          .scope,
+      ).toBe('full');
+    });
+  });
 });

@@ -23,6 +23,7 @@ export function findInsufficientSelection({ failedTests, selection, root = repoR
     ...(sel.backendIntegration ?? []),
     ...(sel.frontend ?? []),
     ...(sel.shared ?? []),
+    ...(sel.e2e?.scope === 'files' && Array.isArray(sel.e2e.files) ? sel.e2e.files : []),
   ].map((f) => toRelativePosix(root, f)));
 
   const e2eFull = sel.e2e?.scope === 'full';
