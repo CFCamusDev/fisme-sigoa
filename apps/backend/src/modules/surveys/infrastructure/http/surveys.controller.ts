@@ -162,4 +162,20 @@ export class SurveysController {
       next(error);
     }
   };
+
+  sendInvitations: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: surveyId } = getValidated(res).params as SurveyIdParam;
+
+      const response = await this.sendInvitationsUseCase!.execute({
+        surveyId,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
 }
