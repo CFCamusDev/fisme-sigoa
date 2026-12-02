@@ -542,7 +542,13 @@ describe('SurveyBuilderPage publish and close (HU-035, T-035-15)', () => {
       ),
       http.post('*/surveys/survey-1/publish', () =>
         HttpResponse.json(
-          { code: 'NOT_FOUND', message: 'Encuesta no encontrada' },
+          {
+            error: {
+              code: 'NOT_FOUND',
+              message: 'Encuesta no encontrada',
+              requestId: 'req-publish-404',
+            },
+          },
           { status: 404 },
         ),
       ),
