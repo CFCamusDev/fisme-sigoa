@@ -5,6 +5,7 @@ import {
   collectRepoInventory,
   normalizeRepoPath,
   validateE2eMap,
+  // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/check-e2e-map.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,11 +66,11 @@ describe('check-e2e-map (HU-090, CA5)', () => {
     });
 
     expect(result.ok).toBe(false);
-    expect(result.errors.some((e) => e.includes('ghost.spec.ts'))).toBe(true);
-    expect(result.errors.some((e) => e.includes('ghost-feature'))).toBe(true);
-    expect(result.errors.some((e) => e.includes('annexes'))).toBe(true);
-    expect(result.errors.some((e) => e.includes('_app/orphan-route'))).toBe(true);
-    expect(result.errors.some((e) => e.includes('orphan-module'))).toBe(true);
+    expect(result.errors.some((e: string) => e.includes('ghost.spec.ts'))).toBe(true);
+    expect(result.errors.some((e: string) => e.includes('ghost-feature'))).toBe(true);
+    expect(result.errors.some((e: string) => e.includes('annexes'))).toBe(true);
+    expect(result.errors.some((e: string) => e.includes('_app/orphan-route'))).toBe(true);
+    expect(result.errors.some((e: string) => e.includes('orphan-module'))).toBe(true);
   });
 
   it('normalizes windows separators with path.win32', () => {

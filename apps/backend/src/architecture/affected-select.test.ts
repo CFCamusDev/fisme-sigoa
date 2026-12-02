@@ -385,7 +385,9 @@ describe('affected selection engine (T-085-18, CA1, CA3, CA4, CA7)', () => {
         'apps/frontend/e2e/survey-builder.spec.ts',
       ]);
       expect(res.files).not.toContain('apps/frontend/e2e/catalog-editor.spec.ts');
-      expect(res.explain?.some((e) => e.target.endsWith('survey-builder.spec.ts'))).toBe(true);
+      expect(
+        res.explain?.some((e: { target: string }) => e.target.endsWith('survey-builder.spec.ts')),
+      ).toBe(true);
     });
 
     it('widens to full for unmapped or transversal files', () => {
