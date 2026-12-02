@@ -15,7 +15,7 @@ export function normalizeDni(rawDni: string): string {
   const normalized = rawDni.trim();
   if (!STAKEHOLDER_DNI_PATTERN.test(normalized)) {
     throw new ValidationError('El DNI debe tener exactamente 8 dígitos', [
-      { field: 'respondent.dni', message: 'El DNI debe tener exactamente 8 dígitos' },
+      { path: 'respondent.dni', message: 'El DNI debe tener exactamente 8 dígitos' },
     ]);
   }
   return normalized;
