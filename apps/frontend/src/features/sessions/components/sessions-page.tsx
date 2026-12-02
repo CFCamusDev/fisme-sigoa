@@ -14,6 +14,7 @@ import { useExecutionSessions } from '../hooks/use-execution-sessions';
 import { getSessionErrorMessage } from '../lib/session-error-message';
 import { formatSessionDate } from '../lib/session-labels';
 import { SessionAttendeesPanel } from './session-attendees-panel';
+import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
 
@@ -21,7 +22,8 @@ type PanelState =
   | { readonly mode: 'closed' }
   | { readonly mode: 'create' }
   | { readonly mode: 'edit'; readonly session: SessionDto }
-  | { readonly mode: 'attendees'; readonly session: SessionDto };
+  | { readonly mode: 'attendees'; readonly session: SessionDto }
+  | { readonly mode: 'convocation'; readonly session: SessionDto };
 
 const PAGE_SIZE = 20;
 
@@ -245,6 +247,11 @@ export function SessionsPage() {
                   setStatusMessage(null);
                   setPanelState({ mode: 'attendees', session });
                 }}
+                onOpenConvocation={(session) => {
+                  captureActiveElement();
+                  setStatusMessage(null);
+                  setPanelState({ mode: 'convocation', session });
+                }}
                 onOpenSurveys={(session) => {
                   void navigate({
                     to: '/sesiones/$sessionId/encuestas',
@@ -276,6 +283,31 @@ export function SessionsPage() {
                     inPanel
                     onSaved={handleAttendeesSaved}
                     onCancel={() => setPanelState({ mode: 'closed' })}
+                  />
+                ) : null}
+              </FormSheet>
+
+              <FormSheet
+                open={panelState.mode === 'convocation'}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setPanelState({ mode: 'closed' });
+                  }
+                }}
+                title={
+                  panelState.mode === 'convocation'
+                    ? `Convocatoria · ${formatSessionDate(panelState.session.sessionDate)} (${panelState.session.startTime})`
+                    : 'Convocatoria'
+                }
+                description="Convoca por correo a las personas de la lista y revisa el estado de cada envío."
+                size="md"
+                onRestoreFocus={restoreFocus}
+              >
+                {panelState.mode === 'convocation' ? (
+                  <SessionConvocationPanel
+                    key={panelState.session.id}
+                    session={panelState.session}
+                    onClose={() => setPanelState({ mode: 'closed' })}
                   />
                 ) : null}
               </FormSheet>
