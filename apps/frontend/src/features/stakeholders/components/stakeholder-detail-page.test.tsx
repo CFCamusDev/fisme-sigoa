@@ -92,7 +92,7 @@ describe('StakeholderDetailPage (HU-024, T-024-09, CA1)', () => {
     );
 
     renderPage();
-    expect(screen.getByText(/cargando ficha del constituyente/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/cargando ficha del constituyente/i);
     release();
 
     expect(
