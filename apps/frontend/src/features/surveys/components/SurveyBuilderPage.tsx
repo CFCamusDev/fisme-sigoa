@@ -18,9 +18,19 @@ import { getSurveyErrorMessage } from '../lib/survey-error-message';
 import { buildReorderRequest } from '../lib/survey-order';
 import { findQuestionsWithoutScale } from '../lib/survey-readiness';
 import { CreateSurveyDialog } from './CreateSurveyDialog';
+import { CloseSurveyDialog } from './CloseSurveyDialog';
+import { PublishSurveyDialog } from './PublishSurveyDialog';
 import { SurveyPreview } from './SurveyPreview';
 import { SurveyQuestionEditor } from './SurveyQuestionEditor';
 import { SurveySectionCard } from './SurveySectionCard';
+
+function formatSurveyDate(isoString: string): string {
+  return new Intl.DateTimeFormat('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(isoString));
+}
 
 interface SurveyBuilderPageProps {
   readonly sessionId: string;
@@ -33,6 +43,8 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<SurveyQuestionDto | null>(null);
+  const [publishingSurvey, setPublishingSurvey] = useState<SurveyDto | null>(null);
+  const [closingSurvey, setClosingSurvey] = useState<SurveyDto | null>(null);
 
   const surveys = data?.items ?? [];
   const scalesQuery = useResponseScales(undefined, { enabled: surveys.length > 0 });
@@ -141,17 +153,56 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                     <h2 className="text-foreground text-lg font-semibold">{survey.title}</h2>
                     <StatusBadge status={survey.status} />
                   </div>
-                  <p className="text-muted-foreground text-sm">
-                    Participación mínima:{' '}
-                    <span className="text-foreground font-medium">
-                      {new Intl.NumberFormat('es-PE').format(survey.minParticipation)}
-                    </span>
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-muted-foreground text-sm">
+                      Participación mínima:{' '}
+                      <span className="text-foreground font-medium">
+                        {new Intl.NumberFormat('es-PE').format(survey.minParticipation)}
+                      </span>
+                    </p>
+                    {isDraft && (
+                      <Can permission="encuesta.publicar" scope="GLOBAL">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={missingScaleQuestions.length > 0}
+                          onClick={() => setPublishingSurvey(survey)}
+                        >
+                          Publicar
+                        </Button>
+                      </Can>
+                    )}
+                    {survey.status === 'PUBLISHED' && (
+                      <Can permission="encuesta.cerrar" scope="GLOBAL">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setClosingSurvey(survey)}
+                        >
+                          Cerrar encuesta
+                        </Button>
+                      </Can>
+                    )}
+                  </div>
                 </div>
 
                 {!isDraft && (
                   <Alert>
-                    <AlertDescription>Esta encuesta ya no admite cambios.</AlertDescription>
+                    <AlertDescription>
+                      <span>Esta encuesta ya no admite cambios.</span>
+                      {survey.publishedAt && (
+                        <span className="ml-2">
+                          Publicada el {formatSurveyDate(survey.publishedAt)}.
+                        </span>
+                      )}
+                      {survey.status === 'CLOSED' && survey.closedAt && (
+                        <span className="ml-2">
+                          Cerrada el {formatSurveyDate(survey.closedAt)}.
+                          {survey.closeReason ? ` Motivo: ${survey.closeReason}` : ''}
+                        </span>
+                      )}
+                    </AlertDescription>
                   </Alert>
                 )}
 
@@ -212,6 +263,26 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
       )}
 
       <CreateSurveyDialog sessionId={sessionId} open={createOpen} onOpenChange={setCreateOpen} />
+      <PublishSurveyDialog
+        sessionId={sessionId}
+        survey={publishingSurvey}
+        open={publishingSurvey !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setPublishingSurvey(null);
+          }
+        }}
+      />
+      <CloseSurveyDialog
+        sessionId={sessionId}
+        survey={closingSurvey}
+        open={closingSurvey !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setClosingSurvey(null);
+          }
+        }}
+      />
       <SurveyQuestionEditor
         sessionId={sessionId}
         question={editingQuestion}

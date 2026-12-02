@@ -2,7 +2,11 @@ import type { Survey as PrismaSurveyRow } from '../../../../shared/prisma/genera
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { Survey } from '../../domain/entities/survey.js';
 import { DuplicateSurveyTitleError } from '../../domain/errors/duplicate-survey-title-error.js';
-import type { CreateSurveyInput, SurveyRepository } from '../../domain/ports/survey-repository.js';
+import type {
+  CreateSurveyInput,
+  SurveyRepository,
+  TransitionSurveyInput,
+} from '../../domain/ports/survey-repository.js';
 import { mapPrismaSurveyRowToDomain } from './prisma-survey-mapper.js';
 
 function isUniqueViolation(error: unknown): boolean {
@@ -51,6 +55,11 @@ export class PrismaSurveyRepository implements SurveyRepository {
         "title",
         "status",
         "minParticipation",
+        "publishedAt",
+        "publishedBy",
+        "closedAt",
+        "closedBy",
+        "closeReason",
         "createdBy",
         "updatedBy",
         "createdAt",
@@ -69,5 +78,40 @@ export class PrismaSurveyRepository implements SurveyRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map(mapPrismaSurveyRowToDomain);
+  }
+
+  async transition(input: TransitionSurveyInput): Promise<Survey | null> {
+    const transitionData =
+      input.to === 'PUBLISHED'
+        ? {
+            publishedAt: input.at,
+            publishedBy: input.actorId,
+          }
+        : input.to === 'CLOSED'
+          ? {
+              closedAt: input.at,
+              closedBy: input.actorId,
+              closeReason: input.reason ?? null,
+            }
+          : {};
+
+    const updated = await this.dbProvider.get().survey.updateMany({
+      where: {
+        id: input.id,
+        status: input.from,
+      },
+      data: {
+        status: input.to,
+        updatedBy: input.actorId,
+        updatedAt: input.at,
+        ...transitionData,
+      },
+    });
+
+    if (updated.count !== 1) {
+      return null;
+    }
+
+    return await this.findById(input.id);
   }
 }

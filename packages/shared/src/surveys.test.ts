@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SURVEY_CLOSE_REASON_MAX_LENGTH,
+  SURVEY_CLOSE_REASON_MIN_LENGTH,
   SURVEY_MAX_EXECUTIONS,
   SURVEY_MAX_SECTIONS,
   SURVEY_QUESTION_TEXT_MAX_LENGTH,
   SURVEY_TITLE_MAX_LENGTH,
+  closeSurveyRequestSchema,
   createSurveyRequestSchema,
+  publishSurveyRequestSchema,
   reorderSurveyRequestSchema,
   surveyDtoSchema,
   surveyIdParamSchema,
@@ -126,6 +130,9 @@ describe('surveys schemas', () => {
       title: 'Encuesta EPIS 2026',
       status: 'DRAFT',
       minParticipation: 60,
+      publishedAt: null,
+      closedAt: null,
+      closeReason: null,
       createdAt: '2026-11-30T10:00:00.000Z',
       updatedAt: '2026-11-30T10:00:00.000Z',
       sections: [
@@ -216,5 +223,39 @@ describe('surveys schemas', () => {
     expect(surveyIdParamSchema.safeParse({ id: '' }).success).toBe(false);
     expect(surveyIdParamSchema.safeParse({ id: 's'.repeat(65) }).success).toBe(false);
     expect(surveyIdParamSchema.safeParse({ id: 'survey-1', extra: true }).success).toBe(false);
+  });
+
+  it('validates publishSurveyRequestSchema strictly as an empty object', () => {
+    expect(publishSurveyRequestSchema.safeParse({}).success).toBe(true);
+    expect(publishSurveyRequestSchema.safeParse({ extra: true }).success).toBe(false);
+  });
+
+  it('validates closeSurveyRequestSchema with optional trimmed reason between 10 and 500 chars', () => {
+    expect(closeSurveyRequestSchema.safeParse({}).success).toBe(true);
+
+    const valid = closeSurveyRequestSchema.safeParse({
+      reason: '  Cierre anticipado por fin de periodo académico  ',
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.reason).toBe('Cierre anticipado por fin de periodo académico');
+    }
+
+    expect(
+      closeSurveyRequestSchema.safeParse({
+        reason: 'a'.repeat(SURVEY_CLOSE_REASON_MIN_LENGTH - 1),
+      }).success,
+    ).toBe(false);
+    expect(
+      closeSurveyRequestSchema.safeParse({
+        reason: '   '.repeat(5),
+      }).success,
+    ).toBe(false);
+    expect(
+      closeSurveyRequestSchema.safeParse({
+        reason: 'a'.repeat(SURVEY_CLOSE_REASON_MAX_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(closeSurveyRequestSchema.safeParse({ extra: 1 }).success).toBe(false);
   });
 });

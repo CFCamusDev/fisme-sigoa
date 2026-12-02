@@ -1,4 +1,6 @@
+export * from './CloseSurveyDialog';
 export * from './CreateSurveyDialog';
+export * from './PublishSurveyDialog';
 export * from './SurveyBuilderPage';
 export * from './SurveyPreview';
 export * from './SurveyQuestionEditor';

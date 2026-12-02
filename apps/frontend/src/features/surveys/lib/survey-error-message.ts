@@ -22,7 +22,7 @@ export function getSurveyErrorMessage(error: unknown): string {
     case 400:
       return message ?? 'Los datos enviados no son válidos. Revisa los campos ingresados.';
     case 403:
-      return 'No tienes permiso para crear o editar encuestas.';
+      return message ?? 'No tienes permiso para realizar esta acción sobre la encuesta.';
     case 404:
     case 409:
       return message ?? GENERIC;

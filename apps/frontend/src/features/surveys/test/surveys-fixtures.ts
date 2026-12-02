@@ -156,6 +156,9 @@ export const SAMPLE_SURVEY_DTO: SurveyDto = {
   title: 'Encuesta empleadores 2026',
   status: 'DRAFT',
   minParticipation: 3,
+  publishedAt: null,
+  closedAt: null,
+  closeReason: null,
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
   sections: [

@@ -1,6 +1,8 @@
 import {
+  closeSurveyRequestSchema,
   createSurveyRequestSchema,
   listSessionSurveysQuerySchema,
+  publishSurveyRequestSchema,
   reorderSurveyRequestSchema,
   sessionIdParamSchema,
   surveyIdParamSchema,
@@ -83,6 +85,30 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       body: reorderSurveyRequestSchema,
     }),
     deps.controller.reorderSurvey,
+  );
+
+  // POST /surveys/:id/publish (HU-035, T-035-05, RF-035, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/publish',
+    deps.authenticate,
+    deps.requirePermission('encuesta.publicar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: publishSurveyRequestSchema,
+    }),
+    deps.controller.publishSurvey,
+  );
+
+  // POST /surveys/:id/close (HU-035, T-035-06, RF-035, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/close',
+    deps.authenticate,
+    deps.requirePermission('encuesta.cerrar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: closeSurveyRequestSchema,
+    }),
+    deps.controller.closeSurvey,
   );
 
   return router;

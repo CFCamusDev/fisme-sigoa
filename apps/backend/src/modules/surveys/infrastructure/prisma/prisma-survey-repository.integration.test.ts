@@ -159,4 +159,82 @@ describe('PrismaSurveyRepository Integration (PostgreSQL real, T-034-28)', () =>
     const missing = await uow.run(() => repository.findByIdForUpdate('no-existe'));
     expect(missing).toBeNull();
   }, 5_000);
+
+  it('transitions DRAFT to PUBLISHED and PUBLISHED to CLOSED with audit columns', async () => {
+    const sessionId = await createSurveyTestSession(prisma, { id: 'sess-trans' });
+    await repository.create({
+      id: 'survey-trans',
+      sessionId,
+      title: 'Encuesta con transiciones',
+      minParticipation: 3,
+      createdBy: 'user-1',
+    });
+
+    const publishedAt = new Date('2026-12-01T12:00:00.000Z');
+    const published = await uow.run(() =>
+      repository.transition({
+        id: 'survey-trans',
+        from: 'DRAFT',
+        to: 'PUBLISHED',
+        actorId: 'member-1',
+        at: publishedAt,
+      }),
+    );
+
+    expect(published?.status).toBe('PUBLISHED');
+    expect(published?.publishedAt).toEqual(publishedAt);
+    expect(published?.publishedBy).toBe('member-1');
+    expect(published?.closedAt).toBeNull();
+    expect(published?.closeReason).toBeNull();
+
+    const closedAt = new Date('2026-12-01T15:00:00.000Z');
+    const closed = await uow.run(() =>
+      repository.transition({
+        id: 'survey-trans',
+        from: 'PUBLISHED',
+        to: 'CLOSED',
+        actorId: 'president-1',
+        at: closedAt,
+        reason: 'Cierre manual al finalizar la jornada',
+      }),
+    );
+
+    expect(closed?.status).toBe('CLOSED');
+    expect(closed?.closedAt).toEqual(closedAt);
+    expect(closed?.closedBy).toBe('president-1');
+    expect(closed?.closeReason).toBe('Cierre manual al finalizar la jornada');
+  }, 5_000);
+
+  it('lets only one of N concurrent transitions win', async () => {
+    const sessionId = await createSurveyTestSession(prisma, { id: 'sess-race' });
+    await repository.create({
+      id: 'survey-race',
+      sessionId,
+      title: 'Encuesta concurrente',
+      minParticipation: 3,
+      createdBy: 'user-1',
+    });
+
+    const results = await Promise.all(
+      ['actor-1', 'actor-2', 'actor-3'].map((actorId) => {
+        const txUow = new PrismaUnitOfWork(prisma);
+        const txRepo = new PrismaSurveyRepository(txUow);
+        return txUow.run(() =>
+          txRepo.transition({
+            id: 'survey-race',
+            from: 'DRAFT',
+            to: 'PUBLISHED',
+            actorId,
+            at: new Date('2026-12-01T13:00:00.000Z'),
+          }),
+        );
+      }),
+    );
+
+    const winners = results.filter((row) => row !== null);
+    const losers = results.filter((row) => row === null);
+
+    expect(winners).toHaveLength(1);
+    expect(losers).toHaveLength(2);
+  }, 5_000);
 });

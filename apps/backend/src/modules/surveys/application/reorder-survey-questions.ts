@@ -1,10 +1,10 @@
 import { surveyDtoSchema, type SurveyDto } from '@sigoa/shared';
-import { SurveyNotEditableError } from '../domain/errors/survey-not-editable-error.js';
 import { SurveyNotFoundError } from '../domain/errors/survey-not-found-error.js';
 import {
   planSurveyReorder,
   type ReorderableSectionState,
 } from '../domain/policies/survey-order.js';
+import { assertSurveyEditable } from '../domain/policies/survey-state-machine.js';
 import type {
   ReorderSurveyQuestionsDependencies,
   ReorderSurveyQuestionsInput,
@@ -31,9 +31,7 @@ export class ReorderSurveyQuestionsUseCase {
         throw new SurveyNotFoundError(input.surveyId);
       }
 
-      if (survey.status !== 'DRAFT') {
-        throw new SurveyNotEditableError(survey.status);
-      }
+      assertSurveyEditable(survey.status);
 
       const sections = await this.deps.sectionRepository.listBySurvey(survey.id);
       const questions = await this.deps.questionRepository.listBySurvey(survey.id);

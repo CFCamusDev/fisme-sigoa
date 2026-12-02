@@ -6,8 +6,10 @@ import {
   SAMPLE_SURVEY_DTO,
   makeSessionSurveysResponse,
 } from '../test/surveys-fixtures';
+import { closeSurvey } from './close-survey';
 import { createSurvey } from './create-survey';
 import { getSessionSurveys } from './get-session-surveys';
+import { publishSurvey } from './publish-survey';
 import { reorderSurvey } from './reorder-survey';
 import { updateSurveyQuestion } from './update-survey-question';
 
@@ -83,5 +85,54 @@ describe('surveys API client (T-034-19)', () => {
     );
 
     await expect(getSessionSurveys('sess-1')).rejects.toThrow();
+  });
+
+  it('posts publish with an empty body and parses the updated survey', async () => {
+    let sentBody: unknown = null;
+    server.use(
+      http.post('*/surveys/survey-1/publish', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(
+          {
+            ...SAMPLE_SURVEY_DTO,
+            status: 'PUBLISHED',
+            publishedAt: '2026-12-01T12:00:00.000Z',
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const published = await publishSurvey('survey-1');
+    expect(sentBody).toEqual({});
+    expect(published.status).toBe('PUBLISHED');
+    expect(published.publishedAt).toBe('2026-12-01T12:00:00.000Z');
+  });
+
+  it('posts close with optional reason and parses the closed survey', async () => {
+    let sentBody: unknown = null;
+    server.use(
+      http.post('*/surveys/survey-1/close', async ({ request }) => {
+        sentBody = await request.json();
+        return HttpResponse.json(
+          {
+            ...SAMPLE_SURVEY_DTO,
+            status: 'CLOSED',
+            publishedAt: '2026-12-01T12:00:00.000Z',
+            closedAt: '2026-12-01T18:00:00.000Z',
+            closeReason: 'Cierre por fin de periodo académico',
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    const closed = await closeSurvey({
+      surveyId: 'survey-1',
+      data: { reason: 'Cierre por fin de periodo académico' },
+    });
+    expect(sentBody).toEqual({ reason: 'Cierre por fin de periodo académico' });
+    expect(closed.status).toBe('CLOSED');
+    expect(closed.closeReason).toBe('Cierre por fin de periodo académico');
   });
 });

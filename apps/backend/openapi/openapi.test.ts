@@ -117,6 +117,8 @@ import {
   createSurveyRequestSchema,
   updateSurveyQuestionRequestSchema,
   reorderSurveyRequestSchema,
+  publishSurveyRequestSchema,
+  closeSurveyRequestSchema,
   surveyDtoSchema,
   surveyQuestionDtoSchema,
   listSessionSurveysResponseSchema,
@@ -3175,13 +3177,17 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       const createOp = spec.paths['/sessions/{id}/surveys']?.post;
       const patchOp = spec.paths['/survey-questions/{id}']?.patch;
       const putOrderOp = spec.paths['/surveys/{id}/order']?.put;
+      const postPublishOp = spec.paths['/surveys/{id}/publish']?.post;
+      const postCloseOp = spec.paths['/surveys/{id}/close']?.post;
 
       expect(listOp).toBeDefined();
       expect(createOp).toBeDefined();
       expect(patchOp).toBeDefined();
       expect(putOrderOp).toBeDefined();
+      expect(postPublishOp).toBeDefined();
+      expect(postCloseOp).toBeDefined();
 
-      for (const op of [listOp, createOp, patchOp, putOrderOp]) {
+      for (const op of [listOp, createOp, patchOp, putOrderOp, postPublishOp, postCloseOp]) {
         expect(op.security).toEqual([{ bearerAuth: [] }]);
         for (const code of ['400', '401', '403', '404', '409']) {
           expect(op.responses[code]).toBeDefined();
@@ -3222,6 +3228,27 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       ).toBe(true);
       expect(
         surveyDtoSchema.safeParse(putOrderOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      expect(
+        publishSurveyRequestSchema.safeParse(
+          postPublishOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(
+          postPublishOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        closeSurveyRequestSchema.safeParse(
+          postCloseOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(postCloseOp.responses['200'].content['application/json'].example)
           .success,
       ).toBe(true);
     });

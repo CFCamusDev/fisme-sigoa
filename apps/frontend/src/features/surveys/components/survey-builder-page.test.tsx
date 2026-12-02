@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { SurveyDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import {
+  SAMPLE_AG_QUESTION,
   SAMPLE_RESPONSE_SCALES,
   SAMPLE_SURVEY_DTO,
   makeSessionSurveysResponse,
@@ -335,5 +337,262 @@ describe('SurveyBuilderPage (HU-034, T-034-34)', () => {
     expect(
       await screen.findByRole('heading', { name: SAMPLE_SURVEY_DTO.title }),
     ).toBeInTheDocument();
+  });
+});
+
+const PUBLISH_PERMISSIONS = [
+  ...FULL_PERMISSIONS,
+  { code: 'encuesta.publicar', scope: 'GLOBAL' as const },
+];
+
+const PRESIDENT_PERMISSIONS = [
+  ...PUBLISH_PERMISSIONS,
+  { code: 'encuesta.cerrar', scope: 'GLOBAL' as const },
+];
+
+function makeReadyDraftSurvey() {
+  return {
+    ...SAMPLE_SURVEY_DTO,
+    sections: SAMPLE_SURVEY_DTO.sections.map((section) =>
+      section.id === 'sec-ag' ? { ...section, questions: [SAMPLE_AG_QUESTION] } : section,
+    ),
+  };
+}
+
+describe('SurveyBuilderPage publish and close (HU-035, T-035-15)', () => {
+  it('disables publish when closed questions lack a scale', async () => {
+    setupScalesHandler();
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([SAMPLE_SURVEY_DTO])),
+      ),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: PUBLISH_PERMISSIONS,
+    });
+
+    const publishButton = await screen.findByRole('button', { name: 'Publicar' });
+    expect(publishButton).toBeDisabled();
+  });
+
+  it('publishes the survey after the member confirms', async () => {
+    const user = userEvent.setup();
+    const gate = createGate();
+    let currentSurvey: SurveyDto = makeReadyDraftSurvey();
+    setupScalesHandler();
+
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([currentSurvey])),
+      ),
+      http.post('*/surveys/survey-1/publish', async () => {
+        await gate.promise;
+        currentSurvey = {
+          ...currentSurvey,
+          status: 'PUBLISHED',
+          publishedAt: '2026-12-01T12:00:00.000Z',
+        };
+        return HttpResponse.json(currentSurvey, { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: PUBLISH_PERMISSIONS,
+    });
+
+    const publishButton = await screen.findByRole('button', { name: 'Publicar' });
+    expect(publishButton).toBeEnabled();
+    await user.click(publishButton);
+
+    const dialog = await screen.findByRole('dialog');
+    const confirmButton = within(dialog).getByRole('button', { name: 'Confirmar publicación' });
+    await user.click(confirmButton);
+
+    const pendingButton = within(dialog).getByRole('button', { name: 'Publicando…' });
+    expect(pendingButton).toBeDisabled();
+
+    gate.release();
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByText('Esta encuesta ya no admite cambios.')).toBeInTheDocument();
+  });
+
+  it('sends a single request on double click', async () => {
+    const user = userEvent.setup();
+    const gate = createGate();
+    let postCalls = 0;
+    const readySurvey = makeReadyDraftSurvey();
+    setupScalesHandler();
+
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([readySurvey])),
+      ),
+      http.post('*/surveys/survey-1/publish', async () => {
+        postCalls += 1;
+        await gate.promise;
+        return HttpResponse.json(
+          {
+            ...readySurvey,
+            status: 'PUBLISHED',
+            publishedAt: '2026-12-01T12:00:00.000Z',
+          },
+          { status: 200 },
+        );
+      }),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: PUBLISH_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Publicar' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirmButton = within(dialog).getByRole('button', { name: 'Confirmar publicación' });
+    await user.dblClick(confirmButton);
+
+    gate.release();
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(postCalls).toBe(1);
+  });
+
+  it('asks for a reason when participation is below the minimum', async () => {
+    const user = userEvent.setup();
+    let currentSurvey: SurveyDto = {
+      ...makeReadyDraftSurvey(),
+      status: 'PUBLISHED',
+      publishedAt: '2026-12-01T12:00:00.000Z',
+    };
+    setupScalesHandler();
+
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([currentSurvey])),
+      ),
+      http.post('*/surveys/survey-1/close', async ({ request }) => {
+        const body = (await request.json()) as { reason?: string };
+        if (!body.reason) {
+          return HttpResponse.json(
+            {
+              error: {
+                code: 'CONFLICT',
+                message:
+                  'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
+                details: [
+                  {
+                    path: 'reason',
+                    message:
+                      'La encuesta tiene 0 respuestas y la participación mínima es 3. Indica un motivo para confirmar el cierre.',
+                  },
+                ],
+                requestId: 'req-close-conflict',
+              },
+            },
+            { status: 409 },
+          );
+        }
+        currentSurvey = {
+          ...currentSurvey,
+          status: 'CLOSED',
+          closedAt: '2026-12-01T18:00:00.000Z',
+          closeReason: body.reason,
+        };
+        return HttpResponse.json(currentSurvey, { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: PRESIDENT_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Cerrar encuesta' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar encuesta' }));
+
+    expect(await within(dialog).findByText(/participación mínima es 3/i)).toBeInTheDocument();
+    const reasonField = within(dialog).getByLabelText('Motivo de cierre');
+    await user.type(reasonField, 'Corto');
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar encuesta' }));
+    expect(await within(dialog).findByText(/al menos 10 caracteres/i)).toBeInTheDocument();
+
+    await user.clear(reasonField);
+    await user.type(reasonField, 'Cierre autorizado por término del periodo');
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar encuesta' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(
+      await screen.findByText(/Motivo: Cierre autorizado por término del periodo/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows 403/404 errors in the publish dialog and closes on Escape', async () => {
+    const user = userEvent.setup();
+    const readySurvey = makeReadyDraftSurvey();
+    setupScalesHandler();
+
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([readySurvey])),
+      ),
+      http.post('*/surveys/survey-1/publish', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'NOT_FOUND',
+              message: 'Encuesta no encontrada',
+              requestId: 'req-publish-404',
+            },
+          },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: PUBLISH_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Publicar' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar publicación' }));
+
+    expect(await within(dialog).findByText('Encuesta no encontrada')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('hides publish and close actions without permissions', async () => {
+    const readyDraft = makeReadyDraftSurvey();
+    const publishedSurvey = {
+      ...readyDraft,
+      id: 'survey-2',
+      title: 'Encuesta publicada',
+      status: 'PUBLISHED' as const,
+      publishedAt: '2026-12-01T12:00:00.000Z',
+    };
+    setupScalesHandler();
+
+    server.use(
+      http.get('*/sessions/:sessionId/surveys', () =>
+        HttpResponse.json(makeSessionSurveysResponse([readyDraft, publishedSurvey])),
+      ),
+    );
+
+    renderWithProviders(<SurveyBuilderPage sessionId="sess-1" />, {
+      withRouter: true,
+      permissions: READ_ONLY_PERMISSIONS,
+    });
+
+    await screen.findByRole('heading', { name: readyDraft.title });
+    expect(screen.queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cerrar encuesta' })).not.toBeInTheDocument();
   });
 });

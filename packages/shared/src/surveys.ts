@@ -25,6 +25,8 @@ export const SURVEY_MAX_EXECUTIONS = 10;
 export const SURVEY_MAX_SECTIONS = 20;
 export const SURVEY_MAX_QUESTIONS_PER_SECTION = 100;
 export const SURVEY_MAX_PER_SESSION = 20;
+export const SURVEY_CLOSE_REASON_MIN_LENGTH = 10;
+export const SURVEY_CLOSE_REASON_MAX_LENGTH = 500;
 
 export const surveyStatusSchema = z.enum(SURVEY_STATUSES, {
   message: 'El estado de la encuesta debe ser DRAFT, PUBLISHED o CLOSED',
@@ -138,6 +140,29 @@ export const reorderSurveyRequestSchema = z
 
 export type ReorderSurveyRequest = z.infer<typeof reorderSurveyRequestSchema>;
 
+export const publishSurveyRequestSchema = z.object({}).strict();
+
+export type PublishSurveyRequest = z.infer<typeof publishSurveyRequestSchema>;
+
+export const closeSurveyRequestSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(
+        SURVEY_CLOSE_REASON_MIN_LENGTH,
+        `El motivo de cierre debe tener al menos ${SURVEY_CLOSE_REASON_MIN_LENGTH} caracteres`,
+      )
+      .max(
+        SURVEY_CLOSE_REASON_MAX_LENGTH,
+        `El motivo de cierre no puede superar ${SURVEY_CLOSE_REASON_MAX_LENGTH} caracteres`,
+      )
+      .optional(),
+  })
+  .strict();
+
+export type CloseSurveyRequest = z.infer<typeof closeSurveyRequestSchema>;
+
 export const surveyQuestionDtoSchema = z.object({
   id: z.string(),
   type: surveyQuestionTypeSchema,
@@ -172,6 +197,9 @@ export const surveyDtoSchema = z.object({
   title: z.string(),
   status: surveyStatusSchema,
   minParticipation: z.number().int().min(0),
+  publishedAt: z.string().nullable(),
+  closedAt: z.string().nullable(),
+  closeReason: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   sections: z.array(surveySectionDtoSchema),

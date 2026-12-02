@@ -2,11 +2,19 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { CloseSurveyUseCase } from './application/close-survey.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
+import { PublishSurveyUseCase } from './application/publish-survey.js';
 import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
+import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-revoker.js';
+import type { SurveyParticipationReader } from './domain/ports/survey-participation-reader.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
+import type { SurveyResultsCalculator } from './domain/ports/survey-results-calculator.js';
+import { EmptySurveyInvitationRevoker } from './infrastructure/empty/empty-survey-invitation-revoker.js';
+import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-survey-participation-reader.js';
+import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
 import {
   createSessionSurveysRouter,
@@ -38,6 +46,9 @@ export interface SurveysModuleDependencies {
   ) => RequestHandler;
   readonly permissionChecker: SurveyPermissionChecker;
   readonly minParticipationResolver: MinParticipationParameterResolver;
+  readonly participationReader?: SurveyParticipationReader;
+  readonly invitationRevoker?: SurveyInvitationRevoker;
+  readonly resultsCalculator?: SurveyResultsCalculator;
   readonly clock?: () => Date;
 }
 
@@ -114,11 +125,44 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const participationReader = deps.participationReader ?? new EmptySurveyParticipationReader();
+  const invitationRevoker = deps.invitationRevoker ?? new EmptySurveyInvitationRevoker();
+  const resultsCalculator = deps.resultsCalculator ?? new EmptySurveyResultsCalculator();
+
+  const publishSurveyUseCase = new PublishSurveyUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    catalogReader,
+    scaleReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const closeSurveyUseCase = new CloseSurveyUseCase({
+    surveyRepository,
+    sectionRepository,
+    questionRepository,
+    catalogReader,
+    scaleReader,
+    participationReader,
+    invitationRevoker,
+    resultsCalculator,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new SurveysController({
     createSurveyFromTemplateUseCase,
     listSessionSurveysUseCase,
     editSurveyQuestionUseCase,
     reorderSurveyQuestionsUseCase,
+    publishSurveyUseCase,
+    closeSurveyUseCase,
   });
 
   return {
@@ -150,13 +194,18 @@ export * from './domain/policies/survey-order.js';
 export * from './domain/policies/survey-process-rules.js';
 export * from './domain/policies/survey-publication-readiness.js';
 export * from './domain/policies/survey-question-rules.js';
+export * from './domain/policies/survey-state-machine.js';
 export * from './domain/ports/index.js';
+export * from './application/close-survey.js';
+export * from './application/close-survey.types.js';
 export * from './application/create-survey-from-template.js';
 export * from './application/create-survey-from-template.types.js';
 export * from './application/edit-survey-question.js';
 export * from './application/edit-survey-question.types.js';
 export * from './application/list-session-surveys.js';
 export * from './application/list-session-surveys.types.js';
+export * from './application/publish-survey.js';
+export * from './application/publish-survey.types.js';
 export * from './application/reorder-survey-questions.js';
 export * from './application/reorder-survey-questions.types.js';
 export * from './application/survey-dto.js';
