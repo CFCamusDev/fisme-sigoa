@@ -29,7 +29,6 @@ import {
   EmailInvitationMailer,
   type InvitationMailerLogger,
 } from './infrastructure/email/email-invitation-mailer.js';
-import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-survey-participation-reader.js';
 import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { PublicSurveysController } from './infrastructure/http/public-surveys.controller.js';
 import { createPublicSurveysRouter } from './infrastructure/http/public-surveys.routes.js';
@@ -55,6 +54,7 @@ import { PrismaPublicSurveyReader } from './infrastructure/prisma/prisma-public-
 import { PrismaResponseItemRepository } from './infrastructure/prisma/prisma-response-item-repository.js';
 import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
 import { PrismaSurveyInvitationRevoker } from './infrastructure/prisma/prisma-survey-invitation-revoker.js';
+import { PrismaSurveyParticipationReader } from './infrastructure/prisma/prisma-survey-participation-reader.js';
 import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
@@ -200,7 +200,8 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
           sendBatch: async (items) =>
             items.map((item) => ({ tokenHash: item.tokenHash, sent: false })),
         });
-  const participationReader = deps.participationReader ?? new EmptySurveyParticipationReader();
+  const participationReader =
+    deps.participationReader ?? new PrismaSurveyParticipationReader(deps.dbProvider);
   const invitationRevoker =
     deps.invitationRevoker ?? new PrismaSurveyInvitationRevoker(invitationRepository);
   const resultsCalculator = deps.resultsCalculator ?? new EmptySurveyResultsCalculator();
