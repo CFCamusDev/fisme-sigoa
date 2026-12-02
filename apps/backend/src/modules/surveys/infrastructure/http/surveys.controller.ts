@@ -1,4 +1,5 @@
 import type {
+  CloseSurveyRequest,
   CreateSurveyRequest,
   ReorderSurveyRequest,
   SessionIdParam,
@@ -9,6 +10,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { CloseSurveyUseCase } from '../../application/close-survey.js';
 import type { CreateSurveyFromTemplateUseCase } from '../../application/create-survey-from-template.js';
 import type { EditSurveyQuestionUseCase } from '../../application/edit-survey-question.js';
 import type { ListSessionSurveysUseCase } from '../../application/list-session-surveys.js';
@@ -21,6 +23,7 @@ export interface SurveysControllerDependencies {
   readonly editSurveyQuestionUseCase: EditSurveyQuestionUseCase;
   readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   readonly publishSurveyUseCase: PublishSurveyUseCase;
+  readonly closeSurveyUseCase: CloseSurveyUseCase;
 }
 
 /** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/*` (HU-034, HU-035). */
@@ -30,6 +33,7 @@ export class SurveysController {
   private readonly editSurveyQuestionUseCase: EditSurveyQuestionUseCase;
   private readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   private readonly publishSurveyUseCase: PublishSurveyUseCase;
+  private readonly closeSurveyUseCase: CloseSurveyUseCase;
 
   constructor(deps: SurveysControllerDependencies) {
     this.createSurveyFromTemplateUseCase = deps.createSurveyFromTemplateUseCase;
@@ -37,6 +41,7 @@ export class SurveysController {
     this.editSurveyQuestionUseCase = deps.editSurveyQuestionUseCase;
     this.reorderSurveyQuestionsUseCase = deps.reorderSurveyQuestionsUseCase;
     this.publishSurveyUseCase = deps.publishSurveyUseCase;
+    this.closeSurveyUseCase = deps.closeSurveyUseCase;
   }
 
   listSessionSurveys: RequestHandler = async (req, res, next) => {
@@ -119,6 +124,24 @@ export class SurveysController {
 
       const response = await this.publishSurveyUseCase.execute({
         surveyId,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  closeSurvey: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: surveyId } = getValidated(res).params as SurveyIdParam;
+      const body = getValidated(res).body as CloseSurveyRequest;
+
+      const response = await this.closeSurveyUseCase.execute({
+        surveyId,
+        reason: body.reason,
         actorId,
       });
 

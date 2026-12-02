@@ -1,4 +1,5 @@
 import {
+  closeSurveyRequestSchema,
   createSurveyRequestSchema,
   listSessionSurveysQuerySchema,
   publishSurveyRequestSchema,
@@ -96,6 +97,18 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       body: publishSurveyRequestSchema,
     }),
     deps.controller.publishSurvey,
+  );
+
+  // POST /surveys/:id/close (HU-035, T-035-06, RF-035, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/close',
+    deps.authenticate,
+    deps.requirePermission('encuesta.cerrar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: closeSurveyRequestSchema,
+    }),
+    deps.controller.closeSurvey,
   );
 
   return router;
