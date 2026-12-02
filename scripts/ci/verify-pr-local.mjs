@@ -2085,6 +2085,10 @@ export const WORKFLOW_EXCLUSIONS = [
     reason: 'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
   },
   {
+    pattern: /scripts\/ci\/job-pass-cache\.mjs/,
+    reason: 'Caché de aprobado por job exclusiva del runner de GitHub Actions (HU-090, T-090-11).',
+  },
+  {
     pattern: /scripts\/ci\/repeat-changed-tests\.mjs/,
     reason: 'Repetición 3x de pruebas nuevas o modificadas en el CI (HU-088).',
   },

@@ -2358,6 +2358,7 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         'forbidden-files',
         'public-safety',
         'branch-sync',
+        'e2e-map',
         'format',
         'lint',
         'typecheck',
@@ -2479,7 +2480,7 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       );
       expect(e2eStep?.scopeReason).toBe('E2E: 2 de 26 specs (asociación spec–feature)');
 
-      const formatted = verifyPr.formatReport({
+      const formatted = verifyPr.formatReportTable({
         mode: 'local',
         branch: 'feature/HU-090-test',
         headSha: 'abc1234',
@@ -2509,6 +2510,10 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
         overallStatus: 'ok',
         combined: true,
         round: 2,
+        scope: {
+          mode: 'all',
+          reason: 'test',
+        },
         base: {
           headSha: 'aaa1111',
           completedAt: new Date().toISOString(),
