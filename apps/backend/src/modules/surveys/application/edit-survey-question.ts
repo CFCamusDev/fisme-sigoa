@@ -1,8 +1,8 @@
 import { surveyQuestionDtoSchema, type SurveyQuestionDto } from '@sigoa/shared';
-import { SurveyNotEditableError } from '../domain/errors/survey-not-editable-error.js';
 import { SurveyNotFoundError } from '../domain/errors/survey-not-found-error.js';
 import { SurveyQuestionNotFoundError } from '../domain/errors/survey-question-not-found-error.js';
 import { applyQuestionChanges } from '../domain/policies/survey-question-rules.js';
+import { assertSurveyEditable } from '../domain/policies/survey-state-machine.js';
 import type { SurveyScaleSummary } from '../domain/ports/survey-scale-reader.js';
 import type {
   EditSurveyQuestionDependencies,
@@ -45,9 +45,7 @@ export class EditSurveyQuestionUseCase {
         throw new SurveyQuestionNotFoundError(input.questionId);
       }
 
-      if (survey.status !== 'DRAFT') {
-        throw new SurveyNotEditableError(survey.status);
-      }
+      assertSurveyEditable(survey.status);
 
       let scaleExists = false;
       const scalesMap = new Map<string, SurveyScaleSummary>();
