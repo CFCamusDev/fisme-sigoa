@@ -1,4 +1,4 @@
-import type { PublicTokenParam } from '@sigoa/shared';
+import type { PublicTokenParam, SubmitInvitationResponseRequest } from '@sigoa/shared';
 import type { NextFunction, Request, Response } from 'express';
 import type { GetPublicSurveyUseCase } from '../../application/use-cases/get-public-survey.js';
 import type { RespondBySessionLinkUseCase } from '../../application/use-cases/respond-by-session-link.js';
@@ -22,6 +22,26 @@ export class PublicSurveysController {
       });
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  respondByInvitationToken = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const { token } = req.params as PublicTokenParam;
+      const body = req.body as SubmitInvitationResponseRequest;
+      const result = await this.deps.respondByTokenUseCase.execute({
+        token,
+        declarationAccepted: body.declarationAccepted,
+        answers: body.answers,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(201).json(result);
     } catch (error) {
       next(error);
     }
