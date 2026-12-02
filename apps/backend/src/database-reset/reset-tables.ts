@@ -45,6 +45,7 @@ export const RESET_TABLES = [
   'survey_session_links',
   'survey_responses',
   'response_items',
+  'survey_results',
 ] as const;
 
 const REGISTERED_TABLES = new Set<string>([
