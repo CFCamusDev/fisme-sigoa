@@ -34,7 +34,7 @@ describe('PrismaSurveyInvitationRevoker Integration (HU-036, T-036-23)', () => {
     await prisma.stakeholder.createMany({
       data: members.map((m, idx) => ({
         id: `stk-rev-${idx}`,
-        kind: 'EMPLOYER' as const,
+        kind: 'PERSON' as const,
         fullName: m.fullName,
         email: m.email,
         createdBy: 'user-1',
