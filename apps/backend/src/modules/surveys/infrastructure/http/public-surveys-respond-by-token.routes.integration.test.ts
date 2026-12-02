@@ -70,6 +70,7 @@ describe('POST /public/surveys/:token/responses (PostgreSQL real, HU-038, T-038-
 
     const audits = await prisma.auditLog.findMany({
       where: { entity: { in: ['SurveyResponse', 'Invitation'] } },
+      select: { entity: true, action: true, before: true, after: true },
     });
     expect(audits).toHaveLength(2);
     expect(JSON.stringify(audits)).not.toContain('Excelente formación');
