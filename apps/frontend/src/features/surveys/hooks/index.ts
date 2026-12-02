@@ -9,4 +9,5 @@ export * from './use-resend-invitations';
 export * from './use-revoke-invitation';
 export * from './use-send-invitations';
 export * from './use-session-surveys';
+export * from './use-set-session-link';
 export * from './use-update-survey-question';
