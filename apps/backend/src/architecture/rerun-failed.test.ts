@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildCombinedLocalReport,
@@ -7,6 +10,7 @@ import {
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/rerun-failed.mjs';
 import {
+  planWorkspacePreparation,
   shouldSkipDisposableMigration,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/prep-cache.mjs';
@@ -278,6 +282,56 @@ describe('rerun-failed (HU-090, CA2, CA3, CA4)', () => {
           currentPrismaHash: 'abc12345',
         }).skip,
       ).toBe(false);
+    }
+  });
+
+  it('skips build shared and db generate when hashes match', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sigoa-prep-cache-'));
+    try {
+      fs.mkdirSync(path.join(tmpRoot, 'packages', 'shared', 'src'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'packages', 'shared', 'dist'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'apps', 'backend', 'prisma'), { recursive: true });
+      fs.mkdirSync(path.join(tmpRoot, 'apps', 'backend', 'src', 'shared', 'prisma', 'generated'), {
+        recursive: true,
+      });
+      fs.writeFileSync(
+        path.join(tmpRoot, 'packages', 'shared', 'src', 'index.ts'),
+        'export const a = 1;\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'packages', 'shared', 'package.json'),
+        '{"name":"shared"}\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'apps', 'backend', 'prisma', 'schema.prisma'),
+        'datasource db {}\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'apps', 'backend', 'prisma.config.ts'),
+        'export default {};\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'apps', 'backend', 'package.json'),
+        '{"name":"backend"}\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpRoot, 'apps', 'backend', 'src', 'shared', 'prisma', 'generated', 'client.ts'),
+        'export const PrismaClient = {};\n',
+      );
+
+      const first = planWorkspacePreparation({ root: tmpRoot, mode: 'local' });
+      expect(first.skipAll).toBe(false);
+      first.writeCache();
+
+      const second = planWorkspacePreparation({ root: tmpRoot, mode: 'local' });
+      expect(second.skipAll).toBe(true);
+      expect(second.reason).toContain('Preparación omitida por caché');
+
+      const standardRun = planWorkspacePreparation({ root: tmpRoot, mode: 'standard' });
+      expect(standardRun.skipAll).toBe(false);
+      expect(standardRun.command).toBe('pnpm build:shared && pnpm db:generate');
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });

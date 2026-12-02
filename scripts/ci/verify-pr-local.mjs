@@ -24,6 +24,7 @@ import {
 } from './rerun-failed.mjs';
 import {
   computePrismaMigrationsHash,
+  planWorkspacePreparation,
   shouldSkipDisposableMigration,
 } from './prep-cache.mjs';
 import { writeFileList } from './vitest-file-list.mjs';
@@ -2893,17 +2894,41 @@ async function runCli() {
     );
     let preparation;
     if (needsPreparation) {
-      preparation = await runStep(
-        {
+      const prepPlan = planWorkspacePreparation({
+        root: process.cwd(),
+        mode,
+        isCi,
+        isClean: args.includes('--clean'),
+      });
+      if (prepPlan.skipAll) {
+        preparation = {
           id: 'workspace-preparation',
           name: 'Preparación (build:shared y db:generate)',
           group: 'calidad',
-          command: PREPARATION_COMMAND,
-          timeoutMs: 180_000,
-          actionSuggestion: 'Corrige los errores de compilación de @sigoa/shared o de Prisma.',
-        },
-        process.env,
-      );
+          status: 'ok',
+          skippedByScope: true,
+          scopeReason: prepPlan.reason,
+          durationMs: 0,
+          finishedAt: new Date().toISOString(),
+        };
+        console.log(`↷ [preparacion] ${preparation.name} — ${prepPlan.reason}`);
+      } else {
+        preparation = await runStep(
+          {
+            id: 'workspace-preparation',
+            name: 'Preparación (build:shared y db:generate)',
+            group: 'calidad',
+            command: prepPlan.command || PREPARATION_COMMAND,
+            ...(prepPlan.reason ? { scopeReason: prepPlan.reason } : {}),
+            timeoutMs: 180_000,
+            actionSuggestion: 'Corrige los errores de compilación de @sigoa/shared o de Prisma.',
+          },
+          process.env,
+        );
+        if (preparation.status === 'ok') {
+          prepPlan.writeCache();
+        }
+      }
     }
 
     // Inspeccionar fsync y conectividad del servidor PostgreSQL de pruebas antes de migrar.
