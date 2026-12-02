@@ -2,6 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
@@ -934,7 +935,7 @@ async function runInjectE2eMode(args) {
         ['--filter', 'frontend', 'exec', 'playwright', 'test', '--reporter=json'],
         {
           cwd: repoRoot,
-          shell: process.platform === 'win32',
+          shell: os.type() === 'Windows_NT',
           timeout: args.e2eTimeoutMs,
           stdio: 'inherit',
           env: {
