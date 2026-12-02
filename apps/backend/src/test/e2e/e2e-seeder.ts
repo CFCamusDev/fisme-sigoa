@@ -96,6 +96,17 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetCatalog() {
+      await prisma.responseItem.deleteMany();
+      await prisma.surveyResponse.deleteMany();
+      await prisma.invitation.deleteMany();
+      await prisma.surveySessionLink.deleteMany();
+      await prisma.surveyQuestion.deleteMany();
+      await prisma.surveySection.deleteMany();
+      await prisma.survey.deleteMany();
+      await prisma.sessionExecution.deleteMany();
+      await prisma.attendee.deleteMany();
+      await prisma.session.deleteMany();
+      await prisma.processExecution.deleteMany();
       await prisma.resolution.deleteMany();
       await prisma.storedFile.deleteMany({ where: { publicId: { startsWith: 'resolutions/' } } });
       await prisma.educationalObjective.deleteMany();
