@@ -252,6 +252,10 @@ jobs:
       DATABASE_URL: postgresql://test:test@localhost:5432/oeag_test
       NODE_ENV: test
     steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - name: Calcular clave de caché de aprobado
         id: pass_key
@@ -270,11 +274,6 @@ jobs:
       - name: Publicar resumen de aprobado por caché
         if: steps.pass.outputs.cache-hit == 'true'
         run: node scripts/ci/job-pass-cache.mjs --job integracion --shard ${{ matrix.shard }} --print-summary
-      - name: Ajustar PostgreSQL de pruebas
-        if: steps.pass.outputs.cache-hit != 'true'
-        env:
-          PGPASSWORD: test
-        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: pnpm/action-setup@v6
         if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
@@ -641,6 +640,10 @@ jobs:
       NODE_ENV: test
       CI: 'true'
     steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - name: Calcular clave de caché de aprobado
         id: pass_key
@@ -659,11 +662,6 @@ jobs:
       - name: Publicar resumen de aprobado por caché
         if: steps.pass.outputs.cache-hit == 'true'
         run: node scripts/ci/job-pass-cache.mjs --job e2e-shards --shard ${{ matrix.shard }} --print-summary
-      - name: Ajustar PostgreSQL de pruebas
-        if: steps.pass.outputs.cache-hit != 'true'
-        env:
-          PGPASSWORD: test
-        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: pnpm/action-setup@v6
         if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
