@@ -12,7 +12,6 @@ import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-r
 import type { SurveyParticipationReader } from './domain/ports/survey-participation-reader.js';
 import type { SurveyPermissionChecker } from './domain/ports/survey-permission-checker.js';
 import type { SurveyResultsCalculator } from './domain/ports/survey-results-calculator.js';
-import { EmptySurveyInvitationRevoker } from './infrastructure/empty/empty-survey-invitation-revoker.js';
 import { EmptySurveyParticipationReader } from './infrastructure/empty/empty-survey-participation-reader.js';
 import { EmptySurveyResultsCalculator } from './infrastructure/empty/empty-survey-results-calculator.js';
 import { SurveysController } from './infrastructure/http/surveys.controller.js';
@@ -26,7 +25,9 @@ import {
   ParameterMinParticipationProvider,
   type MinParticipationParameterResolver,
 } from './infrastructure/prisma/parameter-min-participation-provider.js';
+import { PrismaInvitationRepository } from './infrastructure/prisma/prisma-invitation-repository.js';
 import { PrismaSurveyCatalogReader } from './infrastructure/prisma/prisma-survey-catalog-reader.js';
+import { PrismaSurveyInvitationRevoker } from './infrastructure/prisma/prisma-survey-invitation-revoker.js';
 import { PrismaSurveyProcessExecutionReader } from './infrastructure/prisma/prisma-survey-process-execution-reader.js';
 import { PrismaSurveyQuestionRepository } from './infrastructure/prisma/prisma-survey-question-repository.js';
 import { PrismaSurveyRepository } from './infrastructure/prisma/prisma-survey-repository.js';
@@ -125,8 +126,10 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const invitationRepository = new PrismaInvitationRepository(deps.dbProvider);
   const participationReader = deps.participationReader ?? new EmptySurveyParticipationReader();
-  const invitationRevoker = deps.invitationRevoker ?? new EmptySurveyInvitationRevoker();
+  const invitationRevoker =
+    deps.invitationRevoker ?? new PrismaSurveyInvitationRevoker(invitationRepository);
   const resultsCalculator = deps.resultsCalculator ?? new EmptySurveyResultsCalculator();
 
   const publishSurveyUseCase = new PublishSurveyUseCase({
