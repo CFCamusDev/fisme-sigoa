@@ -17,6 +17,7 @@ import type { CloseSurveyUseCase } from '../../application/close-survey.js';
 import type { CreateSurveyFromTemplateUseCase } from '../../application/create-survey-from-template.js';
 import type { EditSurveyQuestionUseCase } from '../../application/edit-survey-question.js';
 import type { ListSessionSurveysUseCase } from '../../application/list-session-surveys.js';
+import type { CalculateSurveyResultsUseCase } from '../../application/calculate-survey-results.js';
 import type { GetSurveyParticipationUseCase } from '../../application/get-survey-participation.js';
 import type { ListSurveyInvitationsUseCase } from '../../application/list-survey-invitations.js';
 import type { PublishSurveyUseCase } from '../../application/publish-survey.js';
@@ -39,6 +40,7 @@ export interface SurveysControllerDependencies {
   readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
   readonly listSurveyInvitationsUseCase?: ListSurveyInvitationsUseCase;
   readonly getSurveyParticipationUseCase?: GetSurveyParticipationUseCase;
+  readonly calculateSurveyResultsUseCase?: CalculateSurveyResultsUseCase;
 }
 
 /** HTTP controller for `/sessions/:id/surveys`, `/survey-questions/:id` and `/surveys/:id/*` (HU-034, HU-035, HU-036). */
@@ -55,6 +57,7 @@ export class SurveysController {
   private readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
   private readonly listSurveyInvitationsUseCase?: ListSurveyInvitationsUseCase;
   private readonly getSurveyParticipationUseCase?: GetSurveyParticipationUseCase;
+  private readonly calculateSurveyResultsUseCase?: CalculateSurveyResultsUseCase;
 
   constructor(deps: SurveysControllerDependencies) {
     this.createSurveyFromTemplateUseCase = deps.createSurveyFromTemplateUseCase;
@@ -69,6 +72,7 @@ export class SurveysController {
     this.revokeInvitationUseCase = deps.revokeInvitationUseCase;
     this.listSurveyInvitationsUseCase = deps.listSurveyInvitationsUseCase;
     this.getSurveyParticipationUseCase = deps.getSurveyParticipationUseCase;
+    this.calculateSurveyResultsUseCase = deps.calculateSurveyResultsUseCase;
   }
 
   listSessionSurveys: RequestHandler = async (req, res, next) => {
@@ -272,6 +276,19 @@ export class SurveysController {
       const { id: surveyId } = getValidated(res).params as SurveyIdParam;
 
       const response = await this.getSurveyParticipationUseCase!.execute({ surveyId, actorId });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getSurveyResults: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { id: surveyId } = getValidated(res).params as SurveyIdParam;
+
+      const response = await this.calculateSurveyResultsUseCase!.execute({ surveyId, actorId });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {

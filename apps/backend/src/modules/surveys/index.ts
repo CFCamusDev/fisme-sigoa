@@ -4,6 +4,7 @@ import type { LogoUrlResolver } from '../../shared/branding/logo-url-resolver.js
 import type { EmailSender } from '../../shared/email/email-sender.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { CalculateSurveyResultsUseCase } from './application/calculate-survey-results.js';
 import { CloseSurveyUseCase } from './application/close-survey.js';
 import { StoreSurveyResultsCalculator } from './application/store-survey-results.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
@@ -307,6 +308,14 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const calculateSurveyResultsUseCase = new CalculateSurveyResultsUseCase({
+    surveyRepository,
+    resultsRepository,
+    dataReader: resultsDataReader,
+    permissionChecker: deps.permissionChecker,
+    clock: deps.clock,
+  });
+
   const controller = new SurveysController({
     createSurveyFromTemplateUseCase,
     listSessionSurveysUseCase,
@@ -320,6 +329,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     revokeInvitationUseCase,
     listSurveyInvitationsUseCase,
     getSurveyParticipationUseCase,
+    calculateSurveyResultsUseCase,
   });
 
   const publicUseCases = createPublicSurveyUseCases({
