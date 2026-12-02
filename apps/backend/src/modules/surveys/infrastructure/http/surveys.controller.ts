@@ -5,6 +5,7 @@ import type {
   ListSurveyInvitationsQuery,
   ReorderSurveyRequest,
   SessionIdParam,
+  SetSessionLinkRequest,
   SurveyIdParam,
   SurveyQuestionIdParam,
   UpdateSurveyQuestionRequest,
@@ -22,6 +23,7 @@ import type { ReorderSurveyQuestionsUseCase } from '../../application/reorder-su
 import type { ResendPendingInvitationsUseCase } from '../../application/resend-pending-invitations.js';
 import type { RevokeInvitationUseCase } from '../../application/revoke-invitation.js';
 import type { SendInvitationsUseCase } from '../../application/send-invitations.js';
+import type { SetSessionLinkUseCase } from '../../application/set-session-link.js';
 
 export interface SurveysControllerDependencies {
   readonly createSurveyFromTemplateUseCase: CreateSurveyFromTemplateUseCase;
@@ -30,6 +32,7 @@ export interface SurveysControllerDependencies {
   readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   readonly publishSurveyUseCase: PublishSurveyUseCase;
   readonly closeSurveyUseCase: CloseSurveyUseCase;
+  readonly setSessionLinkUseCase?: SetSessionLinkUseCase;
   readonly sendInvitationsUseCase?: SendInvitationsUseCase;
   readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
   readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
@@ -44,6 +47,7 @@ export class SurveysController {
   private readonly reorderSurveyQuestionsUseCase: ReorderSurveyQuestionsUseCase;
   private readonly publishSurveyUseCase: PublishSurveyUseCase;
   private readonly closeSurveyUseCase: CloseSurveyUseCase;
+  private readonly setSessionLinkUseCase?: SetSessionLinkUseCase;
   private readonly sendInvitationsUseCase?: SendInvitationsUseCase;
   private readonly resendPendingInvitationsUseCase?: ResendPendingInvitationsUseCase;
   private readonly revokeInvitationUseCase?: RevokeInvitationUseCase;
@@ -56,6 +60,7 @@ export class SurveysController {
     this.reorderSurveyQuestionsUseCase = deps.reorderSurveyQuestionsUseCase;
     this.publishSurveyUseCase = deps.publishSurveyUseCase;
     this.closeSurveyUseCase = deps.closeSurveyUseCase;
+    this.setSessionLinkUseCase = deps.setSessionLinkUseCase;
     this.sendInvitationsUseCase = deps.sendInvitationsUseCase;
     this.resendPendingInvitationsUseCase = deps.resendPendingInvitationsUseCase;
     this.revokeInvitationUseCase = deps.revokeInvitationUseCase;
@@ -163,6 +168,26 @@ export class SurveysController {
         actorId,
       });
 
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  setSessionLink: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const validated = getValidated(res);
+      const { id: surveyId } = validated.params as SurveyIdParam;
+      const { enabled } = validated.body as SetSessionLinkRequest;
+
+      const response = await this.setSessionLinkUseCase!.execute({
+        surveyId,
+        enabled,
+        actorId,
+      });
+
+      // The response carries a secret URL: it must never be cached.
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);

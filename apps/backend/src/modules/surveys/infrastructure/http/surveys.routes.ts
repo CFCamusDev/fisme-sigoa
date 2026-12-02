@@ -9,6 +9,7 @@ import {
   resendInvitationsRequestSchema,
   revokeInvitationRequestSchema,
   sendInvitationsRequestSchema,
+  setSessionLinkRequestSchema,
   sessionIdParamSchema,
   surveyIdParamSchema,
   surveyQuestionIdParamSchema,
@@ -114,6 +115,18 @@ export function createSurveysRouter(deps: SurveysRouterDependencies): Router {
       body: closeSurveyRequestSchema,
     }),
     deps.controller.closeSurvey,
+  );
+
+  // POST /surveys/:id/session-link (HU-037, T-037-03, RF-037, RS-002, RNF-008, RNF-009)
+  router.post(
+    '/:id/session-link',
+    deps.authenticate,
+    deps.requirePermission('encuesta.publicar', 'GLOBAL'),
+    validateRequest({
+      params: surveyIdParamSchema,
+      body: setSessionLinkRequestSchema,
+    }),
+    deps.controller.setSessionLink,
   );
 
   // POST /surveys/:id/invitations (HU-036, T-036-11, RF-036, RS-002, RNF-008, RNF-009)

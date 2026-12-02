@@ -15,6 +15,7 @@ import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-ques
 import { ResendPendingInvitationsUseCase } from './application/resend-pending-invitations.js';
 import { RevokeInvitationUseCase } from './application/revoke-invitation.js';
 import { SendInvitationsUseCase } from './application/send-invitations.js';
+import { SetSessionLinkUseCase } from './application/set-session-link.js';
 import { DEFAULT_INVITATION_TOKEN_DAYS } from './domain/policies/invitation-token.js';
 import type { InvitationMailer } from './domain/ports/invitation-mailer.js';
 import type { SurveyInvitationRevoker } from './domain/ports/survey-invitation-revoker.js';
@@ -60,6 +61,7 @@ import {
   type InvitationExpiryLogger,
 } from './infrastructure/scheduler/invitation-expiry-scheduler.js';
 import { RandomInvitationTokenGenerator } from './infrastructure/security/random-invitation-token-generator.js';
+import { RandomSessionLinkTokenGenerator } from './infrastructure/security/random-session-link-token-generator.js';
 
 export interface SurveysModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -246,6 +248,17 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     clock: deps.clock,
   });
 
+  const setSessionLinkUseCase = new SetSessionLinkUseCase({
+    surveyRepository,
+    sessionLinkRepository,
+    tokenGenerator: new RandomSessionLinkTokenGenerator(),
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    publicBaseUrl: deps.publicAppUrl ?? 'http://localhost:5173',
+    clock: deps.clock,
+  });
+
   const closeSurveyUseCase = new CloseSurveyUseCase({
     surveyRepository,
     sectionRepository,
@@ -268,6 +281,7 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
     reorderSurveyQuestionsUseCase,
     publishSurveyUseCase,
     closeSurveyUseCase,
+    setSessionLinkUseCase,
     sendInvitationsUseCase,
     resendPendingInvitationsUseCase,
     revokeInvitationUseCase,
