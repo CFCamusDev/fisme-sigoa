@@ -69,13 +69,17 @@ describe('POST /sessions/:id/convocations (PostgreSQL real, HU-083, T-083-24, RF
     return listId;
   }
 
-  async function createSession(listId: string | null, sessionDate = '2099-12-10'): Promise<string> {
+  async function createSession(
+    listId: string | null,
+    sessionDate = '2099-12-10',
+    startTime = '10:00',
+  ): Promise<string> {
     const session = await prisma.session.create({
       data: {
         stakeholderType: 'EMPLOYER',
         stakeholderListId: listId,
         sessionDate: new Date(`${sessionDate}T00:00:00.000Z`),
-        startTime: '10:00',
+        startTime,
         modality: 'VIRTUAL',
         meetingUrl: MEETING_URL,
         recordingUrl: RECORDING_URL,
@@ -165,8 +169,8 @@ describe('POST /sessions/:id/convocations (PostgreSQL real, HU-083, T-083-24, RF
 
   it('returns 409 when the session has no list, no emails or is in the past', async () => {
     const member = await createActor(['COMMITTEE_MEMBER']);
-    const noList = await createSession(null);
-    const noEmails = await createSession(await createList(0, 2));
+    const noList = await createSession(null, undefined, '09:00');
+    const noEmails = await createSession(await createList(0, 2), undefined, '11:00');
     const past = await createSession(await createList(1), '2020-01-10');
 
     for (const id of [noList, noEmails, past]) {
