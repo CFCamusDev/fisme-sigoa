@@ -5,6 +5,7 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CloseSurveyUseCase } from './application/close-survey.js';
 import { CreateSurveyFromTemplateUseCase } from './application/create-survey-from-template.js';
 import { EditSurveyQuestionUseCase } from './application/edit-survey-question.js';
+import { ExpireOverdueInvitationsUseCase } from './application/expire-overdue-invitations.js';
 import { ListSessionSurveysUseCase } from './application/list-session-surveys.js';
 import { PublishSurveyUseCase } from './application/publish-survey.js';
 import { ReorderSurveyQuestionsUseCase } from './application/reorder-survey-questions.js';
@@ -35,6 +36,10 @@ import { PrismaSurveyScaleReader } from './infrastructure/prisma/prisma-survey-s
 import { PrismaSurveySectionRepository } from './infrastructure/prisma/prisma-survey-section-repository.js';
 import { PrismaSurveySessionReader } from './infrastructure/prisma/prisma-survey-session-reader.js';
 import { PrismaSurveyTemplateReader } from './infrastructure/prisma/prisma-survey-template-reader.js';
+import {
+  InvitationExpiryScheduler,
+  type InvitationExpiryLogger,
+} from './infrastructure/scheduler/invitation-expiry-scheduler.js';
 
 export interface SurveysModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -185,6 +190,31 @@ export function createSurveysModule(deps?: SurveysModuleDependencies): SurveysMo
       requirePermission: deps.requirePermission,
     }),
   };
+}
+
+export interface CreateInvitationExpiryJobDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly logger: InvitationExpiryLogger;
+  readonly clock?: () => Date;
+}
+
+export function createInvitationExpiryJob(
+  deps: CreateInvitationExpiryJobDependencies,
+): InvitationExpiryScheduler {
+  const invitationRepository = new PrismaInvitationRepository(deps.dbProvider);
+  const useCase = new ExpireOverdueInvitationsUseCase({
+    invitationRepository,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  return new InvitationExpiryScheduler({
+    runSweep: () => useCase.execute(),
+    logger: deps.logger,
+  });
 }
 
 export * from './domain/entities/survey-question.js';
