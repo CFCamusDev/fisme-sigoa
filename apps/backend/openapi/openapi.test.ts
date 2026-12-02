@@ -107,6 +107,10 @@ import {
   processExecutionDtoSchema,
   registerSessionAttendeesRequestSchema,
   sessionAttendeesResponseSchema,
+  sessionConvocationDtoSchema,
+  sessionConvocationOverviewSchema,
+  convokeSessionRequestSchema,
+  retryConvocationRequestSchema,
   sessionDtoSchema,
   updateSessionRequestSchema,
   registerQualityCommitteeRequestSchema,
@@ -3013,6 +3017,39 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       const getResponseExample = getOp.responses['200'].content['application/json'].example;
       expect(sessionAttendeesResponseSchema.safeParse(getResponseExample).success).toBe(true);
+    });
+
+    it('session convocation endpoints validate their documented examples (HU-083, T-083-14)', () => {
+      const path = spec.paths['/sessions/{id}/convocations'];
+      const getOp = path?.get;
+      const postOp = path?.post;
+      const retryOp = spec.paths['/sessions/{id}/convocations/retry']?.post;
+      expect(getOp).toBeDefined();
+      expect(postOp).toBeDefined();
+      expect(retryOp).toBeDefined();
+      for (const op of [getOp, postOp, retryOp]) {
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+      expect(postOp.responses['409']).toBeDefined();
+      expect(retryOp.responses['409']).toBeDefined();
+
+      const getExample = getOp.responses['200'].content['application/json'].example;
+      expect(sessionConvocationOverviewSchema.safeParse(getExample).success).toBe(true);
+
+      const postBodyExample = postOp.requestBody.content['application/json'].example;
+      expect(convokeSessionRequestSchema.safeParse(postBodyExample).success).toBe(true);
+      const postExample = postOp.responses['201'].content['application/json'].example;
+      expect(sessionConvocationDtoSchema.safeParse(postExample).success).toBe(true);
+
+      const retryBodyExample = retryOp.requestBody.content['application/json'].example;
+      expect(retryConvocationRequestSchema.safeParse(retryBodyExample).success).toBe(true);
+      const retryExample = retryOp.responses['200'].content['application/json'].example;
+      expect(sessionConvocationDtoSchema.safeParse(retryExample).success).toBe(true);
+
+      expect(JSON.stringify(spec.paths['/sessions/{id}/convocations'])).not.toContain('recording');
     });
   });
 

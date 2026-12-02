@@ -9374,6 +9374,460 @@
         }
       }
     },
+    "/sessions/{id}/convocations": {
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Consultar la convocatoria de una sesión",
+        "description": "Devuelve la vista previa, la elegibilidad, el aviso de cambios, el último lote y el historial de convocatorias. Nunca incluye correos ni el enlace de grabación (RF-032, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado de la convocatoria obtenido correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionConvocationOverview"
+                },
+                "example": {
+                  "sessionId": "sess_cuid_1",
+                  "status": "CONVOKED",
+                  "preview": {
+                    "sessionDate": "2099-12-10",
+                    "startTime": "10:00",
+                    "modality": "VIRTUAL",
+                    "meetingUrl": "https://meet.example.com/room"
+                  },
+                  "eligibility": {
+                    "withEmailCount": 2,
+                    "withoutEmail": [
+                      {
+                        "listMemberId": "mem_cuid_3",
+                        "fullName": "Carla Ruiz"
+                      }
+                    ]
+                  },
+                  "canConvoke": false,
+                  "convokeBlockReason": "ALREADY_CONVOKED",
+                  "change": {
+                    "changed": false,
+                    "fields": []
+                  },
+                  "canUpdate": false,
+                  "updateBlockReason": "UNCHANGED",
+                  "retryableCount": 1,
+                  "inProgress": false,
+                  "latest": {
+                    "id": "conv_cuid_1",
+                    "sessionId": "sess_cuid_1",
+                    "kind": "CONVOCATION",
+                    "message": "Traer su DNI",
+                    "snapshot": {
+                      "sessionDate": "2099-12-10",
+                      "startTime": "10:00",
+                      "modality": "VIRTUAL",
+                      "meetingUrl": "https://meet.example.com/room"
+                    },
+                    "summary": {
+                      "sent": 1,
+                      "failed": 1,
+                      "pending": 0,
+                      "withoutEmail": 1
+                    },
+                    "createdBy": "user_cuid_1",
+                    "createdAt": "2026-12-02T15:00:00.000Z",
+                    "recipients": [
+                      {
+                        "id": "rcp_cuid_1",
+                        "listMemberId": "mem_cuid_1",
+                        "fullName": "Ana Pérez",
+                        "status": "SENT",
+                        "failureReason": null,
+                        "sentAt": "2026-12-02T15:00:01.000Z"
+                      },
+                      {
+                        "id": "rcp_cuid_2",
+                        "listMemberId": "mem_cuid_2",
+                        "fullName": "Luis Torres",
+                        "status": "FAILED",
+                        "failureReason": "DELIVERY_FAILED",
+                        "sentAt": null
+                      }
+                    ],
+                    "createdByName": "Lucía Prueba"
+                  },
+                  "history": [
+                    {
+                      "id": "conv_cuid_1",
+                      "kind": "CONVOCATION",
+                      "createdAt": "2026-12-02T15:00:00.000Z",
+                      "createdBy": "user_cuid_1",
+                      "createdByName": "Lucía Prueba",
+                      "summary": {
+                        "sent": 1,
+                        "failed": 1,
+                        "pending": 0,
+                        "withoutEmail": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Convocar o actualizar la convocatoria de una sesión",
+        "description": "Envía un correo individual a cada persona de la lista con correo. CONVOCATION se permite una sola vez; UPDATE solo si la sesión cambió desde el último lote. El enlace de grabación nunca se envía (RF-032, RF-036, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvokeSessionRequest"
+              },
+              "example": {
+                "kind": "CONVOCATION",
+                "message": "Traer su DNI"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lote creado y enviado; el resultado indica enviados y fallidos.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionConvocation"
+                },
+                "example": {
+                  "id": "conv_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "kind": "CONVOCATION",
+                  "message": "Traer su DNI",
+                  "snapshot": {
+                    "sessionDate": "2099-12-10",
+                    "startTime": "10:00",
+                    "modality": "VIRTUAL",
+                    "meetingUrl": "https://meet.example.com/room"
+                  },
+                  "summary": {
+                    "sent": 1,
+                    "failed": 1,
+                    "pending": 0,
+                    "withoutEmail": 1
+                  },
+                  "createdBy": "user_cuid_1",
+                  "createdAt": "2026-12-02T15:00:00.000Z",
+                  "recipients": [
+                    {
+                      "id": "rcp_cuid_1",
+                      "listMemberId": "mem_cuid_1",
+                      "fullName": "Ana Pérez",
+                      "status": "SENT",
+                      "failureReason": null,
+                      "sentAt": "2026-12-02T15:00:01.000Z"
+                    },
+                    {
+                      "id": "rcp_cuid_2",
+                      "listMemberId": "mem_cuid_2",
+                      "fullName": "Luis Torres",
+                      "status": "FAILED",
+                      "failureReason": "DELIVERY_FAILED",
+                      "sentAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido, campo desconocido o mensaje mayor a 500 caracteres.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sin lista, sin correos, fecha pasada, ya convocada, no convocada, sin cambios o envío en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/convocations/retry": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Reintentar los envíos fallidos de la última convocatoria",
+        "description": "Reenvía solo a quienes quedaron en FAILED o PENDING; no repite los ya enviados (RF-032, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryConvocationRequest"
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reintento realizado; el resultado indica el estado actualizado del lote.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionConvocation"
+                },
+                "example": {
+                  "id": "conv_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "kind": "CONVOCATION",
+                  "message": "Traer su DNI",
+                  "snapshot": {
+                    "sessionDate": "2099-12-10",
+                    "startTime": "10:00",
+                    "modality": "VIRTUAL",
+                    "meetingUrl": "https://meet.example.com/room"
+                  },
+                  "summary": {
+                    "sent": 1,
+                    "failed": 1,
+                    "pending": 0,
+                    "withoutEmail": 1
+                  },
+                  "createdBy": "user_cuid_1",
+                  "createdAt": "2026-12-02T15:00:00.000Z",
+                  "recipients": [
+                    {
+                      "id": "rcp_cuid_1",
+                      "listMemberId": "mem_cuid_1",
+                      "fullName": "Ana Pérez",
+                      "status": "SENT",
+                      "failureReason": null,
+                      "sentAt": "2026-12-02T15:00:01.000Z"
+                    },
+                    {
+                      "id": "rcp_cuid_2",
+                      "listMemberId": "mem_cuid_2",
+                      "fullName": "Luis Torres",
+                      "status": "FAILED",
+                      "failureReason": "DELIVERY_FAILED",
+                      "sentAt": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido o campo desconocido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sesión no convocada, nada que reintentar o reintento en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sessions/{id}/attendees": {
       "put": {
         "tags": ["Sessions"],
@@ -15856,6 +16310,356 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SessionAttendeeRosterItem"
+            }
+          }
+        }
+      },
+      "ConvokeSessionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["CONVOCATION", "UPDATE"],
+            "default": "CONVOCATION"
+          },
+          "message": {
+            "type": ["string", "null"],
+            "maxLength": 500
+          }
+        }
+      },
+      "RetryConvocationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {}
+      },
+      "ConvocationSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sessionDate", "startTime", "modality", "meetingUrl"],
+        "properties": {
+          "sessionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "modality": {
+            "type": "string",
+            "enum": ["IN_PERSON", "VIRTUAL", "HYBRID"]
+          },
+          "meetingUrl": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ConvocationRecipient": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "listMemberId", "fullName", "status", "failureReason", "sentAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "listMemberId": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "SENT", "FAILED"]
+          },
+          "failureReason": {
+            "type": ["string", "null"],
+            "enum": ["DELIVERY_FAILED", null]
+          },
+          "sentAt": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ConvocationSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sent", "failed", "pending", "withoutEmail"],
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "withoutEmail": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SessionConvocation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "message",
+          "snapshot",
+          "summary",
+          "createdBy",
+          "createdAt",
+          "recipients"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["CONVOCATION", "UPDATE"]
+          },
+          "message": {
+            "type": ["string", "null"]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ConvocationSnapshot"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ConvocationSummary"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvocationRecipient"
+            }
+          }
+        }
+      },
+      "SessionConvocationDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "message",
+          "snapshot",
+          "summary",
+          "createdBy",
+          "createdAt",
+          "recipients",
+          "createdByName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["CONVOCATION", "UPDATE"]
+          },
+          "message": {
+            "type": ["string", "null"]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ConvocationSnapshot"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ConvocationSummary"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvocationRecipient"
+            }
+          },
+          "createdByName": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ConvocationHistoryItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "createdAt", "createdBy", "createdByName", "summary"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["CONVOCATION", "UPDATE"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdByName": {
+            "type": ["string", "null"]
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ConvocationSummary"
+          }
+        }
+      },
+      "SessionConvocationOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "status",
+          "preview",
+          "eligibility",
+          "canConvoke",
+          "convokeBlockReason",
+          "change",
+          "canUpdate",
+          "updateBlockReason",
+          "retryableCount",
+          "inProgress",
+          "latest",
+          "history"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["NOT_CONVOKED", "CONVOKED"]
+          },
+          "preview": {
+            "$ref": "#/components/schemas/ConvocationSnapshot"
+          },
+          "eligibility": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["withEmailCount", "withoutEmail"],
+            "properties": {
+              "withEmailCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "withoutEmail": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["listMemberId", "fullName"],
+                  "properties": {
+                    "listMemberId": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "canConvoke": {
+            "type": "boolean"
+          },
+          "convokeBlockReason": {
+            "type": ["string", "null"],
+            "enum": [
+              "NO_LIST",
+              "NO_RECIPIENTS_WITH_EMAIL",
+              "IN_THE_PAST",
+              "ALREADY_CONVOKED",
+              "NOT_CONVOKED",
+              "UNCHANGED",
+              "IN_PROGRESS",
+              null
+            ]
+          },
+          "change": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["changed", "fields"],
+            "properties": {
+              "changed": {
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["sessionDate", "startTime", "modality", "meetingUrl"]
+                }
+              }
+            }
+          },
+          "canUpdate": {
+            "type": "boolean"
+          },
+          "updateBlockReason": {
+            "type": ["string", "null"],
+            "enum": [
+              "NO_LIST",
+              "NO_RECIPIENTS_WITH_EMAIL",
+              "IN_THE_PAST",
+              "ALREADY_CONVOKED",
+              "NOT_CONVOKED",
+              "UNCHANGED",
+              "IN_PROGRESS",
+              null
+            ]
+          },
+          "retryableCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inProgress": {
+            "type": "boolean"
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SessionConvocationDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/ConvocationHistoryItem"
             }
           }
         }
