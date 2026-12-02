@@ -1,8 +1,11 @@
+import type { Prisma } from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { Invitation } from '../../domain/entities/invitation.js';
 import type {
   CreateInvitationItem,
   InvitationRepository,
+  ListSurveyInvitationsInput,
+  ListSurveyInvitationsPage,
   RotateInvitationTokenInput,
 } from '../../domain/ports/invitation-repository.js';
 import { mapPrismaInvitationRowToDomain } from './prisma-invitation-mapper.js';
@@ -47,6 +50,42 @@ export class PrismaInvitationRepository implements InvitationRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return rows.map(mapPrismaInvitationRowToDomain);
+  }
+
+  async listPage(input: ListSurveyInvitationsInput): Promise<ListSurveyInvitationsPage> {
+    const where: Prisma.InvitationWhereInput = { surveyId: input.surveyId };
+
+    if (input.status === 'EXPIRED') {
+      where.OR = [
+        { status: 'EXPIRED' },
+        { status: { in: ['PENDING', 'SENT'] }, expiresAt: { lte: input.now } },
+      ];
+    } else if (input.status === 'PENDING' || input.status === 'SENT') {
+      where.status = input.status;
+      where.expiresAt = { gt: input.now };
+    } else if (input.status !== undefined) {
+      where.status = input.status;
+    }
+
+    const db = this.dbProvider.get();
+    const [rows, total] = await Promise.all([
+      db.invitation.findMany({
+        where,
+        include: { listMember: { select: { fullName: true } } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+      }),
+      db.invitation.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        invitation: mapPrismaInvitationRowToDomain(row),
+        fullName: row.listMember.fullName,
+      })),
+      total,
+    };
   }
 
   async rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null> {
