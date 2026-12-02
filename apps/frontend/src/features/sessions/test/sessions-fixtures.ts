@@ -3,6 +3,8 @@ import type {
   ProcessExecutionDto,
   SessionAttendeeRosterItem,
   SessionAttendeesResponse,
+  SessionConvocationDto,
+  SessionConvocationOverview,
   SessionDto,
   SessionListItemDto,
 } from '@sigoa/shared';
@@ -118,5 +120,70 @@ export function makeSessionAttendeesResponse(
         : 'list-1',
     attendeeCount: overrides?.attendeeCount ?? items.filter((item) => item.attended).length,
     items,
+  };
+}
+
+export function makeConvocationDto(
+  overrides?: Partial<SessionConvocationDto>,
+): SessionConvocationDto {
+  return {
+    id: 'conv-1',
+    sessionId: 'sess-1',
+    kind: 'CONVOCATION',
+    message: null,
+    snapshot: {
+      sessionDate: '2099-12-10',
+      startTime: '10:00',
+      modality: 'VIRTUAL',
+      meetingUrl: 'https://meet.example.com/room',
+    },
+    summary: { sent: 1, failed: 1, pending: 0, withoutEmail: 0 },
+    createdBy: 'user-1',
+    createdAt: '2026-12-02T15:00:00.000Z',
+    recipients: [
+      {
+        id: 'rcp-1',
+        listMemberId: 'mem-1',
+        fullName: 'Ana Pérez',
+        status: 'SENT',
+        failureReason: null,
+        sentAt: '2026-12-02T15:00:01.000Z',
+      },
+      {
+        id: 'rcp-2',
+        listMemberId: 'mem-2',
+        fullName: 'Luis Torres',
+        status: 'FAILED',
+        failureReason: 'DELIVERY_FAILED',
+        sentAt: null,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function makeConvocationOverview(
+  overrides?: Partial<SessionConvocationOverview>,
+): SessionConvocationOverview {
+  return {
+    sessionId: 'sess-1',
+    status: 'NOT_CONVOKED',
+    preview: {
+      sessionDate: '2099-12-10',
+      startTime: '10:00',
+      modality: 'VIRTUAL',
+      meetingUrl: 'https://meet.example.com/room',
+    },
+    eligibility: { withEmailCount: 2, withoutEmail: [] },
+    canConvoke: true,
+    convokeBlockReason: null,
+    change: { changed: false, fields: [] },
+    canUpdate: false,
+    updateBlockReason: 'NOT_CONVOKED',
+    retryableCount: 0,
+    inProgress: false,
+    latest: null,
+    history: [],
+    ...overrides,
   };
 }
