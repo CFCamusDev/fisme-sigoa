@@ -1,4 +1,5 @@
 import type {
+  ConvokeSessionRequest,
   CreateSessionRequest,
   ListSessionsByExecutionQuery,
   ProcessExecutionIdParam,
@@ -9,6 +10,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { ConvokeSessionUseCase } from '../../application/convoke-session.js';
 import type { EditSessionUseCase } from '../../application/edit-session.js';
 import type { ListSessionAttendeesUseCase } from '../../application/list-session-attendees.js';
 import type { ListSessionsByExecutionUseCase } from '../../application/list-sessions-by-execution.js';
@@ -16,6 +18,7 @@ import type { RegisterAttendeesUseCase } from '../../application/register-attend
 import type { RegisterSessionUseCase } from '../../application/register-session.js';
 
 export interface SessionsControllerDependencies {
+  readonly convokeSessionUseCase: ConvokeSessionUseCase;
   readonly registerSessionUseCase: RegisterSessionUseCase;
   readonly editSessionUseCase: EditSessionUseCase;
   readonly listSessionsByExecutionUseCase: ListSessionsByExecutionUseCase;
@@ -25,6 +28,7 @@ export interface SessionsControllerDependencies {
 
 /** HTTP controller for `/sessions` and `/process-executions/:id/sessions` (HU-032, HU-033). */
 export class SessionsController {
+  private readonly convokeSessionUseCase: ConvokeSessionUseCase;
   private readonly registerSessionUseCase: RegisterSessionUseCase;
   private readonly editSessionUseCase: EditSessionUseCase;
   private readonly listSessionsByExecutionUseCase: ListSessionsByExecutionUseCase;
@@ -32,12 +36,32 @@ export class SessionsController {
   private readonly listSessionAttendeesUseCase: ListSessionAttendeesUseCase;
 
   constructor(deps: SessionsControllerDependencies) {
+    this.convokeSessionUseCase = deps.convokeSessionUseCase;
     this.registerSessionUseCase = deps.registerSessionUseCase;
     this.editSessionUseCase = deps.editSessionUseCase;
     this.listSessionsByExecutionUseCase = deps.listSessionsByExecutionUseCase;
     this.registerAttendeesUseCase = deps.registerAttendeesUseCase;
     this.listSessionAttendeesUseCase = deps.listSessionAttendeesUseCase;
   }
+
+  convokeSession: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params, body } = getValidated<ConvokeSessionRequest, SessionIdParam>(res);
+
+      const response = await this.convokeSessionUseCase.execute({
+        sessionId: params.id,
+        kind: body.kind,
+        message: body.message ?? null,
+        actorId,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
 
   registerSession: RequestHandler = async (req, res, next) => {
     try {

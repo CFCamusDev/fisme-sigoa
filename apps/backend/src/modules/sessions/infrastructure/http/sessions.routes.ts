@@ -1,4 +1,5 @@
 import {
+  convokeSessionRequestSchema,
   createSessionRequestSchema,
   registerSessionAttendeesRequestSchema,
   sessionIdParamSchema,
@@ -65,6 +66,15 @@ export function createSessionsRouter(deps: SessionsRouterDependencies): Router {
       query: emptyQuerySchema,
     }),
     deps.controller.listAttendees,
+  );
+
+  // POST /sessions/:id/convocations (HU-083, T-083-11, RF-032, RF-036, RS-002, RS-020, RNF-008)
+  router.post(
+    '/:id/convocations',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, body: convokeSessionRequestSchema }),
+    deps.controller.convokeSession,
   );
 
   return router;

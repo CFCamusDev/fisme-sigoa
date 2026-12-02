@@ -376,6 +376,9 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     authenticate: authServices.authenticate,
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
+    emailSender,
+    logoUrlResolver,
+    logger: deps.logger,
     clock: deps.clock,
   });
   app.use('/sessions', sessionsModule.sessions);
