@@ -1,3 +1,4 @@
+import { MinutesNotEditableError } from '../errors/minutes-not-editable-error.js';
 import type { MinutesContent } from '../policies/minutes-content.js';
 import type { MinutesNumber } from '../value-objects/minutes-number.js';
 
@@ -54,6 +55,24 @@ export class Minutes {
 
   static restore(props: MinutesProps): Minutes {
     return new Minutes(props);
+  }
+
+  /**
+   * Reemplaza la agenda (renumerada 1..n) de un acta en Borrador (RF-043). Es la única parte del
+   * contenido que se edita a mano: `general`, `attendees` y `results` se conservan tal cual (CA2).
+   */
+  withAgenda(items: readonly string[], updatedAt: Date): Minutes {
+    if (this.props.status !== 'DRAFT') {
+      throw new MinutesNotEditableError();
+    }
+    return new Minutes({
+      ...this.props,
+      content: {
+        ...this.props.content,
+        agenda: items.map((item, index) => ({ number: index + 1, item })),
+      },
+      updatedAt,
+    });
   }
 
   get id(): string {
