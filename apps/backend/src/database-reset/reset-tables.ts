@@ -48,6 +48,7 @@ export const RESET_TABLES = [
   'response_items',
   'survey_results',
   'minutes_sequences',
+  'minutes_contributions',
   'minutes',
 ] as const;
 

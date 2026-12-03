@@ -1224,6 +1224,12 @@ model SurveyResult {
 // ACTAS DE SESIÓN (HU-042, RF-042, RS-026, RN-060, RN-061)
 // ==============================================================================
 
+enum MinutesContributionKind {
+  OE
+  AG
+  OPEN_QUESTION
+}
+
 enum MinutesStatus {
   DRAFT
   IN_REVIEW
@@ -1255,6 +1261,7 @@ model Minutes {
   templateVersion  TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
   correctedMinutes Minutes?        @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
   corrections      Minutes[]       @relation("MinutesCorrection")
+  contributions    MinutesContribution[]
 
   @@unique([programId, year, sequence])
   @@unique([programId, number])
@@ -1275,4 +1282,26 @@ model MinutesSequence {
 
   @@id([programId, year])
   @@map("minutes_sequences")
+}
+
+/// Aporte de la sección V del acta (Anexo 2): sobre un OE, un AG o una pregunta abierta. Editable mientras
+/// el acta esté en Borrador (HU-043).
+model MinutesContribution {
+  id        String                  @id @default(cuid())
+  minutesId String
+  kind      MinutesContributionKind
+  code      String?
+  heading   String
+  text      String                  @db.Text
+  order     Int
+  createdBy String
+  updatedBy String?
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  minutes Minutes @relation(fields: [minutesId], references: [id], onDelete: Restrict)
+
+  @@unique([minutesId, order])
+  @@index([minutesId])
+  @@map("minutes_contributions")
 }
