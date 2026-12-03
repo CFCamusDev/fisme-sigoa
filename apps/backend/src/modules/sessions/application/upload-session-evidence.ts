@@ -18,13 +18,10 @@ import type {
   SessionProcessExecutionReader,
   SessionRepository,
 } from '../domain/ports/index.js';
+import { discardEvidenceFileQuietly, type SessionEvidenceLogger } from './discard-evidence-file.js';
 import { buildSessionEvidenceDto } from './session-evidence-dto.js';
 import { assertSessionEditableForEvidence } from './session-evidence-guard.js';
 import type { UploadSessionEvidenceCommand } from './upload-session-evidence.types.js';
-
-export interface SessionEvidenceLogger {
-  error(obj: Record<string, unknown>, message: string): void;
-}
 
 export interface UploadSessionEvidenceDependencies {
   readonly sessionRepository: Pick<SessionRepository, 'findById' | 'findByIdForUpdate'>;
@@ -128,20 +125,8 @@ export class UploadSessionEvidenceUseCase {
         return buildSessionEvidenceDto(evidence);
       });
     } catch (error) {
-      await this.discardQuietly(file.publicId);
+      await discardEvidenceFileQuietly(this.deps.evidenceStorage, file.publicId, this.deps.logger);
       throw error;
-    }
-  }
-
-  /** Compensación: un fallo al descartar no tapa el error original; queda el `publicId` en el log. */
-  private async discardQuietly(publicId: string): Promise<void> {
-    try {
-      await this.deps.evidenceStorage.discard(publicId);
-    } catch (discardError) {
-      this.deps.logger?.error(
-        { publicId, error: discardError instanceof Error ? discardError.message : 'unknown' },
-        'No se pudo descartar el archivo de una evidencia no confirmada',
-      );
     }
   }
 }
