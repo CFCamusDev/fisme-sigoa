@@ -2,6 +2,7 @@ import type {
   ExecutionBoardPendingItem,
   ExecutionBoardSchedule,
   ExecutionBoardSessions,
+  ExecutionBoardSurveysSection,
   ExecutionBoardUnavailableSection,
 } from '@sigoa/shared';
 import { Link } from '@tanstack/react-router';
@@ -12,9 +13,11 @@ import {
   Clock,
   ExternalLink,
   HelpCircle,
+  ClipboardList,
   Users,
 } from 'lucide-react';
 import { Can } from '@/components/common/can';
+import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
 import {
   BOARD_PENDING_LINK_LABELS,
@@ -171,6 +174,88 @@ export function BoardUnavailableSectionCard({ id, title, reason }: UnavailableSe
         </span>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">{reason}</p>
+    </section>
+  );
+}
+
+export interface SurveysSectionProps {
+  readonly surveys: ExecutionBoardSurveysSection;
+}
+
+const SURVEY_STATUS_ORDER = ['DRAFT', 'PUBLISHED', 'CLOSED'] as const;
+
+export function BoardSurveysSection({ surveys }: SurveysSectionProps) {
+  if (!surveys.available) {
+    return (
+      <BoardUnavailableSectionCard
+        id="board-surveys-heading"
+        title="Encuestas"
+        reason="Las encuestas de esta ejecución no están disponibles por ahora."
+        data={surveys}
+      />
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby="board-surveys-heading"
+      className="rounded-lg border border-border bg-card p-5 text-card-foreground"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="size-5 text-primary" aria-hidden="true" />
+          <h2 id="board-surveys-heading" className="text-base font-semibold text-foreground">
+            Encuestas
+          </h2>
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/sesiones">Ir a sesiones</Link>
+        </Button>
+      </div>
+
+      {surveys.total === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Aún no hay encuestas para las sesiones de esta ejecución.
+        </p>
+      ) : (
+        <>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Total: <span className="font-semibold text-foreground">{surveys.total}</span> ·
+            Respuestas recibidas:{' '}
+            <span className="font-semibold text-foreground">{surveys.responses}</span>
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Encuestas por estado">
+            {SURVEY_STATUS_ORDER.map((status) => (
+              <li key={status} className="inline-flex items-center gap-1.5 text-sm">
+                <StatusBadge status={status} />
+                <span className="font-semibold text-foreground">{surveys.byStatus[status]}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-background">
+            {surveys.items.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="font-medium text-foreground">{item.title}</span>
+                  <StatusBadge status={item.status} />
+                </span>
+                <span className="inline-flex items-center gap-1 text-muted-foreground">
+                  {item.minimumReached ? (
+                    <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="size-4" aria-hidden="true" />
+                  )}
+                  {item.answered} de {item.minRequired} respuestas mínimas
+                  {item.minimumReached ? ' · Mínimo alcanzado' : ' · Mínimo no alcanzado'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

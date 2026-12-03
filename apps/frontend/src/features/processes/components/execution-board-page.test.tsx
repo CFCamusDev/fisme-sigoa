@@ -52,7 +52,13 @@ function buildBoardResponse(
         },
       ],
     },
-    surveys: { available: false },
+    surveys: {
+      available: true,
+      total: 0,
+      byStatus: { DRAFT: 0, PUBLISHED: 0, CLOSED: 0 },
+      responses: 0,
+      items: [],
+    },
     minutes: { available: false },
     results: { available: false },
     pending: [
@@ -138,7 +144,7 @@ describe('ExecutionBoardPage (HU-031, T-031-09)', () => {
 
     renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, { permissions: BOARD_PERMS });
 
-    for (const tabName of ['Encuestas', 'Actas', 'Resultados']) {
+    for (const tabName of ['Actas', 'Resultados']) {
       await user.click(await screen.findByRole('tab', { name: tabName }));
       expect(await screen.findByText('Aún no disponible')).toBeInTheDocument();
     }
