@@ -5,9 +5,14 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient } from '@/test/render';
-import { SAMPLE_SURVEY_DTO, makeSessionSurveysResponse } from '../test/surveys-fixtures';
+import {
+  SAMPLE_SURVEY_DTO,
+  makeSessionSurveysResponse,
+  surveyResultsFixture,
+} from '../test/surveys-fixtures';
 import { useCloseSurvey } from './use-close-survey';
 import { useSessionSurveys } from './use-session-surveys';
+import { useSurveyResults } from './use-survey-results';
 
 describe('useCloseSurvey (T-035-08)', () => {
   it('sends a single request when close is triggered twice', async () => {
@@ -109,5 +114,42 @@ describe('useCloseSurvey (T-035-08)', () => {
       ).rejects.toBeDefined();
     });
     await waitFor(() => expect(listCalls).toBe(3));
+  });
+
+  it('refreshes the results of the survey after closing it (HU-040)', async () => {
+    let resultsCalls = 0;
+    server.use(
+      http.get('*/surveys/survey-1/results', () => {
+        resultsCalls += 1;
+        return HttpResponse.json(surveyResultsFixture(), { status: 200 });
+      }),
+      http.post('*/surveys/survey-1/close', () =>
+        HttpResponse.json(
+          {
+            ...SAMPLE_SURVEY_DTO,
+            status: 'CLOSED',
+            publishedAt: '2026-12-01T12:00:00.000Z',
+            closedAt: '2026-12-01T18:00:00.000Z',
+            closeReason: null,
+          },
+          { status: 200 },
+        ),
+      ),
+    );
+    const queryClient = createTestQueryClient();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const resultsHook = renderHook(() => useSurveyResults('survey-1'), { wrapper });
+    await waitFor(() => expect(resultsHook.result.current.isSuccess).toBe(true));
+    expect(resultsCalls).toBe(1);
+
+    const closeHook = renderHook(() => useCloseSurvey('sess-1'), { wrapper });
+    await act(async () => {
+      await closeHook.result.current.mutateAsync({ surveyId: 'survey-1' });
+    });
+
+    await waitFor(() => expect(resultsCalls).toBe(2));
   });
 });

@@ -52,7 +52,13 @@ function buildBoardResponse(
         },
       ],
     },
-    surveys: { available: false },
+    surveys: {
+      available: true,
+      total: 0,
+      byStatus: { DRAFT: 0, PUBLISHED: 0, CLOSED: 0 },
+      responses: 0,
+      items: [],
+    },
     minutes: { available: false },
     results: { available: false },
     pending: [
@@ -138,10 +144,67 @@ describe('ExecutionBoardPage (HU-031, T-031-09)', () => {
 
     renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, { permissions: BOARD_PERMS });
 
-    for (const tabName of ['Encuestas', 'Actas', 'Resultados']) {
+    for (const tabName of ['Actas', 'Resultados']) {
       await user.click(await screen.findByRole('tab', { name: tabName }));
       expect(await screen.findByText('Aún no disponible')).toBeInTheDocument();
     }
+  });
+
+  it('shows surveys by status, responses and participation minimum', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('*/process-executions/exec-1/board', () =>
+        HttpResponse.json(
+          buildBoardResponse({
+            surveys: {
+              available: true,
+              total: 2,
+              byStatus: { DRAFT: 0, PUBLISHED: 1, CLOSED: 1 },
+              responses: 5,
+              items: [
+                {
+                  id: 'srv-1',
+                  title: 'Encuesta a empleadores',
+                  status: 'CLOSED',
+                  answered: 4,
+                  minRequired: 3,
+                  minimumReached: true,
+                },
+                {
+                  id: 'srv-2',
+                  title: 'Encuesta a graduados',
+                  status: 'PUBLISHED',
+                  answered: 1,
+                  minRequired: 3,
+                  minimumReached: false,
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+
+    renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, { permissions: BOARD_PERMS });
+    await user.click(await screen.findByRole('tab', { name: 'Encuestas' }));
+
+    expect(screen.getByRole('list', { name: 'Encuestas por estado' })).toBeInTheDocument();
+    expect(screen.getByText('Encuesta a empleadores')).toBeInTheDocument();
+    expect(screen.getByText(/4 de 3 respuestas mínimas · Mínimo alcanzado/)).toBeInTheDocument();
+    expect(screen.getByText(/1 de 3 respuestas mínimas · Mínimo no alcanzado/)).toBeInTheDocument();
+    expect(screen.queryByText('Aún no disponible')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty state without surveys', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('*/process-executions/exec-1/board', () => HttpResponse.json(buildBoardResponse())),
+    );
+
+    renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, { permissions: BOARD_PERMS });
+    await user.click(await screen.findByRole('tab', { name: 'Encuestas' }));
+
+    expect(screen.getByText(/Aún no hay encuestas/)).toBeInTheDocument();
   });
 
   it('links each pending item to its section', async () => {

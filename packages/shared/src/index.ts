@@ -32,3 +32,4 @@ export * from './surveys.js';
 export * from './invitations.js';
 export * from './public-survey-responses.js';
 export * from './survey-participation.js';
+export * from './survey-results.js';

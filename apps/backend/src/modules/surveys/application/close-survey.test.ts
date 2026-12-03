@@ -20,6 +20,8 @@ import type { SurveyScaleReader } from '../domain/ports/survey-scale-reader.js';
 import type { SurveySectionRepository } from '../domain/ports/survey-section-repository.js';
 import { CloseSurveyUseCase } from './close-survey.js';
 
+const RESULTS_SUMMARY = { respondents: 2, items: 3, openQuestions: 1 };
+
 describe('CloseSurveyUseCase (T-035-12, CA2, CA3)', () => {
   const NOW = new Date('2026-12-01T18:00:00.000Z');
 
@@ -110,7 +112,7 @@ describe('CloseSurveyUseCase (T-035-12, CA2, CA3)', () => {
     surveyRepository.findByIdForUpdate.mockResolvedValue(publishedSurvey);
     participationReader.countAnswered.mockResolvedValue(3);
     invitationRevoker.revokePending.mockResolvedValue(2);
-    resultsCalculator.calculate.mockResolvedValue(undefined);
+    resultsCalculator.calculate.mockResolvedValue(RESULTS_SUMMARY);
     sectionRepository.listBySurvey.mockResolvedValue(sections);
     questionRepository.listBySurvey.mockResolvedValue(questions);
     catalogReader.findItems.mockResolvedValue([
@@ -197,6 +199,7 @@ describe('CloseSurveyUseCase (T-035-12, CA2, CA3)', () => {
     });
     resultsCalculator.calculate.mockImplementation(async () => {
       callOrder.push('calculate');
+      return RESULTS_SUMMARY;
     });
     auditLogger.log.mockImplementation(async () => {
       callOrder.push('audit');
@@ -210,7 +213,7 @@ describe('CloseSurveyUseCase (T-035-12, CA2, CA3)', () => {
 
     expect(callOrder).toEqual(['transition', 'revoke', 'calculate', 'audit']);
     expect(invitationRevoker.revokePending).toHaveBeenCalledWith('survey-1', NOW);
-    expect(resultsCalculator.calculate).toHaveBeenCalledWith('survey-1');
+    expect(resultsCalculator.calculate).toHaveBeenCalledWith('survey-1', 'president-1');
     expect(auditLogger.log).toHaveBeenCalledWith({
       actor: 'president-1',
       action: 'STATE_CHANGE',
@@ -223,6 +226,7 @@ describe('CloseSurveyUseCase (T-035-12, CA2, CA3)', () => {
         answered: 2,
         minParticipation: 3,
         revokedInvitations: 4,
+        results: RESULTS_SUMMARY,
       },
     });
     expect(result.status).toBe('CLOSED');

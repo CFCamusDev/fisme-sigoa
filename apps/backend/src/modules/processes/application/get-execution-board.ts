@@ -8,6 +8,7 @@ import { nextAdvanceStatus } from '../domain/policies/process-execution-transiti
 import { todayInLima } from '../domain/policies/schedule-overdue.js';
 import type {
   ExecutionBoardSessionsReader,
+  ExecutionBoardSurveysReader,
   ProcessExecutionReader,
   ProcessPermissionChecker,
   ScheduleActivityRepository,
@@ -20,6 +21,7 @@ export interface GetExecutionBoardDependencies {
   readonly processExecutionReader: ProcessExecutionReader;
   readonly scheduleActivityRepository: ScheduleActivityRepository;
   readonly boardSessionsReader: ExecutionBoardSessionsReader;
+  readonly boardSurveysReader: ExecutionBoardSurveysReader;
   readonly permissionChecker: ProcessPermissionChecker;
   readonly preconditionEvaluator: ExecutionPreconditionEvaluator;
   readonly clock?: () => Date;
@@ -47,9 +49,10 @@ export class GetExecutionBoardUseCase {
     const now = this.deps.clock ? this.deps.clock() : new Date();
     const today = todayInLima(now);
 
-    const [activities, sessions] = await Promise.all([
+    const [activities, sessions, surveys] = await Promise.all([
       this.deps.scheduleActivityRepository.findByExecutionId(readItem.execution.id),
       this.deps.boardSessionsReader.summarize(readItem.execution.id),
+      this.deps.boardSurveysReader.summarize(readItem.execution.id),
     ]);
 
     const schedule = summarizeSchedule(activities, today);
@@ -79,7 +82,13 @@ export class GetExecutionBoardUseCase {
         lastSessionDate: sessions.lastSessionDate,
         items: [...sessions.items],
       },
-      surveys: { available: false },
+      surveys: {
+        available: true,
+        total: surveys.total,
+        byStatus: { ...surveys.byStatus },
+        responses: surveys.responses,
+        items: [...surveys.items],
+      },
       minutes: { available: false },
       results: { available: false },
       pending,

@@ -176,7 +176,7 @@ describe('Process execution transitions routes (PostgreSQL real, HU-029, T-029-1
       ]);
     }, 5_000);
 
-    it('reports not verifiable preconditions when no provider is registered', async () => {
+    it('reports unmet surveys and not verifiable minutes with the default providers', async () => {
       const president = await createActor(['COMMITTEE_PRESIDENT']);
       const executionId = await seedExecution({ status: 'IN_PROGRESS' });
 
@@ -189,7 +189,7 @@ describe('Process execution transitions routes (PostgreSQL real, HU-029, T-029-1
       expect(response.body.error.details).toEqual([
         {
           path: 'SESSIONS_SURVEYS_CLOSED',
-          message: `${PRECONDITION_LABELS.SESSIONS_SURVEYS_CLOSED} (no verificable)`,
+          message: PRECONDITION_LABELS.SESSIONS_SURVEYS_CLOSED,
         },
         {
           path: 'SESSIONS_MINUTES_SIGNED',

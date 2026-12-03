@@ -55,7 +55,7 @@ export class CloseSurveyUseCase {
       }
 
       const revokedInvitations = await this.deps.invitationRevoker.revokePending(survey.id, now);
-      await this.deps.resultsCalculator.calculate(survey.id);
+      const results = await this.deps.resultsCalculator.calculate(survey.id, input.actorId);
 
       await this.deps.auditLogger.log({
         actor: input.actorId,
@@ -69,6 +69,7 @@ export class CloseSurveyUseCase {
           answered,
           minParticipation: survey.minParticipation,
           revokedInvitations,
+          results,
         },
       });
 

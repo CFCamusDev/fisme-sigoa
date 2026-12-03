@@ -3,7 +3,7 @@ import type { CloseSurveyRequest, SurveyDto } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { closeSurvey } from '../api/close-survey';
-import { surveyKeys } from './survey-keys';
+import { surveyKeys, surveyResultsKeys } from './survey-keys';
 
 export interface CloseSurveyVariables {
   readonly surveyId: string;
@@ -19,8 +19,11 @@ export function useCloseSurvey(
     mutationFn: ({ surveyId, data }) =>
       shareInFlight(`close-survey:${surveyId}`, () => closeSurvey({ surveyId, data })),
     retry: false,
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: surveyKeys.bySession(sessionId) });
+      void queryClient.invalidateQueries({
+        queryKey: surveyResultsKeys.bySurvey(variables.surveyId),
+      });
     },
     onError: (error) => {
       if (error.status === 404 || error.status === 409) {

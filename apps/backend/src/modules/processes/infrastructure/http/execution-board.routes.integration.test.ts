@@ -127,6 +127,26 @@ describe('Execution board routes (PostgreSQL real, HU-031, T-031-08)', () => {
               createdBy: 'user-1',
             },
           },
+          surveys: {
+            create: [
+              {
+                id: `srv-${executionId}-closed`,
+                title: 'Encuesta cerrada',
+                status: 'CLOSED',
+                minParticipation: 3,
+                createdAt: new Date('2027-03-01T10:00:00.000Z'),
+                createdBy: 'user-1',
+              },
+              {
+                id: `srv-${executionId}-draft`,
+                title: 'Encuesta borrador',
+                status: 'DRAFT',
+                minParticipation: 3,
+                createdAt: new Date('2027-03-02T10:00:00.000Z'),
+                createdBy: 'user-1',
+              },
+            ],
+          },
         },
       });
     }
@@ -174,7 +194,30 @@ describe('Execution board routes (PostgreSQL real, HU-031, T-031-08)', () => {
         },
       ],
     });
-    expect(parsed.surveys).toEqual({ available: false });
+    expect(parsed.surveys).toEqual({
+      available: true,
+      total: 2,
+      byStatus: { DRAFT: 1, PUBLISHED: 0, CLOSED: 1 },
+      responses: 0,
+      items: [
+        {
+          id: `srv-${executionId}-closed`,
+          title: 'Encuesta cerrada',
+          status: 'CLOSED',
+          answered: 0,
+          minRequired: 3,
+          minimumReached: false,
+        },
+        {
+          id: `srv-${executionId}-draft`,
+          title: 'Encuesta borrador',
+          status: 'DRAFT',
+          answered: 0,
+          minRequired: 3,
+          minimumReached: false,
+        },
+      ],
+    });
     expect(parsed.minutes).toEqual({ available: false });
     expect(parsed.results).toEqual({ available: false });
     expect(parsed.nextStatus).toBe('CONSOLIDATING');
@@ -206,6 +249,13 @@ describe('Execution board routes (PostgreSQL real, HU-031, T-031-08)', () => {
     expect(parsed.sessions).toEqual({
       total: 0,
       lastSessionDate: null,
+      items: [],
+    });
+    expect(parsed.surveys).toEqual({
+      available: true,
+      total: 0,
+      byStatus: { DRAFT: 0, PUBLISHED: 0, CLOSED: 0 },
+      responses: 0,
       items: [],
     });
     expect(parsed.pending).toEqual([]);

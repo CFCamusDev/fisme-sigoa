@@ -994,6 +994,7 @@ model Survey {
   invitations Invitation[]
   sessionLink SurveySessionLink?
   responses   SurveyResponse[]
+  result      SurveyResult?
 
   @@unique([sessionId, title])
   @@index([sessionId])
@@ -1168,4 +1169,21 @@ model ResponseItem {
   @@unique([responseId, questionId])
   @@index([questionId])
   @@map("response_items")
+}
+
+/// Resultado definitivo de una encuesta cerrada (HU-040, RN-053, RN-005). Inmutable: sin UPDATE ni DELETE.
+model SurveyResult {
+  id                 String   @id @default(cuid())
+  surveyId           String   @unique
+  schemaVersion      Int      @default(1)
+  totalRespondents   Int
+  payload            Json
+  parametersSnapshot Json
+  calculatedBy       String
+  calculatedAt       DateTime
+  createdAt          DateTime @default(now())
+
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Restrict)
+
+  @@map("survey_results")
 }

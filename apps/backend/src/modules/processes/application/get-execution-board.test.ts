@@ -9,6 +9,7 @@ import type { ScheduleActivityStatus } from '../domain/entities/schedule-activit
 import { ScheduleExecutionNotFoundError } from '../domain/errors/index.js';
 import type {
   ExecutionBoardSessionsReader,
+  ExecutionBoardSurveysReader,
   ExecutionPreconditionProvider,
   ProcessExecutionReader,
   ProcessPermissionChecker,
@@ -63,10 +64,18 @@ function makeActivity(
   });
 }
 
+const EMPTY_SURVEYS = {
+  total: 0,
+  byStatus: { DRAFT: 0, PUBLISHED: 0, CLOSED: 0 },
+  responses: 0,
+  items: [],
+};
+
 describe('GetExecutionBoardUseCase (HU-031)', () => {
   let processExecutionReader: MockProxy<ProcessExecutionReader>;
   let scheduleActivityRepository: MockProxy<ScheduleActivityRepository>;
   let boardSessionsReader: MockProxy<ExecutionBoardSessionsReader>;
+  let boardSurveysReader: MockProxy<ExecutionBoardSurveysReader>;
   let permissionChecker: MockProxy<ProcessPermissionChecker>;
   let scheduleProvider: MockProxy<ExecutionPreconditionProvider>;
   let useCase: GetExecutionBoardUseCase;
@@ -75,6 +84,8 @@ describe('GetExecutionBoardUseCase (HU-031)', () => {
     processExecutionReader = mock<ProcessExecutionReader>();
     scheduleActivityRepository = mock<ScheduleActivityRepository>();
     boardSessionsReader = mock<ExecutionBoardSessionsReader>();
+    boardSurveysReader = mock<ExecutionBoardSurveysReader>();
+    boardSurveysReader.summarize.mockResolvedValue(EMPTY_SURVEYS);
     permissionChecker = mock<ProcessPermissionChecker>();
     scheduleProvider = mock<ExecutionPreconditionProvider>({
       codes: ['SCHEDULE_HAS_ACTIVITY'],
@@ -84,6 +95,7 @@ describe('GetExecutionBoardUseCase (HU-031)', () => {
       processExecutionReader,
       scheduleActivityRepository,
       boardSessionsReader,
+      boardSurveysReader,
       permissionChecker,
       preconditionEvaluator: new ExecutionPreconditionEvaluator([scheduleProvider]),
       clock: () => FIXED_NOW,
@@ -171,7 +183,7 @@ describe('GetExecutionBoardUseCase (HU-031)', () => {
     expect(result.generatedAt).toBe(FIXED_NOW.toISOString());
   });
 
-  it('reports surveys, minutes and results as not available yet', async () => {
+  it('reports the surveys of the execution and minutes and results as not available yet', async () => {
     processExecutionReader.findReadItemById.mockResolvedValue({
       execution: makeExecution('PLANNED'),
       semesterCode: null,
@@ -191,9 +203,41 @@ describe('GetExecutionBoardUseCase (HU-031)', () => {
       },
     ]);
 
+    boardSurveysReader.summarize.mockResolvedValue({
+      total: 3,
+      byStatus: { DRAFT: 1, PUBLISHED: 1, CLOSED: 1 },
+      responses: 6,
+      items: [
+        {
+          id: 'srv-1',
+          title: 'Encuesta empleadores',
+          status: 'CLOSED',
+          answered: 5,
+          minRequired: 3,
+          minimumReached: true,
+        },
+      ],
+    });
+
     const result = await useCase.execute({ executionId: 'exec-1', actorId: 'user-1' });
 
-    expect(result.surveys).toEqual({ available: false });
+    expect(boardSurveysReader.summarize).toHaveBeenCalledWith('exec-1');
+    expect(result.surveys).toEqual({
+      available: true,
+      total: 3,
+      byStatus: { DRAFT: 1, PUBLISHED: 1, CLOSED: 1 },
+      responses: 6,
+      items: [
+        {
+          id: 'srv-1',
+          title: 'Encuesta empleadores',
+          status: 'CLOSED',
+          answered: 5,
+          minRequired: 3,
+          minimumReached: true,
+        },
+      ],
+    });
     expect(result.minutes).toEqual({ available: false });
     expect(result.results).toEqual({ available: false });
   });

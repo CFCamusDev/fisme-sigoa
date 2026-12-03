@@ -3,6 +3,7 @@ import { executionPreconditionCodeSchema } from './process-execution-transitions
 import { processExecutionDtoSchema, processExecutionStatusSchema } from './process-executions.js';
 import { sessionDateSchema, sessionModalitySchema, sessionStartTimeSchema } from './sessions.js';
 import { stakeholderListTypeSchema } from './stakeholder-lists.js';
+import { surveyStatusSchema } from './surveys.js';
 
 export const EXECUTION_BOARD_PENDING_TARGETS = [
   'SCHEDULE',
@@ -21,6 +22,8 @@ export const EXECUTION_BOARD_PENDING_STATES = ['UNMET', 'NOT_VERIFIABLE'] as con
 export type ExecutionBoardPendingStateValue = (typeof EXECUTION_BOARD_PENDING_STATES)[number];
 
 export const EXECUTION_BOARD_SESSIONS_LIMIT = 5;
+
+export const EXECUTION_BOARD_SURVEYS_LIMIT = 50;
 
 export const executionBoardPendingTargetSchema = z.enum(EXECUTION_BOARD_PENDING_TARGETS, {
   message: 'Destino de pendiente no válido',
@@ -86,12 +89,50 @@ export type ExecutionBoardUnavailableSection = z.infer<
   typeof executionBoardUnavailableSectionSchema
 >;
 
+export const executionBoardSurveyItemSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().min(1),
+    status: surveyStatusSchema,
+    answered: z.number().int().min(0),
+    minRequired: z.number().int().min(0),
+    minimumReached: z.boolean(),
+  })
+  .strict();
+
+export type ExecutionBoardSurveyItem = z.infer<typeof executionBoardSurveyItemSchema>;
+
+export const executionBoardSurveysAvailableSchema = z
+  .object({
+    available: z.literal(true),
+    total: z.number().int().min(0),
+    byStatus: z
+      .object({
+        DRAFT: z.number().int().min(0),
+        PUBLISHED: z.number().int().min(0),
+        CLOSED: z.number().int().min(0),
+      })
+      .strict(),
+    responses: z.number().int().min(0),
+    items: z.array(executionBoardSurveyItemSchema).max(EXECUTION_BOARD_SURVEYS_LIMIT),
+  })
+  .strict();
+
+export type ExecutionBoardSurveysAvailable = z.infer<typeof executionBoardSurveysAvailableSchema>;
+
+export const executionBoardSurveysSectionSchema = z.discriminatedUnion('available', [
+  executionBoardUnavailableSectionSchema,
+  executionBoardSurveysAvailableSchema,
+]);
+
+export type ExecutionBoardSurveysSection = z.infer<typeof executionBoardSurveysSectionSchema>;
+
 export const executionBoardResponseSchema = z
   .object({
     execution: processExecutionDtoSchema,
     schedule: executionBoardScheduleSchema,
     sessions: executionBoardSessionsSchema,
-    surveys: executionBoardUnavailableSectionSchema,
+    surveys: executionBoardSurveysSectionSchema,
     minutes: executionBoardUnavailableSectionSchema,
     results: executionBoardUnavailableSectionSchema,
     pending: z.array(executionBoardPendingItemSchema),

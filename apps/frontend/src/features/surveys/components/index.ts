@@ -12,3 +12,5 @@ export * from './PublicSurveyMessage';
 export * from './PublicSurveyForm';
 export * from './PublicSurveyPage';
 export * from './ParticipationPanel';
+export * from './SurveyItemChart';
+export * from './SurveyResultsPanel';

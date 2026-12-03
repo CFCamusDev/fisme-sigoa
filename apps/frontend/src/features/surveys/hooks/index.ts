@@ -14,3 +14,4 @@ export * from './use-update-survey-question';
 export * from './use-public-survey';
 export * from './use-submit-public-response';
 export * from './use-survey-participation';
+export * from './use-survey-results';

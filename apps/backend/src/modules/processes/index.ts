@@ -15,6 +15,7 @@ import { ProposeScheduleUseCase } from './application/propose-schedule.js';
 import { SaveScheduleUseCase } from './application/save-schedule.js';
 import { VoidProcessExecutionUseCase } from './application/void-process-execution.js';
 import type { ExecutionBoardSessionsReader } from './domain/ports/execution-board-sessions-reader.js';
+import type { ExecutionBoardSurveysReader } from './domain/ports/execution-board-surveys-reader.js';
 import type { ExecutionPreconditionProvider } from './domain/ports/execution-precondition-provider.js';
 import type { ProcessPermissionChecker } from './domain/ports/process-permission-checker.js';
 import { ExecutionBoardController } from './infrastructure/http/execution-board.controller.js';
@@ -48,6 +49,7 @@ export interface ProcessesModuleDependencies {
   ) => RequestHandler;
   readonly permissionChecker: ProcessPermissionChecker;
   readonly boardSessionsReader: ExecutionBoardSessionsReader;
+  readonly boardSurveysReader: ExecutionBoardSurveysReader;
   readonly preconditionProviders?: readonly ExecutionPreconditionProvider[];
   readonly clock?: () => Date;
 }
@@ -187,6 +189,7 @@ export function createProcessesModule(deps?: ProcessesModuleDependencies): Proce
     processExecutionReader: processExecutionRepository,
     scheduleActivityRepository,
     boardSessionsReader: deps.boardSessionsReader,
+    boardSurveysReader: deps.boardSurveysReader,
     permissionChecker: deps.permissionChecker,
     preconditionEvaluator,
     clock: deps.clock,

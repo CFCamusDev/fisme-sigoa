@@ -11,3 +11,4 @@ export * from './set-session-link';
 export * from './update-survey-question';
 export * from './public-survey';
 export * from './get-survey-participation';
+export * from './get-survey-results';

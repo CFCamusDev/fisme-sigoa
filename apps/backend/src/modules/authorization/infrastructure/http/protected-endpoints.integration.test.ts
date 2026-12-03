@@ -647,6 +647,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'encuesta.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/surveys/{id}/results',
+    requestPath: '/surveys/survey-1/results',
+    requiredPermission: 'encuesta.ver',
+  },
+  {
     method: 'post',
     openApiPath: '/surveys/{id}/invitations',
     requestPath: '/surveys/survey-1/invitations',

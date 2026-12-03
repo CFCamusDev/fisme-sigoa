@@ -7,6 +7,7 @@ import {
   publicSurveySchema,
   submitInvitationResponseRequestSchema,
   surveyParticipationResponseSchema,
+  surveyResultsResponseSchema,
   submitResponseResultSchema,
   submitSessionResponseRequestSchema,
   activateAccountResponseSchema,
@@ -3155,6 +3156,8 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       const boardExample = boardOp.responses['200'].content['application/json'].example;
       expect(executionBoardResponseSchema.safeParse(boardExample).success).toBe(true);
+      expect(boardExample.surveys.available).toBe(true);
+      expect(spec.components.schemas.ExecutionBoardSurveysSection).toBeDefined();
     });
   });
 
@@ -3358,6 +3361,23 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
       expect(spec.components.schemas.SurveyParticipationResponse).toBeDefined();
+    });
+
+    it('documents GET /surveys/{id}/results with its schema, example and error codes (HU-040)', () => {
+      const op = spec.paths['/surveys/{id}/results']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        surveyResultsResponseSchema.safeParse(
+          op.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(spec.components.schemas.SurveyResultsResponse).toBeDefined();
+      expect(spec.components.schemas.SurveyResultItem).toBeDefined();
     });
   });
 
