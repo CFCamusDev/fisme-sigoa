@@ -6,6 +6,9 @@ import {
   activateAccountRequestSchema,
   publicSurveySchema,
   submitInvitationResponseRequestSchema,
+  listSessionEvidencesResponseSchema,
+  addSessionEvidenceLinkBodySchema,
+  sessionEvidenceDtoSchema,
   surveyParticipationResponseSchema,
   surveyResultsResponseSchema,
   submitResponseResultSchema,
@@ -3345,6 +3348,58 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         sessionLinkResponseSchema.safeParse(op.responses['200'].content['application/json'].example)
           .success,
       ).toBe(true);
+    });
+
+    it('documents the session evidence endpoints with binary bodies, schemas and error codes (HU-041)', () => {
+      const post = spec.paths['/sessions/{id}/evidences']?.post;
+      const list = spec.paths['/sessions/{id}/evidences']?.get;
+      const del = spec.paths['/evidences/{id}']?.delete;
+
+      for (const op of [post, list, del]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(post.responses[code]).toBeDefined();
+      }
+      expect(Object.keys(post.requestBody.content).sort()).toEqual([
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+      ]);
+      expect(
+        sessionEvidenceDtoSchema.safeParse(
+          post.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listSessionEvidencesResponseSchema.safeParse(
+          list.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(del.responses['204']).toBeDefined();
+      expect(spec.components.schemas.SessionEvidence).toBeDefined();
+      expect(spec.components.schemas.ListSessionEvidencesResponse).toBeDefined();
+    });
+
+    it('documents POST /sessions/{id}/evidences/links with its body, example and error codes (HU-041)', () => {
+      const op = spec.paths['/sessions/{id}/evidences/links']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        addSessionEvidenceLinkBodySchema.safeParse(
+          op.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      const created = sessionEvidenceDtoSchema.safeParse(
+        op.responses['201'].content['application/json'].example,
+      );
+      expect(created.success).toBe(true);
+      expect(created.success && created.data.kind).toBe('LINK');
     });
 
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {

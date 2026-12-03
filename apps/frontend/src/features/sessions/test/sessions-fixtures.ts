@@ -6,6 +6,7 @@ import type {
   SessionConvocationDto,
   SessionConvocationOverview,
   SessionDto,
+  SessionEvidenceDto,
   SessionListItemDto,
 } from '@sigoa/shared';
 
@@ -184,6 +185,23 @@ export function makeConvocationOverview(
     inProgress: false,
     latest: null,
     history: [],
+    ...overrides,
+  };
+}
+
+export function makeSessionEvidence(overrides?: Partial<SessionEvidenceDto>): SessionEvidenceDto {
+  return {
+    id: 'evi-1',
+    sessionId: 'sess-1',
+    kind: 'PHOTO',
+    description: 'Foto del grupo reunido',
+    fileName: 'grupo.jpg',
+    url: 'https://res.example.com/session-evidences/grupo.jpg',
+    mimeType: 'image/jpeg',
+    sizeBytes: 2 * 1024 * 1024,
+    sha256: 'a'.repeat(64),
+    uploadedById: 'user-1',
+    createdAt: '2026-12-02T15:00:00.000Z',
     ...overrides,
   };
 }
