@@ -308,7 +308,7 @@ describe('POST & GET /sessions/:id/evidences (PostgreSQL real, HU-041, RF-041, R
     for (let index = 0; index < EVIDENCE_MAX_PER_SESSION; index += 1) {
       await prisma.evidence.create({
         data: {
-          sessionId,
+          session: { connect: { id: sessionId } },
           kind: 'PHOTO',
           fileName: `f${index}.jpg`,
           description: 'Foto',
