@@ -25,6 +25,7 @@ export * from './execution-board.js';
 export * from './schedule.js';
 export * from './sessions.js';
 export * from './session-attendees.js';
+export * from './session-evidences.js';
 export * from './session-convocations.js';
 export * from './quality-committees.js';
 export * from './annexes.js';
