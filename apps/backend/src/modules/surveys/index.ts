@@ -489,6 +489,7 @@ export * from './application/publish-survey.types.js';
 export * from './application/reorder-survey-questions.js';
 export * from './application/reorder-survey-questions.types.js';
 export * from './application/survey-dto.js';
+export * from './infrastructure/prisma/prisma-execution-board-surveys-reader.js';
 export * from './infrastructure/prisma/prisma-surveys-closed-precondition-provider.js';
 export * from './infrastructure/http/surveys.controller.js';
 export * from './infrastructure/http/surveys.routes.js';

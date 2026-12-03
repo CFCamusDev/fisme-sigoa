@@ -57,6 +57,7 @@ import {
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
 import {
+  PrismaExecutionBoardSurveysReader,
   PrismaSurveysClosedPreconditionProvider,
   createSurveysModule,
 } from './modules/surveys/index.js';
@@ -353,6 +354,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     }),
   );
   const boardSessionsReader = new PrismaExecutionBoardSessionsReader(deps.dbProvider);
+  const boardSurveysReader = new PrismaExecutionBoardSurveysReader(deps.dbProvider);
   const processPreconditionProviders = deps.processPreconditionProviders ?? [
     new PrismaSchedulePreconditionProvider(deps.dbProvider),
     new PrismaResolutionApprovedPreconditionProvider(deps.dbProvider),
@@ -366,6 +368,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
     boardSessionsReader,
+    boardSurveysReader,
     preconditionProviders: processPreconditionProviders,
     clock: deps.clock,
   });

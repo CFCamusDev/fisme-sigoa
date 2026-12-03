@@ -10794,7 +10794,7 @@
       "get": {
         "tags": ["ProcessExecutions"],
         "summary": "Consultar el tablero de una ejecución de proceso",
-        "description": "Devuelve el estado de la ejecución, el avance del cronograma, un resumen de sesiones recientes, secciones aún no disponibles y las precondiciones pendientes con su destino (HU-031, RF-031).",
+        "description": "Devuelve el estado de la ejecución, el avance del cronograma, un resumen de sesiones recientes, las encuestas de la ejecución por estado con sus respuestas y mínimo de participación (HU-040), secciones aún no disponibles y las precondiciones pendientes con su destino (HU-031, RF-031).",
         "security": [
           {
             "bearerAuth": []
@@ -10865,7 +10865,28 @@
                     ]
                   },
                   "surveys": {
-                    "available": false
+                    "available": true,
+                    "total": 2,
+                    "byStatus": { "DRAFT": 0, "PUBLISHED": 1, "CLOSED": 1 },
+                    "responses": 8,
+                    "items": [
+                      {
+                        "id": "survey_cuid_1",
+                        "title": "Encuesta a empleadores",
+                        "status": "CLOSED",
+                        "answered": 5,
+                        "minRequired": 3,
+                        "minimumReached": true
+                      },
+                      {
+                        "id": "survey_cuid_2",
+                        "title": "Encuesta a graduados",
+                        "status": "PUBLISHED",
+                        "answered": 3,
+                        "minRequired": 3,
+                        "minimumReached": true
+                      }
+                    ]
                   },
                   "minutes": {
                     "available": false
@@ -16682,6 +16703,50 @@
           }
         }
       },
+      "ExecutionBoardSurveysAvailable": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["available", "total", "byStatus", "responses", "items"],
+        "properties": {
+          "available": { "type": "boolean", "enum": [true] },
+          "total": { "type": "integer", "minimum": 0 },
+          "byStatus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["DRAFT", "PUBLISHED", "CLOSED"],
+            "properties": {
+              "DRAFT": { "type": "integer", "minimum": 0 },
+              "PUBLISHED": { "type": "integer", "minimum": 0 },
+              "CLOSED": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "responses": { "type": "integer", "minimum": 0 },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "title", "status", "answered", "minRequired", "minimumReached"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "title": { "type": "string", "minLength": 1 },
+                "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "CLOSED"] },
+                "answered": { "type": "integer", "minimum": 0 },
+                "minRequired": { "type": "integer", "minimum": 0 },
+                "minimumReached": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      },
+      "ExecutionBoardSurveysSection": {
+        "description": "Sección «Encuestas» del tablero: con datos reales (available: true) o no disponible.",
+        "oneOf": [
+          { "$ref": "#/components/schemas/ExecutionBoardUnavailableSection" },
+          { "$ref": "#/components/schemas/ExecutionBoardSurveysAvailable" }
+        ]
+      },
       "ExecutionBoardResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -16786,7 +16851,7 @@
             }
           },
           "surveys": {
-            "$ref": "#/components/schemas/ExecutionBoardUnavailableSection"
+            "$ref": "#/components/schemas/ExecutionBoardSurveysSection"
           },
           "minutes": {
             "$ref": "#/components/schemas/ExecutionBoardUnavailableSection"

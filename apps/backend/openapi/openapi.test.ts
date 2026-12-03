@@ -3156,6 +3156,8 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       const boardExample = boardOp.responses['200'].content['application/json'].example;
       expect(executionBoardResponseSchema.safeParse(boardExample).success).toBe(true);
+      expect(boardExample.surveys.available).toBe(true);
+      expect(spec.components.schemas.ExecutionBoardSurveysSection).toBeDefined();
     });
   });
 
