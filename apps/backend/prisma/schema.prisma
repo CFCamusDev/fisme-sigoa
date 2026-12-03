@@ -155,6 +155,7 @@ model StoredFile {
   createdAt DateTime @default(now())
 
   resolution Resolution?
+  evidence   Evidence?
 
   @@unique([provider, publicId])
   @@map("stored_files")
@@ -794,6 +795,7 @@ model Session {
   attendees       Attendee[]
   surveys         Survey[]
   convocations    SessionConvocation[]
+  evidences       Evidence[]
 
   @@unique([stakeholderType, sessionDate, startTime])
   @@index([stakeholderListId])
@@ -830,6 +832,30 @@ model Attendee {
   @@unique([sessionId, listMemberId])
   @@index([listMemberId])
   @@map("attendees")
+}
+
+enum EvidenceKind {
+  PHOTO
+  SCREENSHOT
+  PDF
+}
+
+// Evidencia de una sesión: foto, captura o PDF guardado como StoredFile (HU-041, RF-041, RS-072, RNF-013).
+model Evidence {
+  id           String       @id @default(cuid())
+  sessionId    String
+  kind         EvidenceKind
+  storedFileId String       @unique
+  fileName     String
+  description  String
+  uploadedBy   String
+  createdAt    DateTime     @default(now())
+
+  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  storedFile StoredFile @relation(fields: [storedFileId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, createdAt])
+  @@map("evidences")
 }
 
 enum ConvocationKind {
