@@ -56,6 +56,15 @@ export function createMinutesRouter(deps: MinutesRouterDependencies): Router {
 export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router {
   const router = Router();
 
+  // GET /minutes/:id (HU-046, CA2, RF-046, RS-002, RNF-008, RNF-009): consulta por id, también una original Anulada
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('acta.ver', 'GLOBAL'),
+    validateRequest({ params: minutesIdParamSchema, query: minutesQuerySchema }),
+    deps.controller.getMinutesById,
+  );
+
   // PATCH /minutes/:id (HU-043, CA1, CA2, RF-043, RS-002, RS-020, RNF-008, RNF-009)
   // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
   router.patch(

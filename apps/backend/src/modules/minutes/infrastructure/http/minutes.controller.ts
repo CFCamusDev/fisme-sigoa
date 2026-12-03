@@ -14,6 +14,7 @@ import { getValidated } from '../../../../shared/middleware/validate-request.js'
 import type { CorrectMinutesUseCase } from '../../application/correct-minutes.js';
 import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
+import type { GetMinutesByIdUseCase } from '../../application/get-minutes-by-id.js';
 import type { GetSessionMinutesUseCase } from '../../application/get-session-minutes.js';
 import type { ReturnMinutesToDraftUseCase } from '../../application/return-minutes-to-draft.js';
 import type { SignMinutesUseCase } from '../../application/sign-minutes.js';
@@ -27,6 +28,7 @@ export interface MinutesControllerDependencies {
   readonly returnMinutesToDraftUseCase: ReturnMinutesToDraftUseCase;
   readonly signMinutesUseCase: SignMinutesUseCase;
   readonly correctMinutesUseCase: CorrectMinutesUseCase;
+  readonly getMinutesByIdUseCase: GetMinutesByIdUseCase;
 }
 
 /** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
@@ -149,6 +151,22 @@ export class MinutesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getMinutesById: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, MinutesIdParam>(res);
+
+      const response = await this.deps.getMinutesByIdUseCase.execute({
+        actorId,
+        minutesId: params.id,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }
