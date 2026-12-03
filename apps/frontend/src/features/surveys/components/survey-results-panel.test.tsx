@@ -70,8 +70,8 @@ describe('SurveyResultsPanel (HU-040, T-040-12, CA3)', () => {
     renderWithProviders(<SurveyResultsPanel surveyId="survey-1" />, { permissions: PERMISSIONS });
 
     const table = await screen.findByRole('table', { name: /Datos de OEP1/ });
-    expect(within(table).getByText('37,5 %')).toBeInTheDocument();
-    expect(within(table).getByText('12,5 %')).toBeInTheDocument();
+    expect(within(table).getByText('37.5 %')).toBeInTheDocument();
+    expect(within(table).getByText('12.5 %')).toBeInTheDocument();
   });
 
   it('shows the final result and the minimum with text', async () => {
