@@ -46,6 +46,7 @@ import {
   createStakeholdersModule,
 } from './modules/stakeholders/index.js';
 import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
+import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -396,6 +397,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   app.use('/sessions', sessionsModule.sessionEvidences);
   app.use('/evidences', sessionsModule.evidences);
   app.use('/process-executions', sessionsModule.executionSessions);
+  const minutesPdfGenerator = createMinutesPdfGenerator(generateAnnexPdfUseCase);
   const minutesModule = createMinutesModule({
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
@@ -404,6 +406,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
     fileStorage,
+    pdfGenerator: minutesPdfGenerator,
     logger: deps.logger,
     clock: deps.clock,
   });

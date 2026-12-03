@@ -1,5 +1,6 @@
 import type {
   CorrectMinutesBody,
+  DownloadMinutesPdfParams,
   EditMinutesBody,
   MinutesIdParam,
   ReturnMinutesToDraftBody,
@@ -12,6 +13,7 @@ import { ValidationError } from '../../../../shared/errors/app-error.js';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { CorrectMinutesUseCase } from '../../application/correct-minutes.js';
+import type { DownloadMinutesPdfUseCase } from '../../application/download-minutes-pdf.js';
 import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
 import type { GetMinutesByIdUseCase } from '../../application/get-minutes-by-id.js';
@@ -29,6 +31,7 @@ export interface MinutesControllerDependencies {
   readonly signMinutesUseCase: SignMinutesUseCase;
   readonly correctMinutesUseCase: CorrectMinutesUseCase;
   readonly getMinutesByIdUseCase: GetMinutesByIdUseCase;
+  readonly downloadMinutesPdfUseCase: DownloadMinutesPdfUseCase;
 }
 
 /** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
@@ -183,6 +186,28 @@ export class MinutesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  downloadMinutesPdf: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, DownloadMinutesPdfParams>(res);
+
+      const result = await this.deps.downloadMinutesPdfUseCase.execute({
+        actorId,
+        ip,
+        minutesId: params.id,
+      });
+
+      res
+        .setHeader('Content-Type', 'application/pdf')
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .send(result.pdf);
     } catch (error) {
       next(error);
     }

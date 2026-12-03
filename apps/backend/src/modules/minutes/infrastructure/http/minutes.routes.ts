@@ -1,6 +1,8 @@
 import {
   correctMinutesBodySchema,
   correctMinutesQuerySchema,
+  downloadMinutesPdfParamsSchema,
+  downloadMinutesPdfQuerySchema,
   editMinutesBodySchema,
   editMinutesQuerySchema,
   generateMinutesBodySchema,
@@ -128,6 +130,19 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
       body: correctMinutesBodySchema,
     }),
     deps.controller.correctMinutes,
+  );
+
+  // GET /minutes/:id/pdf (HU-047, CA1, RF-047, RS-002, RS-063, RNF-008, RNF-009)
+  // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
+  router.get(
+    '/:id/pdf',
+    deps.authenticate,
+    deps.requirePermission('documento.descargar', 'GLOBAL'),
+    validateRequest({
+      params: downloadMinutesPdfParamsSchema,
+      query: downloadMinutesPdfQuerySchema,
+    }),
+    deps.controller.downloadMinutesPdf,
   );
 
   return router;
