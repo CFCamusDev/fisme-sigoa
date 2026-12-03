@@ -5,6 +5,7 @@ import { Can } from '@/components/common/can';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
+import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { useSessionMinutes } from '../hooks/use-session-minutes';
 import { getMinutesErrorMessage } from '../lib/minutes-error-message';
@@ -18,7 +19,7 @@ export interface MinutesPageProps {
 /** Página del acta de una sesión: estado vacío con «Generar acta» o la vista del acta (HU-042). */
 export function MinutesPage({ sessionId }: MinutesPageProps) {
   const { data: minutes, isLoading, isError, error, refetch } = useSessionMinutes(sessionId);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!isLoading) {
@@ -32,31 +33,28 @@ export function MinutesPage({ sessionId }: MinutesPageProps) {
       className="bg-background text-foreground space-y-6 p-6"
       data-session-id={sessionId}
     >
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            to="/sesiones"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            <span>Volver a sesiones</span>
-          </Link>
-          <h1
-            id="minutes-heading"
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight outline-none"
-          >
-            Acta de la sesión
-          </h1>
-          <p className="text-muted-foreground text-sm">
-            {minutes
+      <div className="space-y-2">
+        <Link
+          to="/sesiones"
+          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          <span>Volver a sesiones</span>
+        </Link>
+        <PageHeader
+          title={
+            <span id="minutes-heading" ref={headingRef} tabIndex={-1} className="outline-none">
+              Acta de la sesión
+            </span>
+          }
+          description={
+            minutes
               ? `Acta N.° ${minutes.number}`
-              : 'Genera el acta con los resultados de las encuestas cerradas.'}
-          </p>
-        </div>
-        {minutes && <StatusBadge status={minutes.status} />}
-      </header>
+              : 'Genera el acta con los resultados de las encuestas cerradas.'
+          }
+          actions={minutes ? <StatusBadge status={minutes.status} /> : undefined}
+        />
+      </div>
 
       {isLoading ? (
         <LoadingState message="Cargando el acta de la sesión…" />
