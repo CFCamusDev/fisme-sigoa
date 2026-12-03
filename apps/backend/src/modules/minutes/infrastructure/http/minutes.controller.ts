@@ -1,6 +1,7 @@
 import type {
   EditMinutesBody,
   MinutesIdParam,
+  ReturnMinutesToDraftBody,
   SessionIdParam,
   SubmitMinutesForReviewBody,
 } from '@sigoa/shared';
@@ -10,6 +11,7 @@ import { getValidated } from '../../../../shared/middleware/validate-request.js'
 import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
 import type { GetSessionMinutesUseCase } from '../../application/get-session-minutes.js';
+import type { ReturnMinutesToDraftUseCase } from '../../application/return-minutes-to-draft.js';
 import type { SubmitMinutesForReviewUseCase } from '../../application/submit-minutes-for-review.js';
 
 export interface MinutesControllerDependencies {
@@ -17,6 +19,7 @@ export interface MinutesControllerDependencies {
   readonly getSessionMinutesUseCase: GetSessionMinutesUseCase;
   readonly editMinutesUseCase: EditMinutesUseCase;
   readonly submitMinutesForReviewUseCase: SubmitMinutesForReviewUseCase;
+  readonly returnMinutesToDraftUseCase: ReturnMinutesToDraftUseCase;
 }
 
 /** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
@@ -70,6 +73,25 @@ export class MinutesController {
         ip,
         minutesId: params.id,
         expectedUpdatedAt: new Date(body.expectedUpdatedAt),
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  returnToDraft: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { body, params } = getValidated<ReturnMinutesToDraftBody, MinutesIdParam>(res);
+
+      const response = await this.deps.returnMinutesToDraftUseCase.execute({
+        actorId,
+        ip,
+        minutesId: params.id,
+        expectedUpdatedAt: new Date(body.expectedUpdatedAt),
+        comment: body.comment,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
