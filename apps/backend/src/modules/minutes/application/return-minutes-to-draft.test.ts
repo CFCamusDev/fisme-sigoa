@@ -67,6 +67,7 @@ function buildMinutes(status: MinutesStatus = 'IN_REVIEW'): Minutes {
           }
         : null,
     returnComment: null,
+    signature: null,
     correctedMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,

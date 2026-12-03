@@ -80,6 +80,7 @@ function buildMinutes(overrides: Partial<MinutesProps> = {}): Minutes {
     },
     reviewSnapshot: null,
     returnComment: null,
+    signature: null,
     correctedMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED_AT,

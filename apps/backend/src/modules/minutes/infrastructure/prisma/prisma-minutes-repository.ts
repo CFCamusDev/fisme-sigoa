@@ -42,6 +42,7 @@ function toDomain(row: MinutesRow): Minutes {
     content: row.content as MinutesContent,
     reviewSnapshot: (row.reviewSnapshot as MinutesReviewSnapshot | null) ?? null,
     returnComment: row.returnComment,
+    signature: null,
     correctedMinutesId: row.correctedMinutesId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
