@@ -5,4 +5,5 @@ export * from './get-session-attendees';
 export * from './get-session-convocations';
 export * from './register-session-attendees';
 export * from './retry-convocation';
+export * from './session-evidences';
 export * from './update-session';
