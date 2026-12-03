@@ -15,8 +15,8 @@ describe('PrismaSessionEvidenceRepository Integration (PostgreSQL real, T-041-13
         id,
         stakeholderType: 'EMPLOYER',
         sessionDate: new Date('2026-12-10T00:00:00.000Z'),
-        startTime: '10:00',
-        modality: 'VIRTUAL',
+        startTime: `10:${id.slice(-1).padStart(2, '0')}`,
+        modality: 'IN_PERSON',
         createdBy: 'user-1',
       },
     });
