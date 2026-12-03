@@ -3028,6 +3028,60 @@
       }
     },
     "/minutes/{id}": {
+      "get": {
+        "tags": ["Minutes"],
+        "summary": "Consultar un acta por su id",
+        "description": "Consulta un acta en cualquier estado, incluida una original Anulada con el enlace a su corrección en 'replacedByMinutesId' y sin cambios en su contenido (HU-046, CA2, RF-046, RS-003). Requiere el permiso 'acta.ver' con alcance GLOBAL (RS-002, RNF-009).",
+        "operationId": "getMinutesById",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acta con su estado, contenido y vínculos de corrección.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "example": "no-store" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Minutes" }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador no válido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso acta.ver.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      },
       "patch": {
         "tags": ["Minutes"],
         "summary": "Editar el acta en Borrador",
@@ -3106,6 +3160,8 @@
                     "templateName": "Acta de sesión"
                   },
                   "correctedMinutesId": null,
+                  "correctionReason": null,
+                  "replacedByMinutesId": null,
                   "content": {
                     "schemaVersion": 1,
                     "general": {
@@ -3452,6 +3508,83 @@
           },
           "409": {
             "description": "El acta no está En revisión (incluida una ya Firmada), algún proceso está Cerrado/Anulado, o el acta cambió desde 'expectedUpdatedAt'.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/minutes/{id}/correct": {
+      "post": {
+        "tags": ["Actas"],
+        "summary": "Corregir un acta firmada",
+        "description": "Crea un acta nueva en Borrador que referencia a un acta Firmada con el motivo de la corrección (HU-046, CA1, RF-046, RN-061, RS-003, RS-020). La original no se modifica y sigue Firmada: pasa a Anulada, sin cambiar su contenido, cuando se firma la corrección (CA2). Copia el contenido y los aportes de la original y asigna un correlativo propio. El correlativo, el acta, los aportes y la auditoría (CREATE) van en una sola transacción; de correcciones simultáneas solo una gana y el resto responde 409. Solo se corrige un acta Firmada que no tenga ya una corrección viva y cuyos procesos no estén Cerrados o Anulados. Requiere acta.anular (GLOBAL).",
+        "operationId": "correctMinutes",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reason"],
+                "properties": {
+                  "reason": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acta de corrección creada en Borrador, con correctedMinutesId y correctionReason.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "example": "no-store" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Minutes" }
+              }
+            }
+          },
+          "400": {
+            "description": "Motivo vacío o demasiado largo, campos desconocidos o identificador no válido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso acta.anular.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El acta no está Firmada, ya tiene una corrección viva o algún proceso está Cerrado/Anulado.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
             }
@@ -10448,6 +10581,8 @@
                     "templateName": "Acta de sesión"
                   },
                   "correctedMinutesId": null,
+                  "correctionReason": null,
+                  "replacedByMinutesId": null,
                   "content": {
                     "schemaVersion": 1,
                     "general": {
@@ -10609,6 +10744,8 @@
                     "templateName": "Acta de sesión"
                   },
                   "correctedMinutesId": null,
+                  "correctionReason": null,
+                  "replacedByMinutesId": null,
                   "content": {
                     "schemaVersion": 1,
                     "general": {
@@ -18560,6 +18697,8 @@
           "status",
           "templateVersion",
           "correctedMinutesId",
+          "correctionReason",
+          "replacedByMinutesId",
           "content",
           "contributions",
           "contributionTargets",
@@ -18616,6 +18755,16 @@
           "correctedMinutesId": {
             "type": "string",
             "nullable": true
+          },
+          "correctionReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Motivo de la corrección; solo lo tiene un acta que corrige a otra (RF-046)."
+          },
+          "replacedByMinutesId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Acta de corrección viva (en curso o firmada) de esta acta, si existe (RF-046)."
           },
           "content": {
             "type": "object",

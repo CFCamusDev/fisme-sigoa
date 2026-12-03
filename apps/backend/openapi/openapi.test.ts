@@ -3500,6 +3500,31 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(spec.components.schemas.Minutes.required).toContain('signature');
     });
 
+    it('documents POST /minutes/{id}/correct and GET /minutes/{id} with their schema and error codes (HU-046)', () => {
+      const correct = spec.paths['/minutes/{id}/correct']?.post;
+      const get = spec.paths['/minutes/{id}']?.get;
+
+      expect(correct).toBeDefined();
+      expect(get).toBeDefined();
+      expect(correct.operationId).toBe('correctMinutes');
+      expect(get.operationId).toBe('getMinutesById');
+      expect(correct.security).toEqual([{ bearerAuth: [] }]);
+      expect(get.security).toEqual([{ bearerAuth: [] }]);
+      expect(correct.requestBody.content['application/json'].schema).toMatchObject({
+        additionalProperties: false,
+        required: ['reason'],
+      });
+      for (const code of ['201', '400', '401', '403', '404', '409']) {
+        expect(correct.responses[code]).toBeDefined();
+      }
+      for (const code of ['200', '400', '401', '403', '404']) {
+        expect(get.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['correctionReason', 'replacedByMinutesId']),
+      );
+    });
+
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
       const op = spec.paths['/surveys/{id}/participation']?.get;
 
