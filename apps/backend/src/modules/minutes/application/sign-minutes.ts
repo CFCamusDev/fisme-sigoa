@@ -86,7 +86,12 @@ export class SignMinutesUseCase {
     try {
       return await this.deps.unitOfWork.run(async () => {
         const minutes = await this.assertSignable(command.minutesId);
-        const signed = minutes.sign({ signedBy: command.actorId, file }, this.clock());
+        const now = this.clock();
+        const signed = minutes.sign({ signedBy: command.actorId, file }, now);
+
+        // Una corrección anula a la original en la misma transacción (RF-046, CA2). Va primero: así la
+        // corrección entra al índice de acta vigente de la sesión ya sin la original.
+        const voidedOriginal = await this.voidCorrectedMinutes(minutes, command.actorId, now);
 
         const saved = await this.deps.minutesRepository.sign(signed, {
           expectedUpdatedAt: command.expectedUpdatedAt,
@@ -121,12 +126,52 @@ export class SignMinutesUseCase {
           },
         });
 
+        if (voidedOriginal) {
+          await this.deps.auditLogger.log({
+            action: 'STATE_CHANGE',
+            entity: 'Minutes',
+            entityId: voidedOriginal.id,
+            actor: command.actorId,
+            ip: command.ip ?? undefined,
+            before: { status: 'SIGNED' },
+            after: { status: voidedOriginal.status, correctedBy: minutes.id },
+          });
+        }
+
         return dto;
       });
     } catch (error) {
       await this.discardQuietly(file.publicId);
       throw error;
     }
+  }
+
+  /**
+   * Si el acta es una corrección, anula la original (Firmada → Anulada) con actualización condicional.
+   * Devuelve la original anulada, o `null` si el acta no corrige a ninguna.
+   */
+  private async voidCorrectedMinutes(
+    minutes: Minutes,
+    actorId: string,
+    now: Date,
+  ): Promise<Minutes | null> {
+    if (!minutes.correctedMinutesId) {
+      return null;
+    }
+    const original = await this.deps.minutesRepository.findById(minutes.correctedMinutesId);
+    if (!original) {
+      throw new MinutesIdNotFoundError(minutes.correctedMinutesId);
+    }
+    const voided = original.voidByCorrection(now);
+    const saved = await this.deps.minutesRepository.transition(voided, {
+      expectedStatus: 'SIGNED',
+      expectedUpdatedAt: original.updatedAt,
+      updatedBy: actorId,
+    });
+    if (!saved) {
+      throw new MinutesStaleError();
+    }
+    return voided;
   }
 
   /** Lee el acta y comprueba que se puede firmar: En revisión y sin procesos cerrados o anulados. */
