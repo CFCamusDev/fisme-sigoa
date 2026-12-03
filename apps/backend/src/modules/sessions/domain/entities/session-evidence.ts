@@ -1,9 +1,5 @@
-import {
-  EVIDENCE_DESCRIPTION_MAX_LENGTH,
-  EVIDENCE_FILE_NAME_MAX_LENGTH,
-  type EvidenceKind,
-} from '@sigoa/shared';
-import { InvalidSessionEvidenceError } from '../errors/invalid-session-evidence-error.js';
+import type { EvidenceKind } from '@sigoa/shared';
+import { validateEvidenceMetadata } from '../policies/evidence-upload-rules.js';
 
 export type SessionEvidenceKind = EvidenceKind;
 
@@ -27,9 +23,6 @@ export interface SessionEvidenceProps {
   readonly createdAt: Date;
 }
 
-const IMAGE_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
-const PDF_MIME_TYPE = 'application/pdf';
-
 /**
  * Evidencia de una sesión: foto, captura o PDF guardado en el almacenamiento de archivos
  * (HU-041, RF-041, RS-072). La coherencia entre el tipo y el formato real la fija esta entidad.
@@ -38,32 +31,12 @@ export class SessionEvidence {
   private constructor(private readonly props: SessionEvidenceProps) {}
 
   static create(input: SessionEvidenceProps): SessionEvidence {
-    const description = input.description.trim();
-    if (description.length === 0) {
-      throw new InvalidSessionEvidenceError('La descripción de la evidencia es obligatoria.');
-    }
-    if (description.length > EVIDENCE_DESCRIPTION_MAX_LENGTH) {
-      throw new InvalidSessionEvidenceError(
-        `La descripción no puede superar los ${EVIDENCE_DESCRIPTION_MAX_LENGTH} caracteres.`,
-      );
-    }
-
-    const fileName = input.fileName.trim();
-    if (fileName.length === 0 || fileName.length > EVIDENCE_FILE_NAME_MAX_LENGTH) {
-      throw new InvalidSessionEvidenceError(
-        `El nombre del archivo debe tener entre 1 y ${EVIDENCE_FILE_NAME_MAX_LENGTH} caracteres.`,
-      );
-    }
-
-    const isImageKind = input.kind === 'PHOTO' || input.kind === 'SCREENSHOT';
-    const mimeType = input.file.mimeType;
-    if (isImageKind && !IMAGE_MIME_TYPES.includes(mimeType)) {
-      throw new InvalidSessionEvidenceError('Una foto o captura debe ser una imagen JPG o PNG.');
-    }
-    if (input.kind === 'PDF' && mimeType !== PDF_MIME_TYPE) {
-      throw new InvalidSessionEvidenceError('Una evidencia de tipo PDF debe ser un archivo PDF.');
-    }
-
+    const { description, fileName } = validateEvidenceMetadata({
+      kind: input.kind,
+      mimeType: input.file.mimeType,
+      description: input.description,
+      fileName: input.fileName,
+    });
     return new SessionEvidence({ ...input, description, fileName });
   }
 
