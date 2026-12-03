@@ -1,16 +1,18 @@
-import type { SessionIdParam } from '@sigoa/shared';
+import type { EditMinutesBody, MinutesIdParam, SessionIdParam } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
 import type { GetSessionMinutesUseCase } from '../../application/get-session-minutes.js';
 
 export interface MinutesControllerDependencies {
   readonly generateMinutesUseCase: GenerateMinutesUseCase;
   readonly getSessionMinutesUseCase: GetSessionMinutesUseCase;
+  readonly editMinutesUseCase: EditMinutesUseCase;
 }
 
-/** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`. */
+/** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
 export class MinutesController {
   constructor(private readonly deps: MinutesControllerDependencies) {}
 
@@ -26,6 +28,26 @@ export class MinutesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  editMinutes: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { body, params } = getValidated<EditMinutesBody, MinutesIdParam>(res);
+
+      const response = await this.deps.editMinutesUseCase.execute({
+        actorId,
+        ip,
+        minutesId: params.id,
+        expectedUpdatedAt: new Date(body.expectedUpdatedAt),
+        agenda: body.agenda,
+        contributions: body.contributions,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }
