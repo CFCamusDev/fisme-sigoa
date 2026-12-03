@@ -1,5 +1,10 @@
+import { Prisma } from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
-import { Minutes } from '../../domain/entities/minutes.js';
+import {
+  Minutes,
+  type MinutesReviewSnapshot,
+  type MinutesStatus,
+} from '../../domain/entities/minutes.js';
 import { MinutesAlreadyExistsError } from '../../domain/errors/minutes-already-exists-error.js';
 import type { MinutesContent } from '../../domain/policies/minutes-content.js';
 import type { MinutesRepository } from '../../domain/ports/minutes-repository.js';
@@ -16,6 +21,8 @@ type MinutesRow = {
   status: 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED';
   templateVersionId: string;
   content: unknown;
+  reviewSnapshot: unknown;
+  returnComment: string | null;
   correctedMinutesId: string | null;
   createdBy: string;
   createdAt: Date;
@@ -33,8 +40,8 @@ function toDomain(row: MinutesRow): Minutes {
     status: row.status,
     templateVersionId: row.templateVersionId,
     content: row.content as MinutesContent,
-    reviewSnapshot: null,
-    returnComment: null,
+    reviewSnapshot: (row.reviewSnapshot as MinutesReviewSnapshot | null) ?? null,
+    returnComment: row.returnComment,
     correctedMinutesId: row.correctedMinutesId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
@@ -85,6 +92,10 @@ export class PrismaMinutesRepository implements MinutesRepository {
           status: minutes.status,
           templateVersionId: minutes.templateVersionId,
           content: minutes.content as unknown as object,
+          reviewSnapshot: minutes.reviewSnapshot
+            ? (minutes.reviewSnapshot as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+          returnComment: minutes.returnComment,
           correctedMinutesId: minutes.correctedMinutesId,
           createdBy: minutes.createdBy,
           createdAt: minutes.createdAt,
@@ -115,6 +126,33 @@ export class PrismaMinutesRepository implements MinutesRepository {
       where: { id: minutes.id, status: 'DRAFT', updatedAt: params.expectedUpdatedAt },
       data: {
         content: minutes.content as unknown as object,
+        updatedBy: params.updatedBy,
+        updatedAt: minutes.updatedAt,
+      },
+    });
+    return result.count === 1;
+  }
+
+  async transition(
+    minutes: Minutes,
+    params: {
+      readonly expectedStatus: MinutesStatus;
+      readonly expectedUpdatedAt: Date;
+      readonly updatedBy: string;
+    },
+  ): Promise<boolean> {
+    const result = await this.dbProvider.get().minutes.updateMany({
+      where: {
+        id: minutes.id,
+        status: params.expectedStatus,
+        updatedAt: params.expectedUpdatedAt,
+      },
+      data: {
+        status: minutes.status,
+        reviewSnapshot: minutes.reviewSnapshot
+          ? (minutes.reviewSnapshot as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+        returnComment: minutes.returnComment,
         updatedBy: params.updatedBy,
         updatedAt: minutes.updatedAt,
       },

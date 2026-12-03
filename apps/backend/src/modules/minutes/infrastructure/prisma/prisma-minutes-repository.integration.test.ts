@@ -282,4 +282,136 @@ describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () =
       }
     }, 10_000);
   });
+
+  describe('transition (HU-044, INC-1)', () => {
+    let transitionMinute = 0;
+    async function createMinutesForTransition(status: 'DRAFT' | 'IN_REVIEW' = 'DRAFT') {
+      transitionMinute += 1;
+      const { sessionId } = await createSessionFixture(prisma, {
+        startTime: `14:${String(transitionMinute).padStart(2, '0')}`,
+      });
+      const row = await createMinutesRow(prisma, { sessionId, status });
+      const minutes = (await repository.findById(row.id))!;
+      return { id: row.id, minutes };
+    }
+
+    it('persists reviewSnapshot on submit and returnComment on return when expected state and updatedAt match', async () => {
+      const { id, minutes } = await createMinutesForTransition('DRAFT');
+      const submittedAt = new Date('2026-12-12T10:00:00.000Z');
+      const returnedAt = new Date('2026-12-12T11:00:00.000Z');
+
+      const inReview = minutes.submitForReview(
+        {
+          committeeId: 'comm-1',
+          signers: [
+            {
+              memberId: 'mem-1',
+              fullName: 'Dra. Ana Paredes',
+              degree: 'Dra.',
+              position: 'PRESIDENT',
+              userId: null,
+            },
+          ],
+        },
+        submittedAt,
+      );
+
+      expect(
+        await repository.transition(inReview, {
+          expectedStatus: 'DRAFT',
+          expectedUpdatedAt: minutes.updatedAt,
+          updatedBy: 'user-2',
+        }),
+      ).toBe(true);
+
+      const persistedInReview = await repository.findById(id);
+      expect(persistedInReview?.status).toBe('IN_REVIEW');
+      expect(persistedInReview?.returnComment).toBeNull();
+      expect(persistedInReview?.reviewSnapshot).toEqual(inReview.reviewSnapshot);
+
+      const returned = persistedInReview!.returnToDraft('Completar acuerdos', returnedAt);
+      expect(
+        await repository.transition(returned, {
+          expectedStatus: 'IN_REVIEW',
+          expectedUpdatedAt: persistedInReview!.updatedAt,
+          updatedBy: 'user-3',
+        }),
+      ).toBe(true);
+
+      const persistedDraft = await repository.findById(id);
+      expect(persistedDraft?.status).toBe('DRAFT');
+      expect(persistedDraft?.reviewSnapshot).toBeNull();
+      expect(persistedDraft?.returnComment).toBe('Completar acuerdos');
+    }, 5_000);
+
+    it('returns false when expectedStatus or expectedUpdatedAt does not match', async () => {
+      const { id, minutes } = await createMinutesForTransition('DRAFT');
+      const inReview = minutes.submitForReview(
+        {
+          committeeId: 'comm-1',
+          signers: [
+            {
+              memberId: 'mem-1',
+              fullName: 'Dra. Ana Paredes',
+              degree: 'Dra.',
+              position: 'PRESIDENT',
+              userId: null,
+            },
+          ],
+        },
+        new Date('2026-12-12T10:00:00.000Z'),
+      );
+
+      expect(
+        await repository.transition(inReview, {
+          expectedStatus: 'DRAFT',
+          expectedUpdatedAt: new Date('2020-01-01T00:00:00.000Z'),
+          updatedBy: 'user-2',
+        }),
+      ).toBe(false);
+      expect(
+        await repository.transition(inReview, {
+          expectedStatus: 'IN_REVIEW',
+          expectedUpdatedAt: minutes.updatedAt,
+          updatedBy: 'user-2',
+        }),
+      ).toBe(false);
+      expect((await repository.findById(id))?.status).toBe('DRAFT');
+    }, 5_000);
+
+    it('lets exactly one of N simultaneous transitions win in every round', async () => {
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const { id, minutes } = await createMinutesForTransition('DRAFT');
+        const results = await Promise.all(
+          Array.from({ length: 5 }, (_, index) =>
+            repository.transition(
+              minutes.submitForReview(
+                {
+                  committeeId: 'comm-1',
+                  signers: [
+                    {
+                      memberId: 'mem-1',
+                      fullName: `Firmante ${index}`,
+                      degree: null,
+                      position: 'PRESIDENT',
+                      userId: null,
+                    },
+                  ],
+                },
+                new Date('2026-12-12T10:00:00.000Z'),
+              ),
+              {
+                expectedStatus: 'DRAFT',
+                expectedUpdatedAt: minutes.updatedAt,
+                updatedBy: `user-${index}`,
+              },
+            ),
+          ),
+        );
+
+        expect(results.filter(Boolean)).toHaveLength(1);
+        expect(await prisma.minutes.count({ where: { id, status: 'IN_REVIEW' } })).toBe(1);
+      }
+    }, 5_000);
+  });
 });
