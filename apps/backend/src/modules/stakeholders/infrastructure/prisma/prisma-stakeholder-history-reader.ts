@@ -92,10 +92,35 @@ export class PrismaStakeholderHistoryReader implements StakeholderHistoryReader 
   }
 
   /**
-   * Actas de las sesiones a las que asistió. La entidad Acta llega con HU-042: hasta entonces
-   * no existe la tabla y el historial no tiene actas que listar.
+   * Actas vigentes (no anuladas) de las sesiones a las que asistió el constituyente (HU-042, RF-024).
+   * Sin DNI ni correo: solo número, sesión y estado.
    */
-  private listMinutes(_stakeholderId: string): Promise<readonly ParticipationMinutes[]> {
-    return Promise.resolve([]);
+  private async listMinutes(stakeholderId: string): Promise<readonly ParticipationMinutes[]> {
+    const rows = await this.dbProvider.get().minutes.findMany({
+      where: {
+        status: { not: 'VOIDED' },
+        session: { attendees: { some: { listMember: { stakeholderId } } } },
+      },
+      select: {
+        id: true,
+        number: true,
+        status: true,
+        session: { select: { id: true, sessionDate: true } },
+      },
+      orderBy: [{ session: { sessionDate: 'asc' } }, { number: 'asc' }],
+    });
+    return rows.flatMap((row) =>
+      row.status === 'VOIDED'
+        ? []
+        : [
+            {
+              minutesId: row.id,
+              number: row.number,
+              sessionId: row.session.id,
+              sessionDate: row.session.sessionDate,
+              status: row.status,
+            },
+          ],
+    );
   }
 }
