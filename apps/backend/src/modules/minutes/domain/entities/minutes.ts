@@ -26,6 +26,28 @@ export interface MinutesReviewSnapshot {
   readonly results: readonly MinutesSurveyResults[];
 }
 
+/** Archivo PDF firmado, tal como lo guardó el almacén (el hash SHA-256 es de los bytes subidos). */
+export interface MinutesSignedFile {
+  readonly provider: string;
+  readonly publicId: string;
+  readonly url: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly sha256: string;
+}
+
+/** Firma del acta (RF-045): quién la firmó, cuándo y el PDF firmado con su hash. */
+export interface MinutesSignature {
+  readonly signedAt: Date;
+  readonly signedBy: string;
+  readonly file: MinutesSignedFile;
+}
+
+export interface SignMinutesInput {
+  readonly signedBy: string;
+  readonly file: MinutesSignedFile;
+}
+
 export interface SubmitMinutesForReviewInput {
   readonly committeeId: string;
   readonly signers: readonly MinutesReviewSigner[];
@@ -43,6 +65,7 @@ export interface MinutesProps {
   readonly content: MinutesContent;
   readonly reviewSnapshot: MinutesReviewSnapshot | null;
   readonly returnComment: string | null;
+  readonly signature: MinutesSignature | null;
   readonly correctedMinutesId: string | null;
   readonly createdBy: string;
   readonly createdAt: Date;
@@ -77,6 +100,7 @@ export class Minutes {
       content: input.content,
       reviewSnapshot: null,
       returnComment: null,
+      signature: null,
       correctedMinutesId: null,
       createdBy: input.createdBy,
       createdAt: input.createdAt,
@@ -154,6 +178,22 @@ export class Minutes {
     });
   }
 
+  /**
+   * Firma un acta En revisión con el PDF firmado (RF-045, RS-026). Firmada es inmutable (RS-003): ninguna
+   * otra operación del acta la acepta, porque todas exigen Borrador o En revisión.
+   */
+  sign(input: SignMinutesInput, now: Date): Minutes {
+    if (this.props.status !== 'IN_REVIEW') {
+      throw new MinutesNotInReviewError('firmar');
+    }
+    return new Minutes({
+      ...this.props,
+      status: 'SIGNED',
+      signature: { signedAt: now, signedBy: input.signedBy, file: { ...input.file } },
+      updatedAt: now,
+    });
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -186,6 +226,9 @@ export class Minutes {
   }
   get returnComment(): string | null {
     return this.props.returnComment;
+  }
+  get signature(): MinutesSignature | null {
+    return this.props.signature;
   }
   get correctedMinutesId(): string | null {
     return this.props.correctedMinutesId;

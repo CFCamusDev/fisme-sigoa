@@ -1,11 +1,13 @@
 import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { FileStorage } from '../../shared/storage/file-storage.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { EditMinutesUseCase } from './application/edit-minutes.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
 import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
 import { ReturnMinutesToDraftUseCase } from './application/return-minutes-to-draft.js';
+import { SignMinutesUseCase } from './application/sign-minutes.js';
 import { SubmitMinutesForReviewUseCase } from './application/submit-minutes-for-review.js';
 import type { MinutesPermissionChecker } from './domain/ports/index.js';
 import { MinutesController } from './infrastructure/http/minutes.controller.js';
@@ -19,6 +21,7 @@ import { PrismaMinutesContributionRepository } from './infrastructure/prisma/pri
 import { PrismaMinutesRepository } from './infrastructure/prisma/prisma-minutes-repository.js';
 import { PrismaMinutesSourceReader } from './infrastructure/prisma/prisma-minutes-source-reader.js';
 import { PrismaMinutesTemplateReader } from './infrastructure/prisma/prisma-minutes-template-reader.js';
+import { FileStorageMinutesSignedFileStorage } from './infrastructure/storage/file-storage-minutes-signed-file-storage.js';
 
 export interface MinutesModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -27,6 +30,8 @@ export interface MinutesModuleDependencies {
   readonly authenticate: RequestHandler;
   readonly requirePermission: (permission: string, scope?: 'GLOBAL' | 'OWN') => RequestHandler;
   readonly permissionChecker: MinutesPermissionChecker;
+  readonly fileStorage: FileStorage;
+  readonly logger?: { error(obj: Record<string, unknown>, message: string): void };
   readonly clock?: () => Date;
 }
 
@@ -100,12 +105,25 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     auditLogger: deps.auditLogger,
     clock: deps.clock,
   });
+  const signMinutesUseCase = new SignMinutesUseCase({
+    minutesRepository,
+    contributionRepository,
+    sourceReader,
+    templateReader,
+    fileStorage: new FileStorageMinutesSignedFileStorage(deps.fileStorage),
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    logger: deps.logger,
+    clock: deps.clock,
+  });
   const controller = new MinutesController({
     generateMinutesUseCase,
     getSessionMinutesUseCase,
     editMinutesUseCase,
     submitMinutesForReviewUseCase,
     returnMinutesToDraftUseCase,
+    signMinutesUseCase,
   });
   const routerDeps = {
     controller,

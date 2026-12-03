@@ -53,6 +53,7 @@ function buildMinutes(status: 'DRAFT' | 'SIGNED' = 'DRAFT'): Minutes {
     },
     reviewSnapshot: null,
     returnComment: null,
+    signature: null,
     correctedMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,

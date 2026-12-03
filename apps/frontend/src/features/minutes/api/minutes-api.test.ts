@@ -8,6 +8,7 @@ import {
   generateMinutes,
   getSessionMinutes,
   returnMinutesToDraft,
+  signMinutes,
   submitMinutesForReview,
 } from './minutes-api';
 
@@ -170,5 +171,39 @@ describe('submitMinutesForReview and returnMinutesToDraft (HU-044, T-044-08)', (
       comment: 'Corregir punto 2',
     });
     expect(result.returnComment).toBe('Corregir punto 2');
+  });
+
+  it('signs minutes sending the pdf as a binary body with expectedUpdatedAt in the query (HU-045)', async () => {
+    let contentType: string | null = null;
+    let expectedUpdatedAt: string | null = null;
+    let size = 0;
+    const signed = makeMinutes({
+      status: 'SIGNED',
+      signature: {
+        signedAt: '2026-12-14T16:45:00.000Z',
+        signedById: 'user-pres',
+        sha256: 'a'.repeat(64),
+        sizeBytes: 9,
+      },
+    });
+    server.use(
+      http.post('*/minutes/min-1/sign', async ({ request }) => {
+        contentType = request.headers.get('content-type');
+        expectedUpdatedAt = new URL(request.url).searchParams.get('expectedUpdatedAt');
+        size = (await request.arrayBuffer()).byteLength;
+        return HttpResponse.json(signed, { status: 201 });
+      }),
+    );
+    const file = new File(['%PDF-1.4\n'], 'acta.pdf', { type: 'application/pdf' });
+
+    const result = await signMinutes('min-1', file, {
+      expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+    });
+
+    expect(contentType).toBe('application/pdf');
+    expect(expectedUpdatedAt).toBe('2026-12-11T10:30:00.000Z');
+    expect(size).toBe(file.size);
+    expect(result.signature?.sha256).toBe('a'.repeat(64));
+    await expect(signMinutes('min-1', file, { expectedUpdatedAt: 'ayer' })).rejects.toThrow();
   });
 });

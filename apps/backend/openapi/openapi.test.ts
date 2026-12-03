@@ -3473,6 +3473,33 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       );
     });
 
+    it('documents POST /minutes/{id}/sign with its binary body, signature schema and error codes (HU-045)', () => {
+      const op = spec.paths['/minutes/{id}/sign']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.operationId).toBe('signMinutes');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.requestBody.content['application/pdf'].schema).toEqual({
+        type: 'string',
+        format: 'binary',
+        description: 'PDF firmado, máximo 10 MiB.',
+      });
+      expect(op.parameters.map((p: { name: string }) => p.name)).toEqual([
+        'id',
+        'expectedUpdatedAt',
+      ]);
+      for (const code of ['201', '400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.MinutesSignature.required).toEqual([
+        'signedAt',
+        'signedById',
+        'sha256',
+        'sizeBytes',
+      ]);
+      expect(spec.components.schemas.Minutes.required).toContain('signature');
+    });
+
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
       const op = spec.paths['/surveys/{id}/participation']?.get;
 

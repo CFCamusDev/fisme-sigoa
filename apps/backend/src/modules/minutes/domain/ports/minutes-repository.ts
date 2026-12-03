@@ -38,4 +38,15 @@ export interface MinutesRepository {
       readonly updatedBy: string;
     },
   ): Promise<boolean>;
+
+  /**
+   * Persiste la firma de un acta En revisión (RF-045): crea el registro del archivo firmado y actualiza el
+   * acta (`status`, `signedFileId`, `signedAt`, `signedBy`, `updatedAt`) solo si sigue En revisión y su
+   * `updatedAt` es `expectedUpdatedAt` (un solo ganador). Devuelve `false` (sin dejar el archivo
+   * registrado) si no se modificó ninguna fila. `minutes.signature` debe estar presente.
+   */
+  sign(
+    minutes: Minutes,
+    params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean>;
 }

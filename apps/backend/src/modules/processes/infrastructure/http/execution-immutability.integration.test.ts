@@ -27,6 +27,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'POST /sessions/{id}/minutes',
   'POST /minutes/{id}/review',
   'POST /minutes/{id}/return',
+  'POST /minutes/{id}/sign',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -442,5 +443,73 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
     expect(res.status).toBe(409);
     const unchanged = await prisma.minutes.findUniqueOrThrow({ where: { id: minutesRow.id } });
     expect(unchanged.status).toBe('IN_REVIEW');
+  }, 5_000);
+
+  it('rejects POST /minutes/{id}/sign when the execution is closed and leaves the minutes unchanged', async () => {
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
+    const { executionId, sessionId } = await seedFrozenExecutionWithContent('CLOSED');
+    const execution = await prisma.processExecution.findUniqueOrThrow({
+      where: { id: executionId },
+    });
+    const template = await prisma.template.upsert({
+      where: { code: 'ACTA' },
+      update: {},
+      create: { code: 'ACTA', name: 'Acta de sesión', type: 'MINUTES' },
+    });
+    const tv =
+      (await prisma.templateVersion.findFirst({
+        where: { templateId: template.id, status: 'PUBLISHED' },
+      })) ??
+      (await prisma.templateVersion.create({
+        data: {
+          templateId: template.id,
+          number: 1,
+          status: 'PUBLISHED',
+          content: '<p>Acta</p>',
+          publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        },
+      }));
+    const minutesRow = await prisma.minutes.create({
+      data: {
+        sessionId,
+        programId: execution.programId,
+        year: 2026,
+        sequence: 3,
+        number: 'AM-EPIS-03/2026',
+        status: 'IN_REVIEW',
+        templateVersionId: tv.id,
+        content: {
+          schemaVersion: 1,
+          general: {
+            sessionDate: '2026-06-15',
+            startTime: '11:30',
+            modality: 'IN_PERSON',
+            meetingUrl: null,
+            recordingUrl: null,
+            convenedBy: 'Presidente',
+          },
+          agenda: [{ number: 1, item: 'Punto' }],
+          attendees: [],
+          results: [],
+        },
+        createdBy: president.user.id,
+      },
+    });
+
+    const res = await request(app)
+      .post(`/minutes/${minutesRow.id}/sign`)
+      .query({ expectedUpdatedAt: minutesRow.updatedAt.toISOString() })
+      .set('Authorization', `Bearer ${president.token}`)
+      .set('Content-Type', 'application/pdf')
+      .send(Buffer.from('%PDF-1.4\n% bloqueado\n'));
+
+    expect(res.status).toBe(409);
+    const unchanged = await prisma.minutes.findUniqueOrThrow({ where: { id: minutesRow.id } });
+    expect(unchanged.status).toBe('IN_REVIEW');
+    expect(unchanged.signedFileId).toBeNull();
   }, 5_000);
 });

@@ -111,6 +111,12 @@
       "modules": ["auth"],
       "transversal": true
     },
+    "minutes-sign.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
     "navigation-and-layout.spec.ts": {
       "features": ["auth", "surveys"],
       "routes": ["__root", "_app", "_auth/login", "encuesta/$token"],
@@ -192,19 +198,15 @@
   "sinE2E": {
     "features": {
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
-      "minutes": "Acta de la sesión (HU-042), su edición en Borrador (HU-043) y su envío/devolución de revisión (HU-044) cubiertas por pruebas de componente y de integración; el backlog de HU-042, HU-043 y HU-044 no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
     "routes": {
       "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
       "_app/comite-calidad": "Ruta del Comité de Calidad cubierta por pruebas de integración y unitarias sin spec E2E dedicado aún.",
-      "_app/sesiones_.$sessionId.acta": "Ruta del acta de la sesión (consulta, edición y revisión) cubierta por pruebas de ruta y de componente; el backlog de HU-042, HU-043 y HU-044 no pide E2E.",
       "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
     },
     "modules": {
-      "minutes": "Módulo de actas (HU-042, HU-043, HU-044): generación, consulta, edición en Borrador y revisión del acta cubiertas por pruebas unitarias, de integración y de componente; el backlog no pide spec E2E.",
-      "quality-committee": "Módulo del Comité de Calidad cubierto por pruebas de integración sin spec E2E dedicado aún.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }

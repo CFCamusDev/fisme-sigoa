@@ -35,6 +35,7 @@ export function makeMinutes(overrides: Partial<MinutesDto> = {}): MinutesDto {
     },
     reviewSnapshot: null,
     returnComment: null,
+    signature: null,
     contributions: [
       {
         id: 'c-1',

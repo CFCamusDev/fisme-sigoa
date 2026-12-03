@@ -23,6 +23,16 @@ type MinutesRow = {
   content: unknown;
   reviewSnapshot: unknown;
   returnComment: string | null;
+  signedAt: Date | null;
+  signedBy: string | null;
+  signedFile: {
+    provider: string;
+    publicId: string;
+    url: string;
+    mimeType: string;
+    sizeBytes: number;
+    sha256: string;
+  } | null;
   correctedMinutesId: string | null;
   createdBy: string;
   createdAt: Date;
@@ -42,6 +52,21 @@ function toDomain(row: MinutesRow): Minutes {
     content: row.content as MinutesContent,
     reviewSnapshot: (row.reviewSnapshot as MinutesReviewSnapshot | null) ?? null,
     returnComment: row.returnComment,
+    signature:
+      row.signedAt && row.signedBy && row.signedFile
+        ? {
+            signedAt: row.signedAt,
+            signedBy: row.signedBy,
+            file: {
+              provider: row.signedFile.provider,
+              publicId: row.signedFile.publicId,
+              url: row.signedFile.url,
+              mimeType: row.signedFile.mimeType,
+              sizeBytes: row.signedFile.sizeBytes,
+              sha256: row.signedFile.sha256,
+            },
+          }
+        : null,
     correctedMinutesId: row.correctedMinutesId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
@@ -114,6 +139,7 @@ export class PrismaMinutesRepository implements MinutesRepository {
   async findBySessionId(sessionId: string): Promise<Minutes | null> {
     const row = await this.dbProvider.get().minutes.findFirst({
       where: { sessionId, status: { not: 'VOIDED' } },
+      include: { signedFile: true },
     });
     return row ? toDomain(row) : null;
   }
@@ -161,7 +187,47 @@ export class PrismaMinutesRepository implements MinutesRepository {
   }
 
   async findById(id: string): Promise<Minutes | null> {
-    const row = await this.dbProvider.get().minutes.findUnique({ where: { id } });
+    const row = await this.dbProvider.get().minutes.findUnique({
+      where: { id },
+      include: { signedFile: true },
+    });
     return row ? toDomain(row) : null;
+  }
+
+  async sign(
+    minutes: Minutes,
+    params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean> {
+    const signature = minutes.signature;
+    if (!signature) {
+      throw new Error('El acta no tiene firma que persistir.');
+    }
+    const db = this.dbProvider.get();
+    const stored = await db.storedFile.create({
+      data: {
+        provider: signature.file.provider,
+        publicId: signature.file.publicId,
+        url: signature.file.url,
+        mimeType: signature.file.mimeType,
+        sizeBytes: signature.file.sizeBytes,
+        sha256: signature.file.sha256,
+      },
+    });
+    const result = await db.minutes.updateMany({
+      where: { id: minutes.id, status: 'IN_REVIEW', updatedAt: params.expectedUpdatedAt },
+      data: {
+        status: minutes.status,
+        signedFileId: stored.id,
+        signedAt: signature.signedAt,
+        signedBy: signature.signedBy,
+        updatedBy: params.updatedBy,
+        updatedAt: minutes.updatedAt,
+      },
+    });
+    if (result.count !== 1) {
+      await db.storedFile.delete({ where: { id: stored.id } });
+      return false;
+    }
+    return true;
   }
 }

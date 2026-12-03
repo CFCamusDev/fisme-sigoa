@@ -414,4 +414,111 @@ describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () =
       }
     }, 5_000);
   });
+
+  describe('sign (HU-045, INC-1)', () => {
+    let signMinute = 0;
+    const SIGNED_AT = new Date('2026-12-14T16:45:00.000Z');
+
+    async function createInReviewMinutes() {
+      signMinute += 1;
+      const { sessionId } = await createSessionFixture(prisma, {
+        startTime: `16:${String(signMinute).padStart(2, '0')}`,
+      });
+      const row = await createMinutesRow(prisma, { sessionId, status: 'IN_REVIEW' });
+      const minutes = (await repository.findById(row.id))!;
+      return { id: row.id, minutes };
+    }
+
+    function signedBy(minutes: Minutes, publicId: string): Minutes {
+      return minutes.sign(
+        {
+          signedBy: 'user-pres',
+          file: {
+            provider: 'in-memory',
+            publicId,
+            url: `https://files.example.test/${publicId}.pdf`,
+            mimeType: 'application/pdf',
+            sizeBytes: 2048,
+            sha256: 'c'.repeat(64),
+          },
+        },
+        SIGNED_AT,
+      );
+    }
+
+    it('signs only while in review at the expected updatedAt and links the stored file', async () => {
+      const { id, minutes } = await createInReviewMinutes();
+      const publicId = `minutes-signed/${randomUUID()}`;
+
+      expect(
+        await repository.sign(signedBy(minutes, publicId), {
+          expectedUpdatedAt: minutes.updatedAt,
+          updatedBy: 'user-pres',
+        }),
+      ).toBe(true);
+
+      const persisted = await repository.findById(id);
+      expect(persisted?.status).toBe('SIGNED');
+      expect(persisted?.updatedAt).toEqual(SIGNED_AT);
+      expect(persisted?.signature).toEqual({
+        signedAt: SIGNED_AT,
+        signedBy: 'user-pres',
+        file: {
+          provider: 'in-memory',
+          publicId,
+          url: `https://files.example.test/${publicId}.pdf`,
+          mimeType: 'application/pdf',
+          sizeBytes: 2048,
+          sha256: 'c'.repeat(64),
+        },
+      });
+      const bySession = await repository.findBySessionId(minutes.sessionId);
+      expect(bySession?.signature?.file.sha256).toBe('c'.repeat(64));
+    }, 5_000);
+
+    it('reads minutes that were never signed with a null signature', async () => {
+      const { minutes } = await createInReviewMinutes();
+
+      expect(minutes.signature).toBeNull();
+    }, 5_000);
+
+    it('returns false and leaves no stored file when the state or updatedAt do not match', async () => {
+      const { id, minutes } = await createInReviewMinutes();
+      const publicId = `minutes-signed/${randomUUID()}`;
+
+      expect(
+        await repository.sign(signedBy(minutes, publicId), {
+          expectedUpdatedAt: new Date('2020-01-01T00:00:00.000Z'),
+          updatedBy: 'user-pres',
+        }),
+      ).toBe(false);
+
+      expect((await repository.findById(id))?.status).toBe('IN_REVIEW');
+      expect(await prisma.storedFile.count({ where: { publicId } })).toBe(0);
+    }, 5_000);
+
+    it('lets exactly one of N simultaneous signatures win in every round', async () => {
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const { id, minutes } = await createInReviewMinutes();
+        const prefix = `minutes-signed/${randomUUID()}`;
+
+        const results = await Promise.all(
+          Array.from({ length: 5 }, (_, index) =>
+            repository.sign(signedBy(minutes, `${prefix}-${index}`), {
+              expectedUpdatedAt: minutes.updatedAt,
+              updatedBy: `user-${index}`,
+            }),
+          ),
+        );
+
+        expect(results.filter(Boolean)).toHaveLength(1);
+        expect(await prisma.storedFile.count({ where: { publicId: { startsWith: prefix } } })).toBe(
+          1,
+        );
+        const persisted = await repository.findById(id);
+        expect(persisted?.status).toBe('SIGNED');
+        expect(persisted?.signature?.file.publicId.startsWith(prefix)).toBe(true);
+      }
+    }, 5_000);
+  });
 });

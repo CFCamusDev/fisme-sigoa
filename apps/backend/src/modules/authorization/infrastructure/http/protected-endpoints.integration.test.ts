@@ -605,6 +605,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'acta.editar',
   },
   {
+    method: 'post',
+    openApiPath: '/minutes/{id}/sign',
+    requestPath: '/minutes/min-1/sign',
+    requiredPermission: 'acta.firmar',
+  },
+  {
     method: 'delete',
     openApiPath: '/evidences/{id}',
     requestPath: '/evidences/ev-1',

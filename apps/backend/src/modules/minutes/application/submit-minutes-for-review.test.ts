@@ -57,6 +57,7 @@ function buildMinutes(
     },
     reviewSnapshot: null,
     returnComment,
+    signature: null,
     correctedMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,
