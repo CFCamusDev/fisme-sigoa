@@ -123,6 +123,9 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
   const postReview = (token: string, id: string) =>
     request(app).post(`/minutes/${id}/review`).set('Authorization', `Bearer ${token}`);
 
+  const postReturn = (token: string, id: string) =>
+    request(app).post(`/minutes/${id}/return`).set('Authorization', `Bearer ${token}`);
+
   describe('POST /minutes/:id/review', () => {
     it('submits a draft minutes for review and freezes signers', async () => {
       const member = await createActor(['COMMITTEE_MEMBER']);
@@ -283,6 +286,171 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
             where: { entity: 'Minutes', entityId: dto.id, action: 'STATE_CHANGE' },
           }),
         ).toBe(1);
+      }
+    }, 5_000);
+  });
+
+  describe('POST /minutes/:id/return', () => {
+    async function createInReviewMinutes(token: string) {
+      const { dto, fixture, programId } = await createDraftMinutes(token, '2026-06-15');
+      await seedCommittee({
+        programId,
+        periodStart: '2026-01-01',
+        periodEnd: '2026-12-31',
+        members: [{ fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+      });
+      const res = await postReview(token, dto.id).send({ expectedUpdatedAt: dto.updatedAt });
+      expect(res.status).toBe(200);
+      return { dto: minutesDtoSchema.parse(res.body), fixture };
+    }
+
+    it('returns minutes in review to draft with a comment and clears the snapshot', async () => {
+      const member = await createActor(['COMMITTEE_MEMBER']);
+      const { dto } = await createInReviewMinutes(member.token);
+
+      const res = await postReturn(member.token, dto.id).send({
+        expectedUpdatedAt: dto.updatedAt,
+        comment: '  Revisar el acuerdo 2  ',
+      });
+
+      expect(res.status).toBe(200);
+      const returned = minutesDtoSchema.parse(res.body);
+      expect(returned.status).toBe('DRAFT');
+      expect(returned.reviewSnapshot).toBeNull();
+      expect(returned.returnComment).toBe('Revisar el acuerdo 2');
+
+      expect(
+        await prisma.auditLog.count({
+          where: { entity: 'Minutes', entityId: dto.id, action: 'STATE_CHANGE' },
+        }),
+      ).toBe(2);
+    }, 5_000);
+
+    it('rejects invalid input (400), unauthenticated (401), forbidden (403) and missing minutes (404)', async () => {
+      const member = await createActor(['COMMITTEE_MEMBER']);
+      const teacher = await createActor(['TEACHER']);
+      const { dto } = await createInReviewMinutes(member.token);
+
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: '',
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: '   ',
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: 'a'.repeat(1001),
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: 'Válido',
+            extra: true,
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: 'invalid',
+            comment: 'Válido',
+          })
+        ).status,
+      ).toBe(400);
+
+      expect((await request(app).post(`/minutes/${dto.id}/return`).send({})).status).toBe(401);
+      expect(
+        (
+          await postReturn(teacher.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: 'Válido',
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await postReturn(member.token, 'missing-id').send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: 'Válido',
+          })
+        ).status,
+      ).toBe(404);
+    }, 5_000);
+
+    it('returns 409 when status is not IN_REVIEW, updatedAt is stale, or execution is closed', async () => {
+      const member = await createActor(['COMMITTEE_MEMBER']);
+      const { dto: draftDto } = await createDraftMinutes(member.token, '2026-06-15');
+      expect(
+        (
+          await postReturn(member.token, draftDto.id).send({
+            expectedUpdatedAt: draftDto.updatedAt,
+            comment: 'Motivo',
+          })
+        ).status,
+      ).toBe(409);
+
+      const { dto, fixture } = await createInReviewMinutes(member.token);
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: '2020-01-01T00:00:00.000Z',
+            comment: 'Motivo',
+          })
+        ).status,
+      ).toBe(409);
+
+      await prisma.processExecution.update({
+        where: { id: fixture.processExecutionId },
+        data: { status: 'CLOSED' },
+      });
+      expect(
+        (
+          await postReturn(member.token, dto.id).send({
+            expectedUpdatedAt: dto.updatedAt,
+            comment: 'Motivo',
+          })
+        ).status,
+      ).toBe(409);
+    }, 5_000);
+
+    it('lets exactly one of N simultaneous returns win across 3 rounds', async () => {
+      const member = await createActor(['COMMITTEE_MEMBER']);
+
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const { dto } = await createInReviewMinutes(member.token);
+
+        const responses = await Promise.all(
+          Array.from({ length: CONCURRENCY }, (_, index) =>
+            postReturn(member.token, dto.id).send({
+              expectedUpdatedAt: dto.updatedAt,
+              comment: `Observación ${index}`,
+            }),
+          ),
+        );
+
+        const statuses = responses.map((r) => r.status).sort((a, b) => a - b);
+        expect(statuses).toEqual([200, 409, 409, 409, 409]);
+        // 1 STATE_CHANGE por el envío + 1 STATE_CHANGE por la devolución ganadora = 2.
+        expect(
+          await prisma.auditLog.count({
+            where: { entity: 'Minutes', entityId: dto.id, action: 'STATE_CHANGE' },
+          }),
+        ).toBe(2);
       }
     }, 5_000);
   });
