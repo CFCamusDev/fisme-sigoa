@@ -14,6 +14,7 @@ export interface SessionsTableProps {
   readonly onEdit: (session: SessionDto) => void;
   readonly onManageAttendees?: (session: SessionDto) => void;
   readonly onOpenSurveys?: (session: SessionDto) => void;
+  readonly onOpenMinutes?: (session: SessionDto) => void;
   readonly onOpenConvocation?: (session: SessionDto) => void;
   readonly onOpenEvidences?: (session: SessionDto) => void;
 }
@@ -25,12 +26,17 @@ export function SessionsTable({
   onEdit,
   onManageAttendees,
   onOpenSurveys,
+  onOpenMinutes,
   onOpenConvocation,
   onOpenEvidences,
 }: SessionsTableProps) {
   const { allowed: canEditSession } = usePermission('sesion.editar', 'GLOBAL');
   const { allowed: canViewSurveys } = usePermission('encuesta.ver', 'GLOBAL');
-  const showActionsColumn = canEditSession || (Boolean(onOpenSurveys) && canViewSurveys);
+  const { allowed: canViewMinutes } = usePermission('acta.ver', 'GLOBAL');
+  const showActionsColumn =
+    canEditSession ||
+    (Boolean(onOpenSurveys) && canViewSurveys) ||
+    (Boolean(onOpenMinutes) && canViewMinutes);
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card text-card-foreground">
       <table className="w-full border-collapse text-left text-sm">
@@ -135,6 +141,18 @@ export function SessionsTable({
                               onClick={() => onOpenSurveys(session)}
                             >
                               Encuestas
+                            </Button>
+                          </Can>
+                        )}
+                        {onOpenMinutes && (
+                          <Can permission="acta.ver" scope="GLOBAL">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onOpenMinutes(session)}
+                            >
+                              Acta
                             </Button>
                           </Can>
                         )}
