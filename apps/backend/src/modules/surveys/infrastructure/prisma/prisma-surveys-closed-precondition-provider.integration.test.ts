@@ -66,7 +66,11 @@ describe('PrismaSurveysClosedPreconditionProvider Integration (PostgreSQL real, 
 
   it('ignores the surveys of sessions linked to another execution', async () => {
     const executionId = await seedExecutionWithSurveys(['CLOSED']);
-    await createSurveyTestCatalogAndExecution(prisma, { executionId: 'exec-other' });
+    await createSurveyTestCatalogAndExecution(prisma, {
+      programId: 'prog-other',
+      catalogVersionId: 'cat-ver-other',
+      executionId: 'exec-other',
+    });
     const otherSession = await createSurveyTestSession(prisma, {
       id: 'sess-other',
       startTime: '15:00',
