@@ -155,7 +155,7 @@ export function MinutesReviewActions({ minutes, disabled = false }: MinutesRevie
       </div>
 
       {actionError && (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="danger" role="alert">
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
