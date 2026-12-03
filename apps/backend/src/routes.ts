@@ -267,6 +267,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       clock: deps.clock,
     }),
   );
+  const fileStorage = deps.fileStorage ?? createFileStorage(deps.env);
   app.use(
     '/resolutions',
     createResolutionsModule({
@@ -276,7 +277,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
-      fileStorage: deps.fileStorage ?? createFileStorage(deps.env),
+      fileStorage,
       resolutionApprovedSubscribers: [
         createCatalogActivationSubscriber({
           unitOfWork: deps.unitOfWork,
@@ -386,10 +387,12 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     permissionChecker: authorizationServices.authorizer,
     emailSender,
     logoUrlResolver,
+    fileStorage,
     logger: deps.logger,
     clock: deps.clock,
   });
   app.use('/sessions', sessionsModule.sessions);
+  app.use('/sessions', sessionsModule.sessionEvidences);
   app.use('/process-executions', sessionsModule.executionSessions);
   const surveysModule = createSurveysModule({
     unitOfWork: deps.unitOfWork,

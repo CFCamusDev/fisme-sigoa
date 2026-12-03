@@ -11,9 +11,14 @@ import { ListSessionAttendeesUseCase } from './application/list-session-attendee
 import { ListSessionsByExecutionUseCase } from './application/list-sessions-by-execution.js';
 import { RegisterAttendeesUseCase } from './application/register-attendees.js';
 import { RegisterSessionUseCase } from './application/register-session.js';
+import { ListSessionEvidencesUseCase } from './application/list-session-evidences.js';
 import { RetryConvocationUseCase } from './application/retry-convocation.js';
+import { UploadSessionEvidenceUseCase } from './application/upload-session-evidence.js';
+import type { FileStorage } from '../../shared/storage/file-storage.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
 import { createExecutionSessionsRouter } from './infrastructure/http/execution-sessions.routes.js';
+import { SessionEvidencesController } from './infrastructure/http/session-evidences.controller.js';
+import { createSessionEvidencesRouter } from './infrastructure/http/session-evidences.routes.js';
 import { SessionsController } from './infrastructure/http/sessions.controller.js';
 import {
   createSessionsRouter,
@@ -25,6 +30,7 @@ import {
 } from './infrastructure/email/email-convocation-mailer.js';
 import { PrismaAttendeeRepository } from './infrastructure/prisma/prisma-attendee-repository.js';
 import { PrismaConvocationActorReader } from './infrastructure/prisma/prisma-convocation-actor-reader.js';
+import { PrismaSessionEvidenceRepository } from './infrastructure/prisma/prisma-session-evidence-repository.js';
 import { PrismaSessionConvocationRecipientReader } from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
 import { PrismaSessionConvocationRepository } from './infrastructure/prisma/prisma-session-convocation-repository.js';
 import { PrismaSessionExecutionRepository } from './infrastructure/prisma/prisma-session-execution-repository.js';
@@ -32,6 +38,7 @@ import { PrismaSessionListMemberReader } from './infrastructure/prisma/prisma-se
 import { PrismaSessionProcessExecutionReader } from './infrastructure/prisma/prisma-session-process-execution-reader.js';
 import { PrismaSessionRepository } from './infrastructure/prisma/prisma-session-repository.js';
 import { PrismaSessionStakeholderListReader } from './infrastructure/prisma/prisma-session-stakeholder-list-reader.js';
+import { FileStorageSessionEvidenceStorage } from './infrastructure/storage/file-storage-session-evidence-storage.js';
 
 export interface SessionsModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -45,6 +52,7 @@ export interface SessionsModuleDependencies {
   readonly permissionChecker: SessionPermissionChecker;
   readonly emailSender: EmailSender;
   readonly logoUrlResolver: LogoUrlResolver;
+  readonly fileStorage: FileStorage;
   readonly logger?: ConvocationMailerLogger;
   readonly clock?: () => Date;
 }
@@ -52,11 +60,12 @@ export interface SessionsModuleDependencies {
 export interface SessionsModuleRouters {
   readonly sessions: Router;
   readonly executionSessions: Router;
+  readonly sessionEvidences: Router;
 }
 
 export function createSessionsModule(deps?: SessionsModuleDependencies): SessionsModuleRouters {
   if (!deps) {
-    return { sessions: Router(), executionSessions: Router() };
+    return { sessions: Router(), executionSessions: Router(), sessionEvidences: Router() };
   }
 
   const sessionRepository = new PrismaSessionRepository(deps.dbProvider);
@@ -151,6 +160,32 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     clock: deps.clock,
   });
 
+  const evidenceRepository = new PrismaSessionEvidenceRepository(deps.dbProvider);
+  const evidenceStorage = new FileStorageSessionEvidenceStorage(deps.fileStorage);
+
+  const uploadSessionEvidenceUseCase = new UploadSessionEvidenceUseCase({
+    sessionRepository,
+    processExecutionReader,
+    evidenceRepository,
+    evidenceStorage,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    logger: deps.logger,
+    clock: deps.clock,
+  });
+
+  const listSessionEvidencesUseCase = new ListSessionEvidencesUseCase({
+    sessionRepository,
+    evidenceRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
+  const evidencesController = new SessionEvidencesController({
+    uploadSessionEvidenceUseCase,
+    listSessionEvidencesUseCase,
+  });
+
   const controller = new SessionsController({
     getSessionConvocationsUseCase,
     convokeSessionUseCase,
@@ -165,6 +200,11 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
   return {
     sessions: createSessionsRouter({
       controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    sessionEvidences: createSessionEvidencesRouter({
+      controller: evidencesController,
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
     }),
@@ -213,3 +253,14 @@ export * from './application/retry-convocation.js';
 export * from './application/get-session-convocations.js';
 export * from './domain/policies/convocation-block-reason.js';
 export * from './infrastructure/prisma/prisma-convocation-actor-reader.js';
+export * from './domain/entities/session-evidence.js';
+export * from './domain/policies/evidence-upload-rules.js';
+export * from './application/session-evidence-dto.js';
+export * from './application/upload-session-evidence.js';
+export * from './application/upload-session-evidence.types.js';
+export * from './application/list-session-evidences.js';
+export * from './application/list-session-evidences.types.js';
+export * from './infrastructure/http/session-evidences.routes.js';
+export * from './infrastructure/http/session-evidences.controller.js';
+export * from './infrastructure/prisma/prisma-session-evidence-repository.js';
+export * from './infrastructure/storage/file-storage-session-evidence-storage.js';
