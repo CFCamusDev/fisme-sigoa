@@ -9824,6 +9824,144 @@
         }
       }
     },
+    "/sessions/{id}/evidences/links": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Registrar un enlace como evidencia de la sesión",
+        "description": "Registra un enlace http(s) como evidencia de la sesión, con su descripción (RF-041). No hay archivo: en una transacción con la sesión bloqueada se comprueba el tope de 30 evidencias por sesión, se guarda la evidencia de tipo LINK y se audita CREATE. No admite cambios si algún proceso vinculado está Cerrado o Anulado (409). Requiere el permiso 'sesion.editar' con alcance GLOBAL (HU-041, RF-041, RS-002, RS-020).",
+        "operationId": "addSessionEvidenceLink",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador de la sesión."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["description", "url"],
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "description": "Enlace que empieza con http:// o https://."
+                  }
+                }
+              },
+              "example": {
+                "description": "Grabación de la reunión",
+                "url": "https://meet.example.test/grabacion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidencia registrada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEvidence"
+                },
+                "example": {
+                  "id": "ev_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "kind": "LINK",
+                  "description": "Grabación de la reunión",
+                  "fileName": null,
+                  "url": "https://meet.example.test/grabacion",
+                  "mimeType": null,
+                  "sizeBytes": null,
+                  "sha256": null,
+                  "uploadedById": "user_cuid_1",
+                  "createdAt": "2026-12-02T15:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Enlace inválido (no http/https o demasiado largo), descripción ausente o campos desconocidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La sesión alcanzó el máximo de evidencias o un proceso vinculado no está abierto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/evidences/{id}": {
       "delete": {
         "tags": ["Sessions"],
@@ -17661,27 +17799,29 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["PHOTO", "SCREENSHOT", "PDF"]
+            "enum": ["PHOTO", "SCREENSHOT", "PDF", "LINK"]
           },
           "description": {
             "type": "string"
           },
           "fileName": {
-            "type": "string"
+            "type": ["string", "null"],
+            "description": "Nombre original del archivo; nulo en una evidencia por enlace."
           },
           "url": {
-            "type": "string"
+            "type": "string",
+            "description": "Dirección del archivo almacenado o enlace externo."
           },
           "mimeType": {
-            "type": "string",
-            "enum": ["image/jpeg", "image/png", "application/pdf"]
+            "type": ["string", "null"],
+            "enum": ["image/jpeg", "image/png", "application/pdf", null]
           },
           "sizeBytes": {
-            "type": "integer",
+            "type": ["integer", "null"],
             "minimum": 0
           },
           "sha256": {
-            "type": "string",
+            "type": ["string", "null"],
             "pattern": "^[0-9a-f]{64}$"
           },
           "uploadedById": {

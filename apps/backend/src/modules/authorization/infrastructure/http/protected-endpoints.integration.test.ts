@@ -563,6 +563,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'sesion.editar',
   },
   {
+    method: 'post',
+    openApiPath: '/sessions/{id}/evidences/links',
+    requestPath: '/sessions/sess-1/evidences/links',
+    requiredPermission: 'sesion.editar',
+  },
+  {
     method: 'get',
     openApiPath: '/sessions/{id}/evidences',
     requestPath: '/sessions/sess-1/evidences',
