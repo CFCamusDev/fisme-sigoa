@@ -4,7 +4,9 @@ import {
   generateMinutesBodySchema,
   minutesIdParamSchema,
   minutesQuerySchema,
+  returnMinutesToDraftBodySchema,
   sessionIdParamSchema,
+  submitMinutesForReviewBodySchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -62,6 +64,32 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
       body: editMinutesBodySchema,
     }),
     deps.controller.editMinutes,
+  );
+
+  // POST /minutes/:id/review (HU-044, CA1, RF-044, RS-002, RS-020, RS-034, RNF-008, RNF-009)
+  router.post(
+    '/:id/review',
+    deps.authenticate,
+    deps.requirePermission('acta.enviar_revision', 'GLOBAL'),
+    validateRequest({
+      params: minutesIdParamSchema,
+      query: editMinutesQuerySchema,
+      body: submitMinutesForReviewBodySchema,
+    }),
+    deps.controller.submitForReview,
+  );
+
+  // POST /minutes/:id/return (HU-044, CA2, RF-044, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/return',
+    deps.authenticate,
+    deps.requirePermission('acta.editar', 'GLOBAL'),
+    validateRequest({
+      params: minutesIdParamSchema,
+      query: editMinutesQuerySchema,
+      body: returnMinutesToDraftBodySchema,
+    }),
+    deps.controller.returnToDraft,
   );
 
   return router;

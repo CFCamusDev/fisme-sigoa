@@ -99,6 +99,30 @@ export const minutesContributionTargetSchema = z
   .strict();
 export type MinutesContributionTargetDto = z.infer<typeof minutesContributionTargetSchema>;
 
+export const MINUTES_SIGNER_POSITIONS = ['PRESIDENT', 'MEMBER'] as const;
+export const minutesSignerPositionSchema = z.enum(MINUTES_SIGNER_POSITIONS, {
+  message: 'El cargo del firmante no es válido',
+});
+export type MinutesSignerPositionValue = z.infer<typeof minutesSignerPositionSchema>;
+
+export const minutesReviewSignerSchema = z
+  .object({
+    fullName: z.string().min(1),
+    degree: z.string().nullable(),
+    position: minutesSignerPositionSchema,
+  })
+  .strict();
+export type MinutesReviewSignerDto = z.infer<typeof minutesReviewSignerSchema>;
+
+/** Snapshot público de firmantes congelado al enviar el acta a revisión (sin ids internos, D10). */
+export const minutesReviewSnapshotSchema = z
+  .object({
+    frozenAt: isoDateTimeSchema,
+    signers: z.array(minutesReviewSignerSchema),
+  })
+  .strict();
+export type MinutesReviewSnapshotDto = z.infer<typeof minutesReviewSnapshotSchema>;
+
 export const minutesDtoSchema = z
   .object({
     id: idSchema,
@@ -110,6 +134,8 @@ export const minutesDtoSchema = z
     templateVersion: minutesTemplateVersionSchema,
     correctedMinutesId: idSchema.nullable(),
     content: minutesContentSchema,
+    reviewSnapshot: minutesReviewSnapshotSchema.nullable(),
+    returnComment: z.string().nullable(),
     contributions: z.array(minutesContributionDtoSchema),
     contributionTargets: z.array(minutesContributionTargetSchema),
     createdById: z.string().min(1),
@@ -124,6 +150,7 @@ export const MAX_MINUTES_AGENDA_POINTS = 50;
 export const MAX_MINUTES_AGENDA_ITEM_LENGTH = 500;
 export const MAX_MINUTES_CONTRIBUTIONS = 200;
 export const MAX_MINUTES_CONTRIBUTION_TEXT_LENGTH = 20_000;
+export const MAX_MINUTES_RETURN_COMMENT_LENGTH = 1000;
 
 /** `PATCH /minutes/:id`: parámetro de ruta (RF-043). */
 export const minutesIdParamSchema = z.object({ id: idSchema }).strict();
@@ -177,3 +204,27 @@ export const editMinutesBodySchema = z
   })
   .strict();
 export type EditMinutesBody = z.infer<typeof editMinutesBodySchema>;
+
+/** `POST /minutes/:id/review`: envía el acta en Borrador a revisión (RF-044). */
+export const submitMinutesForReviewBodySchema = z
+  .object({
+    expectedUpdatedAt: isoDateTimeSchema,
+  })
+  .strict();
+export type SubmitMinutesForReviewBody = z.infer<typeof submitMinutesForReviewBodySchema>;
+
+/** `POST /minutes/:id/return`: devuelve el acta En revisión a Borrador con comentario obligatorio (RF-044). */
+export const returnMinutesToDraftBodySchema = z
+  .object({
+    expectedUpdatedAt: isoDateTimeSchema,
+    comment: z
+      .string({ message: 'El comentario de devolución es obligatorio' })
+      .trim()
+      .min(1, 'El comentario de devolución es obligatorio')
+      .max(
+        MAX_MINUTES_RETURN_COMMENT_LENGTH,
+        `El comentario de devolución no puede superar los ${MAX_MINUTES_RETURN_COMMENT_LENGTH} caracteres`,
+      ),
+  })
+  .strict();
+export type ReturnMinutesToDraftBody = z.infer<typeof returnMinutesToDraftBodySchema>;

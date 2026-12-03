@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import { server } from '@/test/msw/server';
 import { makeMinutes } from '../test/minutes-fixtures';
-import { editMinutes, generateMinutes, getSessionMinutes } from './minutes-api';
+import {
+  editMinutes,
+  generateMinutes,
+  getSessionMinutes,
+  returnMinutesToDraft,
+  submitMinutesForReview,
+} from './minutes-api';
 
 describe('minutes API client (HU-042, T-042-13)', () => {
   it('parses the minutes of a session', async () => {
@@ -108,5 +114,61 @@ describe('editMinutes (HU-043, T-043-06)', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(409);
+  });
+});
+
+describe('submitMinutesForReview and returnMinutesToDraft (HU-044, T-044-08)', () => {
+  it('posts expectedUpdatedAt to /minutes/:id/review and parses the updated minutes', async () => {
+    let received: unknown;
+    const inReview = makeMinutes({
+      status: 'IN_REVIEW',
+      reviewSnapshot: {
+        frozenAt: '2026-12-12T09:00:00.000Z',
+        signers: [{ fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+      },
+    });
+    server.use(
+      http.post('*/minutes/min-1/review', async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(inReview);
+      }),
+    );
+
+    const result = await submitMinutesForReview('min-1', {
+      expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+    });
+
+    expect(received).toEqual({ expectedUpdatedAt: '2026-12-11T10:30:00.000Z' });
+    expect(result.status).toBe('IN_REVIEW');
+    expect(result.reviewSnapshot?.signers).toHaveLength(1);
+  });
+
+  it('posts comment and expectedUpdatedAt to /minutes/:id/return and rejects blank comment', async () => {
+    await expect(
+      returnMinutesToDraft('min-1', {
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: '   ',
+      }),
+    ).rejects.toThrow();
+
+    let received: unknown;
+    const returned = makeMinutes({ status: 'DRAFT', returnComment: 'Corregir punto 2' });
+    server.use(
+      http.post('*/minutes/min-1/return', async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(returned);
+      }),
+    );
+
+    const result = await returnMinutesToDraft('min-1', {
+      expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+      comment: '  Corregir punto 2  ',
+    });
+
+    expect(received).toEqual({
+      expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+      comment: 'Corregir punto 2',
+    });
+    expect(result.returnComment).toBe('Corregir punto 2');
   });
 });

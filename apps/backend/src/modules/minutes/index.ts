@@ -5,6 +5,8 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { EditMinutesUseCase } from './application/edit-minutes.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
 import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
+import { ReturnMinutesToDraftUseCase } from './application/return-minutes-to-draft.js';
+import { SubmitMinutesForReviewUseCase } from './application/submit-minutes-for-review.js';
 import type { MinutesPermissionChecker } from './domain/ports/index.js';
 import { MinutesController } from './infrastructure/http/minutes.controller.js';
 import {
@@ -12,6 +14,7 @@ import {
   createMinutesRouter,
 } from './infrastructure/http/minutes.routes.js';
 import { PrismaMinutesCatalogReader } from './infrastructure/prisma/prisma-minutes-catalog-reader.js';
+import { PrismaMinutesCommitteeReader } from './infrastructure/prisma/prisma-minutes-committee-reader.js';
 import { PrismaMinutesContributionRepository } from './infrastructure/prisma/prisma-minutes-contribution-repository.js';
 import { PrismaMinutesRepository } from './infrastructure/prisma/prisma-minutes-repository.js';
 import { PrismaMinutesSourceReader } from './infrastructure/prisma/prisma-minutes-source-reader.js';
@@ -43,6 +46,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
   const sourceReader = new PrismaMinutesSourceReader(deps.dbProvider);
   const templateReader = new PrismaMinutesTemplateReader(deps.dbProvider);
   const catalogReader = new PrismaMinutesCatalogReader(deps.dbProvider);
+  const committeeReader = new PrismaMinutesCommitteeReader(deps.dbProvider);
   const minutesRepository = new PrismaMinutesRepository(deps.dbProvider);
   const contributionRepository = new PrismaMinutesContributionRepository(deps.dbProvider);
 
@@ -75,10 +79,33 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     auditLogger: deps.auditLogger,
     clock: deps.clock,
   });
+  const submitMinutesForReviewUseCase = new SubmitMinutesForReviewUseCase({
+    minutesRepository,
+    contributionRepository,
+    sourceReader,
+    templateReader,
+    committeeReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+  const returnMinutesToDraftUseCase = new ReturnMinutesToDraftUseCase({
+    minutesRepository,
+    contributionRepository,
+    sourceReader,
+    templateReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
   const controller = new MinutesController({
     generateMinutesUseCase,
     getSessionMinutesUseCase,
     editMinutesUseCase,
+    submitMinutesForReviewUseCase,
+    returnMinutesToDraftUseCase,
   });
   const routerDeps = {
     controller,

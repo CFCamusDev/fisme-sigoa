@@ -33,6 +33,8 @@ export function makeMinutes(overrides: Partial<MinutesDto> = {}): MinutesDto {
       attendees: [{ number: 1, name: 'Ana Prueba', role: 'Docente' }],
       results: [],
     },
+    reviewSnapshot: null,
+    returnComment: null,
     contributions: [
       {
         id: 'c-1',

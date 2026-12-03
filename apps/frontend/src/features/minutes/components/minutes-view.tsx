@@ -2,6 +2,7 @@ import type { MinutesDto } from '@sigoa/shared';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
 import { Can } from '@/components/common/can';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   MINUTES_CONTRIBUTION_KIND_LABELS,
@@ -12,6 +13,7 @@ import {
   formatMinutesPercentage,
 } from '../lib/minutes-labels';
 import { MinutesEditor } from './minutes-editor';
+import { MinutesReviewActions } from './minutes-review-actions';
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   const headingId = useId();
@@ -79,19 +81,51 @@ export function MinutesView({ minutes }: MinutesViewProps) {
         </p>
       </Section>
 
-      {minutes.status === 'DRAFT' && (
-        <Can permission="acta.editar" scope="GLOBAL">
-          {editing ? (
+      {minutes.status === 'DRAFT' && minutes.returnComment && (
+        <Alert className="border-border bg-muted text-muted-foreground">
+          <AlertTitle className="text-foreground">Devuelta a Borrador</AlertTitle>
+          <AlertDescription>{minutes.returnComment}</AlertDescription>
+        </Alert>
+      )}
+
+      {minutes.status === 'DRAFT' ? (
+        editing ? (
+          <Can permission="acta.editar" scope="GLOBAL">
             <MinutesEditor minutes={minutes} onClose={closeEditor} />
-          ) : (
-            <div>
+          </Can>
+        ) : (
+          <div className="flex flex-wrap items-start gap-2">
+            <Can permission="acta.editar" scope="GLOBAL">
               <Button ref={editButtonRef} type="button" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden="true" />
                 <span>Editar acta</span>
               </Button>
-            </div>
-          )}
-        </Can>
+            </Can>
+            <MinutesReviewActions minutes={minutes} />
+          </div>
+        )
+      ) : (
+        <MinutesReviewActions minutes={minutes} />
+      )}
+
+      {minutes.status === 'IN_REVIEW' && minutes.reviewSnapshot && (
+        <Section title="Firmantes congelados">
+          <p className="text-muted-foreground text-sm">
+            Congelado el {formatMinutesDateTime(minutes.reviewSnapshot.frozenAt)}
+          </p>
+          <ul className="space-y-1 text-sm">
+            {minutes.reviewSnapshot.signers.map((signer, index) => (
+              <li key={`${signer.fullName}-${index}`} className="flex items-center gap-2">
+                <span className="font-medium">
+                  {signer.degree ? `${signer.degree} ${signer.fullName}` : signer.fullName}
+                </span>
+                <span className="text-muted-foreground">
+                  — {signer.position === 'PRESIDENT' ? 'Presidente' : 'Miembro'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
 
       <Section title="Información general">

@@ -1,8 +1,35 @@
+import { InvalidMinutesDataError } from '../errors/invalid-minutes-data-error.js';
+import { MinutesCommitteeNotInForceError } from '../errors/minutes-committee-not-in-force-error.js';
+import { MinutesNotDraftError } from '../errors/minutes-not-draft-error.js';
 import { MinutesNotEditableError } from '../errors/minutes-not-editable-error.js';
-import type { MinutesContent } from '../policies/minutes-content.js';
+import { MinutesNotInReviewError } from '../errors/minutes-not-in-review-error.js';
+import type { MinutesContent, MinutesSurveyResults } from '../policies/minutes-content.js';
 import type { MinutesNumber } from '../value-objects/minutes-number.js';
 
 export type MinutesStatus = 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED';
+
+export type MinutesSignerPosition = 'PRESIDENT' | 'MEMBER';
+
+export interface MinutesReviewSigner {
+  readonly memberId: string;
+  readonly fullName: string;
+  readonly degree: string | null;
+  readonly position: MinutesSignerPosition;
+  readonly userId: string | null;
+}
+
+/** Snapshot inmutable de firmantes y resultados congelado al enviar el acta a revisión (RF-044, RS-034). */
+export interface MinutesReviewSnapshot {
+  readonly frozenAt: string;
+  readonly committeeId: string;
+  readonly signers: readonly MinutesReviewSigner[];
+  readonly results: readonly MinutesSurveyResults[];
+}
+
+export interface SubmitMinutesForReviewInput {
+  readonly committeeId: string;
+  readonly signers: readonly MinutesReviewSigner[];
+}
 
 export interface MinutesProps {
   readonly id: string;
@@ -14,6 +41,8 @@ export interface MinutesProps {
   readonly status: MinutesStatus;
   readonly templateVersionId: string;
   readonly content: MinutesContent;
+  readonly reviewSnapshot: MinutesReviewSnapshot | null;
+  readonly returnComment: string | null;
   readonly correctedMinutesId: string | null;
   readonly createdBy: string;
   readonly createdAt: Date;
@@ -46,6 +75,8 @@ export class Minutes {
       status: 'DRAFT',
       templateVersionId: input.templateVersionId,
       content: input.content,
+      reviewSnapshot: null,
+      returnComment: null,
       correctedMinutesId: null,
       createdBy: input.createdBy,
       createdAt: input.createdAt,
@@ -75,6 +106,54 @@ export class Minutes {
     });
   }
 
+  /**
+   * Envía un acta en Borrador a revisión (RF-044, RS-034). Congela los resultados del acta y los
+   * firmantes del Comité vigente en la fecha de la sesión, y limpia cualquier comentario de devolución previo.
+   */
+  submitForReview(input: SubmitMinutesForReviewInput, now: Date): Minutes {
+    if (this.props.status !== 'DRAFT') {
+      throw new MinutesNotDraftError();
+    }
+    if (input.signers.length === 0) {
+      throw new MinutesCommitteeNotInForceError();
+    }
+    return new Minutes({
+      ...this.props,
+      status: 'IN_REVIEW',
+      reviewSnapshot: {
+        frozenAt: now.toISOString(),
+        committeeId: input.committeeId,
+        signers: input.signers.map((signer) => ({ ...signer })),
+        results: structuredClone(this.props.content.results),
+      },
+      returnComment: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * Devuelve un acta En revisión a Borrador con un comentario obligatorio (RF-044, CA2).
+   * Descarta el snapshot vigente (la auditoría conserva el historial); al reenviar se congela uno nuevo.
+   */
+  returnToDraft(comment: string, now: Date): Minutes {
+    if (this.props.status !== 'IN_REVIEW') {
+      throw new MinutesNotInReviewError();
+    }
+    const trimmed = comment.trim();
+    if (trimmed.length === 0 || trimmed.length > 1000) {
+      throw new InvalidMinutesDataError(
+        'El comentario de devolución es obligatorio y debe tener entre 1 y 1000 caracteres.',
+      );
+    }
+    return new Minutes({
+      ...this.props,
+      status: 'DRAFT',
+      reviewSnapshot: null,
+      returnComment: trimmed,
+      updatedAt: now,
+    });
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -101,6 +180,12 @@ export class Minutes {
   }
   get content(): MinutesContent {
     return this.props.content;
+  }
+  get reviewSnapshot(): MinutesReviewSnapshot | null {
+    return this.props.reviewSnapshot;
+  }
+  get returnComment(): string | null {
+    return this.props.returnComment;
   }
   get correctedMinutesId(): string | null {
     return this.props.correctedMinutesId;

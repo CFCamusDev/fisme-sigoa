@@ -7,6 +7,8 @@ import {
   minutesIdParamSchema,
   minutesQuerySchema,
   minutesStatusSchema,
+  returnMinutesToDraftBodySchema,
+  submitMinutesForReviewBodySchema,
 } from './minutes.js';
 
 function buildDto(overrides: Record<string, unknown> = {}) {
@@ -38,6 +40,8 @@ function buildDto(overrides: Record<string, unknown> = {}) {
       attendees: [{ number: 1, name: 'Ana Prueba', role: null }],
       results: [],
     },
+    reviewSnapshot: null,
+    returnComment: null,
     contributions: [],
     contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
     createdById: 'user-1',
@@ -208,5 +212,84 @@ describe('editMinutesBodySchema (HU-043)', () => {
     expect(minutesIdParamSchema.safeParse({ id: 'min-1', extra: 1 }).success).toBe(false);
     expect(editMinutesQuerySchema.safeParse({}).success).toBe(true);
     expect(editMinutesQuerySchema.safeParse({ page: 1 }).success).toBe(false);
+  });
+
+  it('accepts reviewSnapshot and returnComment in minutesDtoSchema when populated', () => {
+    const parsed = minutesDtoSchema.safeParse(
+      buildDto({
+        status: 'IN_REVIEW',
+        reviewSnapshot: {
+          frozenAt: '2026-12-12T09:00:00.000Z',
+          signers: [
+            { fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' },
+            { fullName: 'Ing. Carlos Vega', degree: null, position: 'MEMBER' },
+          ],
+        },
+        returnComment: 'Observación previa',
+      }),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it('validates submitMinutesForReviewBodySchema and rejects unknown fields or invalid timestamp', () => {
+    expect(
+      submitMinutesForReviewBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+      }).success,
+    ).toBe(true);
+    expect(
+      submitMinutesForReviewBodySchema.safeParse({
+        expectedUpdatedAt: 'not-a-date',
+      }).success,
+    ).toBe(false);
+    expect(
+      submitMinutesForReviewBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        extra: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates returnMinutesToDraftBodySchema and enforces trimmed comment bounds', () => {
+    const ok = returnMinutesToDraftBodySchema.safeParse({
+      expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+      comment: '  Revisar punto 2  ',
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.comment).toBe('Revisar punto 2');
+    }
+
+    expect(
+      returnMinutesToDraftBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: '',
+      }).success,
+    ).toBe(false);
+    expect(
+      returnMinutesToDraftBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: '   \n ',
+      }).success,
+    ).toBe(false);
+    expect(
+      returnMinutesToDraftBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: 'a'.repeat(1001),
+      }).success,
+    ).toBe(false);
+    expect(
+      returnMinutesToDraftBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: 'a'.repeat(1000),
+      }).success,
+    ).toBe(true);
+    expect(
+      returnMinutesToDraftBodySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        comment: 'Válido',
+        extra: 1,
+      }).success,
+    ).toBe(false);
   });
 });

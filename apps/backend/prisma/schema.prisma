@@ -1250,6 +1250,8 @@ model Minutes {
   templateVersionId    String
   contentSchemaVersion Int           @default(1)
   content              Json
+  reviewSnapshot       Json?
+  returnComment        String?       @db.Text
   correctedMinutesId   String?
   createdBy            String
   updatedBy            String?

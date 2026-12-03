@@ -131,6 +131,8 @@ describe('GetSessionMinutesUseCase', () => {
       status: 'SIGNED',
       templateVersionId: draft.templateVersionId,
       content: draft.content,
+      reviewSnapshot: null,
+      returnComment: null,
       correctedMinutesId: null,
       createdBy: draft.createdBy,
       createdAt: draft.createdAt,
