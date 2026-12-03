@@ -23,6 +23,7 @@ import { InvitationsPanel } from './InvitationsPanel';
 import { ParticipationPanel } from './ParticipationPanel';
 import { PublishSurveyDialog } from './PublishSurveyDialog';
 import { SessionLinkDialog } from './SessionLinkDialog';
+import { SurveyResultsPanel } from './SurveyResultsPanel';
 import { SurveyPreview } from './SurveyPreview';
 import { SurveyQuestionEditor } from './SurveyQuestionEditor';
 import { SurveySectionCard } from './SurveySectionCard';
@@ -243,6 +244,7 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                     <TabsTrigger value="preview">Vista previa</TabsTrigger>
                     {!isDraft && <TabsTrigger value="participation">Participación</TabsTrigger>}
                     {!isDraft && <TabsTrigger value="invitations">Invitaciones</TabsTrigger>}
+                    {!isDraft && <TabsTrigger value="results">Resultados</TabsTrigger>}
                   </TabsList>
 
                   <TabsContent value="structure" className="mt-4 space-y-4">
@@ -283,6 +285,12 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
                   {!isDraft && (
                     <TabsContent value="invitations" className="mt-4">
                       <InvitationsPanel surveyId={survey.id} surveyStatus={survey.status} />
+                    </TabsContent>
+                  )}
+
+                  {!isDraft && (
+                    <TabsContent value="results" className="mt-4">
+                      <SurveyResultsPanel surveyId={survey.id} />
                     </TabsContent>
                   )}
                 </Tabs>
