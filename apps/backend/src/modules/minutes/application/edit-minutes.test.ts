@@ -51,6 +51,8 @@ function buildMinutes(status: 'DRAFT' | 'SIGNED' = 'DRAFT'): Minutes {
       attendees: [],
       results: [],
     },
+    reviewSnapshot: null,
+    returnComment: null,
     correctedMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,

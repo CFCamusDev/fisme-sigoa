@@ -33,6 +33,8 @@ function toDomain(row: MinutesRow): Minutes {
     status: row.status,
     templateVersionId: row.templateVersionId,
     content: row.content as MinutesContent,
+    reviewSnapshot: null,
+    returnComment: null,
     correctedMinutesId: row.correctedMinutesId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
