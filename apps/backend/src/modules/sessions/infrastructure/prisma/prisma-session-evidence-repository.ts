@@ -47,7 +47,7 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
     await this.dbProvider.get().evidence.create({
       data: {
         id: evidence.id,
-        sessionId: evidence.sessionId,
+        session: { connect: { id: evidence.sessionId } },
         kind: evidence.kind,
         fileName: evidence.fileName,
         description: evidence.description,
