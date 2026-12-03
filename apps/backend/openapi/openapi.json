@@ -9556,6 +9556,363 @@
         }
       }
     },
+    "/sessions/{id}/evidences": {
+      "post": {
+        "tags": ["Sessions"],
+        "summary": "Subir una evidencia de la sesión",
+        "description": "Sube una foto, captura o PDF de la sesión como cuerpo binario con `Content-Type` image/jpeg, image/png o application/pdf (máximo 10 MiB, RNF-013). Los metadatos (`kind`, `description`, `fileName`) viajan en la query. El servidor autentica y autoriza antes de leer el cuerpo, valida el tipo declarado, la firma real del archivo y el tamaño, sube el archivo con su hash SHA-256 (RS-072) y, en una transacción con la sesión bloqueada, comprueba el tope de 30 evidencias por sesión, guarda la evidencia y audita CREATE. Si la transacción falla el archivo subido se descarta. No admite cambios si algún proceso vinculado está Cerrado o Anulado (409). Requiere el permiso 'sesion.editar' con alcance GLOBAL (HU-041, RF-041, RS-002, RS-020, RNF-013).",
+        "operationId": "uploadSessionEvidence",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador de la sesión."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["PHOTO", "SCREENSHOT", "PDF"]
+            },
+            "description": "Tipo de evidencia; debe coincidir con el formato del archivo (foto o captura: JPG/PNG; PDF: PDF)."
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "description": "Descripción de la evidencia."
+          },
+          {
+            "name": "fileName",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": "Nombre original del archivo, sin separadores de ruta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "Imagen JPG, máximo 10 MiB."
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "Imagen PNG, máximo 10 MiB."
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "PDF, máximo 10 MiB."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidencia registrada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEvidence"
+                },
+                "example": {
+                  "id": "ev_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "kind": "PHOTO",
+                  "description": "Foto de la reunión con empleadores",
+                  "fileName": "reunion.jpg",
+                  "url": "https://files.example.test/session-evidences/reunion.jpg",
+                  "mimeType": "image/jpeg",
+                  "sizeBytes": 2097152,
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "uploadedById": "user_cuid_1",
+                  "createdAt": "2026-12-02T15:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo ausente, tipo no permitido, firma que no coincide, archivo de más de 10 MiB o metadatos inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La sesión alcanzó el máximo de evidencias o un proceso vinculado no está abierto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Sessions"],
+        "summary": "Listar las evidencias de una sesión",
+        "description": "Devuelve las evidencias de la sesión de la más antigua a la más reciente, con la URL del archivo y su hash SHA-256. Requiere el permiso 'sesion.ver' con alcance GLOBAL (HU-041, RF-041, RS-002).",
+        "operationId": "listSessionEvidences",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador de la sesión."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidencias de la sesión.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSessionEvidencesResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "ev_cuid_1",
+                      "sessionId": "sess_cuid_1",
+                      "kind": "PHOTO",
+                      "description": "Foto de la reunión con empleadores",
+                      "fileName": "reunion.jpg",
+                      "url": "https://files.example.test/session-evidences/reunion.jpg",
+                      "mimeType": "image/jpeg",
+                      "sizeBytes": 2097152,
+                      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "uploadedById": "user_cuid_1",
+                      "createdAt": "2026-12-02T15:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador o query inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sesión inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/evidences/{id}": {
+      "delete": {
+        "tags": ["Sessions"],
+        "summary": "Eliminar una evidencia de la sesión",
+        "description": "Elimina la evidencia y su archivo mientras la sesión siga editable (RS-071). Se audita como VOID con el estado anterior. De eliminaciones simultáneas gana una; las demás responden 404. Requiere el permiso 'sesion.editar' con alcance GLOBAL (HU-041, RF-041, RS-002, RS-020).",
+        "operationId": "deleteSessionEvidence",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador de la evidencia."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Evidencia eliminada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador o query inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sesion.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Evidencia inexistente o ya eliminada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Un proceso vinculado a la sesión no está abierto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sessions/{id}/convocations": {
       "get": {
         "tags": ["Sessions"],
@@ -17276,6 +17633,75 @@
           },
           "position": {
             "type": ["string", "null"]
+          }
+        }
+      },
+      "SessionEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sessionId",
+          "kind",
+          "description",
+          "fileName",
+          "url",
+          "mimeType",
+          "sizeBytes",
+          "sha256",
+          "uploadedById",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["PHOTO", "SCREENSHOT", "PDF"]
+          },
+          "description": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png", "application/pdf"]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "uploadedById": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "ListSessionEvidencesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionEvidence"
+            }
           }
         }
       },

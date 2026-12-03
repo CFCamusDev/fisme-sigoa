@@ -557,6 +557,24 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'sesion.ver',
   },
   {
+    method: 'post',
+    openApiPath: '/sessions/{id}/evidences',
+    requestPath: '/sessions/sess-1/evidences',
+    requiredPermission: 'sesion.editar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/sessions/{id}/evidences',
+    requestPath: '/sessions/sess-1/evidences',
+    requiredPermission: 'sesion.ver',
+  },
+  {
+    method: 'delete',
+    openApiPath: '/evidences/{id}',
+    requestPath: '/evidences/ev-1',
+    requiredPermission: 'sesion.editar',
+  },
+  {
     method: 'get',
     openApiPath: '/sessions/{id}/convocations',
     requestPath: '/sessions/sess-1/convocations',
