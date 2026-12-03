@@ -1,13 +1,53 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
+import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { GenerateMinutesUseCase } from './application/generate-minutes.js';
+import type { MinutesPermissionChecker } from './domain/ports/index.js';
+import { MinutesController } from './infrastructure/http/minutes.controller.js';
+import { createMinutesRouter } from './infrastructure/http/minutes.routes.js';
+import { PrismaMinutesContributionRepository } from './infrastructure/prisma/prisma-minutes-contribution-repository.js';
+import { PrismaMinutesRepository } from './infrastructure/prisma/prisma-minutes-repository.js';
+import { PrismaMinutesSourceReader } from './infrastructure/prisma/prisma-minutes-source-reader.js';
+import { PrismaMinutesTemplateReader } from './infrastructure/prisma/prisma-minutes-template-reader.js';
+
+export interface MinutesModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (permission: string, scope?: 'GLOBAL' | 'OWN') => RequestHandler;
+  readonly permissionChecker: MinutesPermissionChecker;
+  readonly clock?: () => Date;
+}
 
 export interface MinutesModuleRouters {
   readonly minutes: Router;
 }
 
-/**
- * Módulo de actas de sesión (HU-042, RF-042). Este tramo solo crea el dominio y la persistencia;
- * las rutas se montan cuando exista el caso de uso (los routers vacíos no responden nada).
- */
-export function createMinutesModule(): MinutesModuleRouters {
-  return { minutes: Router() };
+/** Módulo de actas de sesión (HU-042, RF-042). Sin dependencias devuelve routers vacíos. */
+export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesModuleRouters {
+  if (!deps) {
+    return { minutes: Router() };
+  }
+
+  const generateMinutesUseCase = new GenerateMinutesUseCase({
+    sourceReader: new PrismaMinutesSourceReader(deps.dbProvider),
+    templateReader: new PrismaMinutesTemplateReader(deps.dbProvider),
+    minutesRepository: new PrismaMinutesRepository(deps.dbProvider),
+    contributionRepository: new PrismaMinutesContributionRepository(deps.dbProvider),
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+  const controller = new MinutesController({ generateMinutesUseCase });
+
+  return {
+    minutes: createMinutesRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  };
 }
