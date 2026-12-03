@@ -16,6 +16,8 @@ export function makeMinutes(overrides: Partial<MinutesDto> = {}): MinutesDto {
       templateName: 'Acta de sesión',
     },
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     content: {
       schemaVersion: 1,
       general: {

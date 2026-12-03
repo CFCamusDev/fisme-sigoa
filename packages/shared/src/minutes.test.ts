@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  correctMinutesBodySchema,
+  correctMinutesQuerySchema,
   editMinutesBodySchema,
   editMinutesQuerySchema,
   generateMinutesBodySchema,
+  MAX_MINUTES_CORRECTION_REASON_LENGTH,
   MINUTES_SIGNED_PDF_MAX_BYTES,
   MINUTES_SIGNED_PDF_MIME_TYPE,
   minutesDtoSchema,
@@ -30,6 +33,8 @@ function buildDto(overrides: Record<string, unknown> = {}) {
       templateName: 'Acta de sesión',
     },
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     content: {
       schemaVersion: 1,
       general: {
@@ -333,5 +338,56 @@ describe('editMinutesBodySchema (HU-043)', () => {
   it('limits the signed pdf to 10 MiB of application/pdf', () => {
     expect(MINUTES_SIGNED_PDF_MIME_TYPE).toBe('application/pdf');
     expect(MINUTES_SIGNED_PDF_MAX_BYTES).toBe(10_485_760);
+  });
+});
+
+describe('minutes correction contracts (HU-046)', () => {
+  it('requires correctionReason and replacedByMinutesId in the dto, allowing null', () => {
+    expect(minutesDtoSchema.safeParse(buildDto()).success).toBe(true);
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({ correctedMinutesId: 'min-0', correctionReason: 'Fecha errónea' }),
+      ).success,
+    ).toBe(true);
+    expect(minutesDtoSchema.safeParse(buildDto({ replacedByMinutesId: 'min-2' })).success).toBe(
+      true,
+    );
+    expect(minutesDtoSchema.safeParse({ ...buildDto(), correctionReason: undefined }).success).toBe(
+      false,
+    );
+    expect(
+      minutesDtoSchema.safeParse({ ...buildDto(), replacedByMinutesId: undefined }).success,
+    ).toBe(false);
+  });
+
+  it('validates correctMinutesBodySchema trimming the reason', () => {
+    const parsed = correctMinutesBodySchema.safeParse({ reason: '  Fecha errónea  ' });
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.reason).toBe('Fecha errónea');
+    expect(
+      correctMinutesBodySchema.safeParse({
+        reason: 'x'.repeat(MAX_MINUTES_CORRECTION_REASON_LENGTH),
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects an empty, blank, too long or non string reason and unknown fields', () => {
+    expect(correctMinutesBodySchema.safeParse({}).success).toBe(false);
+    expect(correctMinutesBodySchema.safeParse({ reason: '' }).success).toBe(false);
+    expect(correctMinutesBodySchema.safeParse({ reason: '   ' }).success).toBe(false);
+    expect(
+      correctMinutesBodySchema.safeParse({
+        reason: 'x'.repeat(MAX_MINUTES_CORRECTION_REASON_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(correctMinutesBodySchema.safeParse({ reason: 42 }).success).toBe(false);
+    expect(correctMinutesBodySchema.safeParse({ reason: 'ok', status: 'VOIDED' }).success).toBe(
+      false,
+    );
+  });
+
+  it('rejects any query field in correctMinutesQuerySchema', () => {
+    expect(correctMinutesQuerySchema.safeParse({}).success).toBe(true);
+    expect(correctMinutesQuerySchema.safeParse({ force: '1' }).success).toBe(false);
   });
 });

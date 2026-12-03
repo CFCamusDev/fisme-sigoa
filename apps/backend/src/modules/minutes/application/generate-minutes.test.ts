@@ -144,6 +144,8 @@ describe('GenerateMinutesUseCase', () => {
       status: 'DRAFT',
       templateVersion: TEMPLATE,
       correctedMinutesId: null,
+      correctionReason: null,
+      replacedByMinutesId: null,
       createdById: 'user-1',
       createdAt: NOW.toISOString(),
       updatedAt: NOW.toISOString(),

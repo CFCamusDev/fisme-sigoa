@@ -148,6 +148,10 @@ export const minutesDtoSchema = z
     status: minutesStatusSchema,
     templateVersion: minutesTemplateVersionSchema,
     correctedMinutesId: idSchema.nullable(),
+    /** Motivo de la corrección; solo lo tiene un acta que corrige a otra (RF-046). */
+    correctionReason: z.string().nullable(),
+    /** Corrección viva de esta acta (en curso o firmada), si existe (RF-046). */
+    replacedByMinutesId: idSchema.nullable(),
     content: minutesContentSchema,
     reviewSnapshot: minutesReviewSnapshotSchema.nullable(),
     returnComment: z.string().nullable(),
@@ -167,6 +171,7 @@ export const MAX_MINUTES_AGENDA_ITEM_LENGTH = 500;
 export const MAX_MINUTES_CONTRIBUTIONS = 200;
 export const MAX_MINUTES_CONTRIBUTION_TEXT_LENGTH = 20_000;
 export const MAX_MINUTES_RETURN_COMMENT_LENGTH = 1000;
+export const MAX_MINUTES_CORRECTION_REASON_LENGTH = 1000;
 
 /** `PATCH /minutes/:id`: parámetro de ruta (RF-043). */
 export const minutesIdParamSchema = z.object({ id: idSchema }).strict();
@@ -252,3 +257,21 @@ export const signMinutesQuerySchema = z
   })
   .strict();
 export type SignMinutesQuery = z.infer<typeof signMinutesQuerySchema>;
+
+/** `POST /minutes/:id/correct`: crea el acta de corrección de un acta Firmada (RF-046). */
+export const correctMinutesQuerySchema = z.object({}).strict();
+export type CorrectMinutesQuery = z.infer<typeof correctMinutesQuerySchema>;
+
+export const correctMinutesBodySchema = z
+  .object({
+    reason: z
+      .string({ message: 'El motivo de la corrección es obligatorio' })
+      .trim()
+      .min(1, 'El motivo de la corrección es obligatorio')
+      .max(
+        MAX_MINUTES_CORRECTION_REASON_LENGTH,
+        `El motivo de la corrección no puede superar los ${MAX_MINUTES_CORRECTION_REASON_LENGTH} caracteres`,
+      ),
+  })
+  .strict();
+export type CorrectMinutesBody = z.infer<typeof correctMinutesBodySchema>;

@@ -25,6 +25,8 @@ export function buildMinutesDto(
       templateName: template.templateName,
     },
     correctedMinutesId: minutes.correctedMinutesId,
+    correctionReason: minutes.correctionReason,
+    replacedByMinutesId: minutes.replacedByMinutesId,
     content: minutes.content,
     reviewSnapshot: minutes.reviewSnapshot
       ? {
