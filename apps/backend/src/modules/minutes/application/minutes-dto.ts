@@ -26,6 +26,17 @@ export function buildMinutesDto(
     },
     correctedMinutesId: minutes.correctedMinutesId,
     content: minutes.content,
+    reviewSnapshot: minutes.reviewSnapshot
+      ? {
+          frozenAt: minutes.reviewSnapshot.frozenAt,
+          signers: minutes.reviewSnapshot.signers.map((signer) => ({
+            fullName: signer.fullName,
+            degree: signer.degree,
+            position: signer.position,
+          })),
+        }
+      : null,
+    returnComment: minutes.returnComment,
     contributions: contributions.map((c) => ({
       id: c.id,
       kind: c.kind,

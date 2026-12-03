@@ -3162,7 +3162,9 @@
                   ],
                   "createdById": "user_cuid_1",
                   "createdAt": "2026-12-11T10:00:00.000Z",
-                  "updatedAt": "2026-12-12T09:00:00.000Z"
+                  "updatedAt": "2026-12-12T09:00:00.000Z",
+                  "reviewSnapshot": null,
+                  "returnComment": null
                 }
               }
             }
@@ -10257,7 +10259,9 @@
                   ],
                   "createdById": "user_cuid_1",
                   "createdAt": "2026-12-11T10:00:00.000Z",
-                  "updatedAt": "2026-12-11T10:30:00.000Z"
+                  "updatedAt": "2026-12-11T10:30:00.000Z",
+                  "reviewSnapshot": null,
+                  "returnComment": null
                 }
               }
             }
@@ -10415,7 +10419,9 @@
                   ],
                   "createdById": "user_cuid_1",
                   "createdAt": "2026-12-11T10:00:00.000Z",
-                  "updatedAt": "2026-12-11T10:30:00.000Z"
+                  "updatedAt": "2026-12-11T10:30:00.000Z",
+                  "reviewSnapshot": null,
+                  "returnComment": null
                 }
               }
             }
