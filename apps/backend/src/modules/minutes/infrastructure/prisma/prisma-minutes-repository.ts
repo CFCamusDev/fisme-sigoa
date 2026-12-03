@@ -54,7 +54,18 @@ function toDomain(row: MinutesRow): Minutes {
     returnComment: row.returnComment,
     signature:
       row.signedAt && row.signedBy && row.signedFile
-        ? { signedAt: row.signedAt, signedBy: row.signedBy, file: { ...row.signedFile } }
+        ? {
+            signedAt: row.signedAt,
+            signedBy: row.signedBy,
+            file: {
+              provider: row.signedFile.provider,
+              publicId: row.signedFile.publicId,
+              url: row.signedFile.url,
+              mimeType: row.signedFile.mimeType,
+              sizeBytes: row.signedFile.sizeBytes,
+              sha256: row.signedFile.sha256,
+            },
+          }
         : null,
     correctedMinutesId: row.correctedMinutesId,
     createdBy: row.createdBy,
