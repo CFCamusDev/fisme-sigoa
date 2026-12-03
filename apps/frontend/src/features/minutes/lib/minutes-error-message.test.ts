@@ -4,7 +4,7 @@ import { getMinutesErrorMessage } from './minutes-error-message';
 describe('getMinutesErrorMessage (HU-042)', () => {
   it('explains a missing permission', () => {
     expect(getMinutesErrorMessage({ status: 403 })).toBe(
-      'No tienes permiso para consultar o generar actas.',
+      'No tienes permiso para consultar, generar o editar actas.',
     );
   });
 

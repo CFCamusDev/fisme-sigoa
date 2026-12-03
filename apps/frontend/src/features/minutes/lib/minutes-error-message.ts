@@ -5,7 +5,7 @@ const GENERIC = 'No se pudo completar la operación sobre el acta. Intenta nueva
 const SERVER_DOWN =
   'No se pudo completar la operación por un problema del servidor. Intenta de nuevo en unos minutos.';
 
-/** Mensajes en español para consultar o generar el acta (HU-042). */
+/** Mensajes en español para consultar, generar o editar el acta (HU-042, HU-043). */
 export function getMinutesErrorMessage(error: unknown): string {
   if (!error || typeof error !== 'object') {
     return GENERIC;
@@ -16,7 +16,7 @@ export function getMinutesErrorMessage(error: unknown): string {
     case 400:
       return serverMessage || 'La solicitud del acta no es válida.';
     case 403:
-      return 'No tienes permiso para consultar o generar actas.';
+      return 'No tienes permiso para consultar, generar o editar actas.';
     case 404:
       return serverMessage || 'La sesión ya no existe. Vuelve a la lista de sesiones.';
     case 409:
