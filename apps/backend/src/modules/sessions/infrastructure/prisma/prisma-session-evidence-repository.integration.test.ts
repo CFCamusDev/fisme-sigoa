@@ -58,6 +58,44 @@ describe('PrismaSessionEvidenceRepository Integration (PostgreSQL real, T-041-13
     expect(await prisma.storedFile.count()).toBe(1);
   });
 
+  it('saves a link evidence without a stored file, reads it back and deletes it', async () => {
+    await createSession('sess-1');
+    await repository.save(
+      SessionEvidence.createLink({
+        id: 'ev-link',
+        sessionId: 'sess-1',
+        url: 'https://meet.example.test/grabacion',
+        description: 'Grabación',
+        uploadedBy: 'user-1',
+        createdAt: new Date('2026-12-10T10:00:00.000Z'),
+      }),
+    );
+
+    const found = await repository.findById('ev-link');
+
+    expect(found?.kind).toBe('LINK');
+    expect(found?.file).toBeNull();
+    expect(found?.url).toBe('https://meet.example.test/grabacion');
+    expect(await prisma.storedFile.count()).toBe(0);
+    expect(await repository.deleteById('ev-link')).toBe(true);
+    expect(await repository.findById('ev-link')).toBeNull();
+  });
+
+  it('rejects a row that is both a file and a link (check constraint)', async () => {
+    await createSession('sess-1');
+
+    await expect(
+      prisma.evidence.create({
+        data: {
+          session: { connect: { id: 'sess-1' } },
+          kind: 'LINK',
+          description: 'Sin enlace',
+          uploadedBy: 'user-1',
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
   it('returns null for an unknown evidence', async () => {
     expect(await repository.findById('missing')).toBeNull();
   });
