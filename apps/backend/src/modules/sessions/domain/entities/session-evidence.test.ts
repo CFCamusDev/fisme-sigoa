@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidSessionEvidenceError } from '../errors/invalid-session-evidence-error.js';
-import { SessionEvidence, type SessionEvidenceProps } from './session-evidence.js';
+import { SessionEvidence, type CreateFileEvidenceInput } from './session-evidence.js';
 
-function props(overrides: Partial<SessionEvidenceProps> = {}): SessionEvidenceProps {
+function props(overrides: Partial<CreateFileEvidenceInput> = {}): CreateFileEvidenceInput {
   return {
     id: 'ev-1',
     sessionId: 'sess-1',
@@ -72,5 +72,42 @@ describe('SessionEvidence', () => {
 
     expect(snapshot).toMatchObject({ id: 'ev-1', sha256: 'a'.repeat(64), kind: 'PHOTO' });
     expect(snapshot).not.toHaveProperty('url');
+  });
+
+  describe('createLink', () => {
+    const link = {
+      id: 'ev-2',
+      sessionId: 'sess-1',
+      url: ' https://meet.example.test/grabacion ',
+      description: '  Grabación  ',
+      uploadedBy: 'user-1',
+      createdAt: new Date('2026-12-02T10:00:00.000Z'),
+    };
+
+    it('creates a link evidence without a file', () => {
+      const evidence = SessionEvidence.createLink(link);
+
+      expect(evidence.kind).toBe('LINK');
+      expect(evidence.file).toBeNull();
+      expect(evidence.fileName).toBeNull();
+      expect(evidence.url).toBe('https://meet.example.test/grabacion');
+      expect(evidence.description).toBe('Grabación');
+      expect(evidence.snapshot()).toMatchObject({ kind: 'LINK', sha256: null, publicId: null });
+    });
+
+    it.each(['javascript:alert(1)', 'ftp://example.test/a', 'no es un enlace', '   '])(
+      'rejects %j',
+      (url) => {
+        expect(() => SessionEvidence.createLink({ ...link, url })).toThrow(
+          InvalidSessionEvidenceError,
+        );
+      },
+    );
+
+    it('rejects an empty description', () => {
+      expect(() => SessionEvidence.createLink({ ...link, description: ' ' })).toThrow(
+        InvalidSessionEvidenceError,
+      );
+    });
   });
 });

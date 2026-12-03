@@ -5,8 +5,9 @@ import type { SessionEvidenceRepository } from '../../domain/ports/session-evide
 type EvidenceRow = {
   id: string;
   sessionId: string;
-  kind: 'PHOTO' | 'SCREENSHOT' | 'PDF';
-  fileName: string;
+  kind: 'PHOTO' | 'SCREENSHOT' | 'PDF' | 'LINK';
+  fileName: string | null;
+  linkUrl: string | null;
   description: string;
   uploadedBy: string;
   createdAt: Date;
@@ -17,7 +18,7 @@ type EvidenceRow = {
     mimeType: string;
     sizeBytes: number;
     sha256: string;
-  };
+  } | null;
 };
 
 function toDomain(row: EvidenceRow): SessionEvidence {
@@ -25,15 +26,18 @@ function toDomain(row: EvidenceRow): SessionEvidence {
     id: row.id,
     sessionId: row.sessionId,
     kind: row.kind,
-    file: {
-      provider: row.storedFile.provider,
-      publicId: row.storedFile.publicId,
-      url: row.storedFile.url,
-      mimeType: row.storedFile.mimeType,
-      sizeBytes: row.storedFile.sizeBytes,
-      sha256: row.storedFile.sha256,
-    },
+    file: row.storedFile
+      ? {
+          provider: row.storedFile.provider,
+          publicId: row.storedFile.publicId,
+          url: row.storedFile.url,
+          mimeType: row.storedFile.mimeType,
+          sizeBytes: row.storedFile.sizeBytes,
+          sha256: row.storedFile.sha256,
+        }
+      : null,
     fileName: row.fileName,
+    linkUrl: row.linkUrl,
     description: row.description,
     uploadedBy: row.uploadedBy,
     createdAt: row.createdAt,
@@ -44,25 +48,31 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
   constructor(private readonly dbProvider: DbProvider) {}
 
   async save(evidence: SessionEvidence): Promise<void> {
+    const file = evidence.file;
     await this.dbProvider.get().evidence.create({
       data: {
         id: evidence.id,
         session: { connect: { id: evidence.sessionId } },
         kind: evidence.kind,
         fileName: evidence.fileName,
+        linkUrl: evidence.linkUrl,
         description: evidence.description,
         uploadedBy: evidence.uploadedBy,
         createdAt: evidence.createdAt,
-        storedFile: {
-          create: {
-            provider: evidence.file.provider,
-            publicId: evidence.file.publicId,
-            url: evidence.file.url,
-            mimeType: evidence.file.mimeType,
-            sizeBytes: evidence.file.sizeBytes,
-            sha256: evidence.file.sha256,
-          },
-        },
+        ...(file
+          ? {
+              storedFile: {
+                create: {
+                  provider: file.provider,
+                  publicId: file.publicId,
+                  url: file.url,
+                  mimeType: file.mimeType,
+                  sizeBytes: file.sizeBytes,
+                  sha256: file.sha256,
+                },
+              },
+            }
+          : {}),
       },
     });
   }
@@ -72,10 +82,16 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
       where: { id },
       include: { storedFile: true },
     });
+    if (!row) {
+      return null;
+    }
     // Prisma lee la evidencia y su archivo en dos consultas: si otra transacción elimina ambos
-    // entre las dos lecturas, el archivo llega nulo y la evidencia cuenta como inexistente.
-    const storedFile = (row?.storedFile ?? null) as EvidenceRow['storedFile'] | null;
-    return row && storedFile ? toDomain({ ...row, storedFile }) : null;
+    // entre las dos lecturas, el archivo llega nulo en una evidencia que no es un enlace y se
+    // cuenta como inexistente.
+    if (!row.storedFile && !row.linkUrl) {
+      return null;
+    }
+    return toDomain(row);
   }
 
   async listBySession(sessionId: string): Promise<readonly SessionEvidence[]> {
@@ -102,7 +118,9 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
     if (count === 0) {
       return false;
     }
-    await db.storedFile.delete({ where: { id: current.storedFileId } });
+    if (current.storedFileId) {
+      await db.storedFile.delete({ where: { id: current.storedFileId } });
+    }
     return true;
   }
 }

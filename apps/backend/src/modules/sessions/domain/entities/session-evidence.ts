@@ -1,5 +1,9 @@
 import type { EvidenceKind } from '@sigoa/shared';
-import { validateEvidenceMetadata } from '../policies/evidence-upload-rules.js';
+import {
+  normalizeEvidenceDescription,
+  normalizeEvidenceLink,
+  validateEvidenceMetadata,
+} from '../policies/evidence-upload-rules.js';
 
 export type SessionEvidenceKind = EvidenceKind;
 
@@ -16,6 +20,20 @@ export interface SessionEvidenceProps {
   readonly id: string;
   readonly sessionId: string;
   readonly kind: SessionEvidenceKind;
+  /** Archivo almacenado; `null` en una evidencia por enlace. */
+  readonly file: SessionEvidenceFile | null;
+  readonly fileName: string | null;
+  /** Enlace externo; solo en una evidencia `LINK`. */
+  readonly linkUrl: string | null;
+  readonly description: string;
+  readonly uploadedBy: string;
+  readonly createdAt: Date;
+}
+
+export interface CreateFileEvidenceInput {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly kind: Exclude<SessionEvidenceKind, 'LINK'>;
   readonly file: SessionEvidenceFile;
   readonly fileName: string;
   readonly description: string;
@@ -23,21 +41,45 @@ export interface SessionEvidenceProps {
   readonly createdAt: Date;
 }
 
+export interface CreateLinkEvidenceInput {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly url: string;
+  readonly description: string;
+  readonly uploadedBy: string;
+  readonly createdAt: Date;
+}
+
 /**
- * Evidencia de una sesión: foto, captura o PDF guardado en el almacenamiento de archivos
- * (HU-041, RF-041, RS-072). La coherencia entre el tipo y el formato real la fija esta entidad.
+ * Evidencia de una sesión: foto, captura o PDF guardado en el almacenamiento de archivos, o un
+ * enlace externo (HU-041, RF-041, RS-072). La coherencia entre el tipo y el formato real la fija
+ * esta entidad.
  */
 export class SessionEvidence {
   private constructor(private readonly props: SessionEvidenceProps) {}
 
-  static create(input: SessionEvidenceProps): SessionEvidence {
+  static create(input: CreateFileEvidenceInput): SessionEvidence {
     const { description, fileName } = validateEvidenceMetadata({
       kind: input.kind,
       mimeType: input.file.mimeType,
       description: input.description,
       fileName: input.fileName,
     });
-    return new SessionEvidence({ ...input, description, fileName });
+    return new SessionEvidence({ ...input, description, fileName, linkUrl: null });
+  }
+
+  static createLink(input: CreateLinkEvidenceInput): SessionEvidence {
+    return new SessionEvidence({
+      id: input.id,
+      sessionId: input.sessionId,
+      kind: 'LINK',
+      file: null,
+      fileName: null,
+      linkUrl: normalizeEvidenceLink(input.url),
+      description: normalizeEvidenceDescription(input.description),
+      uploadedBy: input.uploadedBy,
+      createdAt: input.createdAt,
+    });
   }
 
   /** Reconstruye una evidencia ya persistida sin volver a validar. */
@@ -54,11 +96,18 @@ export class SessionEvidence {
   get kind(): SessionEvidenceKind {
     return this.props.kind;
   }
-  get file(): SessionEvidenceFile {
+  get file(): SessionEvidenceFile | null {
     return this.props.file;
   }
-  get fileName(): string {
+  get fileName(): string | null {
     return this.props.fileName;
+  }
+  get linkUrl(): string | null {
+    return this.props.linkUrl;
+  }
+  /** Dirección para abrir la evidencia: la del archivo almacenado o el enlace externo. */
+  get url(): string {
+    return this.props.file?.url ?? this.props.linkUrl ?? '';
   }
   get description(): string {
     return this.props.description;
@@ -78,10 +127,11 @@ export class SessionEvidence {
       kind: this.props.kind,
       fileName: this.props.fileName,
       description: this.props.description,
-      publicId: this.props.file.publicId,
-      mimeType: this.props.file.mimeType,
-      sizeBytes: this.props.file.sizeBytes,
-      sha256: this.props.file.sha256,
+      linkUrl: this.props.linkUrl,
+      publicId: this.props.file?.publicId ?? null,
+      mimeType: this.props.file?.mimeType ?? null,
+      sizeBytes: this.props.file?.sizeBytes ?? null,
+      sha256: this.props.file?.sha256 ?? null,
       uploadedBy: this.props.uploadedBy,
     };
   }

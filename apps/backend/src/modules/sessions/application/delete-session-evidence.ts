@@ -67,9 +67,12 @@ export class DeleteSessionEvidenceUseCase {
         after: null,
       });
 
-      return evidence.file.publicId;
+      return evidence.file?.publicId ?? null;
     });
 
-    await discardEvidenceFileQuietly(this.deps.evidenceStorage, publicId, this.deps.logger);
+    // Una evidencia por enlace no tiene archivo que descartar.
+    if (publicId) {
+      await discardEvidenceFileQuietly(this.deps.evidenceStorage, publicId, this.deps.logger);
+    }
   }
 }

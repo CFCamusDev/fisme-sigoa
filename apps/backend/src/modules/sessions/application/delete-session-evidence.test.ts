@@ -209,6 +209,6 @@ describe('DeleteSessionEvidenceUseCase', () => {
     ).resolves.toBeUndefined();
 
     expect(auditLogger.log).toHaveBeenCalledTimes(1);
-    expect(errors).toEqual([expect.objectContaining({ publicId: evidence.file.publicId })]);
+    expect(errors).toEqual([expect.objectContaining({ publicId: evidence.file?.publicId })]);
   });
 });

@@ -1,10 +1,10 @@
-import type { EvidenceKind } from '@sigoa/shared';
+import type { FileEvidenceKind } from '@sigoa/shared';
 
 export interface UploadSessionEvidenceCommand {
   readonly actorId: string;
   readonly ip?: string | null;
   readonly sessionId: string;
-  readonly kind: EvidenceKind;
+  readonly kind: FileEvidenceKind;
   readonly description: string;
   readonly fileName: string;
   readonly mimeType: string;
