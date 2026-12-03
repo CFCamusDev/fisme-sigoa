@@ -15,6 +15,7 @@ import { getSessionErrorMessage } from '../lib/session-error-message';
 import { formatSessionDate } from '../lib/session-labels';
 import { SessionAttendeesPanel } from './session-attendees-panel';
 import { SessionConvocationPanel } from './session-convocation-panel';
+import { SessionEvidencesPanel } from './session-evidences-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
 
@@ -23,7 +24,8 @@ type PanelState =
   | { readonly mode: 'create' }
   | { readonly mode: 'edit'; readonly session: SessionDto }
   | { readonly mode: 'attendees'; readonly session: SessionDto }
-  | { readonly mode: 'convocation'; readonly session: SessionDto };
+  | { readonly mode: 'convocation'; readonly session: SessionDto }
+  | { readonly mode: 'evidences'; readonly session: SessionDto };
 
 const PAGE_SIZE = 20;
 
@@ -252,6 +254,11 @@ export function SessionsPage() {
                   setStatusMessage(null);
                   setPanelState({ mode: 'convocation', session });
                 }}
+                onOpenEvidences={(session) => {
+                  captureActiveElement();
+                  setStatusMessage(null);
+                  setPanelState({ mode: 'evidences', session });
+                }}
                 onOpenSurveys={(session) => {
                   void navigate({
                     to: '/sesiones/$sessionId/encuestas',
@@ -305,6 +312,31 @@ export function SessionsPage() {
               >
                 {panelState.mode === 'convocation' ? (
                   <SessionConvocationPanel
+                    key={panelState.session.id}
+                    session={panelState.session}
+                    onClose={() => setPanelState({ mode: 'closed' })}
+                  />
+                ) : null}
+              </FormSheet>
+
+              <FormSheet
+                open={panelState.mode === 'evidences'}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setPanelState({ mode: 'closed' });
+                  }
+                }}
+                title={
+                  panelState.mode === 'evidences'
+                    ? `Evidencias · ${formatSessionDate(panelState.session.sessionDate)} (${panelState.session.startTime})`
+                    : 'Evidencias'
+                }
+                description="Sube fotos, capturas o documentos PDF de la sesión y consulta los ya registrados."
+                size="md"
+                onRestoreFocus={restoreFocus}
+              >
+                {panelState.mode === 'evidences' ? (
+                  <SessionEvidencesPanel
                     key={panelState.session.id}
                     session={panelState.session}
                     onClose={() => setPanelState({ mode: 'closed' })}

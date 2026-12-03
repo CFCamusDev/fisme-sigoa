@@ -6,3 +6,5 @@ export * from './session-form';
 export * from './sessions-page';
 export * from './sessions-table';
 export * from './session-convocation-panel';
+export * from './session-evidence-card';
+export * from './session-evidences-panel';
