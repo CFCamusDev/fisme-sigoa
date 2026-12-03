@@ -1,4 +1,4 @@
-import type { Minutes } from '../entities/minutes.js';
+import type { Minutes, MinutesStatus } from '../entities/minutes.js';
 
 export interface MinutesRepository {
   /**
@@ -23,5 +23,19 @@ export interface MinutesRepository {
   updateDraft(
     minutes: Minutes,
     params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean>;
+
+  /**
+   * Persiste una transición de estado (`status`, `reviewSnapshot`, `returnComment`, `updatedAt`)
+   * solo si el acta sigue en `expectedStatus` y su `updatedAt` es `expectedUpdatedAt` (un solo ganador).
+   * Devuelve `false` si no se modificó ninguna fila.
+   */
+  transition(
+    minutes: Minutes,
+    params: {
+      readonly expectedStatus: MinutesStatus;
+      readonly expectedUpdatedAt: Date;
+      readonly updatedBy: string;
+    },
   ): Promise<boolean>;
 }
