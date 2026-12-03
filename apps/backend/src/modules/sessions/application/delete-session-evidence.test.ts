@@ -17,10 +17,26 @@ import type {
   SessionProcessExecutionReader,
   SessionRepository,
 } from '../domain/ports/index.js';
-import { FileStorageSessionEvidenceStorage } from '../infrastructure/storage/file-storage-session-evidence-storage.js';
 import { DeleteSessionEvidenceUseCase } from './delete-session-evidence.js';
 
 const NOW = new Date('2026-12-02T15:00:00.000Z');
+
+function createEvidenceStorage(fileStorage: InMemoryFileStorage): SessionEvidenceStorage {
+  return {
+    upload: async (input) => {
+      const stored = await fileStorage.upload({
+        content: input.content,
+        originalName: input.originalName,
+        mimeType: input.mimeType,
+        folder: 'session-evidences',
+      });
+      return { ...stored };
+    },
+    discard: async (publicId) => {
+      await fileStorage.delete(publicId);
+    },
+  };
+}
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x01]);
 
 function makeSession() {
@@ -43,7 +59,7 @@ function makeSession() {
 
 async function harness(options: { failDiscard?: boolean } = {}) {
   const fileStorage = new InMemoryFileStorage();
-  const realStorage = new FileStorageSessionEvidenceStorage(fileStorage);
+  const realStorage = createEvidenceStorage(fileStorage);
   const file = await realStorage.upload({
     content: JPEG,
     originalName: 'foto.jpg',

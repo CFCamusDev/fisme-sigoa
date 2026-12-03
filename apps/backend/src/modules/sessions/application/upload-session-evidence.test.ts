@@ -15,15 +15,32 @@ import {
 } from '../domain/errors/index.js';
 import type {
   SessionEvidenceRepository,
+  SessionEvidenceStorage,
   SessionPermissionChecker,
   SessionProcessExecutionReader,
   SessionRepository,
 } from '../domain/ports/index.js';
-import { FileStorageSessionEvidenceStorage } from '../infrastructure/storage/file-storage-session-evidence-storage.js';
 import { UploadSessionEvidenceUseCase } from './upload-session-evidence.js';
 import type { UploadSessionEvidenceCommand } from './upload-session-evidence.types.js';
 
 const NOW = new Date('2026-12-02T15:00:00.000Z');
+
+function createEvidenceStorage(fileStorage: InMemoryFileStorage): SessionEvidenceStorage {
+  return {
+    upload: async (input) => {
+      const stored = await fileStorage.upload({
+        content: input.content,
+        originalName: input.originalName,
+        mimeType: input.mimeType,
+        folder: 'session-evidences',
+      });
+      return { ...stored };
+    },
+    discard: async (publicId) => {
+      await fileStorage.delete(publicId);
+    },
+  };
+}
 
 function makeSession() {
   return Session.rehydrate({
@@ -80,7 +97,7 @@ function createHarness(options: { maxPerSession?: number; count?: number } = {})
   evidenceRepository.save.mockResolvedValue(undefined);
 
   const fileStorage = new InMemoryFileStorage();
-  const evidenceStorage = new FileStorageSessionEvidenceStorage(fileStorage);
+  const evidenceStorage = createEvidenceStorage(fileStorage);
 
   const permissionChecker = mock<SessionPermissionChecker>();
   permissionChecker.assertAllowed.mockResolvedValue(undefined);
