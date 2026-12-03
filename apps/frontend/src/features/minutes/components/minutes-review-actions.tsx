@@ -31,9 +31,16 @@ function resolveReviewErrorMessage(error: unknown): string {
       return 'El acta cambió; revisa su estado y vuelve a intentarlo.';
     }
     if (status === 409) {
-      return (
-        readableApiMessage(error, '') || 'El acta cambió; revisa su estado y vuelve a intentarlo.'
-      );
+      const serverMessage = readableApiMessage(error, '');
+      if (
+        serverMessage &&
+        (serverMessage.includes('Comité') ||
+          serverMessage.includes('cerrado') ||
+          serverMessage.includes('anulado'))
+      ) {
+        return serverMessage;
+      }
+      return 'El acta cambió; revisa su estado y vuelve a intentarlo.';
     }
   }
   return getMinutesErrorMessage(error);

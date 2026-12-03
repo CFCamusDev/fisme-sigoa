@@ -89,9 +89,13 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
       returnComment: 'Detallar el acuerdo 2',
     });
 
+    let current = inReview;
     server.use(
-      http.get('*/sessions/sess-1/minutes', () => HttpResponse.json(inReview)),
-      http.post('*/minutes/min-1/return', () => HttpResponse.json(returned)),
+      http.get('*/sessions/sess-1/minutes', () => HttpResponse.json(current)),
+      http.post('*/minutes/min-1/return', () => {
+        current = returned;
+        return HttpResponse.json(returned);
+      }),
     );
 
     renderPage(CAN_REVIEW);
