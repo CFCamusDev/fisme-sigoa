@@ -1,0 +1,214 @@
+import type { MinutesDto } from '@sigoa/shared';
+import type { ReactNode } from 'react';
+import {
+  MINUTES_CONTRIBUTION_KIND_LABELS,
+  MINUTES_MODALITY_LABELS,
+  formatMinutesCount,
+  formatMinutesDate,
+  formatMinutesDateTime,
+  formatMinutesPercentage,
+} from '../lib/minutes-labels';
+
+function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function LinkValue({ url }: { readonly url: string | null }) {
+  if (!url) {
+    return <span className="text-muted-foreground">No registrado</span>;
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary underline underline-offset-2"
+    >
+      {url}
+    </a>
+  );
+}
+
+export interface MinutesViewProps {
+  readonly minutes: MinutesDto;
+}
+
+/** Vista de solo lectura del acta: general, agenda, asistentes, resultados y aportes (HU-042). */
+export function MinutesView({ minutes }: MinutesViewProps) {
+  const { content } = minutes;
+  const { general } = content;
+
+  return (
+    <div className="space-y-4">
+      <Section title="Plantilla usada">
+        <p className="text-sm">
+          {minutes.templateVersion.templateName} · versión {minutes.templateVersion.number}
+        </p>
+        <p className="text-muted-foreground text-sm">
+          Generada el {formatMinutesDateTime(minutes.createdAt)}
+        </p>
+      </Section>
+
+      <Section title="Información general">
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-muted-foreground">Fecha</dt>
+            <dd>{formatMinutesDate(general.sessionDate)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Hora de inicio</dt>
+            <dd>{general.startTime}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Modalidad</dt>
+            <dd>{MINUTES_MODALITY_LABELS[general.modality]}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Convocada por</dt>
+            <dd>{general.convenedBy}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Enlace de la reunión</dt>
+            <dd className="break-all">
+              <LinkValue url={general.meetingUrl} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Enlace de la grabación</dt>
+            <dd className="break-all">
+              <LinkValue url={general.recordingUrl} />
+            </dd>
+          </div>
+        </dl>
+      </Section>
+
+      <Section title="Agenda">
+        {content.agenda.length === 0 ? (
+          <p className="text-muted-foreground text-sm">La agenda no tiene puntos.</p>
+        ) : (
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {content.agenda.map((point) => (
+              <li key={point.number}>{point.item}</li>
+            ))}
+          </ol>
+        )}
+      </Section>
+
+      <Section title="Asistentes">
+        {content.attendees.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No se registraron asistentes.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Asistentes de la sesión</caption>
+              <thead className="bg-muted text-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    N.°
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Nombre
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    Cargo
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {content.attendees.map((attendee) => (
+                  <tr key={attendee.number} className="border-t border-border">
+                    <td className="px-3 py-2">{attendee.number}</td>
+                    <td className="px-3 py-2">{attendee.name}</td>
+                    <td className="px-3 py-2">{attendee.role ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+
+      <Section title="Resultados de las encuestas">
+        {content.results.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No hay resultados registrados.</p>
+        ) : (
+          <div className="space-y-5">
+            {content.results.map((survey) => (
+              <div key={survey.surveyId} className="space-y-2">
+                <h3 className="text-sm font-semibold">{survey.surveyTitle}</h3>
+                <p className="text-muted-foreground text-sm">
+                  Participantes: {formatMinutesCount(survey.totalRespondents)}
+                </p>
+                {survey.items.length > 0 && (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <caption className="sr-only">Resultados de {survey.surveyTitle}</caption>
+                      <thead className="bg-muted text-foreground">
+                        <tr>
+                          <th scope="col" className="px-3 py-2 font-medium">
+                            Elemento
+                          </th>
+                          <th scope="col" className="px-3 py-2 font-medium">
+                            Respuestas
+                          </th>
+                          <th scope="col" className="px-3 py-2 font-medium">
+                            Distribución
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {survey.items.map((item) => (
+                          <tr key={item.questionId} className="border-t border-border align-top">
+                            <td className="px-3 py-2">
+                              {item.code ? `${item.code} · ${item.statement}` : item.statement}
+                            </td>
+                            <td className="px-3 py-2">{formatMinutesCount(item.answered)}</td>
+                            <td className="px-3 py-2">
+                              {item.hasResponses
+                                ? item.levels
+                                    .map(
+                                      (level) =>
+                                        `${level.label}: ${formatMinutesPercentage(level.percentage)}`,
+                                    )
+                                    .join(' · ')
+                                : 'Sin respuestas'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section title="Aportes">
+        {minutes.contributions.length === 0 ? (
+          <p className="text-muted-foreground text-sm">El acta todavía no tiene aportes.</p>
+        ) : (
+          <ul className="space-y-3">
+            {minutes.contributions.map((contribution) => (
+              <li key={contribution.id} className="space-y-1 text-sm">
+                <p className="font-medium">
+                  {contribution.heading}{' '}
+                  <span className="text-muted-foreground font-normal">
+                    ({MINUTES_CONTRIBUTION_KIND_LABELS[contribution.kind]})
+                  </span>
+                </p>
+                <p className="whitespace-pre-line">{contribution.text}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </div>
+  );
+}
