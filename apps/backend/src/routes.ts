@@ -393,6 +393,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   });
   app.use('/sessions', sessionsModule.sessions);
   app.use('/sessions', sessionsModule.sessionEvidences);
+  app.use('/evidences', sessionsModule.evidences);
   app.use('/process-executions', sessionsModule.executionSessions);
   const surveysModule = createSurveysModule({
     unitOfWork: deps.unitOfWork,

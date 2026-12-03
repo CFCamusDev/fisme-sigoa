@@ -11,6 +11,7 @@ import { ListSessionAttendeesUseCase } from './application/list-session-attendee
 import { ListSessionsByExecutionUseCase } from './application/list-sessions-by-execution.js';
 import { RegisterAttendeesUseCase } from './application/register-attendees.js';
 import { RegisterSessionUseCase } from './application/register-session.js';
+import { DeleteSessionEvidenceUseCase } from './application/delete-session-evidence.js';
 import { ListSessionEvidencesUseCase } from './application/list-session-evidences.js';
 import { RetryConvocationUseCase } from './application/retry-convocation.js';
 import { UploadSessionEvidenceUseCase } from './application/upload-session-evidence.js';
@@ -18,7 +19,10 @@ import type { FileStorage } from '../../shared/storage/file-storage.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
 import { createExecutionSessionsRouter } from './infrastructure/http/execution-sessions.routes.js';
 import { SessionEvidencesController } from './infrastructure/http/session-evidences.controller.js';
-import { createSessionEvidencesRouter } from './infrastructure/http/session-evidences.routes.js';
+import {
+  createEvidencesRouter,
+  createSessionEvidencesRouter,
+} from './infrastructure/http/session-evidences.routes.js';
 import { SessionsController } from './infrastructure/http/sessions.controller.js';
 import {
   createSessionsRouter,
@@ -61,11 +65,17 @@ export interface SessionsModuleRouters {
   readonly sessions: Router;
   readonly executionSessions: Router;
   readonly sessionEvidences: Router;
+  readonly evidences: Router;
 }
 
 export function createSessionsModule(deps?: SessionsModuleDependencies): SessionsModuleRouters {
   if (!deps) {
-    return { sessions: Router(), executionSessions: Router(), sessionEvidences: Router() };
+    return {
+      sessions: Router(),
+      executionSessions: Router(),
+      sessionEvidences: Router(),
+      evidences: Router(),
+    };
   }
 
   const sessionRepository = new PrismaSessionRepository(deps.dbProvider);
@@ -181,9 +191,21 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     permissionChecker: deps.permissionChecker,
   });
 
+  const deleteSessionEvidenceUseCase = new DeleteSessionEvidenceUseCase({
+    sessionRepository,
+    processExecutionReader,
+    evidenceRepository,
+    evidenceStorage,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    logger: deps.logger,
+  });
+
   const evidencesController = new SessionEvidencesController({
     uploadSessionEvidenceUseCase,
     listSessionEvidencesUseCase,
+    deleteSessionEvidenceUseCase,
   });
 
   const controller = new SessionsController({
@@ -204,6 +226,11 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
       requirePermission: deps.requirePermission,
     }),
     sessionEvidences: createSessionEvidencesRouter({
+      controller: evidencesController,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    evidences: createEvidencesRouter({
       controller: evidencesController,
       authenticate: deps.authenticate,
       requirePermission: deps.requirePermission,
@@ -264,3 +291,5 @@ export * from './infrastructure/http/session-evidences.routes.js';
 export * from './infrastructure/http/session-evidences.controller.js';
 export * from './infrastructure/prisma/prisma-session-evidence-repository.js';
 export * from './infrastructure/storage/file-storage-session-evidence-storage.js';
+export * from './application/delete-session-evidence.js';
+export * from './application/delete-session-evidence.types.js';

@@ -1,4 +1,8 @@
-import { sessionIdParamSchema, uploadSessionEvidenceQuerySchema } from '@sigoa/shared';
+import {
+  evidenceIdParamSchema,
+  sessionIdParamSchema,
+  uploadSessionEvidenceQuerySchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -35,6 +39,22 @@ export function createSessionEvidencesRouter(deps: SessionEvidencesRouterDepende
     deps.requirePermission('sesion.ver', 'GLOBAL'),
     validateRequest({ params: sessionIdParamSchema, query: emptyQuerySchema }),
     deps.controller.listEvidences,
+  );
+
+  return router;
+}
+
+/** Rutas de una evidencia concreta; se montan en `/evidences` (HU-041, T-041-07). */
+export function createEvidencesRouter(deps: SessionEvidencesRouterDependencies): Router {
+  const router = Router();
+
+  // DELETE /evidences/:id (HU-041, RF-041, RS-002, RS-020, RS-071, RNF-008, RNF-009)
+  router.delete(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({ params: evidenceIdParamSchema, query: emptyQuerySchema }),
+    deps.controller.deleteEvidence,
   );
 
   return router;

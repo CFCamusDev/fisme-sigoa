@@ -1,14 +1,16 @@
-import type { SessionIdParam, UploadSessionEvidenceQuery } from '@sigoa/shared';
+import type { EvidenceIdParam, SessionIdParam, UploadSessionEvidenceQuery } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { ValidationError } from '../../../../shared/errors/app-error.js';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { DeleteSessionEvidenceUseCase } from '../../application/delete-session-evidence.js';
 import type { ListSessionEvidencesUseCase } from '../../application/list-session-evidences.js';
 import type { UploadSessionEvidenceUseCase } from '../../application/upload-session-evidence.js';
 
 export interface SessionEvidencesControllerDependencies {
   readonly uploadSessionEvidenceUseCase: UploadSessionEvidenceUseCase;
   readonly listSessionEvidencesUseCase: ListSessionEvidencesUseCase;
+  readonly deleteSessionEvidenceUseCase: DeleteSessionEvidenceUseCase;
 }
 
 /** Controlador de las evidencias de sesión (HU-041): `/sessions/:id/evidences` y `/evidences/:id`. */
@@ -59,6 +61,23 @@ export class SessionEvidencesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteEvidence: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, EvidenceIdParam>(res);
+
+      await this.deps.deleteSessionEvidenceUseCase.execute({
+        actorId,
+        ip,
+        evidenceId: params.id,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(204).end();
     } catch (error) {
       next(error);
     }
