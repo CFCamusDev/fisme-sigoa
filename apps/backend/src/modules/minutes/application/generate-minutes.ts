@@ -11,6 +11,7 @@ import {
 import { assertMinutesGenerable } from '../domain/policies/assert-minutes-generable.js';
 import { assembleMinutes } from '../domain/policies/minutes-assembler.js';
 import type {
+  MinutesCatalogReader,
   MinutesContributionRepository,
   MinutesPermissionChecker,
   MinutesRepository,
@@ -26,6 +27,7 @@ export const MINUTES_TEMPLATE_CODE = 'ACTA';
 
 export interface GenerateMinutesDependencies {
   readonly sourceReader: MinutesSourceReader;
+  readonly catalogReader: MinutesCatalogReader;
   readonly templateReader: MinutesTemplateReader;
   readonly minutesRepository: MinutesRepository;
   readonly contributionRepository: MinutesContributionRepository;
@@ -140,7 +142,8 @@ export class GenerateMinutesUseCase {
         },
       });
 
-      return buildMinutesDto(minutes, contributions, template);
+      const targets = await this.deps.catalogReader.listTargets(minutes.programId);
+      return buildMinutesDto(minutes, contributions, template, targets);
     });
   }
 }

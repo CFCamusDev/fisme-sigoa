@@ -5,6 +5,7 @@ import { Minutes } from '../domain/entities/minutes.js';
 import { MinutesContribution } from '../domain/entities/minutes-contribution.js';
 import { MinutesNotFoundError } from '../domain/errors/index.js';
 import type {
+  MinutesCatalogReader,
   MinutesContributionRepository,
   MinutesPermissionChecker,
   MinutesRepository,
@@ -46,14 +47,26 @@ function setup() {
   const minutesRepository = mock<MinutesRepository>();
   const contributionRepository = mock<MinutesContributionRepository>();
   const templateReader = mock<MinutesTemplateReader>();
+  const catalogReader = mock<MinutesCatalogReader>();
+  catalogReader.listTargets.mockResolvedValue([
+    { kind: 'AG', code: 'AG-C01', title: 'Conocimientos' },
+  ]);
   const permissionChecker = mock<MinutesPermissionChecker>();
   const useCase = new GetSessionMinutesUseCase({
     minutesRepository,
     contributionRepository,
     templateReader,
+    catalogReader,
     permissionChecker,
   });
-  return { useCase, minutesRepository, contributionRepository, templateReader, permissionChecker };
+  return {
+    useCase,
+    minutesRepository,
+    contributionRepository,
+    templateReader,
+    catalogReader,
+    permissionChecker,
+  };
 }
 
 const query = { actorId: 'user-1', sessionId: 'sess-1' };
@@ -98,6 +111,39 @@ describe('GetSessionMinutesUseCase', () => {
       templateVersion: TEMPLATE,
     });
     expect(dto.contributions).toHaveLength(1);
+    expect(dto.updatedAt).toBe(NOW.toISOString());
+    expect(dto.contributionTargets).toEqual([
+      { kind: 'AG', code: 'AG-C01', title: 'Conocimientos' },
+    ]);
+  });
+
+  it('offers no contribution targets when the minutes is not a draft', async () => {
+    const { useCase, minutesRepository, contributionRepository, templateReader, catalogReader } =
+      setup();
+    const draft = buildMinutes();
+    const signed = Minutes.restore({
+      id: draft.id,
+      sessionId: draft.sessionId,
+      programId: draft.programId,
+      year: draft.year,
+      sequence: draft.sequence,
+      number: draft.number,
+      status: 'SIGNED',
+      templateVersionId: draft.templateVersionId,
+      content: draft.content,
+      correctedMinutesId: null,
+      createdBy: draft.createdBy,
+      createdAt: draft.createdAt,
+      updatedAt: draft.updatedAt,
+    });
+    minutesRepository.findBySessionId.mockResolvedValue(signed);
+    contributionRepository.listByMinutesId.mockResolvedValue([]);
+    templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
+
+    const dto = await useCase.execute(query);
+
+    expect(dto.contributionTargets).toEqual([]);
+    expect(catalogReader.listTargets).not.toHaveBeenCalled();
   });
 
   it('denies the query without reading anything when the permission is missing', async () => {

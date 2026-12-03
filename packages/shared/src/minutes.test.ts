@@ -39,8 +39,10 @@ function buildDto(overrides: Record<string, unknown> = {}) {
       results: [],
     },
     contributions: [],
+    contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
     createdById: 'user-1',
     createdAt: '2026-12-11T10:00:00.000Z',
+    updatedAt: '2026-12-11T10:30:00.000Z',
     ...overrides,
   };
 }
@@ -104,6 +106,22 @@ describe('minutes contracts', () => {
     expect(generateMinutesBodySchema.safeParse({ x: 1 }).success).toBe(false);
     expect(minutesQuerySchema.safeParse({}).success).toBe(true);
     expect(minutesQuerySchema.safeParse({ page: '1' }).success).toBe(false);
+  });
+});
+
+describe('minutes dto concurrency token and targets (HU-043)', () => {
+  it('requires updatedAt and contributionTargets and rejects malformed ones', () => {
+    const { updatedAt: _u, ...withoutUpdatedAt } = buildDto();
+    const { contributionTargets: _t, ...withoutTargets } = buildDto();
+    expect(minutesDtoSchema.safeParse(withoutUpdatedAt).success).toBe(false);
+    expect(minutesDtoSchema.safeParse(withoutTargets).success).toBe(false);
+    expect(minutesDtoSchema.safeParse(buildDto({ updatedAt: '11/12/2026' })).success).toBe(false);
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({ contributionTargets: [{ kind: 'OPEN_QUESTION', code: 'x', title: 'y' }] }),
+      ).success,
+    ).toBe(false);
+    expect(minutesDtoSchema.safeParse(buildDto({ contributionTargets: [] })).success).toBe(true);
   });
 });
 

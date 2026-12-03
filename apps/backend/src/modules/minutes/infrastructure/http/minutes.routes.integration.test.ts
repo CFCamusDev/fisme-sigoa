@@ -116,6 +116,8 @@ describe('Minutes routes (PostgreSQL real, HU-042, RF-042, RNF-009)', () => {
         templateVersion: { number: 1, templateCode: 'ACTA' },
       });
       expect(dto.number).toMatch(/^AM-EPIS-\d+-01\/2026$/);
+      expect(dto.updatedAt).toEqual(expect.any(String));
+      expect(dto.contributionTargets).toEqual([]);
       expect(dto.contributions).toHaveLength(1);
       expect(dto.contributions[0]).toMatchObject({ kind: 'OPEN_QUESTION', order: 1 });
       expect(await prisma.minutesContribution.count({ where: { minutesId: dto.id } })).toBe(1);

@@ -1,6 +1,7 @@
 import type { MinutesDto } from '@sigoa/shared';
 import { MinutesNotFoundError } from '../domain/errors/index.js';
 import type {
+  MinutesCatalogReader,
   MinutesContributionRepository,
   MinutesPermissionChecker,
   MinutesRepository,
@@ -12,6 +13,7 @@ export interface GetSessionMinutesDependencies {
   readonly minutesRepository: MinutesRepository;
   readonly contributionRepository: MinutesContributionRepository;
   readonly templateReader: MinutesTemplateReader;
+  readonly catalogReader: MinutesCatalogReader;
   readonly permissionChecker: MinutesPermissionChecker;
 }
 
@@ -44,6 +46,10 @@ export class GetSessionMinutesUseCase {
       throw new MinutesNotFoundError(query.sessionId);
     }
 
-    return buildMinutesDto(minutes, contributions, template);
+    const targets =
+      minutes.status === 'DRAFT'
+        ? await this.deps.catalogReader.listTargets(minutes.programId)
+        : [];
+    return buildMinutesDto(minutes, contributions, template, targets);
   }
 }

@@ -89,6 +89,16 @@ export const minutesTemplateVersionSchema = z
   .strict();
 export type MinutesTemplateVersionDto = z.infer<typeof minutesTemplateVersionSchema>;
 
+/** OE o AG del catálogo vigente que se puede elegir para un aporte nuevo (solo con el acta en Borrador). */
+export const minutesContributionTargetSchema = z
+  .object({
+    kind: z.enum(['OE', 'AG']),
+    code: z.string().min(1).max(64),
+    title: z.string().min(1),
+  })
+  .strict();
+export type MinutesContributionTargetDto = z.infer<typeof minutesContributionTargetSchema>;
+
 export const minutesDtoSchema = z
   .object({
     id: idSchema,
@@ -101,8 +111,11 @@ export const minutesDtoSchema = z
     correctedMinutesId: idSchema.nullable(),
     content: minutesContentSchema,
     contributions: z.array(minutesContributionDtoSchema),
+    contributionTargets: z.array(minutesContributionTargetSchema),
     createdById: z.string().min(1),
     createdAt: isoDateTimeSchema,
+    /** Token de concurrencia de `PATCH /minutes/:id` (`expectedUpdatedAt`). */
+    updatedAt: isoDateTimeSchema,
   })
   .strict();
 export type MinutesDto = z.infer<typeof minutesDtoSchema>;

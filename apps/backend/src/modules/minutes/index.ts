@@ -7,6 +7,7 @@ import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
 import type { MinutesPermissionChecker } from './domain/ports/index.js';
 import { MinutesController } from './infrastructure/http/minutes.controller.js';
 import { createMinutesRouter } from './infrastructure/http/minutes.routes.js';
+import { PrismaMinutesCatalogReader } from './infrastructure/prisma/prisma-minutes-catalog-reader.js';
 import { PrismaMinutesContributionRepository } from './infrastructure/prisma/prisma-minutes-contribution-repository.js';
 import { PrismaMinutesRepository } from './infrastructure/prisma/prisma-minutes-repository.js';
 import { PrismaMinutesSourceReader } from './infrastructure/prisma/prisma-minutes-source-reader.js';
@@ -34,12 +35,14 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
 
   const sourceReader = new PrismaMinutesSourceReader(deps.dbProvider);
   const templateReader = new PrismaMinutesTemplateReader(deps.dbProvider);
+  const catalogReader = new PrismaMinutesCatalogReader(deps.dbProvider);
   const minutesRepository = new PrismaMinutesRepository(deps.dbProvider);
   const contributionRepository = new PrismaMinutesContributionRepository(deps.dbProvider);
 
   const generateMinutesUseCase = new GenerateMinutesUseCase({
     sourceReader,
     templateReader,
+    catalogReader,
     minutesRepository,
     contributionRepository,
     permissionChecker: deps.permissionChecker,
@@ -51,6 +54,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     minutesRepository,
     contributionRepository,
     templateReader,
+    catalogReader,
     permissionChecker: deps.permissionChecker,
   });
   const controller = new MinutesController({ generateMinutesUseCase, getSessionMinutesUseCase });

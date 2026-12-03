@@ -43,8 +43,13 @@ export function makeMinutes(overrides: Partial<MinutesDto> = {}): MinutesDto {
         order: 1,
       },
     ],
+    contributionTargets: [
+      { kind: 'OE', code: 'OEP1', title: 'Formar profesionales' },
+      { kind: 'AG', code: 'AG-C01', title: 'Conocimientos de ingeniería' },
+    ],
     createdById: 'user-1',
     createdAt: '2026-12-11T10:00:00.000Z',
+    updatedAt: '2026-12-11T10:30:00.000Z',
     ...overrides,
   };
 }
