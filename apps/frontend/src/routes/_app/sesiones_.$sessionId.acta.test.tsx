@@ -11,10 +11,10 @@ describe('SessionMinutesRoute (/sesiones/$sessionId/acta) (HU-042, T-042-02)', (
     await expect(beforeLoad?.()).rejects.toBeDefined();
   }, 2_000);
 
-  it('renders the minutes heading for the session', () => {
+  it('renders the minutes heading for the session', async () => {
     renderWithProviders(<MinutesPage sessionId="sess-1" />);
 
-    expect(screen.getByRole('heading', { name: 'Acta de la sesión' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acta de la sesión' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Volver a sesiones/ })).toBeInTheDocument();
   }, 2_000);
 });
