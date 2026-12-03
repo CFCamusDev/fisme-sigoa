@@ -1,4 +1,5 @@
 export * from './session-keys';
+export * from './use-add-session-evidence-link';
 export * from './use-convoke-session';
 export * from './use-create-session';
 export * from './use-delete-session-evidence';

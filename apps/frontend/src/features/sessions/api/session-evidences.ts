@@ -1,7 +1,8 @@
 import {
+  type AddSessionEvidenceLinkBody,
   listSessionEvidencesResponseSchema,
   sessionEvidenceDtoSchema,
-  type EvidenceKind,
+  type FileEvidenceKind,
   type ListSessionEvidencesResponse,
   type SessionEvidenceDto,
 } from '@sigoa/shared';
@@ -10,7 +11,7 @@ import { apiClient } from '@/lib/axios';
 export interface UploadSessionEvidenceVariables {
   readonly sessionId: string;
   readonly file: File;
-  readonly kind: EvidenceKind;
+  readonly kind: FileEvidenceKind;
   readonly description: string;
 }
 
@@ -38,6 +39,23 @@ export async function uploadSessionEvidence(
       params: { kind, description, fileName: file.name },
       headers: { 'Content-Type': file.type },
     },
+  );
+  return sessionEvidenceDtoSchema.parse(response.data);
+}
+
+export interface AddSessionEvidenceLinkVariables extends AddSessionEvidenceLinkBody {
+  readonly sessionId: string;
+}
+
+/** Registra un enlace como evidencia (sin archivo): cuerpo JSON con `url` y `description`. */
+export async function addSessionEvidenceLink({
+  sessionId,
+  url,
+  description,
+}: AddSessionEvidenceLinkVariables): Promise<SessionEvidenceDto> {
+  const response = await apiClient.post<unknown>(
+    `/sessions/${encodeURIComponent(sessionId)}/evidences/links`,
+    { url, description },
   );
   return sessionEvidenceDtoSchema.parse(response.data);
 }
