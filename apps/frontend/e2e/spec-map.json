@@ -201,6 +201,7 @@
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
     },
     "modules": {
+      "minutes": "Módulo de actas (HU-042) solo con dominio y persistencia: sin endpoints ni pantallas todavía; cubierto por pruebas unitarias y de integración.",
       "quality-committee": "Módulo del Comité de Calidad cubierto por pruebas de integración sin spec E2E dedicado aún.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }

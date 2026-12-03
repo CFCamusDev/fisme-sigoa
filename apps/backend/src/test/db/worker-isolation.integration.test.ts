@@ -175,6 +175,8 @@ describe('integration results with one and four workers (T-078-09, CA2)', () => 
     for (const key of Object.keys(env)) {
       if (key.startsWith('VITEST')) delete env[key];
     }
+    // La lista de archivos de la selección local (HU-085) estrecharía el subconjunto fijo de esta prueba.
+    delete env['SIGOA_VITEST_FILE_LIST'];
     env['TEST_DATABASE_URL'] = targetUrl;
     env['TEST_DB_WORKERS'] = String(workers);
 
