@@ -22,6 +22,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'PUT /sessions/{id}/attendees',
   'POST /sessions/{id}/surveys',
   'POST /sessions/{id}/evidences',
+  'POST /sessions/{id}/evidences/links',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -206,6 +207,12 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
       .set('Content-Type', 'image/jpeg')
       .send(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x01]));
     expect(evidenceRes.status).toBe(409);
+
+    const evidenceLinkRes = await request(app)
+      .post(`/sessions/${sessionId}/evidences/links`)
+      .set('Authorization', `Bearer ${president.token}`)
+      .send({ url: 'https://meet.example.test/bloqueado', description: 'Enlace bloqueado' });
+    expect(evidenceLinkRes.status).toBe(409);
 
     const createSurveyRes = await request(app)
       .post(`/sessions/${sessionId}/surveys`)
