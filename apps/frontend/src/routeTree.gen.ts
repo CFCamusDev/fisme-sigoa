@@ -43,6 +43,7 @@ import { Route as EncuestaSesionTokenRouteImport } from './routes/encuesta/sesio
 import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
+import { Route as AppSesionesSessionIdActaRouteImport } from './routes/_app/sesiones_.$sessionId.acta'
 import { Route as AppSesionesSessionIdEncuestasRouteImport } from './routes/_app/sesiones_.$sessionId.encuestas'
 import { Route as AppUsuariosUserIdEditarRouteImport } from './routes/_app/usuarios/$userId/editar'
 
@@ -221,6 +222,12 @@ const AppRolesRoleIdPermisosRoute = AppRolesRoleIdPermisosRouteImport.update({
   path: '/roles/$roleId/permisos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSesionesSessionIdActaRoute =
+  AppSesionesSessionIdActaRouteImport.update({
+    id: '/sesiones_/$sessionId/acta',
+    path: '/sesiones/$sessionId/acta',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppSesionesSessionIdEncuestasRoute =
   AppSesionesSessionIdEncuestasRouteImport.update({
     id: '/sesiones_/$sessionId/encuestas',
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
@@ -302,6 +310,7 @@ export interface FileRoutesByTo {
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
@@ -341,6 +350,7 @@ export interface FileRoutesById {
   '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
   '/_app/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/_app/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
+  '/_app/sesiones_/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/_app/sesiones_/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/_app/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
 }
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
+    | '/sesiones/$sessionId/acta'
     | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
   fileRoutesByTo: FileRoutesByTo
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/catalogo/versiones/$versionId'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
+    | '/sesiones/$sessionId/acta'
     | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
   id:
@@ -453,6 +465,7 @@ export interface FileRouteTypes {
     | '/_app/catalogo/versiones_/$versionId'
     | '/_app/roles/$roleId/editar'
     | '/_app/roles/$roleId/permisos'
+    | '/_app/sesiones_/$sessionId/acta'
     | '/_app/sesiones_/$sessionId/encuestas'
     | '/_app/usuarios/$userId/editar'
   fileRoutesById: FileRoutesById
@@ -704,6 +717,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRolesRoleIdPermisosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sesiones_/$sessionId/acta': {
+      id: '/_app/sesiones_/$sessionId/acta'
+      path: '/sesiones/$sessionId/acta'
+      fullPath: '/sesiones/$sessionId/acta'
+      preLoaderRoute: typeof AppSesionesSessionIdActaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sesiones_/$sessionId/encuestas': {
       id: '/_app/sesiones_/$sessionId/encuestas'
       path: '/sesiones/$sessionId/encuestas'
@@ -748,6 +768,7 @@ interface AppRouteChildren {
   AppCatalogoVersionesVersionIdRoute: typeof AppCatalogoVersionesVersionIdRoute
   AppRolesRoleIdEditarRoute: typeof AppRolesRoleIdEditarRoute
   AppRolesRoleIdPermisosRoute: typeof AppRolesRoleIdPermisosRoute
+  AppSesionesSessionIdActaRoute: typeof AppSesionesSessionIdActaRoute
   AppSesionesSessionIdEncuestasRoute: typeof AppSesionesSessionIdEncuestasRoute
   AppUsuariosUserIdEditarRoute: typeof AppUsuariosUserIdEditarRoute
 }
@@ -779,6 +800,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCatalogoVersionesVersionIdRoute: AppCatalogoVersionesVersionIdRoute,
   AppRolesRoleIdEditarRoute: AppRolesRoleIdEditarRoute,
   AppRolesRoleIdPermisosRoute: AppRolesRoleIdPermisosRoute,
+  AppSesionesSessionIdActaRoute: AppSesionesSessionIdActaRoute,
   AppSesionesSessionIdEncuestasRoute: AppSesionesSessionIdEncuestasRoute,
   AppUsuariosUserIdEditarRoute: AppUsuariosUserIdEditarRoute,
 }

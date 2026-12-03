@@ -4,6 +4,7 @@ import {
   createStakeholderListMemberRow,
   createStakeholderListRow,
 } from '../../../../test/factories/stakeholder-lists.js';
+import { createMinutesRow } from '../../../../test/factories/minutes.js';
 import { createStakeholderRow } from '../../../../test/factories/stakeholders.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { PrismaStakeholderHistoryReader } from './prisma-stakeholder-history-reader.js';
@@ -108,6 +109,41 @@ describe('PrismaStakeholderHistoryReader Integration (PostgreSQL real, HU-024, T
       ].sort(),
     );
     expect(result.minutes).toEqual([]);
+  }, 5_000);
+
+  it('lists the minutes of attended sessions and excludes voided ones', async () => {
+    const stakeholderId = await createStakeholderRow(prisma);
+    const other = await createStakeholderRow(prisma);
+    const list = await createStakeholderListRow(prisma, { year: 2026 });
+    const memberId = await createStakeholderListMemberRow(prisma, { listId: list, stakeholderId });
+    const otherMemberId = await createStakeholderListMemberRow(prisma, {
+      listId: list,
+      stakeholderId: other,
+    });
+    const attended = await createSession('2026-05-10', '10:00', list);
+    const voidedOnly = await createSession('2026-06-10', '10:00', list);
+    const notAttended = await createSession('2026-07-10', '10:00', list);
+    await prisma.attendee.createMany({
+      data: [
+        { sessionId: attended, listMemberId: memberId, createdBy: 'SEED' },
+        { sessionId: voidedOnly, listMemberId: memberId, createdBy: 'SEED' },
+        { sessionId: notAttended, listMemberId: otherMemberId, createdBy: 'SEED' },
+      ],
+    });
+    const current = await createMinutesRow(prisma, { sessionId: attended, status: 'IN_REVIEW' });
+    await createMinutesRow(prisma, { sessionId: voidedOnly, status: 'VOIDED' });
+    await createMinutesRow(prisma, { sessionId: notAttended });
+
+    const result = await reader.findParticipation(stakeholderId);
+
+    expect(result.minutes).toHaveLength(1);
+    expect(result.minutes[0]).toMatchObject({
+      minutesId: current.id,
+      sessionId: attended,
+      status: 'IN_REVIEW',
+    });
+    expect(result.minutes[0]?.number).toMatch(/^AM-FX-\d+\/2026$/);
+    expect(result.minutes[0]?.sessionDate.toISOString()).toBe('2026-05-10T00:00:00.000Z');
   }, 5_000);
 
   it('returns empty groups for a stakeholder without participation and ignores others', async () => {

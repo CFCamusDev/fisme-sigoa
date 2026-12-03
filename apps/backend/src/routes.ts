@@ -56,6 +56,7 @@ import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
+import { createMinutesModule } from './modules/minutes/index.js';
 import {
   PrismaExecutionBoardSurveysReader,
   PrismaSurveysClosedPreconditionProvider,
@@ -395,6 +396,16 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   app.use('/sessions', sessionsModule.sessionEvidences);
   app.use('/evidences', sessionsModule.evidences);
   app.use('/process-executions', sessionsModule.executionSessions);
+  const minutesModule = createMinutesModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  });
+  app.use('/sessions', minutesModule.minutes);
   const surveysModule = createSurveysModule({
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,

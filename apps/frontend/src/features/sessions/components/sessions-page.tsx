@@ -265,6 +265,12 @@ export function SessionsPage() {
                     params: { sessionId: session.id },
                   });
                 }}
+                onOpenMinutes={(session) => {
+                  void navigate({
+                    to: '/sesiones/$sessionId/acta',
+                    params: { sessionId: session.id },
+                  });
+                }}
               />
 
               <FormSheet

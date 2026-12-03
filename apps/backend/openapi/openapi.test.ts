@@ -9,6 +9,7 @@ import {
   listSessionEvidencesResponseSchema,
   addSessionEvidenceLinkBodySchema,
   sessionEvidenceDtoSchema,
+  minutesDtoSchema,
   surveyParticipationResponseSchema,
   surveyResultsResponseSchema,
   submitResponseResultSchema,
@@ -3400,6 +3401,33 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       );
       expect(created.success).toBe(true);
       expect(created.success && created.data.kind).toBe('LINK');
+    });
+
+    it('documents POST and GET /sessions/{id}/minutes with their schema, example and error codes (HU-042)', () => {
+      const post = spec.paths['/sessions/{id}/minutes']?.post;
+      const get = spec.paths['/sessions/{id}/minutes']?.get;
+
+      expect(post).toBeDefined();
+      expect(get).toBeDefined();
+      expect(post.security).toEqual([{ bearerAuth: [] }]);
+      expect(get.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(post.responses[code]).toBeDefined();
+      }
+      for (const code of ['400', '401', '403', '404']) {
+        expect(get.responses[code]).toBeDefined();
+      }
+      const created = minutesDtoSchema.safeParse(
+        post.responses['201'].content['application/json'].example,
+      );
+      expect(created.success).toBe(true);
+      expect(created.success && created.data.status).toBe('DRAFT');
+      expect(
+        minutesDtoSchema.safeParse(get.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(spec.components.schemas.Minutes).toBeDefined();
+      expect(spec.components.schemas.MinutesContribution).toBeDefined();
     });
 
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {

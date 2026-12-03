@@ -144,4 +144,40 @@ describe('SessionsTable (HU-081, T-081-04)', () => {
 
     expect(screen.queryByRole('button', { name: 'Encuestas' })).not.toBeInTheDocument();
   });
+
+  it('shows the minutes button with acta.ver and invokes onOpenMinutes', async () => {
+    const user = userEvent.setup();
+    const onOpenMinutes = vi.fn();
+
+    renderWithProviders(
+      <SessionsTable
+        items={[{ ...SAMPLE_SESSION_LIST_ITEM, executionIds: ['exec-1'] }]}
+        executionNamesById={new Map([['exec-1', 'Proceso 2026-I']])}
+        onEdit={vi.fn()}
+        onOpenMinutes={onOpenMinutes}
+      />,
+      { withRouter: false, permissions: [{ code: 'acta.ver', scope: 'GLOBAL' }] },
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Acta' }));
+
+    expect(onOpenMinutes).toHaveBeenCalledTimes(1);
+    expect(onOpenMinutes).toHaveBeenCalledWith(
+      expect.objectContaining({ id: SAMPLE_SESSION_LIST_ITEM.id }),
+    );
+  });
+
+  it('hides the minutes button when the user lacks acta.ver', () => {
+    renderWithProviders(
+      <SessionsTable
+        items={[{ ...SAMPLE_SESSION_LIST_ITEM, executionIds: ['exec-1'] }]}
+        executionNamesById={new Map([['exec-1', 'Proceso 2026-I']])}
+        onEdit={vi.fn()}
+        onOpenMinutes={vi.fn()}
+      />,
+      { withRouter: false, permissions: PERMISSIONS },
+    );
+
+    expect(screen.queryByRole('button', { name: 'Acta' })).not.toBeInTheDocument();
+  });
 });
