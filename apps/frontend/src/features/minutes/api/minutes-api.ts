@@ -1,4 +1,9 @@
-import { minutesDtoSchema, type MinutesDto } from '@sigoa/shared';
+import {
+  editMinutesBodySchema,
+  minutesDtoSchema,
+  type EditMinutesBody,
+  type MinutesDto,
+} from '@sigoa/shared';
 import { ApiError } from '@/lib/api-error';
 import { apiClient } from '@/lib/axios';
 
@@ -22,6 +27,18 @@ export async function generateMinutes(sessionId: string): Promise<MinutesDto> {
   const response = await apiClient.post<unknown>(
     `/sessions/${encodeURIComponent(sessionId)}/minutes`,
     {},
+  );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/**
+ * Guarda la agenda y los aportes del acta en Borrador (HU-043, CA1). `expectedUpdatedAt` es el
+ * `updatedAt` leído: si otra persona guardó antes, el servidor responde 409.
+ */
+export async function editMinutes(minutesId: string, body: EditMinutesBody): Promise<MinutesDto> {
+  const response = await apiClient.patch<unknown>(
+    `/minutes/${encodeURIComponent(minutesId)}`,
+    editMinutesBodySchema.parse(body),
   );
   return minutesDtoSchema.parse(response.data);
 }

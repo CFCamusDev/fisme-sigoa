@@ -1,5 +1,8 @@
 import type { MinutesDto } from '@sigoa/shared';
-import { useId, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Pencil } from 'lucide-react';
+import { Can } from '@/components/common/can';
+import { Button } from '@/components/ui/button';
 import {
   MINUTES_CONTRIBUTION_KIND_LABELS,
   MINUTES_MODALITY_LABELS,
@@ -8,6 +11,7 @@ import {
   formatMinutesDateTime,
   formatMinutesPercentage,
 } from '../lib/minutes-labels';
+import { MinutesEditor } from './minutes-editor';
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   const headingId = useId();
@@ -44,10 +48,25 @@ export interface MinutesViewProps {
   readonly minutes: MinutesDto;
 }
 
-/** Vista de solo lectura del acta: general, agenda, asistentes, resultados y aportes (HU-042). */
+/**
+ * Vista del acta: general, agenda, asistentes, resultados y aportes (HU-042). Con el acta en Borrador y
+ * el permiso `acta.editar` ofrece editar la agenda y los aportes (HU-043); los resultados, asistentes e
+ * información general siempre son de solo lectura (CA2).
+ */
 export function MinutesView({ minutes }: MinutesViewProps) {
   const { content } = minutes;
   const { general } = content;
+  const [editing, setEditing] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  const closeEditor = useCallback(() => setEditing(false), []);
+
+  useEffect(() => {
+    if (wasEditing.current && !editing) {
+      editButtonRef.current?.focus();
+    }
+    wasEditing.current = editing;
+  }, [editing]);
 
   return (
     <div className="space-y-4">
@@ -59,6 +78,21 @@ export function MinutesView({ minutes }: MinutesViewProps) {
           Generada el {formatMinutesDateTime(minutes.createdAt)}
         </p>
       </Section>
+
+      {minutes.status === 'DRAFT' && (
+        <Can permission="acta.editar" scope="GLOBAL">
+          {editing ? (
+            <MinutesEditor minutes={minutes} onClose={closeEditor} />
+          ) : (
+            <div>
+              <Button ref={editButtonRef} type="button" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" aria-hidden="true" />
+                <span>Editar acta</span>
+              </Button>
+            </div>
+          )}
+        </Can>
+      )}
 
       <Section title="Información general">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -93,17 +127,19 @@ export function MinutesView({ minutes }: MinutesViewProps) {
         </dl>
       </Section>
 
-      <Section title="Agenda">
-        {content.agenda.length === 0 ? (
-          <p className="text-muted-foreground text-sm">La agenda no tiene puntos.</p>
-        ) : (
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            {content.agenda.map((point) => (
-              <li key={point.number}>{point.item}</li>
-            ))}
-          </ol>
-        )}
-      </Section>
+      {!editing && (
+        <Section title="Agenda">
+          {content.agenda.length === 0 ? (
+            <p className="text-muted-foreground text-sm">La agenda no tiene puntos.</p>
+          ) : (
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {content.agenda.map((point) => (
+                <li key={point.number}>{point.item}</li>
+              ))}
+            </ol>
+          )}
+        </Section>
+      )}
 
       <Section title="Asistentes">
         {content.attendees.length === 0 ? (
@@ -140,6 +176,9 @@ export function MinutesView({ minutes }: MinutesViewProps) {
       </Section>
 
       <Section title="Resultados de las encuestas">
+        <p className="text-muted-foreground text-sm">
+          Los resultados provienen de las encuestas cerradas y no se editan a mano.
+        </p>
         {content.results.length === 0 ? (
           <p className="text-muted-foreground text-sm">No hay resultados registrados.</p>
         ) : (
@@ -196,25 +235,27 @@ export function MinutesView({ minutes }: MinutesViewProps) {
         )}
       </Section>
 
-      <Section title="Aportes">
-        {minutes.contributions.length === 0 ? (
-          <p className="text-muted-foreground text-sm">El acta todavía no tiene aportes.</p>
-        ) : (
-          <ul className="space-y-3">
-            {minutes.contributions.map((contribution) => (
-              <li key={contribution.id} className="space-y-1 text-sm">
-                <p className="font-medium">
-                  {contribution.heading}{' '}
-                  <span className="text-muted-foreground font-normal">
-                    ({MINUTES_CONTRIBUTION_KIND_LABELS[contribution.kind]})
-                  </span>
-                </p>
-                <p className="whitespace-pre-line">{contribution.text}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      {!editing && (
+        <Section title="Aportes">
+          {minutes.contributions.length === 0 ? (
+            <p className="text-muted-foreground text-sm">El acta todavía no tiene aportes.</p>
+          ) : (
+            <ul className="space-y-3">
+              {minutes.contributions.map((contribution) => (
+                <li key={contribution.id} className="space-y-1 text-sm">
+                  <p className="font-medium">
+                    {contribution.heading}{' '}
+                    <span className="text-muted-foreground font-normal">
+                      ({MINUTES_CONTRIBUTION_KIND_LABELS[contribution.kind]})
+                    </span>
+                  </p>
+                  <p className="whitespace-pre-line">{contribution.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
     </div>
   );
 }

@@ -86,6 +86,8 @@ export class PrismaMinutesRepository implements MinutesRepository {
           correctedMinutesId: minutes.correctedMinutesId,
           createdBy: minutes.createdBy,
           createdAt: minutes.createdAt,
+          // Mismo valor que ve la API: es el token de concurrencia de la edición (HU-043).
+          updatedAt: minutes.updatedAt,
         },
       });
     } catch (error) {
@@ -101,6 +103,21 @@ export class PrismaMinutesRepository implements MinutesRepository {
       where: { sessionId, status: { not: 'VOIDED' } },
     });
     return row ? toDomain(row) : null;
+  }
+
+  async updateDraft(
+    minutes: Minutes,
+    params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean> {
+    const result = await this.dbProvider.get().minutes.updateMany({
+      where: { id: minutes.id, status: 'DRAFT', updatedAt: params.expectedUpdatedAt },
+      data: {
+        content: minutes.content as unknown as object,
+        updatedBy: params.updatedBy,
+        updatedAt: minutes.updatedAt,
+      },
+    });
+    return result.count === 1;
   }
 
   async findById(id: string): Promise<Minutes | null> {

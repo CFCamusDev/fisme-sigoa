@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  editMinutesBodySchema,
+  editMinutesQuerySchema,
   generateMinutesBodySchema,
   minutesDtoSchema,
+  minutesIdParamSchema,
   minutesQuerySchema,
   minutesStatusSchema,
 } from './minutes.js';
@@ -36,8 +39,10 @@ function buildDto(overrides: Record<string, unknown> = {}) {
       results: [],
     },
     contributions: [],
+    contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
     createdById: 'user-1',
     createdAt: '2026-12-11T10:00:00.000Z',
+    updatedAt: '2026-12-11T10:30:00.000Z',
     ...overrides,
   };
 }
@@ -101,5 +106,107 @@ describe('minutes contracts', () => {
     expect(generateMinutesBodySchema.safeParse({ x: 1 }).success).toBe(false);
     expect(minutesQuerySchema.safeParse({}).success).toBe(true);
     expect(minutesQuerySchema.safeParse({ page: '1' }).success).toBe(false);
+  });
+});
+
+describe('minutes dto concurrency token and targets (HU-043)', () => {
+  it('requires updatedAt and contributionTargets and rejects malformed ones', () => {
+    const { updatedAt: _u, ...withoutUpdatedAt } = buildDto();
+    const { contributionTargets: _t, ...withoutTargets } = buildDto();
+    expect(minutesDtoSchema.safeParse(withoutUpdatedAt).success).toBe(false);
+    expect(minutesDtoSchema.safeParse(withoutTargets).success).toBe(false);
+    expect(minutesDtoSchema.safeParse(buildDto({ updatedAt: '11/12/2026' })).success).toBe(false);
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({ contributionTargets: [{ kind: 'OPEN_QUESTION', code: 'x', title: 'y' }] }),
+      ).success,
+    ).toBe(false);
+    expect(minutesDtoSchema.safeParse(buildDto({ contributionTargets: [] })).success).toBe(true);
+  });
+});
+
+describe('editMinutesBodySchema (HU-043)', () => {
+  const valid = {
+    expectedUpdatedAt: '2026-12-11T10:00:00.000Z',
+    agenda: ['Punto 1'],
+    contributions: [
+      { id: 'c-1', text: 'Texto' },
+      { kind: 'OE', code: 'OEP1', text: '' },
+    ],
+  };
+
+  it('accepts a valid edit and the incomplete-but-valid one', () => {
+    expect(editMinutesBodySchema.safeParse(valid).success).toBe(true);
+    expect(
+      editMinutesBodySchema.safeParse({
+        expectedUpdatedAt: valid.expectedUpdatedAt,
+        agenda: [],
+        contributions: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects results, attendees and any unknown field in the body (CA2)', () => {
+    expect(editMinutesBodySchema.safeParse({ ...valid, results: [] }).success).toBe(false);
+    expect(editMinutesBodySchema.safeParse({ ...valid, attendees: [] }).success).toBe(false);
+    expect(editMinutesBodySchema.safeParse({ ...valid, extra: 1 }).success).toBe(false);
+  });
+
+  it('rejects a missing or malformed expectedUpdatedAt', () => {
+    const { expectedUpdatedAt: _omitted, ...rest } = valid;
+    expect(editMinutesBodySchema.safeParse(rest).success).toBe(false);
+    expect(
+      editMinutesBodySchema.safeParse({ ...valid, expectedUpdatedAt: '10/12/2026' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects out-of-bound agenda and contributions', () => {
+    expect(editMinutesBodySchema.safeParse({ ...valid, agenda: ['  '] }).success).toBe(false);
+    expect(editMinutesBodySchema.safeParse({ ...valid, agenda: ['x'.repeat(501)] }).success).toBe(
+      false,
+    );
+    expect(
+      editMinutesBodySchema.safeParse({ ...valid, agenda: Array.from({ length: 51 }, () => 'p') })
+        .success,
+    ).toBe(false);
+    expect(
+      editMinutesBodySchema.safeParse({
+        ...valid,
+        contributions: Array.from({ length: 201 }, () => ({ id: 'c-1', text: '' })),
+      }).success,
+    ).toBe(false);
+    expect(
+      editMinutesBodySchema.safeParse({
+        ...valid,
+        contributions: [{ id: 'c-1', text: 'x'.repeat(20_001) }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects a contribution that mixes an id with a kind or has an invalid kind', () => {
+    expect(
+      editMinutesBodySchema.safeParse({
+        ...valid,
+        contributions: [{ id: 'c-1', kind: 'OE', text: '' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      editMinutesBodySchema.safeParse({
+        ...valid,
+        contributions: [{ kind: 'OPEN_QUESTION', code: 'x', text: '' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      editMinutesBodySchema.safeParse({ ...valid, contributions: [{ kind: 'OE', text: '' }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('validates the id param and the empty query', () => {
+    expect(minutesIdParamSchema.safeParse({ id: 'min-1' }).success).toBe(true);
+    expect(minutesIdParamSchema.safeParse({ id: 'a'.repeat(65) }).success).toBe(false);
+    expect(minutesIdParamSchema.safeParse({ id: 'min-1', extra: 1 }).success).toBe(false);
+    expect(editMinutesQuerySchema.safeParse({}).success).toBe(true);
+    expect(editMinutesQuerySchema.safeParse({ page: 1 }).success).toBe(false);
   });
 });

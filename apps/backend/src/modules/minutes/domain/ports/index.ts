@@ -1,3 +1,4 @@
+export * from './minutes-catalog-reader.js';
 export * from './minutes-contribution-repository.js';
 export * from './minutes-permission-checker.js';
 export * from './minutes-repository.js';

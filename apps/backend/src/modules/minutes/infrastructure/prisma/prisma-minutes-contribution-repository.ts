@@ -24,6 +24,32 @@ export class PrismaMinutesContributionRepository implements MinutesContributionR
     });
   }
 
+  async replaceAll(
+    minutesId: string,
+    contributions: readonly MinutesContribution[],
+    updatedBy: string,
+  ): Promise<void> {
+    const db = this.dbProvider.get();
+    await db.minutesContribution.deleteMany({ where: { minutesId } });
+    if (contributions.length === 0) {
+      return;
+    }
+    await db.minutesContribution.createMany({
+      data: contributions.map((contribution) => ({
+        id: contribution.id,
+        minutesId,
+        kind: contribution.kind,
+        code: contribution.code,
+        heading: contribution.heading,
+        text: contribution.text,
+        order: contribution.order,
+        createdBy: contribution.createdBy,
+        updatedBy,
+        createdAt: contribution.createdAt,
+      })),
+    });
+  }
+
   async listByMinutesId(minutesId: string): Promise<readonly MinutesContribution[]> {
     const rows = await this.dbProvider.get().minutesContribution.findMany({
       where: { minutesId },

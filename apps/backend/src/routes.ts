@@ -406,6 +406,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     clock: deps.clock,
   });
   app.use('/sessions', minutesModule.minutes);
+  app.use('/minutes', minutesModule.minutesById);
   const surveysModule = createSurveysModule({
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,

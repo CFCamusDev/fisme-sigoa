@@ -9,6 +9,7 @@ import {
   listSessionEvidencesResponseSchema,
   addSessionEvidenceLinkBodySchema,
   sessionEvidenceDtoSchema,
+  editMinutesBodySchema,
   minutesDtoSchema,
   surveyParticipationResponseSchema,
   surveyResultsResponseSchema,
@@ -3428,6 +3429,29 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       ).toBe(true);
       expect(spec.components.schemas.Minutes).toBeDefined();
       expect(spec.components.schemas.MinutesContribution).toBeDefined();
+    });
+
+    it('documents PATCH /minutes/{id} with its request, example and error codes (HU-043)', () => {
+      const op = spec.paths['/minutes/{id}']?.patch;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        editMinutesBodySchema.safeParse(op.requestBody.content['application/json'].example).success,
+      ).toBe(true);
+      const edited = minutesDtoSchema.safeParse(
+        op.responses['200'].content['application/json'].example,
+      );
+      expect(edited.success).toBe(true);
+      expect(edited.success && edited.data.contributionTargets).toBeDefined();
+      expect(spec.components.schemas.EditMinutesRequest).toBeDefined();
+      expect(spec.components.schemas.EditMinutesRequest.additionalProperties).toBe(false);
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['updatedAt', 'contributionTargets']),
+      );
     });
 
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {

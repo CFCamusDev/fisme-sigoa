@@ -88,4 +88,55 @@ describe('PrismaMinutesContributionRepository Integration (PostgreSQL real, T-04
 
     await expect(prisma.minutes.delete({ where: { id: minutesId } })).rejects.toBeDefined();
   }, 5_000);
+
+  it('replaces all contributions keeping identity, creator and order (HU-043, INC-1)', async () => {
+    const minutesId = await createMinutes();
+    const first = contribution(minutesId, 1, 'Texto original');
+    const second = contribution(minutesId, 2);
+    await repository.createMany([first, second]);
+
+    const edited = MinutesContribution.create({
+      id: first.id,
+      minutesId,
+      kind: 'OPEN_QUESTION',
+      code: null,
+      heading: first.heading,
+      text: 'Texto corregido',
+      order: 2,
+      createdBy: first.createdBy,
+      createdAt: first.createdAt,
+    });
+    const added = MinutesContribution.create({
+      id: randomUUID(),
+      minutesId,
+      kind: 'OE',
+      code: 'OEP1',
+      heading: 'OEP1 · Formar profesionales',
+      text: '',
+      order: 1,
+      createdBy: 'user-2',
+      createdAt: new Date('2026-12-12T09:00:00.000Z'),
+    });
+
+    await repository.replaceAll(minutesId, [added, edited], 'user-2');
+    const listed = await repository.listByMinutesId(minutesId);
+
+    expect(listed.map((item) => [item.order, item.id, item.kind, item.code, item.text])).toEqual([
+      [1, added.id, 'OE', 'OEP1', ''],
+      [2, first.id, 'OPEN_QUESTION', null, 'Texto corregido'],
+    ]);
+    expect(listed[1]!.createdBy).toBe('user-1');
+    expect(listed[1]!.createdAt).toEqual(new Date('2026-12-11T10:00:00.000Z'));
+    const rows = await prisma.minutesContribution.findMany({ where: { minutesId } });
+    expect(rows.every((row) => row.updatedBy === 'user-2')).toBe(true);
+  }, 5_000);
+
+  it('removes every contribution when replaced by an empty list', async () => {
+    const minutesId = await createMinutes();
+    await repository.createMany([contribution(minutesId, 1)]);
+
+    await repository.replaceAll(minutesId, [], 'user-2');
+
+    expect(await repository.listByMinutesId(minutesId)).toEqual([]);
+  }, 5_000);
 });

@@ -1,4 +1,11 @@
-import { generateMinutesBodySchema, minutesQuerySchema, sessionIdParamSchema } from '@sigoa/shared';
+import {
+  editMinutesBodySchema,
+  editMinutesQuerySchema,
+  generateMinutesBodySchema,
+  minutesIdParamSchema,
+  minutesQuerySchema,
+  sessionIdParamSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { MinutesController } from './minutes.controller.js';
@@ -34,6 +41,27 @@ export function createMinutesRouter(deps: MinutesRouterDependencies): Router {
     deps.requirePermission('acta.ver', 'GLOBAL'),
     validateRequest({ params: sessionIdParamSchema, query: minutesQuerySchema }),
     deps.controller.getMinutes,
+  );
+
+  return router;
+}
+
+/** Rutas del acta por su identificador; se montan en `/minutes` (HU-043, T-043-04). */
+export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router {
+  const router = Router();
+
+  // PATCH /minutes/:id (HU-043, CA1, CA2, RF-043, RS-002, RS-020, RNF-008, RNF-009)
+  // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
+  router.patch(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('acta.editar', 'GLOBAL'),
+    validateRequest({
+      params: minutesIdParamSchema,
+      query: editMinutesQuerySchema,
+      body: editMinutesBodySchema,
+    }),
+    deps.controller.editMinutes,
   );
 
   return router;

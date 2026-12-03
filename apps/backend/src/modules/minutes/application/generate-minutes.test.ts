@@ -12,6 +12,7 @@ import {
   MinutesTemplateNotPublishedError,
 } from '../domain/errors/index.js';
 import type {
+  MinutesCatalogReader,
   MinutesContributionRepository,
   MinutesPermissionChecker,
   MinutesRepository,
@@ -79,6 +80,10 @@ function setup(
 ) {
   const sourceReader = mock<MinutesSourceReader>();
   const templateReader = mock<MinutesTemplateReader>();
+  const catalogReader = mock<MinutesCatalogReader>();
+  catalogReader.listTargets.mockResolvedValue([
+    { kind: 'OE', code: 'OEP1', title: 'Formar profesionales' },
+  ]);
   const minutesRepository = mock<MinutesRepository>();
   const contributionRepository = mock<MinutesContributionRepository>();
   const permissionChecker = mock<MinutesPermissionChecker>();
@@ -95,6 +100,7 @@ function setup(
   const useCase = new GenerateMinutesUseCase({
     sourceReader,
     templateReader,
+    catalogReader,
     minutesRepository,
     contributionRepository,
     permissionChecker,
@@ -140,6 +146,8 @@ describe('GenerateMinutesUseCase', () => {
       correctedMinutesId: null,
       createdById: 'user-1',
       createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString(),
+      contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
     });
     expect(dto.content.attendees).toEqual([{ number: 1, name: 'Ana Prueba', role: null }]);
     expect(dto.content.agenda.map((point) => point.item)).toEqual([
