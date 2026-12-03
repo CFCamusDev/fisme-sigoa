@@ -14,6 +14,7 @@ import { RegisterSessionUseCase } from './application/register-session.js';
 import { DeleteSessionEvidenceUseCase } from './application/delete-session-evidence.js';
 import { ListSessionEvidencesUseCase } from './application/list-session-evidences.js';
 import { RetryConvocationUseCase } from './application/retry-convocation.js';
+import { AddSessionEvidenceLinkUseCase } from './application/add-session-evidence-link.js';
 import { UploadSessionEvidenceUseCase } from './application/upload-session-evidence.js';
 import type { FileStorage } from '../../shared/storage/file-storage.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
@@ -185,6 +186,16 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     clock: deps.clock,
   });
 
+  const addSessionEvidenceLinkUseCase = new AddSessionEvidenceLinkUseCase({
+    sessionRepository,
+    processExecutionReader,
+    evidenceRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const listSessionEvidencesUseCase = new ListSessionEvidencesUseCase({
     sessionRepository,
     evidenceRepository,
@@ -206,6 +217,7 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     uploadSessionEvidenceUseCase,
     listSessionEvidencesUseCase,
     deleteSessionEvidenceUseCase,
+    addSessionEvidenceLinkUseCase,
   });
 
   const controller = new SessionsController({

@@ -1,4 +1,5 @@
 import {
+  addSessionEvidenceLinkBodySchema,
   evidenceIdParamSchema,
   sessionIdParamSchema,
   uploadSessionEvidenceQuerySchema,
@@ -30,6 +31,19 @@ export function createSessionEvidencesRouter(deps: SessionEvidencesRouterDepende
     sessionEvidenceBody(),
     validateRequest({ params: sessionIdParamSchema, query: uploadSessionEvidenceQuerySchema }),
     deps.controller.uploadEvidence,
+  );
+
+  // POST /sessions/:id/evidences/links (HU-041, RF-041, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/evidences/links',
+    deps.authenticate,
+    deps.requirePermission('sesion.editar', 'GLOBAL'),
+    validateRequest({
+      params: sessionIdParamSchema,
+      query: emptyQuerySchema,
+      body: addSessionEvidenceLinkBodySchema,
+    }),
+    deps.controller.addLink,
   );
 
   // GET /sessions/:id/evidences (HU-041, RF-041, RS-002, RNF-008, RNF-009)
