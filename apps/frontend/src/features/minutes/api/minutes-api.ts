@@ -1,11 +1,13 @@
 import {
   editMinutesBodySchema,
+  signMinutesQuerySchema,
   minutesDtoSchema,
   returnMinutesToDraftBodySchema,
   submitMinutesForReviewBodySchema,
   type EditMinutesBody,
   type MinutesDto,
   type ReturnMinutesToDraftBody,
+  type SignMinutesQuery,
   type SubmitMinutesForReviewBody,
 } from '@sigoa/shared';
 import { ApiError } from '@/lib/api-error';
@@ -67,6 +69,27 @@ export async function returnMinutesToDraft(
   const response = await apiClient.post<unknown>(
     `/minutes/${encodeURIComponent(minutesId)}/return`,
     returnMinutesToDraftBodySchema.parse(body),
+  );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/**
+ * Firma un acta En revisión subiendo el PDF firmado (HU-045, CA1): el archivo viaja como cuerpo binario
+ * con su propio `Content-Type` (el valor por defecto del cliente es JSON y se sobrescribe) y
+ * `expectedUpdatedAt` en la query.
+ */
+export async function signMinutes(
+  minutesId: string,
+  file: File,
+  query: SignMinutesQuery,
+): Promise<MinutesDto> {
+  const response = await apiClient.post<unknown>(
+    `/minutes/${encodeURIComponent(minutesId)}/sign`,
+    file,
+    {
+      params: signMinutesQuerySchema.parse(query),
+      headers: { 'Content-Type': file.type },
+    },
   );
   return minutesDtoSchema.parse(response.data);
 }
