@@ -20,8 +20,8 @@ describe('PrismaMinutesRepository correction Integration (PostgreSQL real, HU-04
   const unitOfWork = new PrismaUnitOfWork(prisma);
   const repository = new PrismaMinutesRepository(unitOfWork);
 
-  async function signedOriginal() {
-    const { sessionId } = await createSessionFixture(prisma);
+  async function signedOriginal(startTime?: string) {
+    const { sessionId } = await createSessionFixture(prisma, startTime ? { startTime } : {});
     const row = await createMinutesRow(prisma, { sessionId, status: 'SIGNED', sequence: 1 });
     const original = await repository.findById(row.id);
     return { sessionId, row, original: original! };
@@ -128,7 +128,7 @@ describe('PrismaMinutesRepository correction Integration (PostgreSQL real, HU-04
 
   it('lets exactly one of N simultaneous corrections win in every round', async () => {
     for (let round = 0; round < ROUNDS; round += 1) {
-      const { original } = await signedOriginal();
+      const { original } = await signedOriginal(`11:${String(round).padStart(2, '0')}`);
       await prisma.minutesSequence.create({
         data: { programId: original.programId, year: 2026, lastNumber: 1 },
       });
