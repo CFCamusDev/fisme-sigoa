@@ -150,7 +150,7 @@ describe('PATCH /minutes/:id (PostgreSQL real, HU-043, RF-043, RNF-009)', () => 
     expect(content.general).toEqual(dto.content.general);
     const audit = await prisma.auditLog.findMany({
       where: { entity: 'Minutes', entityId: dto.id },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { sequence: 'asc' },
     });
     expect(audit.map((entry) => entry.action)).toEqual(['CREATE', 'UPDATE']);
   }, 5_000);
