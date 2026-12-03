@@ -16,6 +16,13 @@ describe('PrismaExecutionBoardSurveysReader Integration (PostgreSQL real, HU-040
       surveyStatus: 'CLOSED',
       minParticipation: 2,
     });
+    await prisma.sessionExecution.create({
+      data: {
+        sessionId: fixture.sessionId,
+        processExecutionId: 'exec-board-1',
+        createdBy: 'user-1',
+      },
+    });
     await seedSurveyAnswers(prisma, fixture, [
       { levelId: fixture.level4Id },
       { levelId: fixture.level1Id },
