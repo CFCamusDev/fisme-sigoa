@@ -6,10 +6,17 @@ import {
   type MinutesStatus,
 } from '../../domain/entities/minutes.js';
 import { MinutesAlreadyExistsError } from '../../domain/errors/minutes-already-exists-error.js';
+import { MinutesCorrectionInProgressError } from '../../domain/errors/minutes-correction-in-progress-error.js';
 import type { MinutesContent } from '../../domain/policies/minutes-content.js';
 import type { MinutesRepository } from '../../domain/ports/minutes-repository.js';
 
 const ACTIVE_SESSION_INDEX = 'minutes_session_active_key';
+const LIVE_CORRECTION_INDEX = 'minutes_correction_live_key';
+
+const MINUTES_INCLUDE = {
+  signedFile: true,
+  corrections: { where: { status: { not: 'VOIDED' as const } }, select: { id: true }, take: 1 },
+};
 
 type MinutesRow = {
   id: string;
@@ -34,6 +41,8 @@ type MinutesRow = {
     sha256: string;
   } | null;
   correctedMinutesId: string | null;
+  correctionReason: string | null;
+  corrections: { id: string }[];
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -68,20 +77,20 @@ function toDomain(row: MinutesRow): Minutes {
           }
         : null,
     correctedMinutesId: row.correctedMinutesId,
-    correctionReason: null,
-    replacedByMinutesId: null,
+    correctionReason: row.correctionReason,
+    replacedByMinutesId: row.corrections[0]?.id ?? null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
 }
 
-function isActiveSessionViolation(error: unknown): boolean {
+function isIndexViolation(error: unknown, index: string): boolean {
   if (!error || typeof error !== 'object' || (error as { code?: string }).code !== 'P2002') {
     return false;
   }
   const { message, meta } = error as { message?: string; meta?: unknown };
-  return `${message ?? ''} ${JSON.stringify(meta ?? {})}`.includes(ACTIVE_SESSION_INDEX);
+  return `${message ?? ''} ${JSON.stringify(meta ?? {})}`.includes(index);
 }
 
 export class PrismaMinutesRepository implements MinutesRepository {
@@ -124,6 +133,7 @@ export class PrismaMinutesRepository implements MinutesRepository {
             : Prisma.DbNull,
           returnComment: minutes.returnComment,
           correctedMinutesId: minutes.correctedMinutesId,
+          correctionReason: minutes.correctionReason,
           createdBy: minutes.createdBy,
           createdAt: minutes.createdAt,
           // Mismo valor que ve la API: es el token de concurrencia de la edición (HU-043).
@@ -131,7 +141,10 @@ export class PrismaMinutesRepository implements MinutesRepository {
         },
       });
     } catch (error) {
-      if (isActiveSessionViolation(error)) {
+      if (isIndexViolation(error, LIVE_CORRECTION_INDEX)) {
+        throw new MinutesCorrectionInProgressError();
+      }
+      if (isIndexViolation(error, ACTIVE_SESSION_INDEX)) {
         throw new MinutesAlreadyExistsError(minutes.sessionId);
       }
       throw error;
@@ -139,9 +152,11 @@ export class PrismaMinutesRepository implements MinutesRepository {
   }
 
   async findBySessionId(sessionId: string): Promise<Minutes | null> {
+    // Con una corrección en curso conviven dos actas no anuladas: se devuelve la más reciente (la corrección).
     const row = await this.dbProvider.get().minutes.findFirst({
       where: { sessionId, status: { not: 'VOIDED' } },
-      include: { signedFile: true },
+      orderBy: { createdAt: 'desc' },
+      include: MINUTES_INCLUDE,
     });
     return row ? toDomain(row) : null;
   }
@@ -191,7 +206,7 @@ export class PrismaMinutesRepository implements MinutesRepository {
   async findById(id: string): Promise<Minutes | null> {
     const row = await this.dbProvider.get().minutes.findUnique({
       where: { id },
-      include: { signedFile: true },
+      include: MINUTES_INCLUDE,
     });
     return row ? toDomain(row) : null;
   }

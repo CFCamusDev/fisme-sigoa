@@ -11,6 +11,9 @@ export interface MinutesRowOptions {
   readonly year?: number;
   readonly sequence?: number;
   readonly status?: MinutesRowStatus;
+  /** Acta que esta corrige (RF-046). */
+  readonly correctedMinutesId?: string;
+  readonly correctionReason?: string;
 }
 
 export interface MinutesRow {
@@ -77,6 +80,8 @@ export async function createMinutesRow(
       number: `AM-FX-${sequence}/${year}`,
       status: options.status ?? 'DRAFT',
       templateVersionId,
+      correctedMinutesId: options.correctedMinutesId ?? null,
+      correctionReason: options.correctionReason ?? null,
       content: { schemaVersion: 1 },
       createdBy: 'seed',
     },
