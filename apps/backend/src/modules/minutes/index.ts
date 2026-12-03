@@ -3,6 +3,7 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
+import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
 import type { MinutesPermissionChecker } from './domain/ports/index.js';
 import { MinutesController } from './infrastructure/http/minutes.controller.js';
 import { createMinutesRouter } from './infrastructure/http/minutes.routes.js';
@@ -31,17 +32,28 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     return { minutes: Router() };
   }
 
+  const sourceReader = new PrismaMinutesSourceReader(deps.dbProvider);
+  const templateReader = new PrismaMinutesTemplateReader(deps.dbProvider);
+  const minutesRepository = new PrismaMinutesRepository(deps.dbProvider);
+  const contributionRepository = new PrismaMinutesContributionRepository(deps.dbProvider);
+
   const generateMinutesUseCase = new GenerateMinutesUseCase({
-    sourceReader: new PrismaMinutesSourceReader(deps.dbProvider),
-    templateReader: new PrismaMinutesTemplateReader(deps.dbProvider),
-    minutesRepository: new PrismaMinutesRepository(deps.dbProvider),
-    contributionRepository: new PrismaMinutesContributionRepository(deps.dbProvider),
+    sourceReader,
+    templateReader,
+    minutesRepository,
+    contributionRepository,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
     clock: deps.clock,
   });
-  const controller = new MinutesController({ generateMinutesUseCase });
+  const getSessionMinutesUseCase = new GetSessionMinutesUseCase({
+    minutesRepository,
+    contributionRepository,
+    templateReader,
+    permissionChecker: deps.permissionChecker,
+  });
+  const controller = new MinutesController({ generateMinutesUseCase, getSessionMinutesUseCase });
 
   return {
     minutes: createMinutesRouter({

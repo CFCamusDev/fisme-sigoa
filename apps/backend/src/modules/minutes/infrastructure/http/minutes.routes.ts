@@ -27,5 +27,14 @@ export function createMinutesRouter(deps: MinutesRouterDependencies): Router {
     deps.controller.generateMinutes,
   );
 
+  // GET /sessions/:id/minutes (HU-042, CA2, RF-042, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/minutes',
+    deps.authenticate,
+    deps.requirePermission('acta.ver', 'GLOBAL'),
+    validateRequest({ params: sessionIdParamSchema, query: minutesQuerySchema }),
+    deps.controller.getMinutes,
+  );
+
   return router;
 }

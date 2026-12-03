@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { mock } from 'vitest-mock-extended';
+import { ForbiddenError } from '../../../shared/errors/app-error.js';
+import { Minutes } from '../domain/entities/minutes.js';
+import { MinutesContribution } from '../domain/entities/minutes-contribution.js';
+import { MinutesNotFoundError } from '../domain/errors/index.js';
+import type {
+  MinutesContributionRepository,
+  MinutesPermissionChecker,
+  MinutesRepository,
+  MinutesTemplateReader,
+} from '../domain/ports/index.js';
+import { MinutesNumber } from '../domain/value-objects/minutes-number.js';
+import { GetSessionMinutesUseCase } from './get-session-minutes.js';
+
+const NOW = new Date('2026-12-11T10:00:00.000Z');
+const TEMPLATE = { id: 'tv-2', number: 2, templateCode: 'ACTA', templateName: 'Acta de sesión' };
+
+function buildMinutes(): Minutes {
+  return Minutes.createDraft({
+    id: 'min-1',
+    sessionId: 'sess-1',
+    programId: 'prog-1',
+    number: MinutesNumber.of({ programCode: 'EPIS', year: 2026, sequence: 1 }),
+    templateVersionId: 'tv-2',
+    content: {
+      schemaVersion: 1,
+      general: {
+        sessionDate: '2026-12-10',
+        startTime: '10:00',
+        modality: 'IN_PERSON',
+        meetingUrl: null,
+        recordingUrl: null,
+        convenedBy: 'Persona Convocante',
+      },
+      agenda: [],
+      attendees: [],
+      results: [],
+    },
+    createdBy: 'user-1',
+    createdAt: NOW,
+  });
+}
+
+function setup() {
+  const minutesRepository = mock<MinutesRepository>();
+  const contributionRepository = mock<MinutesContributionRepository>();
+  const templateReader = mock<MinutesTemplateReader>();
+  const permissionChecker = mock<MinutesPermissionChecker>();
+  const useCase = new GetSessionMinutesUseCase({
+    minutesRepository,
+    contributionRepository,
+    templateReader,
+    permissionChecker,
+  });
+  return { useCase, minutesRepository, contributionRepository, templateReader, permissionChecker };
+}
+
+const query = { actorId: 'user-1', sessionId: 'sess-1' };
+
+describe('GetSessionMinutesUseCase', () => {
+  it('returns the minutes with the template version used', async () => {
+    const {
+      useCase,
+      minutesRepository,
+      contributionRepository,
+      templateReader,
+      permissionChecker,
+    } = setup();
+    minutesRepository.findBySessionId.mockResolvedValue(buildMinutes());
+    contributionRepository.listByMinutesId.mockResolvedValue([
+      MinutesContribution.create({
+        id: 'c-1',
+        minutesId: 'min-1',
+        kind: 'OPEN_QUESTION',
+        code: 'oq-1',
+        heading: '¿Qué mejorarías?',
+        text: '1. Más prácticas',
+        order: 1,
+        createdBy: 'user-1',
+        createdAt: NOW,
+      }),
+    ]);
+    templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
+
+    const dto = await useCase.execute(query);
+
+    expect(permissionChecker.assertAllowed).toHaveBeenCalledWith({
+      actorId: 'user-1',
+      permission: 'acta.ver',
+      scope: 'GLOBAL',
+    });
+    expect(templateReader.findVersionSummary).toHaveBeenCalledWith('tv-2');
+    expect(dto).toMatchObject({
+      id: 'min-1',
+      number: 'AM-EPIS-01/2026',
+      status: 'DRAFT',
+      templateVersion: TEMPLATE,
+    });
+    expect(dto.contributions).toHaveLength(1);
+  });
+
+  it('denies the query without reading anything when the permission is missing', async () => {
+    const { useCase, minutesRepository, permissionChecker } = setup();
+    permissionChecker.assertAllowed.mockRejectedValue(new ForbiddenError('Sin permiso'));
+
+    await expect(useCase.execute(query)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(minutesRepository.findBySessionId).not.toHaveBeenCalled();
+  });
+
+  it('fails with not found when the session has no minutes', async () => {
+    const { useCase, minutesRepository } = setup();
+    minutesRepository.findBySessionId.mockResolvedValue(null);
+
+    await expect(useCase.execute(query)).rejects.toBeInstanceOf(MinutesNotFoundError);
+  });
+
+  it('fails with not found when the template version no longer resolves', async () => {
+    const { useCase, minutesRepository, contributionRepository, templateReader } = setup();
+    minutesRepository.findBySessionId.mockResolvedValue(buildMinutes());
+    contributionRepository.listByMinutesId.mockResolvedValue([]);
+    templateReader.findVersionSummary.mockResolvedValue(null);
+
+    await expect(useCase.execute(query)).rejects.toBeInstanceOf(MinutesNotFoundError);
+  });
+});
