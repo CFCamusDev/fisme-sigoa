@@ -363,4 +363,69 @@ describe('GenerateAnnexPdfUseCase (T-070-09, RF-070)', () => {
     expect(formatAnnexFileName('FO-03', 1, '2026')).toBe('fo-03-2026-v1.pdf');
     expect(formatAnnexFileName('FO-03', 2, '  /2026/  ')).toBe('fo-03-2026-v2.pdf');
   });
+
+  it('renders a MINUTES template when templateVersionId is provided and still rejects MINUTES by annexCode', async () => {
+    const minutesTemplate = Template.create({
+      id: 'tpl-acta',
+      code: 'ACTA',
+      name: 'Acta de sesión',
+      type: 'MINUTES',
+      variables: [
+        { key: 'logo.url', label: 'Escudo' },
+        { key: 'minutes.number', label: 'Número' },
+      ],
+    });
+    const minutesVersion = TemplateVersion.create({
+      id: 'ver-acta-1',
+      templateId: 'tpl-acta',
+      number: 1,
+      status: 'PUBLISHED',
+      content: '<header><img src="{{logo.url}}" /></header><p>{{minutes.number}}</p>',
+      updatedBy: 'admin-1',
+      createdAt: FIXED_DATE,
+      updatedAt: FIXED_DATE,
+      publishedBy: 'admin-1',
+      publishedAt: FIXED_DATE,
+    });
+
+    versionReader.findById.mockResolvedValueOnce(minutesVersion);
+    templateReader.findById.mockResolvedValueOnce(minutesTemplate);
+    provider.supports.mockImplementation((code) => code === 'ACTA');
+
+    const result = await useCase.execute({
+      actorId: 'user-1',
+      templateVersionId: 'ver-acta-1',
+      fileLabel: 'AM-EPIS-01/2026',
+      data: { scalars: { 'minutes.number': 'AM-EPIS-01/2026' } },
+      subject: {
+        entity: 'Minutes',
+        entityId: 'min-1',
+        metadata: { number: 'AM-EPIS-01/2026', status: 'DRAFT', templateVersion: 1 },
+      },
+    });
+
+    expect(result.fileName).toBe('acta-am-epis-01-2026-v1.pdf');
+    expect(result.templateCode).toBe('ACTA');
+    expect(result.versionNumber).toBe(1);
+    expect(versionReader.findById).toHaveBeenCalledWith('ver-acta-1');
+    expect(templateReader.findById).toHaveBeenCalledWith('tpl-acta');
+    expect(templateReader.findByCode).not.toHaveBeenCalled();
+
+    const renderedHtml = pdfGenerator.render.mock.calls[0]?.[0].html ?? '';
+    expect(renderedHtml).toContain('AM-EPIS-01/2026');
+
+    templateReader.findByCode.mockResolvedValueOnce(minutesTemplate);
+    await expect(useCase.execute({ actorId: 'user-1', annexCode: 'ACTA' })).rejects.toThrow(
+      TemplateNotFoundError,
+    );
+  });
+
+  it('rejects with TemplateVersionNotFoundError when templateVersionId does not exist', async () => {
+    versionReader.findById.mockResolvedValueOnce(null);
+
+    await expect(
+      useCase.execute({ actorId: 'user-1', templateVersionId: 'missing-ver' }),
+    ).rejects.toThrow(TemplateVersionNotFoundError);
+    expect(pdfGenerator.render).not.toHaveBeenCalled();
+  });
 });

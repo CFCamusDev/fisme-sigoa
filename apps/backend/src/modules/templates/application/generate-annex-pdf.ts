@@ -105,15 +105,7 @@ export class GenerateAnnexPdfUseCase {
 
     this.inFlightActors.add(command.actorId);
     try {
-      const template = await this.deps.templateReader.findByCode(command.annexCode);
-      if (!template || template.type !== 'ANNEX') {
-        throw new TemplateNotFoundError();
-      }
-
-      const version = await this.deps.versionReader.findPublished(template.id);
-      if (!version) {
-        throw new TemplateVersionNotFoundError('El anexo no tiene una versión publicada.');
-      }
+      const { template, version } = await this.resolveTemplateAndVersion(command);
 
       validateTemplateStructure(version.content);
 
@@ -206,5 +198,33 @@ export class GenerateAnnexPdfUseCase {
     }
 
     return { scalars, collections };
+  }
+
+  private async resolveTemplateAndVersion(command: GenerateAnnexPdfCommand) {
+    if (command.templateVersionId) {
+      const version = await this.deps.versionReader.findById(command.templateVersionId);
+      if (!version) {
+        throw new TemplateVersionNotFoundError('La versión de plantilla solicitada no existe.');
+      }
+      const template = await this.deps.templateReader.findById(version.templateId);
+      if (!template || (template.type !== 'ANNEX' && template.type !== 'MINUTES')) {
+        throw new TemplateNotFoundError();
+      }
+      return { template, version };
+    }
+
+    const template = command.annexCode
+      ? await this.deps.templateReader.findByCode(command.annexCode)
+      : null;
+    if (!template || template.type !== 'ANNEX') {
+      throw new TemplateNotFoundError();
+    }
+
+    const version = await this.deps.versionReader.findPublished(template.id);
+    if (!version) {
+      throw new TemplateVersionNotFoundError('El anexo no tiene una versión publicada.');
+    }
+
+    return { template, version };
   }
 }

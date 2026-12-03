@@ -9,7 +9,8 @@ export interface AnnexAuditSubject {
 export interface GenerateAnnexPdfCommand {
   readonly actorId: string;
   readonly ip?: string;
-  readonly annexCode: string;
+  readonly annexCode?: string;
+  readonly templateVersionId?: string;
   readonly data?: Partial<TemplateRenderData>;
   readonly subject?: AnnexAuditSubject;
   readonly fileLabel?: string;
