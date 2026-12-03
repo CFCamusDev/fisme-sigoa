@@ -1,8 +1,12 @@
 import {
   editMinutesBodySchema,
   minutesDtoSchema,
+  returnMinutesToDraftBodySchema,
+  submitMinutesForReviewBodySchema,
   type EditMinutesBody,
   type MinutesDto,
+  type ReturnMinutesToDraftBody,
+  type SubmitMinutesForReviewBody,
 } from '@sigoa/shared';
 import { ApiError } from '@/lib/api-error';
 import { apiClient } from '@/lib/axios';
@@ -39,6 +43,30 @@ export async function editMinutes(minutesId: string, body: EditMinutesBody): Pro
   const response = await apiClient.patch<unknown>(
     `/minutes/${encodeURIComponent(minutesId)}`,
     editMinutesBodySchema.parse(body),
+  );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/** Envía un acta en Borrador a revisión (HU-044, CA1), congelando resultados y firmantes del Comité. */
+export async function submitMinutesForReview(
+  minutesId: string,
+  body: SubmitMinutesForReviewBody,
+): Promise<MinutesDto> {
+  const response = await apiClient.post<unknown>(
+    `/minutes/${encodeURIComponent(minutesId)}/review`,
+    submitMinutesForReviewBodySchema.parse(body),
+  );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/** Devuelve un acta En revisión a Borrador con comentario obligatorio (HU-044, CA2). */
+export async function returnMinutesToDraft(
+  minutesId: string,
+  body: ReturnMinutesToDraftBody,
+): Promise<MinutesDto> {
+  const response = await apiClient.post<unknown>(
+    `/minutes/${encodeURIComponent(minutesId)}/return`,
+    returnMinutesToDraftBodySchema.parse(body),
   );
   return minutesDtoSchema.parse(response.data);
 }
