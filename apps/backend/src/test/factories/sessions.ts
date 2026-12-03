@@ -7,6 +7,8 @@ export type SessionFixtureExecutionStatus = 'PLANNED' | 'IN_PROGRESS' | 'CLOSED'
 export interface SessionFixtureOptions {
   /** Estado del proceso vinculado; por defecto `PLANNED` (la sesión admite cambios). */
   readonly executionStatus?: SessionFixtureExecutionStatus;
+  /** Hora de inicio (`HH:MM`); por defecto `10:00`. Distinta por sesión si se crean varias el mismo día. */
+  readonly startTime?: string;
 }
 
 export interface SessionFixture {
@@ -52,7 +54,7 @@ export async function createSessionFixture(
       id: sessionId,
       stakeholderType: 'EMPLOYER',
       sessionDate: new Date('2026-12-10T00:00:00.000Z'),
-      startTime: '10:00',
+      startTime: options.startTime ?? '10:00',
       modality: 'IN_PERSON',
       createdBy: 'seed',
     },

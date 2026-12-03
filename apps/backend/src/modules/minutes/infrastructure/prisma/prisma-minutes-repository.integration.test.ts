@@ -1,0 +1,212 @@
+import { randomUUID } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import {
+  createMinutesProgramRow,
+  createMinutesTemplateVersionRow,
+} from '../../../../test/factories/minutes.js';
+import { createSessionFixture } from '../../../../test/factories/sessions.js';
+import { Minutes } from '../../domain/entities/minutes.js';
+import { MinutesAlreadyExistsError } from '../../domain/errors/minutes-already-exists-error.js';
+import type { MinutesContent } from '../../domain/policies/minutes-content.js';
+import { MinutesNumber } from '../../domain/value-objects/minutes-number.js';
+import { PrismaMinutesRepository } from './prisma-minutes-repository.js';
+
+const CONTENT: MinutesContent = {
+  schemaVersion: 1,
+  general: {
+    sessionDate: '2026-12-10',
+    startTime: '10:00',
+    modality: 'IN_PERSON',
+    meetingUrl: null,
+    recordingUrl: null,
+    convenedBy: 'Persona Convocante',
+  },
+  agenda: [{ number: 1, item: 'Proceso: Revisión' }],
+  attendees: [{ number: 1, name: 'Ana Prueba', role: null }],
+  results: [],
+};
+
+const ROUNDS = 3;
+const CONCURRENCY = 10;
+
+describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () => {
+  const { getPrisma } = useTestDatabase();
+  const prisma = getPrisma();
+  const unitOfWork = new PrismaUnitOfWork(prisma);
+  const repository = new PrismaMinutesRepository(unitOfWork);
+
+  async function programAndTemplate(): Promise<{ programId: string; templateVersionId: string }> {
+    return {
+      programId: await createMinutesProgramRow(prisma),
+      templateVersionId: await createMinutesTemplateVersionRow(prisma),
+    };
+  }
+
+  function draft(params: {
+    sessionId: string;
+    programId: string;
+    templateVersionId: string;
+    sequence: number;
+    year?: number;
+  }): Minutes {
+    return Minutes.createDraft({
+      id: randomUUID(),
+      sessionId: params.sessionId,
+      programId: params.programId,
+      number: MinutesNumber.of({
+        programCode: 'EPIS',
+        year: params.year ?? 2026,
+        sequence: params.sequence,
+      }),
+      templateVersionId: params.templateVersionId,
+      content: CONTENT,
+      createdBy: 'user-1',
+      createdAt: new Date('2026-12-11T10:00:00.000Z'),
+    });
+  }
+
+  async function generate(sessionId: string, programId: string, templateVersionId: string) {
+    return await unitOfWork.run(async () => {
+      const sequence = await repository.allocateSequence(programId, 2026);
+      await repository.create(draft({ sessionId, programId, templateVersionId, sequence }));
+      return sequence;
+    });
+  }
+
+  it('creates a draft minutes and reads it back by id and by session', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const { programId, templateVersionId } = await programAndTemplate();
+    const minutes = draft({ sessionId, programId, templateVersionId, sequence: 1 });
+
+    await repository.create(minutes);
+
+    const byId = await repository.findById(minutes.id);
+    const bySession = await repository.findBySessionId(sessionId);
+    expect(byId?.number).toBe('AM-EPIS-01/2026');
+    expect(byId?.status).toBe('DRAFT');
+    expect(byId?.templateVersionId).toBe(templateVersionId);
+    expect(byId?.content).toEqual(CONTENT);
+    expect(byId?.correctedMinutesId).toBeNull();
+    expect(bySession?.id).toBe(minutes.id);
+    expect(await repository.findById('missing')).toBeNull();
+    expect(await repository.findBySessionId('missing')).toBeNull();
+  }, 5_000);
+
+  it('allocates independent correlatives per program and year', async () => {
+    const programA = await createMinutesProgramRow(prisma);
+    const programB = await createMinutesProgramRow(prisma);
+
+    const values = await unitOfWork.run(async () => [
+      await repository.allocateSequence(programA, 2026),
+      await repository.allocateSequence(programA, 2026),
+      await repository.allocateSequence(programA, 2027),
+      await repository.allocateSequence(programB, 2026),
+    ]);
+
+    expect(values).toEqual([1, 2, 1, 1]);
+  }, 5_000);
+
+  it('refuses to allocate a correlative outside a transaction', async () => {
+    const programId = await createMinutesProgramRow(prisma);
+
+    await expect(repository.allocateSequence(programId, 2026)).rejects.toThrow(/transacción/);
+  }, 5_000);
+
+  it('does not consume the correlative when the transaction rolls back', async () => {
+    const programId = await createMinutesProgramRow(prisma);
+
+    await expect(
+      unitOfWork.run(async () => {
+        await repository.allocateSequence(programId, 2026);
+        throw new Error('rollback');
+      }),
+    ).rejects.toThrow('rollback');
+    const next = await unitOfWork.run(() => repository.allocateSequence(programId, 2026));
+
+    expect(next).toBe(1);
+  }, 5_000);
+
+  it('allocates distinct gapless numbers under 10 concurrent allocations', async () => {
+    const programId = await createMinutesProgramRow(prisma);
+    let expectedFrom = 1;
+
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const values = await Promise.all(
+        Array.from({ length: CONCURRENCY }, () =>
+          unitOfWork.run(() => repository.allocateSequence(programId, 2026)),
+        ),
+      );
+      const expected = Array.from({ length: CONCURRENCY }, (_, index) => expectedFrom + index);
+      expect([...values].sort((a, b) => a - b)).toEqual(expected);
+      expectedFrom += CONCURRENCY;
+    }
+  }, 5_000);
+
+  it('rejects a second active minutes for the same session and allows one after voiding', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const { programId, templateVersionId } = await programAndTemplate();
+    const first = draft({ sessionId, programId, templateVersionId, sequence: 1 });
+    await repository.create(first);
+
+    await expect(
+      repository.create(draft({ sessionId, programId, templateVersionId, sequence: 2 })),
+    ).rejects.toBeInstanceOf(MinutesAlreadyExistsError);
+
+    await prisma.minutes.update({ where: { id: first.id }, data: { status: 'VOIDED' } });
+    expect(await repository.findBySessionId(sessionId)).toBeNull();
+    await repository.create(draft({ sessionId, programId, templateVersionId, sequence: 2 }));
+
+    expect((await repository.findBySessionId(sessionId))?.sequence).toBe(2);
+  }, 5_000);
+
+  it('does not report a repeated number as an active minutes conflict', async () => {
+    const first = await createSessionFixture(prisma);
+    const second = await createSessionFixture(prisma, { startTime: '11:00' });
+    const { programId, templateVersionId } = await programAndTemplate();
+    await repository.create(
+      draft({ sessionId: first.sessionId, programId, templateVersionId, sequence: 1 }),
+    );
+
+    const attempt = repository.create(
+      draft({ sessionId: second.sessionId, programId, templateVersionId, sequence: 1 }),
+    );
+
+    await expect(attempt).rejects.not.toBeInstanceOf(MinutesAlreadyExistsError);
+    await expect(attempt).rejects.toBeDefined();
+  }, 5_000);
+
+  it('lets exactly one of 10 concurrent creations win for the same session', async () => {
+    const { programId, templateVersionId } = await programAndTemplate();
+
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const { sessionId } = await createSessionFixture(prisma, {
+        startTime: `1${round}:00`,
+      });
+
+      const results = await Promise.allSettled(
+        Array.from({ length: CONCURRENCY }, () =>
+          generate(sessionId, programId, templateVersionId),
+        ),
+      );
+
+      const fulfilled = results.filter((result) => result.status === 'fulfilled');
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+      expect(fulfilled).toHaveLength(1);
+      expect(rejected).toHaveLength(CONCURRENCY - 1);
+      for (const failure of rejected) {
+        expect(failure.reason).toBeInstanceOf(MinutesAlreadyExistsError);
+      }
+      expect(await prisma.minutes.count({ where: { sessionId } })).toBe(1);
+    }
+
+    // Los perdedores revierten: el último correlativo coincide con las actas creadas (sin huecos).
+    const sequence = await prisma.minutesSequence.findUnique({
+      where: { programId_year: { programId, year: 2026 } },
+    });
+    expect(sequence?.lastNumber).toBe(ROUNDS);
+  }, 5_000);
+});
