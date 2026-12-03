@@ -354,6 +354,8 @@ model Program {
   stakeholderLists  StakeholderList[]
   processExecutions ProcessExecution[]
   qualityCommittees QualityCommittee[]
+  minutes           Minutes[]
+  minutesSequences  MinutesSequence[]
 
   @@map("programs")
 }
@@ -605,6 +607,7 @@ model TemplateVersion {
 
   template       Template        @relation(fields: [templateId], references: [id], onDelete: Restrict)
   surveySections SurveySection[]
+  minutes        Minutes[]
 
   @@unique([templateId, number])
   @@index([templateId, status])
@@ -796,6 +799,7 @@ model Session {
   surveys         Survey[]
   convocations    SessionConvocation[]
   evidences       Evidence[]
+  minutes         Minutes[]
 
   @@unique([stakeholderType, sessionDate, startTime])
   @@index([stakeholderListId])
@@ -1214,4 +1218,61 @@ model SurveyResult {
   survey Survey @relation(fields: [surveyId], references: [id], onDelete: Restrict)
 
   @@map("survey_results")
+}
+
+// ==============================================================================
+// ACTAS DE SESIÓN (HU-042, RF-042, RS-026, RN-060, RN-061)
+// ==============================================================================
+
+enum MinutesStatus {
+  DRAFT
+  IN_REVIEW
+  SIGNED
+  VOIDED
+}
+
+/// Acta de una sesión (Anexo 2). Nace en Borrador; el índice único parcial «minutes_session_active_key»
+/// (solo en el SQL de la migración) permite una sola acta vigente (no anulada) por sesión.
+model Minutes {
+  id                   String        @id @default(cuid())
+  sessionId            String
+  programId            String
+  year                 Int
+  sequence             Int
+  number               String
+  status               MinutesStatus @default(DRAFT)
+  templateVersionId    String
+  contentSchemaVersion Int           @default(1)
+  content              Json
+  correctedMinutesId   String?
+  createdBy            String
+  updatedBy            String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  session          Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  program          Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
+  templateVersion  TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  correctedMinutes Minutes?        @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
+  corrections      Minutes[]       @relation("MinutesCorrection")
+
+  @@unique([programId, year, sequence])
+  @@unique([programId, number])
+  @@index([sessionId])
+  @@index([templateVersionId])
+  @@index([correctedMinutesId])
+  @@map("minutes")
+}
+
+/// Último correlativo asignado por programa y año (RS-026). Se incrementa de forma atómica dentro de
+/// la transacción que crea el acta: si esta revierte, el número no se consume.
+model MinutesSequence {
+  programId  String
+  year       Int
+  lastNumber Int
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@id([programId, year])
+  @@map("minutes_sequences")
 }
