@@ -14,4 +14,14 @@ export interface MinutesRepository {
   findBySessionId(sessionId: string): Promise<Minutes | null>;
 
   findById(id: string): Promise<Minutes | null>;
+
+  /**
+   * Guarda el contenido y la fecha de modificación de un acta en Borrador solo si sigue en Borrador y su
+   * `updatedAt` es `expectedUpdatedAt` (actualización condicional, un solo ganador). Devuelve `false`
+   * si no se modificó ninguna fila.
+   */
+  updateDraft(
+    minutes: Minutes,
+    params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean>;
 }

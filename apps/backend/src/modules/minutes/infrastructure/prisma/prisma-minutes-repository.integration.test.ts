@@ -4,6 +4,7 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import {
   createMinutesProgramRow,
+  createMinutesRow,
   createMinutesTemplateVersionRow,
 } from '../../../../test/factories/minutes.js';
 import { createSessionFixture } from '../../../../test/factories/sessions.js';
@@ -209,4 +210,70 @@ describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () =
     });
     expect(sequence?.lastNumber).toBe(ROUNDS);
   }, 5_000);
+
+  describe('updateDraft (HU-043, INC-1)', () => {
+    async function createDraftRow(status: 'DRAFT' | 'SIGNED' = 'DRAFT') {
+      const { sessionId } = await createSessionFixture(prisma);
+      const row = await createMinutesRow(prisma, { sessionId, status });
+      const minutes = (await repository.findById(row.id))!;
+      return { id: row.id, minutes };
+    }
+
+    it('saves the content and updatedBy when the expected updatedAt matches', async () => {
+      const { id, minutes } = await createDraftRow();
+      const edited = minutes.withAgenda(['Punto nuevo'], new Date('2026-12-12T09:00:00.000Z'));
+
+      const saved = await repository.updateDraft(edited, {
+        expectedUpdatedAt: minutes.updatedAt,
+        updatedBy: 'user-2',
+      });
+
+      expect(saved).toBe(true);
+      const row = await prisma.minutes.findUniqueOrThrow({ where: { id } });
+      expect(row.updatedBy).toBe('user-2');
+      expect(row.updatedAt).toEqual(new Date('2026-12-12T09:00:00.000Z'));
+      expect((row.content as { agenda: unknown }).agenda).toEqual([
+        { number: 1, item: 'Punto nuevo' },
+      ]);
+    }, 5_000);
+
+    it('does not save when updatedAt is stale or the minutes is not a draft', async () => {
+      const { id, minutes } = await createDraftRow();
+      const edited = minutes.withAgenda(['X'], new Date('2026-12-12T09:00:00.000Z'));
+
+      expect(
+        await repository.updateDraft(edited, {
+          expectedUpdatedAt: new Date('2020-01-01T00:00:00.000Z'),
+          updatedBy: 'user-2',
+        }),
+      ).toBe(false);
+      expect((await prisma.minutes.findUniqueOrThrow({ where: { id } })).updatedBy).toBeNull();
+
+      await prisma.minutes.update({ where: { id }, data: { status: 'SIGNED' } });
+      const current = await prisma.minutes.findUniqueOrThrow({ where: { id } });
+      expect(
+        await repository.updateDraft(edited, {
+          expectedUpdatedAt: current.updatedAt,
+          updatedBy: 'user-2',
+        }),
+      ).toBe(false);
+    }, 5_000);
+
+    it('lets exactly one of N simultaneous saves win, in every round', async () => {
+      for (let round = 0; round < ROUNDS; round += 1) {
+        const { id, minutes } = await createDraftRow();
+        const results = await Promise.all(
+          Array.from({ length: 5 }, (_, index) =>
+            repository.updateDraft(
+              minutes.withAgenda([`Editor ${index}`], new Date('2026-12-12T09:00:00.000Z')),
+              { expectedUpdatedAt: minutes.updatedAt, updatedBy: `user-${index}` },
+            ),
+          ),
+        );
+
+        expect(results.filter(Boolean)).toHaveLength(1);
+        expect(await prisma.minutes.count({ where: { id, updatedBy: { not: null } } })).toBe(1);
+      }
+    }, 10_000);
+  });
 });

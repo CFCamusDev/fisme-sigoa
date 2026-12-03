@@ -103,6 +103,21 @@ export class PrismaMinutesRepository implements MinutesRepository {
     return row ? toDomain(row) : null;
   }
 
+  async updateDraft(
+    minutes: Minutes,
+    params: { readonly expectedUpdatedAt: Date; readonly updatedBy: string },
+  ): Promise<boolean> {
+    const result = await this.dbProvider.get().minutes.updateMany({
+      where: { id: minutes.id, status: 'DRAFT', updatedAt: params.expectedUpdatedAt },
+      data: {
+        content: minutes.content as unknown as object,
+        updatedBy: params.updatedBy,
+        updatedAt: minutes.updatedAt,
+      },
+    });
+    return result.count === 1;
+  }
+
   async findById(id: string): Promise<Minutes | null> {
     const row = await this.dbProvider.get().minutes.findUnique({ where: { id } });
     return row ? toDomain(row) : null;
