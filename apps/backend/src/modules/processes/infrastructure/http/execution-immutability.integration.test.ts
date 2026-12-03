@@ -10,6 +10,7 @@ import { createPrismaAuditServices } from '../../../../shared/prisma/create-pris
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization.js';
+import { createClosedSurveyRow } from '../../../../test/factories/closed-surveys.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
 
@@ -23,6 +24,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'POST /sessions/{id}/surveys',
   'POST /sessions/{id}/evidences',
   'POST /sessions/{id}/evidences/links',
+  'POST /sessions/{id}/minutes',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -134,6 +136,21 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
       },
     });
 
+    // Encuesta cerrada y plantilla publicada: lo único que impide el acta es el proceso congelado (D14).
+    await createClosedSurveyRow(prisma, { sessionId });
+    const template = await prisma.template.create({
+      data: { code: 'ACTA', name: 'Acta de sesión', type: 'MINUTES' },
+    });
+    await prisma.templateVersion.create({
+      data: {
+        templateId: template.id,
+        number: 1,
+        status: 'PUBLISHED',
+        content: '<p>Acta</p>',
+        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    });
+
     return { executionId, activityId, sessionId };
   }
 
@@ -222,6 +239,12 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
       });
     expect(createSurveyRes.status).toBe(409);
 
+    const minutesRes = await request(app)
+      .post(`/sessions/${sessionId}/minutes`)
+      .set('Authorization', `Bearer ${president.token}`)
+      .send({});
+    expect(minutesRes.status).toBe(409);
+
     return { executionId, activityId, sessionId };
   }
 
@@ -251,6 +274,10 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.id).toBe(sessionId);
     expect(sessions[0]?.startTime).toBe('10:00');
+
+    // El rechazo no deja acta ni consume correlativo (RS-003, RNF-017).
+    expect(await prisma.minutes.count()).toBe(0);
+    expect(await prisma.minutesSequence.count()).toBe(0);
   }, 5_000);
 
   it('covers every mutating operation that targets an execution', () => {
