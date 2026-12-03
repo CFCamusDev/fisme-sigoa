@@ -111,6 +111,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await prisma.sessionExecution.deleteMany();
       await prisma.attendee.deleteMany();
       await prisma.session.deleteMany();
+      await prisma.scheduleActivity.deleteMany();
       await prisma.processExecution.deleteMany();
       await prisma.resolution.deleteMany();
       await prisma.storedFile.deleteMany({ where: { publicId: { startsWith: 'resolutions/' } } });
@@ -399,6 +400,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await prisma.sessionExecution.deleteMany();
       await prisma.attendee.deleteMany();
       await prisma.session.deleteMany();
+      await prisma.scheduleActivity.deleteMany();
       await prisma.processExecution.deleteMany();
 
       const program = await prisma.program.findFirstOrThrow({
@@ -511,6 +513,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await prisma.sessionExecution.deleteMany();
       await prisma.attendee.deleteMany();
       await prisma.session.deleteMany();
+      await prisma.scheduleActivity.deleteMany();
       await prisma.processExecution.deleteMany();
       await prisma.stakeholderListMember.deleteMany();
       await prisma.stakeholderList.deleteMany();
