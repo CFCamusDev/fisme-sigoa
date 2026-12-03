@@ -72,7 +72,10 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
       where: { id },
       include: { storedFile: true },
     });
-    return row ? toDomain(row) : null;
+    // Prisma lee la evidencia y su archivo en dos consultas: si otra transacción elimina ambos
+    // entre las dos lecturas, el archivo llega nulo y la evidencia cuenta como inexistente.
+    const storedFile = (row?.storedFile ?? null) as EvidenceRow['storedFile'] | null;
+    return row && storedFile ? toDomain({ ...row, storedFile }) : null;
   }
 
   async listBySession(sessionId: string): Promise<readonly SessionEvidence[]> {
