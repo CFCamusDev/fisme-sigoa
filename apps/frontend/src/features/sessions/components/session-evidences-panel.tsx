@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ChangeEvent } from 'react';
 import {
   EVIDENCE_DESCRIPTION_MAX_LENGTH,
   EVIDENCE_MAX_PER_SESSION,
-  type EvidenceKind,
+  type FileEvidenceKind,
   type SessionDto,
   type SessionEvidenceDto,
 } from '@sigoa/shared';
@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
+import { useAddSessionEvidenceLink } from '../hooks/use-add-session-evidence-link';
 import { useDeleteSessionEvidence } from '../hooks/use-delete-session-evidence';
 import { useSessionEvidences } from '../hooks/use-session-evidences';
 import { useUploadSessionEvidence } from '../hooks/use-upload-session-evidence';
@@ -29,6 +30,7 @@ import {
   isKindCompatible,
   suggestEvidenceKind,
   validateEvidenceFile,
+  validateEvidenceLink,
 } from '../lib/session-evidence-labels';
 import { getSessionErrorMessage } from '../lib/session-error-message';
 import { SessionEvidenceCard } from './session-evidence-card';
@@ -44,18 +46,24 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
   const evidencesQuery = useSessionEvidences(session.id);
   const uploadMutation = useUploadSessionEvidence();
   const deleteMutation = useDeleteSessionEvidence();
+  const linkMutation = useAddSessionEvidenceLink();
 
   const [file, setFile] = useState<File | null>(null);
-  const [kind, setKind] = useState<EvidenceKind>('PHOTO');
+  const [kind, setKind] = useState<FileEvidenceKind>('PHOTO');
   const [description, setDescription] = useState('');
   const [fileError, setFileError] = useState<string | null>(null);
   const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkDescription, setLinkDescription] = useState('');
+  const [linkUrlError, setLinkUrlError] = useState<string | null>(null);
+  const [linkDescriptionError, setLinkDescriptionError] = useState<string | null>(null);
+  const [linkServerError, setLinkServerError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<SessionEvidenceDto | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  useReportBusy(uploadMutation.isPending || deleteMutation.isPending);
+  useReportBusy(uploadMutation.isPending || deleteMutation.isPending || linkMutation.isPending);
 
   const items = evidencesQuery.data?.items ?? [];
   const limitReached = items.length >= EVIDENCE_MAX_PER_SESSION;
@@ -109,6 +117,35 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
     }
   }
 
+  async function handleLinkSubmit(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    if (linkMutation.isPending) {
+      return;
+    }
+    setLinkServerError(null);
+    setStatus(null);
+    const urlProblem = validateEvidenceLink(linkUrl);
+    const descriptionProblem =
+      linkDescription.trim().length === 0 ? 'La descripción es obligatoria.' : null;
+    setLinkUrlError(urlProblem);
+    setLinkDescriptionError(descriptionProblem);
+    if (urlProblem || descriptionProblem) {
+      return;
+    }
+    try {
+      await linkMutation.mutateAsync({
+        sessionId: session.id,
+        url: linkUrl.trim(),
+        description: linkDescription.trim(),
+      });
+      setLinkUrl('');
+      setLinkDescription('');
+      setStatus('El enlace se registró correctamente.');
+    } catch (error) {
+      setLinkServerError(getSessionErrorMessage(error));
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!toDelete) {
       return;
@@ -129,6 +166,11 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
   const fileErrorId = `${uid}-file-error`;
   const descriptionErrorId = `${uid}-description-error`;
   const uploading = uploadMutation.isPending;
+  const linking = linkMutation.isPending;
+  const linkUrlId = `${uid}-link-url`;
+  const linkDescriptionId = `${uid}-link-description`;
+  const linkUrlErrorId = `${uid}-link-url-error`;
+  const linkDescriptionErrorId = `${uid}-link-description-error`;
 
   return (
     <div className="space-y-5">
@@ -188,7 +230,7 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
               <Select
                 id={kindId}
                 value={kind}
-                onChange={(event) => setKind(event.target.value as EvidenceKind)}
+                onChange={(event) => setKind(event.target.value as FileEvidenceKind)}
               >
                 {EVIDENCE_KIND_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -224,6 +266,67 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
 
             <Button type="submit" disabled={uploading || limitReached}>
               {uploading ? 'Subiendo…' : 'Subir evidencia'}
+            </Button>
+          </form>
+
+          <form
+            onSubmit={handleLinkSubmit}
+            noValidate
+            aria-label="Agregar enlace"
+            className="mt-4 space-y-4 rounded-lg border border-border bg-card p-4 text-card-foreground"
+          >
+            {linkServerError && (
+              <Alert variant="danger">
+                <CircleAlert aria-hidden="true" />
+                <AlertDescription>{linkServerError}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor={linkUrlId}>Enlace</Label>
+              <Input
+                id={linkUrlId}
+                type="url"
+                inputMode="url"
+                placeholder="https://"
+                value={linkUrl}
+                onChange={(event) => {
+                  setLinkUrl(event.target.value);
+                  setLinkUrlError(null);
+                }}
+                aria-invalid={!!linkUrlError}
+                aria-describedby={linkUrlError ? linkUrlErrorId : undefined}
+              />
+              {linkUrlError && (
+                <p id={linkUrlErrorId} role="alert" className="text-sm text-danger">
+                  {linkUrlError}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={linkDescriptionId}>Descripción del enlace</Label>
+              <Textarea
+                id={linkDescriptionId}
+                value={linkDescription}
+                maxLength={EVIDENCE_DESCRIPTION_MAX_LENGTH}
+                rows={2}
+                onChange={(event) => {
+                  setLinkDescription(event.target.value);
+                  setLinkDescriptionError(null);
+                }}
+                aria-invalid={!!linkDescriptionError}
+                aria-describedby={linkDescriptionError ? linkDescriptionErrorId : undefined}
+              />
+              {linkDescriptionError && (
+                <p id={linkDescriptionErrorId} role="alert" className="text-sm text-danger">
+                  {linkDescriptionError}
+                </p>
+              )}
+            </div>
+
+            <Button type="submit" disabled={linking || limitReached}>
+              {linking ? 'Guardando…' : 'Agregar enlace'}
             </Button>
           </form>
         </Can>

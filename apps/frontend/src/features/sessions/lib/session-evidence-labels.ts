@@ -1,12 +1,19 @@
-import { EVIDENCE_ALLOWED_MIME_TYPES, EVIDENCE_MAX_BYTES, type EvidenceKind } from '@sigoa/shared';
+import {
+  EVIDENCE_ALLOWED_MIME_TYPES,
+  EVIDENCE_LINK_MAX_LENGTH,
+  EVIDENCE_MAX_BYTES,
+  type EvidenceKind,
+  type FileEvidenceKind,
+} from '@sigoa/shared';
 
 export const EVIDENCE_KIND_LABELS: Record<EvidenceKind, string> = {
   PHOTO: 'Foto',
   SCREENSHOT: 'Captura de pantalla',
   PDF: 'Documento PDF',
+  LINK: 'Enlace',
 };
 
-export const EVIDENCE_KIND_OPTIONS: readonly EvidenceKind[] = ['PHOTO', 'SCREENSHOT', 'PDF'];
+export const EVIDENCE_KIND_OPTIONS: readonly FileEvidenceKind[] = ['PHOTO', 'SCREENSHOT', 'PDF'];
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf'] as const;
 
@@ -42,13 +49,42 @@ export function validateEvidenceFile(
   return null;
 }
 
+/** Valida el enlace en el cliente: obligatorio y http(s). El servidor repite la validación. */
+export function validateEvidenceLink(value: string): string | null {
+  const url = value.trim();
+  if (url.length === 0) {
+    return 'El enlace es obligatorio.';
+  }
+  if (url.length > EVIDENCE_LINK_MAX_LENGTH) {
+    return `El enlace no puede superar los ${EVIDENCE_LINK_MAX_LENGTH} caracteres.`;
+  }
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === 'http:' || protocol === 'https:') {
+      return null;
+    }
+  } catch {
+    // Se informa abajo.
+  }
+  return 'El enlace debe empezar con http:// o https://.';
+}
+
+/** Nombre corto para mostrar un enlace: su dominio. */
+export function linkHostLabel(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 /** Tipo de evidencia sugerido según el tipo del archivo elegido. */
-export function suggestEvidenceKind(mimeType: string): EvidenceKind {
+export function suggestEvidenceKind(mimeType: string): FileEvidenceKind {
   return mimeType === 'application/pdf' ? 'PDF' : 'PHOTO';
 }
 
 /** Coherencia tipo de evidencia ↔ archivo (igual que el servidor). */
-export function isKindCompatible(kind: EvidenceKind, mimeType: string): boolean {
+export function isKindCompatible(kind: FileEvidenceKind, mimeType: string): boolean {
   return kind === 'PDF' ? mimeType === 'application/pdf' : mimeType !== 'application/pdf';
 }
 
