@@ -1,5 +1,5 @@
 import type { MinutesDto } from '@sigoa/shared';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   MINUTES_CONTRIBUTION_KIND_LABELS,
   MINUTES_MODALITY_LABELS,
@@ -10,9 +10,15 @@ import {
 } from '../lib/minutes-labels';
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  const headingId = useId();
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground">
-      <h2 className="text-base font-semibold">{title}</h2>
+    <section
+      aria-labelledby={headingId}
+      className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground"
+    >
+      <h2 id={headingId} className="text-base font-semibold">
+        {title}
+      </h2>
       {children}
     </section>
   );
