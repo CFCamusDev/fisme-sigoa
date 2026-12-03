@@ -192,11 +192,13 @@
   "sinE2E": {
     "features": {
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
+      "minutes": "Acta de la sesión (HU-042) cubierta por pruebas de componente y de integración; el backlog de HU-042 no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
     "routes": {
       "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
       "_app/comite-calidad": "Ruta del Comité de Calidad cubierta por pruebas de integración y unitarias sin spec E2E dedicado aún.",
+      "_app/sesiones_.$sessionId.acta": "Ruta del acta de la sesión cubierta por pruebas de ruta y de componente; el backlog de HU-042 no pide E2E.",
       "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
     },
