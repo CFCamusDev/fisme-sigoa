@@ -14,6 +14,8 @@ import {
 } from '../lib/minutes-labels';
 import { MinutesEditor } from './minutes-editor';
 import { MinutesReviewActions } from './minutes-review-actions';
+import { MinutesSignatureCard } from './minutes-signature-card';
+import { MinutesSignPanel } from './minutes-sign-panel';
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   const headingId = useId();
@@ -106,6 +108,16 @@ export function MinutesView({ minutes }: MinutesViewProps) {
         )
       ) : (
         <MinutesReviewActions minutes={minutes} />
+      )}
+
+      {minutes.status === 'IN_REVIEW' && (
+        <Can permission="acta.firmar" scope="GLOBAL">
+          <MinutesSignPanel minutes={minutes} />
+        </Can>
+      )}
+
+      {minutes.status === 'SIGNED' && minutes.signature && (
+        <MinutesSignatureCard signature={minutes.signature} />
       )}
 
       {minutes.status === 'IN_REVIEW' && minutes.reviewSnapshot && (
