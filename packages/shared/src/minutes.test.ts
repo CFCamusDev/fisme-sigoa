@@ -3,11 +3,15 @@ import {
   editMinutesBodySchema,
   editMinutesQuerySchema,
   generateMinutesBodySchema,
+  MINUTES_SIGNED_PDF_MAX_BYTES,
+  MINUTES_SIGNED_PDF_MIME_TYPE,
   minutesDtoSchema,
   minutesIdParamSchema,
   minutesQuerySchema,
+  minutesSignatureSchema,
   minutesStatusSchema,
   returnMinutesToDraftBodySchema,
+  signMinutesQuerySchema,
   submitMinutesForReviewBodySchema,
 } from './minutes.js';
 
@@ -42,6 +46,7 @@ function buildDto(overrides: Record<string, unknown> = {}) {
     },
     reviewSnapshot: null,
     returnComment: null,
+    signature: null,
     contributions: [],
     contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
     createdById: 'user-1',
@@ -291,5 +296,42 @@ describe('editMinutesBodySchema (HU-043)', () => {
         extra: 1,
       }).success,
     ).toBe(false);
+  });
+
+  it('accepts a signed minutes dto with its signature and rejects malformed hashes', () => {
+    const signature = {
+      signedAt: '2026-12-14T16:45:00.000Z',
+      signedById: 'user-pres',
+      sha256: 'b'.repeat(64),
+      sizeBytes: 2048,
+    };
+    expect(minutesDtoSchema.safeParse(buildDto({ status: 'SIGNED', signature })).success).toBe(
+      true,
+    );
+    expect(minutesSignatureSchema.safeParse({ ...signature, sha256: 'xyz' }).success).toBe(false);
+    expect(minutesSignatureSchema.safeParse({ ...signature, sizeBytes: 0 }).success).toBe(false);
+    expect(minutesSignatureSchema.safeParse({ ...signature, url: 'https://x.test' }).success).toBe(
+      false,
+    );
+    expect(minutesDtoSchema.safeParse({ ...buildDto(), signature: undefined }).success).toBe(false);
+  });
+
+  it('validates signMinutesQuerySchema and rejects unknown fields or invalid timestamp', () => {
+    expect(
+      signMinutesQuerySchema.safeParse({ expectedUpdatedAt: '2026-12-11T10:30:00.000Z' }).success,
+    ).toBe(true);
+    expect(signMinutesQuerySchema.safeParse({}).success).toBe(false);
+    expect(signMinutesQuerySchema.safeParse({ expectedUpdatedAt: 'ayer' }).success).toBe(false);
+    expect(
+      signMinutesQuerySchema.safeParse({
+        expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+        fileName: 'a.pdf',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('limits the signed pdf to 10 MiB of application/pdf', () => {
+    expect(MINUTES_SIGNED_PDF_MIME_TYPE).toBe('application/pdf');
+    expect(MINUTES_SIGNED_PDF_MAX_BYTES).toBe(10_485_760);
   });
 });

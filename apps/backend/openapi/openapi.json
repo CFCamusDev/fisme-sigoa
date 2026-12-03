@@ -3164,7 +3164,8 @@
                   "createdAt": "2026-12-11T10:00:00.000Z",
                   "updatedAt": "2026-12-12T09:00:00.000Z",
                   "reviewSnapshot": null,
-                  "returnComment": null
+                  "returnComment": null,
+                  "signature": null
                 }
               }
             }
@@ -10416,7 +10417,8 @@
                   "createdAt": "2026-12-11T10:00:00.000Z",
                   "updatedAt": "2026-12-11T10:30:00.000Z",
                   "reviewSnapshot": null,
-                  "returnComment": null
+                  "returnComment": null,
+                  "signature": null
                 }
               }
             }
@@ -10576,7 +10578,8 @@
                   "createdAt": "2026-12-11T10:00:00.000Z",
                   "updatedAt": "2026-12-11T10:30:00.000Z",
                   "reviewSnapshot": null,
-                  "returnComment": null
+                  "returnComment": null,
+                  "signature": null
                 }
               }
             }
@@ -18483,7 +18486,8 @@
           "createdAt",
           "updatedAt",
           "reviewSnapshot",
-          "returnComment"
+          "returnComment",
+          "signature"
         ],
         "properties": {
           "id": {
@@ -18676,7 +18680,26 @@
           "returnComment": {
             "type": "string",
             "nullable": true
+          },
+          "signature": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/MinutesSignature" }]
           }
+        }
+      },
+      "MinutesSignature": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["signedAt", "signedById", "sha256", "sizeBytes"],
+        "properties": {
+          "signedAt": { "type": "string", "format": "date-time" },
+          "signedById": { "type": "string" },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Hash SHA-256 del PDF firmado."
+          },
+          "sizeBytes": { "type": "integer", "minimum": 1 }
         }
       },
       "MinutesReviewSigner": {

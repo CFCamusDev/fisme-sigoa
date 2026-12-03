@@ -37,6 +37,14 @@ export function buildMinutesDto(
         }
       : null,
     returnComment: minutes.returnComment,
+    signature: minutes.signature
+      ? {
+          signedAt: minutes.signature.signedAt.toISOString(),
+          signedById: minutes.signature.signedBy,
+          sha256: minutes.signature.file.sha256,
+          sizeBytes: minutes.signature.file.sizeBytes,
+        }
+      : null,
     contributions: contributions.map((c) => ({
       id: c.id,
       kind: c.kind,

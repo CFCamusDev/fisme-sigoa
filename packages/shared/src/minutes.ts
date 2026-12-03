@@ -123,6 +123,21 @@ export const minutesReviewSnapshotSchema = z
   .strict();
 export type MinutesReviewSnapshotDto = z.infer<typeof minutesReviewSnapshotSchema>;
 
+/** Constantes del PDF firmado del acta (RF-045, RNF-013): solo PDF y hasta 10 MiB. */
+export const MINUTES_SIGNED_PDF_MIME_TYPE = 'application/pdf';
+export const MINUTES_SIGNED_PDF_MAX_BYTES = 10_485_760;
+
+/** Firma del acta: quién, cuándo y el hash SHA-256 del PDF firmado (sin ubicación del archivo). */
+export const minutesSignatureSchema = z
+  .object({
+    signedAt: isoDateTimeSchema,
+    signedById: z.string().min(1),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/, 'El hash SHA-256 no es válido'),
+    sizeBytes: z.number().int().positive(),
+  })
+  .strict();
+export type MinutesSignatureDto = z.infer<typeof minutesSignatureSchema>;
+
 export const minutesDtoSchema = z
   .object({
     id: idSchema,
@@ -136,6 +151,7 @@ export const minutesDtoSchema = z
     content: minutesContentSchema,
     reviewSnapshot: minutesReviewSnapshotSchema.nullable(),
     returnComment: z.string().nullable(),
+    signature: minutesSignatureSchema.nullable(),
     contributions: z.array(minutesContributionDtoSchema),
     contributionTargets: z.array(minutesContributionTargetSchema),
     createdById: z.string().min(1),
@@ -228,3 +244,11 @@ export const returnMinutesToDraftBodySchema = z
   })
   .strict();
 export type ReturnMinutesToDraftBody = z.infer<typeof returnMinutesToDraftBodySchema>;
+
+/** `POST /minutes/:id/sign`: firma el acta En revisión; el PDF viaja como cuerpo binario (RF-045). */
+export const signMinutesQuerySchema = z
+  .object({
+    expectedUpdatedAt: isoDateTimeSchema,
+  })
+  .strict();
+export type SignMinutesQuery = z.infer<typeof signMinutesQuerySchema>;
