@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import { server } from '@/test/msw/server';
 import { makeMinutes } from '../test/minutes-fixtures';
-import { generateMinutes, getSessionMinutes } from './minutes-api';
+import { editMinutes, generateMinutes, getSessionMinutes } from './minutes-api';
 
 describe('minutes API client (HU-042, T-042-13)', () => {
   it('parses the minutes of a session', async () => {
@@ -63,5 +63,50 @@ describe('minutes API client (HU-042, T-042-13)', () => {
 
     expect(body).toEqual({});
     expect(minutes.status).toBe('DRAFT');
+  });
+});
+
+describe('editMinutes (HU-043, T-043-06)', () => {
+  const body = {
+    expectedUpdatedAt: '2026-12-11T10:30:00.000Z',
+    agenda: ['Punto'],
+    contributions: [{ kind: 'OE' as const, code: 'OEP1', text: 'Aporte' }],
+  };
+
+  it('sends the body to PATCH /minutes/:id and parses the response', async () => {
+    let received: unknown;
+    server.use(
+      http.patch('*/minutes/min-1', async ({ request }) => {
+        received = await request.json();
+        return HttpResponse.json(makeMinutes({ updatedAt: '2026-12-12T09:00:00.000Z' }));
+      }),
+    );
+
+    const minutes = await editMinutes('min-1', body);
+
+    expect(received).toEqual(body);
+    expect(minutes.updatedAt).toBe('2026-12-12T09:00:00.000Z');
+  });
+
+  it('does not send a body that carries results', async () => {
+    const withResults = { ...body, results: [] } as unknown as typeof body;
+
+    await expect(editMinutes('min-1', withResults)).rejects.toThrow();
+  });
+
+  it('propagates a 409 conflict', async () => {
+    server.use(
+      http.patch('*/minutes/min-1', () =>
+        HttpResponse.json(
+          { error: { code: 'CONFLICT', message: 'El acta cambió.' } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const error = await editMinutes('min-1', body).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(409);
   });
 });
