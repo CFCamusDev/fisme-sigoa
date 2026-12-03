@@ -56,7 +56,10 @@ import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
-import { createSurveysModule } from './modules/surveys/index.js';
+import {
+  PrismaSurveysClosedPreconditionProvider,
+  createSurveysModule,
+} from './modules/surveys/index.js';
 import { createUsersModule, EmailActivationSender } from './modules/users/index.js';
 import {
   LoginAttemptsParameterProvider,
@@ -353,6 +356,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   const processPreconditionProviders = deps.processPreconditionProviders ?? [
     new PrismaSchedulePreconditionProvider(deps.dbProvider),
     new PrismaResolutionApprovedPreconditionProvider(deps.dbProvider),
+    new PrismaSurveysClosedPreconditionProvider(deps.dbProvider),
   ];
   const processesModule = createProcessesModule({
     unitOfWork: deps.unitOfWork,
