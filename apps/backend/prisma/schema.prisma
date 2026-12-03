@@ -838,6 +838,7 @@ enum EvidenceKind {
   PHOTO
   SCREENSHOT
   PDF
+  LINK
 }
 
 // Evidencia de una sesión: foto, captura o PDF guardado como StoredFile (HU-041, RF-041, RS-072, RNF-013).
@@ -845,14 +846,15 @@ model Evidence {
   id           String       @id @default(cuid())
   sessionId    String
   kind         EvidenceKind
-  storedFileId String       @unique
-  fileName     String
+  storedFileId String?      @unique
+  fileName     String?
+  linkUrl      String?
   description  String
   uploadedBy   String
   createdAt    DateTime     @default(now())
 
   session    Session    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  storedFile StoredFile @relation(fields: [storedFileId], references: [id], onDelete: Restrict)
+  storedFile StoredFile? @relation(fields: [storedFileId], references: [id], onDelete: Restrict)
 
   @@index([sessionId, createdAt])
   @@map("evidences")
