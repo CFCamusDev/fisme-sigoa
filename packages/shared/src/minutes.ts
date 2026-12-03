@@ -106,3 +106,61 @@ export const minutesDtoSchema = z
   })
   .strict();
 export type MinutesDto = z.infer<typeof minutesDtoSchema>;
+
+export const MAX_MINUTES_AGENDA_POINTS = 50;
+export const MAX_MINUTES_AGENDA_ITEM_LENGTH = 500;
+export const MAX_MINUTES_CONTRIBUTIONS = 200;
+export const MAX_MINUTES_CONTRIBUTION_TEXT_LENGTH = 20_000;
+
+/** `PATCH /minutes/:id`: parámetro de ruta (RF-043). */
+export const minutesIdParamSchema = z.object({ id: idSchema }).strict();
+export type MinutesIdParam = z.infer<typeof minutesIdParamSchema>;
+
+/** `PATCH /minutes/:id`: sin parámetros de consulta. */
+export const editMinutesQuerySchema = z.object({}).strict();
+export type EditMinutesQuery = z.infer<typeof editMinutesQuerySchema>;
+
+const contributionTextSchema = z
+  .string({ message: 'El texto del aporte es obligatorio' })
+  .max(
+    MAX_MINUTES_CONTRIBUTION_TEXT_LENGTH,
+    `El texto del aporte no puede superar los ${MAX_MINUTES_CONTRIBUTION_TEXT_LENGTH} caracteres`,
+  );
+
+/** Aporte existente: solo cambia su texto; su tipo, código y título no se editan. */
+export const editExistingContributionSchema = z
+  .object({ id: idSchema, text: contributionTextSchema })
+  .strict();
+
+/** Aporte nuevo sobre un OE o AG del catálogo vigente; el título lo arma el servidor. */
+export const editNewContributionSchema = z
+  .object({
+    kind: z.enum(['OE', 'AG'], { message: 'El aporte nuevo debe ser de un OE o un AG' }),
+    code: z.string().trim().min(1, 'El código es obligatorio').max(64),
+    text: contributionTextSchema,
+  })
+  .strict();
+
+/**
+ * `PATCH /minutes/:id`: reemplaza la agenda y los aportes del acta en Borrador. No admite `results`,
+ * `attendees` ni `general`: los resultados no se editan a mano (CA2). `expectedUpdatedAt` es el
+ * `updatedAt` leído; si otra persona guardó antes, la respuesta es 409.
+ */
+export const editMinutesBodySchema = z
+  .object({
+    expectedUpdatedAt: isoDateTimeSchema,
+    agenda: z
+      .array(
+        z
+          .string({ message: 'Cada punto de la agenda es un texto' })
+          .trim()
+          .min(1, 'Cada punto de la agenda debe tener texto')
+          .max(MAX_MINUTES_AGENDA_ITEM_LENGTH),
+      )
+      .max(MAX_MINUTES_AGENDA_POINTS, 'La agenda tiene demasiados puntos'),
+    contributions: z
+      .array(z.union([editExistingContributionSchema, editNewContributionSchema]))
+      .max(MAX_MINUTES_CONTRIBUTIONS, 'El acta tiene demasiados aportes'),
+  })
+  .strict();
+export type EditMinutesBody = z.infer<typeof editMinutesBodySchema>;
