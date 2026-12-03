@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { EmptyState } from '@/components/common/empty-state';
@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
+import { useMinutesById } from '../hooks/use-minutes-by-id';
 import { useSessionMinutes } from '../hooks/use-session-minutes';
 import { getMinutesErrorMessage } from '../lib/minutes-error-message';
 import { GenerateMinutesButton } from './generate-minutes-button';
@@ -14,12 +15,32 @@ import { MinutesView } from './minutes-view';
 
 export interface MinutesPageProps {
   readonly sessionId: string;
+  /** Acta concreta de la sesión (p. ej. una original Anulada); sin él, el acta vigente (HU-046). */
+  readonly minutesId?: string;
 }
 
 /** Página del acta de una sesión: estado vacío con «Generar acta» o la vista del acta (HU-042). */
-export function MinutesPage({ sessionId }: MinutesPageProps) {
-  const { data: minutes, isLoading, isError, error, refetch } = useSessionMinutes(sessionId);
+export function MinutesPage({ sessionId, minutesId }: MinutesPageProps) {
+  const navigate = useNavigate();
+  const current = useSessionMinutes(minutesId ? undefined : sessionId);
+  const specific = useMinutesById(minutesId);
+  const query = minutesId ? specific : current;
+  const { isLoading, isError, refetch } = query;
+  const belongsElsewhere = Boolean(
+    minutesId && specific.data && specific.data.sessionId !== sessionId,
+  );
+  const minutes = belongsElsewhere ? null : query.data;
+  const error = belongsElsewhere
+    ? { status: 404, message: 'El acta no pertenece a esta sesión.' }
+    : query.error;
   const headingRef = useRef<HTMLSpanElement>(null);
+
+  const handleCorrected = () => {
+    headingRef.current?.focus();
+    if (minutesId) {
+      void navigate({ to: '/sesiones/$sessionId/acta', params: { sessionId } });
+    }
+  };
 
   useEffect(() => {
     if (!isLoading) {
@@ -58,14 +79,14 @@ export function MinutesPage({ sessionId }: MinutesPageProps) {
 
       {isLoading ? (
         <LoadingState message="Cargando el acta de la sesión…" />
-      ) : isError ? (
+      ) : isError || belongsElsewhere ? (
         <ErrorState
           title="No se pudo cargar el acta"
           message={getMinutesErrorMessage(error)}
           onRetry={() => void refetch()}
         />
       ) : minutes ? (
-        <MinutesView minutes={minutes} />
+        <MinutesView minutes={minutes} onCorrected={handleCorrected} />
       ) : (
         <EmptyState
           title="Esta sesión todavía no tiene acta"

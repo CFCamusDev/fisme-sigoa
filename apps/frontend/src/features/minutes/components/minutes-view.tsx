@@ -12,6 +12,8 @@ import {
   formatMinutesDateTime,
   formatMinutesPercentage,
 } from '../lib/minutes-labels';
+import { MinutesCorrectionNotice } from './minutes-correction-notice';
+import { MinutesCorrectionPanel } from './minutes-correction-panel';
 import { MinutesEditor } from './minutes-editor';
 import { MinutesReviewActions } from './minutes-review-actions';
 import { MinutesSignatureCard } from './minutes-signature-card';
@@ -50,6 +52,8 @@ function LinkValue({ url }: { readonly url: string | null }) {
 
 export interface MinutesViewProps {
   readonly minutes: MinutesDto;
+  /** Se invoca al crear la corrección de un acta Firmada (HU-046). */
+  readonly onCorrected?: (correction: MinutesDto) => void;
 }
 
 /**
@@ -57,7 +61,7 @@ export interface MinutesViewProps {
  * el permiso `acta.editar` ofrece editar la agenda y los aportes (HU-043); los resultados, asistentes e
  * información general siempre son de solo lectura (CA2).
  */
-export function MinutesView({ minutes }: MinutesViewProps) {
+export function MinutesView({ minutes, onCorrected }: MinutesViewProps) {
   const { content } = minutes;
   const { general } = content;
   const [editing, setEditing] = useState(false);
@@ -74,6 +78,8 @@ export function MinutesView({ minutes }: MinutesViewProps) {
 
   return (
     <div className="space-y-4">
+      <MinutesCorrectionNotice minutes={minutes} />
+
       <Section title="Plantilla usada">
         <p className="text-sm">
           {minutes.templateVersion.templateName} · versión {minutes.templateVersion.number}
@@ -118,6 +124,12 @@ export function MinutesView({ minutes }: MinutesViewProps) {
 
       {minutes.status === 'SIGNED' && minutes.signature && (
         <MinutesSignatureCard signature={minutes.signature} />
+      )}
+
+      {minutes.status === 'SIGNED' && !minutes.replacedByMinutesId && (
+        <Can permission="acta.anular" scope="GLOBAL">
+          <MinutesCorrectionPanel minutes={minutes} onCorrected={onCorrected} />
+        </Can>
       )}
 
       {minutes.status === 'IN_REVIEW' && minutes.reviewSnapshot && (
