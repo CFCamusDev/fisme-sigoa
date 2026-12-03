@@ -1,9 +1,11 @@
 import {
+  correctMinutesBodySchema,
   editMinutesBodySchema,
   signMinutesQuerySchema,
   minutesDtoSchema,
   returnMinutesToDraftBodySchema,
   submitMinutesForReviewBodySchema,
+  type CorrectMinutesBody,
   type EditMinutesBody,
   type MinutesDto,
   type ReturnMinutesToDraftBody,
@@ -91,5 +93,26 @@ export async function signMinutes(
       headers: { 'Content-Type': file.type },
     },
   );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/**
+ * Crea el acta de corrección de un acta Firmada con el motivo (HU-046, CA1). El servidor responde 201 con
+ * la corrección en Borrador; la original sigue Firmada hasta que se firme la corrección.
+ */
+export async function correctMinutes(
+  minutesId: string,
+  body: CorrectMinutesBody,
+): Promise<MinutesDto> {
+  const response = await apiClient.post<unknown>(
+    `/minutes/${encodeURIComponent(minutesId)}/correct`,
+    correctMinutesBodySchema.parse(body),
+  );
+  return minutesDtoSchema.parse(response.data);
+}
+
+/** Consulta un acta por su id en cualquier estado, también una original Anulada (HU-046, CA2). */
+export async function getMinutesById(minutesId: string): Promise<MinutesDto> {
+  const response = await apiClient.get<unknown>(`/minutes/${encodeURIComponent(minutesId)}`);
   return minutesDtoSchema.parse(response.data);
 }

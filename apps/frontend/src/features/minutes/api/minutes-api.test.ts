@@ -4,8 +4,10 @@ import { ApiError } from '@/lib/api-error';
 import { server } from '@/test/msw/server';
 import { makeMinutes } from '../test/minutes-fixtures';
 import {
+  correctMinutes,
   editMinutes,
   generateMinutes,
+  getMinutesById,
   getSessionMinutes,
   returnMinutesToDraft,
   signMinutes,
@@ -205,5 +207,85 @@ describe('submitMinutesForReview and returnMinutesToDraft (HU-044, T-044-08)', (
     expect(size).toBe(file.size);
     expect(result.signature?.sha256).toBe('a'.repeat(64));
     await expect(signMinutes('min-1', file, { expectedUpdatedAt: 'ayer' })).rejects.toThrow();
+  });
+});
+
+describe('correctMinutes and getMinutesById (HU-046)', () => {
+  it('posts the trimmed reason to /minutes/:id/correct and parses the correction', async () => {
+    let body: unknown;
+    const correction = makeMinutes({
+      id: 'min-2',
+      correctedMinutesId: 'min-1',
+      correctionReason: 'Fecha errónea',
+    });
+    server.use(
+      http.post('*/minutes/min-1/correct', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(correction, { status: 201 });
+      }),
+    );
+
+    const result = await correctMinutes('min-1', { reason: '  Fecha errónea  ' });
+
+    expect(body).toEqual({ reason: 'Fecha errónea' });
+    expect(result.correctedMinutesId).toBe('min-1');
+    expect(result.correctionReason).toBe('Fecha errónea');
+  });
+
+  it('rejects a blank reason without calling the server', async () => {
+    let called = false;
+    server.use(
+      http.post('*/minutes/min-1/correct', () => {
+        called = true;
+        return HttpResponse.json(makeMinutes(), { status: 201 });
+      }),
+    );
+
+    await expect(correctMinutes('min-1', { reason: '   ' })).rejects.toThrow();
+
+    expect(called).toBe(false);
+  });
+
+  it('propagates a 409 conflict when the minutes already have a correction', async () => {
+    server.use(
+      http.post('*/minutes/min-1/correct', () =>
+        HttpResponse.json(
+          { error: { code: 'CONFLICT', message: 'El acta ya tiene una corrección.' } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const error = await correctMinutes('min-1', { reason: 'Motivo' }).catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).status).toBe(409);
+  });
+
+  it('reads a voided original with the link to its correction', async () => {
+    server.use(
+      http.get('*/minutes/min-1', () =>
+        HttpResponse.json(makeMinutes({ status: 'VOIDED', replacedByMinutesId: 'min-2' })),
+      ),
+    );
+
+    const minutes = await getMinutesById('min-1');
+
+    expect(minutes.status).toBe('VOIDED');
+    expect(minutes.replacedByMinutesId).toBe('min-2');
+  });
+
+  it('propagates a 404 for unknown minutes', async () => {
+    server.use(
+      http.get('*/minutes/missing', () =>
+        HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'No existe.' } }, { status: 404 }),
+      ),
+    );
+
+    const error = await getMinutesById('missing').catch((caught: unknown) => caught);
+
+    expect((error as ApiError).status).toBe(404);
   });
 });
