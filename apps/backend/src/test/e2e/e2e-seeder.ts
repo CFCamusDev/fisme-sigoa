@@ -9,6 +9,7 @@ import { seedCatalogVersionDefaults } from '../../modules/catalog/infrastructure
 import { seedTemplateDefaults } from '../../modules/templates/infrastructure/prisma/seed/template-seed.js';
 import type { StakeholderListType } from '../../modules/stakeholders/domain/entities/stakeholder-list-enums.js';
 import { getStakeholderImportColumns } from '../../modules/stakeholders/domain/policies/stakeholder-import-columns.js';
+import { createClosedSurveyRow } from '../factories/closed-surveys.js';
 import { assertTestDatabase } from '../db/assert-test-database.js';
 import { seedE2EUserWithClient, type SeedUserOptions } from './seed-e2e-user.js';
 
@@ -64,6 +65,7 @@ export interface E2ESeeder {
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
+  seedMinutesSession(): Promise<SeedSurveySessionResult>;
   seedPublicSurvey(): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
@@ -96,6 +98,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetCatalog() {
+      await prisma.minutesContribution.deleteMany();
+      await prisma.minutes.deleteMany();
+      await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
       await prisma.invitation.deleteMany();
@@ -321,6 +326,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetStakeholders() {
+      await prisma.minutesContribution.deleteMany();
+      await prisma.minutes.deleteMany();
+      await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
       await prisma.invitation.deleteMany();
@@ -378,6 +386,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
+      await prisma.minutesContribution.deleteMany();
+      await prisma.minutes.deleteMany();
+      await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
       await prisma.invitation.deleteMany();
@@ -447,6 +458,35 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       };
     },
 
+    async seedMinutesSession() {
+      const seeded = await this.seedSurveySession();
+      await createClosedSurveyRow(prisma, { sessionId: seeded.sessionId });
+      const program = await prisma.program.findFirstOrThrow({
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      await prisma.committeeMember.deleteMany();
+      await prisma.qualityCommittee.deleteMany();
+      await prisma.qualityCommittee.create({
+        data: {
+          programId: program.id,
+          periodStart: new Date('2026-01-01T00:00:00.000Z'),
+          periodEnd: new Date('2026-12-31T00:00:00.000Z'),
+          createdBy: 'SEED',
+          members: {
+            create: [
+              {
+                fullName: 'Presidente Ficticio E2E',
+                degree: 'Dr.',
+                position: 'PRESIDENT',
+                createdBy: 'SEED',
+              },
+            ],
+          },
+        },
+      });
+      return seeded;
+    },
+
     async seedPublicSurvey() {
       await ensureAuthorization();
       await seedParameterDefaults(prisma);
@@ -454,6 +494,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
+      await prisma.minutesContribution.deleteMany();
+      await prisma.minutes.deleteMany();
+      await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
       await prisma.invitation.deleteMany();
