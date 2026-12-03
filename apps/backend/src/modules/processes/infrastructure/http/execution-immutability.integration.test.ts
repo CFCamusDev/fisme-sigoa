@@ -25,6 +25,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'POST /sessions/{id}/evidences',
   'POST /sessions/{id}/evidences/links',
   'POST /sessions/{id}/minutes',
+  'POST /minutes/{id}/review',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -307,5 +308,74 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
     }
 
     expect(unclassified).toEqual([]);
+  }, 5_000);
+
+  it('rejects POST /minutes/{id}/review when the execution is closed and leaves the minutes unchanged', async () => {
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
+    const sessionFixture = await createSessionFixture(prisma, {
+      sessionDate: new Date('2026-06-15T00:00:00.000Z'),
+      startTime: '11:30',
+    });
+    const template = await prisma.template.upsert({
+      where: { code: 'ACTA' },
+      update: {},
+      create: { code: 'ACTA', name: 'Acta de sesión', type: 'MINUTES' },
+    });
+    const tv =
+      (await prisma.templateVersion.findFirst({
+        where: { templateId: template.id, status: 'PUBLISHED' },
+      })) ??
+      (await prisma.templateVersion.create({
+        data: {
+          templateId: template.id,
+          number: 1,
+          status: 'PUBLISHED',
+          content: '<p>Acta</p>',
+          publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        },
+      }));
+    const minutesRow = await prisma.minutes.create({
+      data: {
+        sessionId: sessionFixture.sessionId,
+        programId: sessionFixture.programId,
+        year: 2026,
+        sequence: 1,
+        number: 'AM-EPIS-01/2026',
+        status: 'DRAFT',
+        templateVersionId: tv.id,
+        content: {
+          schemaVersion: 1,
+          general: {
+            sessionDate: '2026-06-15',
+            startTime: '11:30',
+            modality: 'IN_PERSON',
+            meetingUrl: null,
+            recordingUrl: null,
+            convenedBy: 'Presidente',
+          },
+          agenda: [{ number: 1, item: 'Punto' }],
+          attendees: [],
+          results: [],
+        },
+        createdBy: president.user.id,
+      },
+    });
+    await prisma.processExecution.update({
+      where: { id: sessionFixture.executionId },
+      data: { status: 'CLOSED' },
+    });
+
+    const res = await request(app)
+      .post(`/minutes/${minutesRow.id}/review`)
+      .set('Authorization', `Bearer ${president.token}`)
+      .send({ expectedUpdatedAt: minutesRow.updatedAt.toISOString() });
+
+    expect(res.status).toBe(409);
+    const unchanged = await prisma.minutes.findUniqueOrThrow({ where: { id: minutesRow.id } });
+    expect(unchanged.status).toBe('DRAFT');
   }, 5_000);
 });
