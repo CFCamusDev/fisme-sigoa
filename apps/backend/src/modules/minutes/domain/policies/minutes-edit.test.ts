@@ -53,6 +53,8 @@ function buildMinutes(status: 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED' = 'DRA
     returnComment: null,
     signature: null,
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: new Date('2026-12-10T10:00:00.000Z'),
     updatedAt: new Date('2026-12-10T10:00:00.000Z'),

@@ -68,6 +68,8 @@ function toDomain(row: MinutesRow): Minutes {
           }
         : null,
     correctedMinutesId: row.correctedMinutesId,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

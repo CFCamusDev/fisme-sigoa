@@ -59,6 +59,8 @@ function buildMinutes(
     returnComment,
     signature: null,
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,
     updatedAt: CREATED,

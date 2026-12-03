@@ -135,6 +135,8 @@ describe('GetSessionMinutesUseCase', () => {
       returnComment: null,
       signature: null,
       correctedMinutesId: null,
+      correctionReason: null,
+      replacedByMinutesId: null,
       createdBy: draft.createdBy,
       createdAt: draft.createdAt,
       updatedAt: draft.updatedAt,

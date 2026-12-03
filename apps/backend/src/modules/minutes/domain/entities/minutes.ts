@@ -3,6 +3,7 @@ import { MinutesCommitteeNotInForceError } from '../errors/minutes-committee-not
 import { MinutesNotDraftError } from '../errors/minutes-not-draft-error.js';
 import { MinutesNotEditableError } from '../errors/minutes-not-editable-error.js';
 import { MinutesNotInReviewError } from '../errors/minutes-not-in-review-error.js';
+import { MinutesNotSignedError } from '../errors/minutes-not-signed-error.js';
 import type { MinutesContent, MinutesSurveyResults } from '../policies/minutes-content.js';
 import type { MinutesNumber } from '../value-objects/minutes-number.js';
 
@@ -67,9 +68,22 @@ export interface MinutesProps {
   readonly returnComment: string | null;
   readonly signature: MinutesSignature | null;
   readonly correctedMinutesId: string | null;
+  /** Motivo de la corrección (RF-046); solo lo tiene un acta que corrige a otra. */
+  readonly correctionReason: string | null;
+  /** Id de la corrección viva de esta acta; solo lectura, lo rellena el repositorio. */
+  readonly replacedByMinutesId: string | null;
   readonly createdBy: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
+}
+
+export const MAX_CORRECTION_REASON_LENGTH = 1000;
+
+export interface CreateCorrectionInput {
+  readonly id: string;
+  readonly number: MinutesNumber;
+  readonly reason: string;
+  readonly createdBy: string;
 }
 
 export interface CreateDraftMinutesInput {
@@ -102,9 +116,47 @@ export class Minutes {
       returnComment: null,
       signature: null,
       correctedMinutesId: null,
+      correctionReason: null,
+      replacedByMinutesId: null,
       createdBy: input.createdBy,
       createdAt: input.createdAt,
       updatedAt: input.createdAt,
+    });
+  }
+
+  /**
+   * Crea el acta de corrección de un acta Firmada (RF-046, RN-061): un registro nuevo en Borrador que
+   * referencia a la original con el motivo y copia su contenido. La original no se modifica (RS-003).
+   */
+  static createCorrection(original: Minutes, input: CreateCorrectionInput, now: Date): Minutes {
+    if (original.props.status !== 'SIGNED') {
+      throw new MinutesNotSignedError('corregir');
+    }
+    const reason = input.reason.trim();
+    if (reason.length === 0 || reason.length > MAX_CORRECTION_REASON_LENGTH) {
+      throw new InvalidMinutesDataError(
+        `El motivo de la corrección es obligatorio y debe tener entre 1 y ${MAX_CORRECTION_REASON_LENGTH} caracteres.`,
+      );
+    }
+    return new Minutes({
+      id: input.id,
+      sessionId: original.props.sessionId,
+      programId: original.props.programId,
+      year: input.number.year,
+      sequence: input.number.sequence,
+      number: input.number.value,
+      status: 'DRAFT',
+      templateVersionId: original.props.templateVersionId,
+      content: structuredClone(original.props.content),
+      reviewSnapshot: null,
+      returnComment: null,
+      signature: null,
+      correctedMinutesId: original.props.id,
+      correctionReason: reason,
+      replacedByMinutesId: null,
+      createdBy: input.createdBy,
+      createdAt: now,
+      updatedAt: now,
     });
   }
 
@@ -194,6 +246,17 @@ export class Minutes {
     });
   }
 
+  /**
+   * Anula un acta Firmada cuando se firma su corrección (RF-046, CA2). Solo cambia el estado: contenido,
+   * firma y snapshot de revisión quedan intactos (RS-003).
+   */
+  voidByCorrection(now: Date): Minutes {
+    if (this.props.status !== 'SIGNED') {
+      throw new MinutesNotSignedError('anular');
+    }
+    return new Minutes({ ...this.props, status: 'VOIDED', updatedAt: now });
+  }
+
   get id(): string {
     return this.props.id;
   }
@@ -232,6 +295,12 @@ export class Minutes {
   }
   get correctedMinutesId(): string | null {
     return this.props.correctedMinutesId;
+  }
+  get correctionReason(): string | null {
+    return this.props.correctionReason;
+  }
+  get replacedByMinutesId(): string | null {
+    return this.props.replacedByMinutesId;
   }
   get createdBy(): string {
     return this.props.createdBy;
