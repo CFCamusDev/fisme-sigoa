@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   correctMinutesBodySchema,
   correctMinutesQuerySchema,
+  downloadMinutesPdfParamsSchema,
+  downloadMinutesPdfQuerySchema,
   editMinutesBodySchema,
   editMinutesQuerySchema,
   generateMinutesBodySchema,
@@ -389,5 +391,20 @@ describe('minutes correction contracts (HU-046)', () => {
   it('rejects any query field in correctMinutesQuerySchema', () => {
     expect(correctMinutesQuerySchema.safeParse({}).success).toBe(true);
     expect(correctMinutesQuerySchema.safeParse({ force: '1' }).success).toBe(false);
+  });
+});
+
+describe('minutes pdf download contracts (HU-047)', () => {
+  it('validates downloadMinutesPdfParamsSchema and rejects empty, overlong or unknown fields', () => {
+    expect(downloadMinutesPdfParamsSchema.safeParse({ id: 'min-1' }).success).toBe(true);
+    expect(downloadMinutesPdfParamsSchema.safeParse({ id: 'a'.repeat(64) }).success).toBe(true);
+    expect(downloadMinutesPdfParamsSchema.safeParse({ id: '' }).success).toBe(false);
+    expect(downloadMinutesPdfParamsSchema.safeParse({ id: 'a'.repeat(65) }).success).toBe(false);
+    expect(downloadMinutesPdfParamsSchema.safeParse({ id: 'min-1', extra: 1 }).success).toBe(false);
+  });
+
+  it('rejects any query field in downloadMinutesPdfQuerySchema', () => {
+    expect(downloadMinutesPdfQuerySchema.safeParse({}).success).toBe(true);
+    expect(downloadMinutesPdfQuerySchema.safeParse({ format: 'pdf' }).success).toBe(false);
   });
 });
