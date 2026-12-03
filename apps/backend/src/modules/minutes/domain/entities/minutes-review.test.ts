@@ -70,7 +70,9 @@ function buildMinutes(overrides: Partial<MinutesProps> = {}): Minutes {
               answered: 12,
               unanswered: 0,
               hasResponses: true,
-              levels: [{ value: 4, label: 'Logrado', count: 8, percentage: 66.7 }],
+              levels: [
+                { scaleLevelId: 'lvl-4', value: 4, label: 'Logrado', count: 8, percentage: 66.7 },
+              ],
             },
           ],
         },
