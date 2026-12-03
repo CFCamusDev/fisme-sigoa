@@ -1,0 +1,110 @@
+import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { Minutes } from '../../domain/entities/minutes.js';
+import { MinutesAlreadyExistsError } from '../../domain/errors/minutes-already-exists-error.js';
+import type { MinutesContent } from '../../domain/policies/minutes-content.js';
+import type { MinutesRepository } from '../../domain/ports/minutes-repository.js';
+
+const ACTIVE_SESSION_INDEX = 'minutes_session_active_key';
+
+type MinutesRow = {
+  id: string;
+  sessionId: string;
+  programId: string;
+  year: number;
+  sequence: number;
+  number: string;
+  status: 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED';
+  templateVersionId: string;
+  content: unknown;
+  correctedMinutesId: string | null;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+function toDomain(row: MinutesRow): Minutes {
+  return Minutes.restore({
+    id: row.id,
+    sessionId: row.sessionId,
+    programId: row.programId,
+    year: row.year,
+    sequence: row.sequence,
+    number: row.number,
+    status: row.status,
+    templateVersionId: row.templateVersionId,
+    content: row.content as MinutesContent,
+    correctedMinutesId: row.correctedMinutesId,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+}
+
+function isActiveSessionViolation(error: unknown): boolean {
+  if (!error || typeof error !== 'object' || (error as { code?: string }).code !== 'P2002') {
+    return false;
+  }
+  const { message, meta } = error as { message?: string; meta?: unknown };
+  return `${message ?? ''} ${JSON.stringify(meta ?? {})}`.includes(ACTIVE_SESSION_INDEX);
+}
+
+export class PrismaMinutesRepository implements MinutesRepository {
+  constructor(private readonly dbProvider: DbProvider) {}
+
+  async allocateSequence(programId: string, year: number): Promise<number> {
+    if (this.dbProvider.isInTransaction?.() === false) {
+      throw new Error('El correlativo del acta solo se asigna dentro de una transacción.');
+    }
+    // Una sola sentencia atómica: las asignaciones simultáneas se serializan sobre la fila del
+    // programa y año, y cada una recibe un número distinto sin huecos.
+    const rows = await this.dbProvider.get().$queryRaw<{ lastNumber: number }[]>`
+      INSERT INTO "minutes_sequences" ("programId", "year", "lastNumber")
+      VALUES (${programId}, ${year}, 1)
+      ON CONFLICT ("programId", "year")
+      DO UPDATE SET "lastNumber" = "minutes_sequences"."lastNumber" + 1
+      RETURNING "lastNumber"`;
+    const row = rows[0];
+    if (!row) {
+      throw new Error('No se pudo asignar el correlativo del acta.');
+    }
+    return row.lastNumber;
+  }
+
+  async create(minutes: Minutes): Promise<void> {
+    try {
+      await this.dbProvider.get().minutes.create({
+        data: {
+          id: minutes.id,
+          sessionId: minutes.sessionId,
+          programId: minutes.programId,
+          year: minutes.year,
+          sequence: minutes.sequence,
+          number: minutes.number,
+          status: minutes.status,
+          templateVersionId: minutes.templateVersionId,
+          content: minutes.content as unknown as object,
+          correctedMinutesId: minutes.correctedMinutesId,
+          createdBy: minutes.createdBy,
+          createdAt: minutes.createdAt,
+        },
+      });
+    } catch (error) {
+      if (isActiveSessionViolation(error)) {
+        throw new MinutesAlreadyExistsError(minutes.sessionId);
+      }
+      throw error;
+    }
+  }
+
+  async findBySessionId(sessionId: string): Promise<Minutes | null> {
+    const row = await this.dbProvider.get().minutes.findFirst({
+      where: { sessionId, status: { not: 'VOIDED' } },
+    });
+    return row ? toDomain(row) : null;
+  }
+
+  async findById(id: string): Promise<Minutes | null> {
+    const row = await this.dbProvider.get().minutes.findUnique({ where: { id } });
+    return row ? toDomain(row) : null;
+  }
+}
