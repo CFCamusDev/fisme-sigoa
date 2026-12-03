@@ -3,6 +3,7 @@ import type {
   ResponseScaleDto,
   SurveyDto,
   SurveyQuestionDto,
+  SurveyResultsResponse,
 } from '@sigoa/shared';
 
 export const SAMPLE_RESPONSE_SCALES: ResponseScaleDto[] = [
@@ -214,4 +215,92 @@ export function makeSessionSurveysResponse(
   items: SurveyDto[] = [SAMPLE_SURVEY_DTO],
 ): ListSessionSurveysResponse {
   return { items };
+}
+
+/** Results of a survey with 8 respondents: 4 chose «Se evidencia totalmente» for OEP1 (50 %). */
+export function surveyResultsFixture(
+  overrides: Partial<SurveyResultsResponse> = {},
+): SurveyResultsResponse {
+  return {
+    surveyId: 'survey-1',
+    surveyStatus: 'CLOSED',
+    isFinal: true,
+    calculatedAt: '2026-12-02T15:00:00.000Z',
+    totalRespondents: 8,
+    minRequired: 3,
+    minimumReached: true,
+    parametersSnapshot: { minParticipation: 3, answered: 8 },
+    items: [
+      {
+        questionId: 'q-oep1',
+        sectionId: 'sec-1',
+        sectionTitle: 'Revisión OE 2026',
+        kind: 'OE',
+        code: 'OEP1',
+        statement: 'Los graduados lideran proyectos de software',
+        answered: 8,
+        unanswered: 0,
+        hasResponses: true,
+        levels: [
+          {
+            scaleLevelId: 'l4',
+            label: 'Se evidencia totalmente',
+            value: 4,
+            count: 4,
+            percentage: 50,
+          },
+          {
+            scaleLevelId: 'l3',
+            label: 'Se evidencia mayormente',
+            value: 3,
+            count: 3,
+            percentage: 37.5,
+          },
+          {
+            scaleLevelId: 'l2',
+            label: 'Se evidencia parcialmente',
+            value: 2,
+            count: 1,
+            percentage: 12.5,
+          },
+          {
+            scaleLevelId: 'l1',
+            label: 'No se evidencia en su desempeño',
+            value: 1,
+            count: 0,
+            percentage: 0,
+          },
+        ],
+      },
+      {
+        questionId: 'q-ag1',
+        sectionId: 'sec-1',
+        sectionTitle: 'Revisión OE 2026',
+        kind: 'AG',
+        code: 'AG-C01',
+        statement: 'Aplica conocimientos de ingeniería',
+        answered: 0,
+        unanswered: 8,
+        hasResponses: false,
+        levels: [
+          {
+            scaleLevelId: 'l4',
+            label: 'Se evidencia totalmente',
+            value: 4,
+            count: 0,
+            percentage: 0,
+          },
+        ],
+      },
+    ],
+    openAnswers: [
+      {
+        questionId: 'q-open',
+        sectionTitle: 'Comentarios',
+        questionText: 'Comentarios adicionales',
+        answers: ['Fortalecer las prácticas', 'Más convenios con empresas'],
+      },
+    ],
+    ...overrides,
+  };
 }
