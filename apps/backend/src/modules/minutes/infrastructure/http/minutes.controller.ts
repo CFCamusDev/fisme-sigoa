@@ -3,15 +3,18 @@ import type {
   MinutesIdParam,
   ReturnMinutesToDraftBody,
   SessionIdParam,
+  SignMinutesQuery,
   SubmitMinutesForReviewBody,
 } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
+import { ValidationError } from '../../../../shared/errors/app-error.js';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
 import type { GetSessionMinutesUseCase } from '../../application/get-session-minutes.js';
 import type { ReturnMinutesToDraftUseCase } from '../../application/return-minutes-to-draft.js';
+import type { SignMinutesUseCase } from '../../application/sign-minutes.js';
 import type { SubmitMinutesForReviewUseCase } from '../../application/submit-minutes-for-review.js';
 
 export interface MinutesControllerDependencies {
@@ -20,6 +23,7 @@ export interface MinutesControllerDependencies {
   readonly editMinutesUseCase: EditMinutesUseCase;
   readonly submitMinutesForReviewUseCase: SubmitMinutesForReviewUseCase;
   readonly returnMinutesToDraftUseCase: ReturnMinutesToDraftUseCase;
+  readonly signMinutesUseCase: SignMinutesUseCase;
 }
 
 /** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
@@ -95,6 +99,35 @@ export class MinutesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  signMinutes: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params, query } = getValidated<unknown, MinutesIdParam, SignMinutesQuery>(res);
+
+      // Sin cuerpo o con otro `Content-Type`, `express.raw` no produce un Buffer.
+      const content: unknown = req.body;
+      if (!Buffer.isBuffer(content) || content.length === 0) {
+        throw new ValidationError(
+          'Envía el PDF firmado como cuerpo de la solicitud (máximo 10 MB).',
+        );
+      }
+      const mimeType = (req.headers['content-type'] ?? '').split(';')[0]?.trim() ?? '';
+
+      const response = await this.deps.signMinutesUseCase.execute({
+        actorId,
+        ip,
+        minutesId: params.id,
+        expectedUpdatedAt: new Date(query.expectedUpdatedAt),
+        content,
+        mimeType,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(201).json(response);
     } catch (error) {
       next(error);
     }

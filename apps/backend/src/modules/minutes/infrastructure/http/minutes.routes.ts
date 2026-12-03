@@ -6,11 +6,13 @@ import {
   minutesQuerySchema,
   returnMinutesToDraftBodySchema,
   sessionIdParamSchema,
+  signMinutesQuerySchema,
   submitMinutesForReviewBodySchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { MinutesController } from './minutes.controller.js';
+import { minutesSignedPdfBody } from './minutes-signed-pdf-body.js';
 
 export interface MinutesRouterDependencies {
   readonly controller: MinutesController;
@@ -90,6 +92,17 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
       body: returnMinutesToDraftBodySchema,
     }),
     deps.controller.returnToDraft,
+  );
+
+  // POST /minutes/:id/sign (HU-045, CA1, CA2, RF-045, RS-002, RS-020, RS-026, RNF-008, RNF-009, RNF-013)
+  // Cadena obligatoria: authenticate -> requirePermission -> cuerpo binario -> validateRequest -> controlador
+  router.post(
+    '/:id/sign',
+    deps.authenticate,
+    deps.requirePermission('acta.firmar', 'GLOBAL'),
+    minutesSignedPdfBody(),
+    validateRequest({ params: minutesIdParamSchema, query: signMinutesQuerySchema }),
+    deps.controller.signMinutes,
   );
 
   return router;

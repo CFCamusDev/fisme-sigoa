@@ -403,6 +403,8 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     authenticate: authServices.authenticate,
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
+    fileStorage,
+    logger: deps.logger,
     clock: deps.clock,
   });
   app.use('/sessions', minutesModule.minutes);
