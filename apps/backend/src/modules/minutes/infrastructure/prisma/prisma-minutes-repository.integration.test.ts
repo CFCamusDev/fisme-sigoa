@@ -90,6 +90,8 @@ describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () =
     expect(byId?.templateVersionId).toBe(templateVersionId);
     expect(byId?.content).toEqual(CONTENT);
     expect(byId?.correctedMinutesId).toBeNull();
+    // El `updatedAt` guardado es el que devuelve la API: sirve de token de concurrencia (HU-043).
+    expect(byId?.updatedAt).toEqual(minutes.updatedAt);
     expect(bySession?.id).toBe(minutes.id);
     expect(await repository.findById('missing')).toBeNull();
     expect(await repository.findBySessionId('missing')).toBeNull();
@@ -212,8 +214,12 @@ describe('PrismaMinutesRepository Integration (PostgreSQL real, T-042-18)', () =
   }, 5_000);
 
   describe('updateDraft (HU-043, INC-1)', () => {
+    let startMinute = 0;
     async function createDraftRow(status: 'DRAFT' | 'SIGNED' = 'DRAFT') {
-      const { sessionId } = await createSessionFixture(prisma);
+      startMinute += 1;
+      const { sessionId } = await createSessionFixture(prisma, {
+        startTime: `09:${String(startMinute).padStart(2, '0')}`,
+      });
       const row = await createMinutesRow(prisma, { sessionId, status });
       const minutes = (await repository.findById(row.id))!;
       return { id: row.id, minutes };

@@ -86,6 +86,8 @@ export class PrismaMinutesRepository implements MinutesRepository {
           correctedMinutesId: minutes.correctedMinutesId,
           createdBy: minutes.createdBy,
           createdAt: minutes.createdAt,
+          // Mismo valor que ve la API: es el token de concurrencia de la edición (HU-043).
+          updatedAt: minutes.updatedAt,
         },
       });
     } catch (error) {

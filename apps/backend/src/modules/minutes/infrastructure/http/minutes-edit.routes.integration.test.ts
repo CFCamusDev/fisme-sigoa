@@ -71,9 +71,14 @@ describe('PATCH /minutes/:id (PostgreSQL real, HU-043, RF-043, RNF-009)', () => 
   }
 
   /** Genera un acta real (POST) y le agrega OE y AG al catálogo vigente de su programa. */
+  let startMinute = 0;
   async function createDraftMinutes(token: string) {
     await ensureActaTemplate();
-    const fixture = await createSessionFixture(prisma);
+    startMinute += 1;
+    // Una sesión por acta: la fecha y hora de inicio no se repiten dentro de la prueba.
+    const fixture = await createSessionFixture(prisma, {
+      startTime: `09:${String(startMinute).padStart(2, '0')}`,
+    });
     await createClosedSurveyRow(prisma, { sessionId: fixture.sessionId });
     const res = await request(app)
       .post(`/sessions/${fixture.sessionId}/minutes`)
