@@ -8,7 +8,12 @@ export const EVIDENCE_MAX_PER_SESSION = 30;
 export const EVIDENCE_DESCRIPTION_MAX_LENGTH = 300;
 export const EVIDENCE_FILE_NAME_MAX_LENGTH = 120;
 
-export const evidenceKindSchema = z.enum(['PHOTO', 'SCREENSHOT', 'PDF']);
+export const EVIDENCE_LINK_MAX_LENGTH = 2048;
+
+/** Tipos que llevan un archivo; `LINK` es una evidencia por enlace externo (RF-041). */
+export const fileEvidenceKindSchema = z.enum(['PHOTO', 'SCREENSHOT', 'PDF']);
+export type FileEvidenceKind = z.infer<typeof fileEvidenceKindSchema>;
+export const evidenceKindSchema = z.enum(['PHOTO', 'SCREENSHOT', 'PDF', 'LINK']);
 export type EvidenceKind = z.infer<typeof evidenceKindSchema>;
 
 const evidenceIdSchema = z
@@ -59,12 +64,39 @@ const evidenceFileNameSchema = z
 /** Metadatos de la subida: el archivo viaja como cuerpo binario y estos datos en la query (D2). */
 export const uploadSessionEvidenceQuerySchema = z
   .object({
-    kind: evidenceKindSchema,
+    kind: fileEvidenceKindSchema,
     description: evidenceDescriptionSchema,
     fileName: evidenceFileNameSchema,
   })
   .strict();
 export type UploadSessionEvidenceQuery = z.infer<typeof uploadSessionEvidenceQuerySchema>;
+
+/** Solo enlaces http(s): se rechazan `javascript:`, `data:` y similares. */
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Cuerpo JSON para registrar una evidencia por enlace (sin archivo). */
+export const addSessionEvidenceLinkBodySchema = z
+  .object({
+    description: evidenceDescriptionSchema,
+    url: z
+      .string()
+      .trim()
+      .min(1, 'El enlace es obligatorio')
+      .max(
+        EVIDENCE_LINK_MAX_LENGTH,
+        `El enlace no puede superar los ${EVIDENCE_LINK_MAX_LENGTH} caracteres`,
+      )
+      .refine(isHttpUrl, 'El enlace debe empezar con http:// o https://'),
+  })
+  .strict();
+export type AddSessionEvidenceLinkBody = z.infer<typeof addSessionEvidenceLinkBodySchema>;
 
 export const sessionEvidenceDtoSchema = z
   .object({
@@ -72,11 +104,14 @@ export const sessionEvidenceDtoSchema = z
     sessionId: z.string(),
     kind: evidenceKindSchema,
     description: z.string(),
-    fileName: z.string(),
+    fileName: z.string().nullable(),
     url: z.string(),
-    mimeType: z.enum(EVIDENCE_ALLOWED_MIME_TYPES),
-    sizeBytes: z.number().int().nonnegative(),
-    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    mimeType: z.enum(EVIDENCE_ALLOWED_MIME_TYPES).nullable(),
+    sizeBytes: z.number().int().nonnegative().nullable(),
+    sha256: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable(),
     uploadedById: z.string(),
     createdAt: z.string(),
   })

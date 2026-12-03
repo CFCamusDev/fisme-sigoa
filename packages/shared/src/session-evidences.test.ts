@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addSessionEvidenceLinkBodySchema,
   EVIDENCE_ALLOWED_MIME_TYPES,
   EVIDENCE_DESCRIPTION_MAX_LENGTH,
   EVIDENCE_MAX_BYTES,
@@ -103,5 +104,49 @@ describe('sessionEvidenceDtoSchema', () => {
       sessionEvidenceDtoSchema.safeParse({ ...VALID_DTO, mimeType: 'application/x-msdownload' })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('addSessionEvidenceLinkBodySchema', () => {
+  const valid = { description: 'Grabación de la reunión', url: ' https://meet.example.test/abc ' };
+
+  it('accepts an http(s) link and trims it', () => {
+    expect(addSessionEvidenceLinkBodySchema.parse(valid).url).toBe('https://meet.example.test/abc');
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,hi',
+    'ftp://example.test/a',
+    'no es un enlace',
+    '',
+  ])('rejects %j', (url) => {
+    expect(addSessionEvidenceLinkBodySchema.safeParse({ ...valid, url }).success).toBe(false);
+  });
+
+  it('rejects a missing description, a long link and unknown fields', () => {
+    expect(addSessionEvidenceLinkBodySchema.safeParse({ ...valid, description: ' ' }).success).toBe(
+      false,
+    );
+    const longUrl = `https://example.test/${'a'.repeat(2048)}`;
+    expect(addSessionEvidenceLinkBodySchema.safeParse({ ...valid, url: longUrl }).success).toBe(
+      false,
+    );
+    expect(addSessionEvidenceLinkBodySchema.safeParse({ ...valid, kind: 'LINK' }).success).toBe(
+      false,
+    );
+  });
+
+  it('accepts a link evidence in the dto with null file fields', () => {
+    const dto = {
+      ...VALID_DTO,
+      kind: 'LINK',
+      url: 'https://meet.example.test/abc',
+      fileName: null,
+      mimeType: null,
+      sizeBytes: null,
+      sha256: null,
+    };
+    expect(sessionEvidenceDtoSchema.parse(dto).kind).toBe('LINK');
   });
 });
