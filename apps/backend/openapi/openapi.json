@@ -3027,6 +3027,199 @@
         }
       }
     },
+    "/minutes/{id}": {
+      "patch": {
+        "tags": ["Minutes"],
+        "summary": "Editar el acta en Borrador",
+        "description": "Reemplaza la agenda y los aportes de un acta en Borrador (RF-043). Los aportes existentes solo cambian su texto; los aportes nuevos son de un OE o AG del catálogo vigente (el título lo arma el servidor); los aportes de preguntas abiertas provienen de las encuestas y no se pueden quitar. El cuerpo no admite resultados, asistentes ni información general: los resultados no se editan a mano. 'expectedUpdatedAt' es el 'updatedAt' que la persona leyó: si otra persona guardó antes, responde 409 y no cambia nada (actualización condicional en la misma transacción que la auditoría UPDATE). También responde 409 si el acta no está en Borrador o si un proceso de la sesión está Cerrado o Anulado. Requiere el permiso 'acta.editar' con alcance GLOBAL (HU-043, RF-043, RS-002, RS-020, RNF-009).",
+        "operationId": "editMinutes",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador del acta."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMinutesRequest"
+              },
+              "example": {
+                "expectedUpdatedAt": "2026-12-11T10:30:00.000Z",
+                "agenda": ["Revisión de los resultados de la encuesta", "Acuerdos y compromisos"],
+                "contributions": [
+                  {
+                    "kind": "OE",
+                    "code": "OEP1",
+                    "text": "El objetivo se alinea con la demanda del mercado."
+                  },
+                  {
+                    "id": "contrib_cuid_1",
+                    "text": "1. Más prácticas"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acta actualizada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Minutes"
+                },
+                "example": {
+                  "id": "min_cuid_1",
+                  "sessionId": "sess_cuid_1",
+                  "number": "AM-EPIS-01/2026",
+                  "year": 2026,
+                  "sequence": 1,
+                  "status": "DRAFT",
+                  "templateVersion": {
+                    "id": "tv_cuid_1",
+                    "number": 1,
+                    "templateCode": "ACTA",
+                    "templateName": "Acta de sesión"
+                  },
+                  "correctedMinutesId": null,
+                  "content": {
+                    "schemaVersion": 1,
+                    "general": {
+                      "sessionDate": "2026-12-10",
+                      "startTime": "10:00",
+                      "modality": "IN_PERSON",
+                      "meetingUrl": null,
+                      "recordingUrl": null,
+                      "convenedBy": "Persona Convocante"
+                    },
+                    "agenda": [
+                      {
+                        "number": 1,
+                        "item": "Revisión de los resultados de la encuesta"
+                      },
+                      {
+                        "number": 2,
+                        "item": "Acuerdos y compromisos"
+                      }
+                    ],
+                    "attendees": [
+                      {
+                        "number": 1,
+                        "name": "Ana Prueba",
+                        "role": "Docente"
+                      }
+                    ],
+                    "results": []
+                  },
+                  "contributions": [
+                    {
+                      "id": "contrib_cuid_2",
+                      "kind": "OE",
+                      "code": "OEP1",
+                      "heading": "OEP1 · Formar profesionales",
+                      "text": "El objetivo se alinea con la demanda del mercado.",
+                      "order": 1
+                    },
+                    {
+                      "id": "contrib_cuid_1",
+                      "kind": "OPEN_QUESTION",
+                      "code": "oq-1",
+                      "heading": "¿Qué mejorarías?",
+                      "text": "1. Más prácticas",
+                      "order": 2
+                    }
+                  ],
+                  "contributionTargets": [
+                    {
+                      "kind": "OE",
+                      "code": "OEP1",
+                      "title": "Formar profesionales"
+                    }
+                  ],
+                  "createdById": "user_cuid_1",
+                  "createdAt": "2026-12-11T10:00:00.000Z",
+                  "updatedAt": "2026-12-12T09:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros, consulta o cuerpo inválidos (campos desconocidos como results, límites excedidos, aportes repetidos o ajenos, código fuera del catálogo vigente o intento de quitar una pregunta abierta).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso acta.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El acta no está en Borrador, un proceso de la sesión está Cerrado o Anulado, o el acta cambió desde 'expectedUpdatedAt'.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/permissions": {
       "get": {
         "tags": ["Auth"],
@@ -18323,6 +18516,78 @@
           "kind": { "type": "string", "enum": ["OE", "AG"] },
           "code": { "type": "string", "maxLength": 64 },
           "title": { "type": "string" }
+        }
+      },
+      "EditMinutesRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expectedUpdatedAt", "agenda", "contributions"],
+        "properties": {
+          "expectedUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Valor de 'updatedAt' del acta leída."
+          },
+          "agenda": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "contributions": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Aportes en el orden deseado: los existentes por id (solo cambia el texto) y los nuevos de un OE o AG.",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EditMinutesExistingContribution"
+                },
+                {
+                  "$ref": "#/components/schemas/EditMinutesNewContribution"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "EditMinutesExistingContribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        }
+      },
+      "EditMinutesNewContribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "code", "text"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["OE", "AG"]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 20000
+          }
         }
       },
       "SessionEvidence": {
