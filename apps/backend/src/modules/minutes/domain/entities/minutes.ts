@@ -30,6 +30,7 @@ export interface MinutesReviewSnapshot {
 export interface MinutesSignedFile {
   readonly provider: string;
   readonly publicId: string;
+  readonly url: string;
   readonly mimeType: string;
   readonly sizeBytes: number;
   readonly sha256: string;

@@ -15,6 +15,7 @@ const SIGNED_AT = new Date('2026-12-14T16:45:00.000Z');
 const FILE: MinutesSignedFile = {
   provider: 'in-memory',
   publicId: 'minutes-signed/AM-EPIS-01-2026-firmada',
+  url: 'https://files.example.test/minutes-signed/AM-EPIS-01-2026-firmada.pdf',
   mimeType: 'application/pdf',
   sizeBytes: 2048,
   sha256: 'a'.repeat(64),

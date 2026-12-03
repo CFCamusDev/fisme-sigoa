@@ -156,6 +156,7 @@ model StoredFile {
 
   resolution Resolution?
   evidence   Evidence?
+  minutes    Minutes?
 
   @@unique([provider, publicId])
   @@map("stored_files")
@@ -1252,6 +1253,9 @@ model Minutes {
   content              Json
   reviewSnapshot       Json?
   returnComment        String?       @db.Text
+  signedFileId         String?       @unique
+  signedAt             DateTime?
+  signedBy             String?
   correctedMinutesId   String?
   createdBy            String
   updatedBy            String?
@@ -1261,6 +1265,7 @@ model Minutes {
   session          Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   program          Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
   templateVersion  TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  signedFile       StoredFile?     @relation(fields: [signedFileId], references: [id], onDelete: Restrict)
   correctedMinutes Minutes?        @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
   corrections      Minutes[]       @relation("MinutesCorrection")
   contributions    MinutesContribution[]
