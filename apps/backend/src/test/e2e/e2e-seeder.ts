@@ -100,6 +100,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     async resetCatalog() {
       await prisma.minutesContribution.deleteMany();
       await prisma.minutes.deleteMany();
+      await prisma.storedFile.deleteMany({
+        where: { resolution: null, evidence: null, minutes: null },
+      });
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -329,6 +332,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     async resetStakeholders() {
       await prisma.minutesContribution.deleteMany();
       await prisma.minutes.deleteMany();
+      await prisma.storedFile.deleteMany({
+        where: { resolution: null, evidence: null, minutes: null },
+      });
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -389,6 +395,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
 
       await prisma.minutesContribution.deleteMany();
       await prisma.minutes.deleteMany();
+      await prisma.storedFile.deleteMany({
+        where: { resolution: null, evidence: null, minutes: null },
+      });
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -498,6 +507,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
 
       await prisma.minutesContribution.deleteMany();
       await prisma.minutes.deleteMany();
+      await prisma.storedFile.deleteMany({
+        where: { resolution: null, evidence: null, minutes: null },
+      });
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
