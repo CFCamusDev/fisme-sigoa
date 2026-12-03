@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { makeSessionEvidence } from '../test/sessions-fixtures';
 import {
+  addSessionEvidenceLink,
   deleteSessionEvidence,
   listSessionEvidences,
   uploadSessionEvidence,
@@ -59,6 +60,36 @@ describe('session evidences API client (HU-041, T-041-16)', () => {
     expect(seen!.query.get('description')).toBe('Foto del grupo');
     expect(seen!.query.get('fileName')).toBe('foto.jpg');
     expect(seen!.size).toBe(2048);
+  });
+
+  it('posts a link as json and parses the link evidence', async () => {
+    let body: unknown = null;
+    server.use(
+      http.post('*/sessions/sess-1/evidences/links', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(
+          makeSessionEvidence({
+            id: 'evi-link',
+            kind: 'LINK',
+            url: 'https://meet.example.test/grabacion',
+            fileName: null,
+            mimeType: null,
+            sizeBytes: null,
+            sha256: null,
+          }),
+          { status: 201 },
+        );
+      }),
+    );
+
+    const dto = await addSessionEvidenceLink({
+      sessionId: 'sess-1',
+      url: 'https://meet.example.test/grabacion',
+      description: 'Grabación',
+    });
+
+    expect(body).toEqual({ url: 'https://meet.example.test/grabacion', description: 'Grabación' });
+    expect(dto).toMatchObject({ kind: 'LINK', fileName: null, sha256: null });
   });
 
   it('deletes an evidence by id', async () => {

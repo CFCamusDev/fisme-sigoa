@@ -202,6 +202,139 @@ describe('SessionEvidencesPanel (HU-041, T-041-16)', () => {
     expect(posts).toBe(1);
   });
 
+  it('shows a link evidence with its domain and no size', async () => {
+    mockList([
+      makeSessionEvidence({
+        id: 'evi-link',
+        kind: 'LINK',
+        description: 'Grabación de la reunión',
+        url: 'https://meet.example.test/grabacion',
+        fileName: null,
+        mimeType: null,
+        sizeBytes: null,
+        sha256: null,
+      }),
+    ]);
+    renderPanel();
+
+    const open = await screen.findByRole('link', {
+      name: 'Abrir meet.example.test en una pestaña nueva',
+    });
+    expect(open).toHaveAttribute('href', 'https://meet.example.test/grabacion');
+    expect(screen.getByText(/^Enlace · /)).toBeInTheDocument();
+  });
+
+  it('adds a link and shows it in the gallery', async () => {
+    const user = userEvent.setup();
+    const added = makeSessionEvidence({
+      id: 'evi-link',
+      kind: 'LINK',
+      description: 'Grabación de la reunión',
+      url: 'https://meet.example.test/grabacion',
+      fileName: null,
+      mimeType: null,
+      sizeBytes: null,
+      sha256: null,
+    });
+    let items: ReturnType<typeof makeSessionEvidence>[] = [];
+    let received: unknown = null;
+    server.use(
+      http.get('*/sessions/sess-1/evidences', () => HttpResponse.json({ items })),
+      http.post('*/sessions/sess-1/evidences/links', async ({ request }) => {
+        received = await request.json();
+        items = [added];
+        return HttpResponse.json(added, { status: 201 });
+      }),
+    );
+    renderPanel();
+    await screen.findByText('Sin evidencias');
+
+    await user.type(screen.getByLabelText('Enlace'), 'https://meet.example.test/grabacion');
+    await user.type(screen.getByLabelText('Descripción del enlace'), 'Grabación de la reunión');
+    await user.click(screen.getByRole('button', { name: 'Agregar enlace' }));
+
+    expect(await screen.findByText('Grabación de la reunión')).toBeInTheDocument();
+    expect(await screen.findByText('El enlace se registró correctamente.')).toBeInTheDocument();
+    expect(received).toEqual({
+      url: 'https://meet.example.test/grabacion',
+      description: 'Grabación de la reunión',
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Agregar enlace' })).toBeEnabled(),
+    );
+  });
+
+  it('rejects a link that is not http or https before sending it', async () => {
+    const user = userEvent.setup();
+    mockList([]);
+    const post = vi.fn();
+    server.use(
+      http.post('*/sessions/sess-1/evidences/links', () => {
+        post();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    renderPanel();
+    await screen.findByText('Sin evidencias');
+
+    await user.type(screen.getByLabelText('Enlace'), 'ftp://example.test/archivo');
+    await user.type(screen.getByLabelText('Descripción del enlace'), 'Archivo');
+    await user.click(screen.getByRole('button', { name: 'Agregar enlace' }));
+
+    expect(
+      await screen.findByText('El enlace debe empezar con http:// o https://.'),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('requires a link and its description', async () => {
+    const user = userEvent.setup();
+    mockList([]);
+    renderPanel();
+    await screen.findByText('Sin evidencias');
+
+    await user.click(screen.getByRole('button', { name: 'Agregar enlace' }));
+
+    expect(await screen.findByText('El enlace es obligatorio.')).toBeInTheDocument();
+    expect(screen.getAllByText('La descripción es obligatoria.')).toHaveLength(1);
+  });
+
+  it('sends a single link request on a double click', async () => {
+    const user = userEvent.setup();
+    mockList([]);
+    const gate = createGate();
+    let posts = 0;
+    server.use(
+      http.post('*/sessions/sess-1/evidences/links', async () => {
+        posts += 1;
+        await gate.promise;
+        return HttpResponse.json(
+          makeSessionEvidence({
+            kind: 'LINK',
+            fileName: null,
+            mimeType: null,
+            sizeBytes: null,
+            sha256: null,
+          }),
+          { status: 201 },
+        );
+      }),
+    );
+    renderPanel();
+    await screen.findByText('Sin evidencias');
+
+    await user.type(screen.getByLabelText('Enlace'), 'https://meet.example.test/a');
+    await user.type(screen.getByLabelText('Descripción del enlace'), 'Reunión');
+    await user.dblClick(screen.getByRole('button', { name: 'Agregar enlace' }));
+
+    expect(await screen.findByRole('button', { name: 'Guardando…' })).toBeDisabled();
+    gate.release();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Agregar enlace' })).toBeEnabled(),
+    );
+    expect(posts).toBe(1);
+  });
+
   it('deletes an evidence after confirmation', async () => {
     const user = userEvent.setup();
     let items = [makeSessionEvidence()];
