@@ -38,37 +38,41 @@ describe('DeleteSessionEvidenceUseCase Integration (PostgreSQL real, concurrenci
     };
   }
 
-  it('lets only one of five simultaneous deletions win', async () => {
+  it('lets only one of five simultaneous deletions win, round after round', async () => {
     const { sessionId } = await createSessionFixture(prisma);
     const { upload, remove, fileStorage, auditLogger } = build();
-    const created = await upload.execute({
-      actorId: 'user-1',
-      sessionId,
-      kind: 'PHOTO',
-      description: 'Foto',
-      fileName: 'foto.jpg',
-      mimeType: 'image/jpeg',
-      content: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x01]),
-    });
 
-    const results = await Promise.allSettled(
-      Array.from({ length: 5 }, () =>
-        remove.execute({ actorId: 'user-1', evidenceId: created.id }),
-      ),
-    );
+    for (let round = 0; round < 8; round += 1) {
+      const created = await upload.execute({
+        actorId: 'user-1',
+        sessionId,
+        kind: 'PHOTO',
+        description: `Foto ${round}`,
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        content: Buffer.from([0xff, 0xd8, 0xff, 0xe0, round]),
+      });
 
-    const rejected = results.filter(
-      (result): result is PromiseRejectedResult => result.status === 'rejected',
-    );
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    expect(rejected).toHaveLength(4);
-    for (const failure of rejected) {
-      expect(failure.reason).toBeInstanceOf(SessionEvidenceNotFoundError);
+      const results = await Promise.allSettled(
+        Array.from({ length: 5 }, () =>
+          remove.execute({ actorId: 'user-1', evidenceId: created.id }),
+        ),
+      );
+
+      const rejected = results.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      expect(rejected).toHaveLength(4);
+      for (const failure of rejected) {
+        expect(failure.reason).toBeInstanceOf(SessionEvidenceNotFoundError);
+      }
     }
+
     expect(await prisma.evidence.count()).toBe(0);
     expect(await prisma.storedFile.count()).toBe(0);
     expect(fileStorage.size).toBe(0);
     const voids = auditLogger.events.filter((event) => event.action === 'VOID');
-    expect(voids).toHaveLength(1);
-  }, 5000);
+    expect(voids).toHaveLength(8);
+  }, 15000);
 });
