@@ -5,3 +5,5 @@ export * from './minutes-review-actions';
 export * from './minutes-view';
 export * from './minutes-sign-panel';
 export * from './minutes-signature-card';
+export * from './minutes-correction-notice';
+export * from './minutes-correction-panel';

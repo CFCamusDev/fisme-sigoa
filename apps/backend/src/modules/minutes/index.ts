@@ -3,8 +3,10 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { FileStorage } from '../../shared/storage/file-storage.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { CorrectMinutesUseCase } from './application/correct-minutes.js';
 import { EditMinutesUseCase } from './application/edit-minutes.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
+import { GetMinutesByIdUseCase } from './application/get-minutes-by-id.js';
 import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
 import { ReturnMinutesToDraftUseCase } from './application/return-minutes-to-draft.js';
 import { SignMinutesUseCase } from './application/sign-minutes.js';
@@ -117,6 +119,24 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     logger: deps.logger,
     clock: deps.clock,
   });
+  const correctMinutesUseCase = new CorrectMinutesUseCase({
+    minutesRepository,
+    contributionRepository,
+    sourceReader,
+    templateReader,
+    catalogReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+  const getMinutesByIdUseCase = new GetMinutesByIdUseCase({
+    minutesRepository,
+    contributionRepository,
+    templateReader,
+    catalogReader,
+    permissionChecker: deps.permissionChecker,
+  });
   const controller = new MinutesController({
     generateMinutesUseCase,
     getSessionMinutesUseCase,
@@ -124,6 +144,8 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     submitMinutesForReviewUseCase,
     returnMinutesToDraftUseCase,
     signMinutesUseCase,
+    correctMinutesUseCase,
+    getMinutesByIdUseCase,
   });
   const routerDeps = {
     controller,

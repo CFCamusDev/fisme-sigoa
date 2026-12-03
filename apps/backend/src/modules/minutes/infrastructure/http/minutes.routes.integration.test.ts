@@ -113,6 +113,8 @@ describe('Minutes routes (PostgreSQL real, HU-042, RF-042, RNF-009)', () => {
         sequence: 1,
         createdById: member.user.id,
         correctedMinutesId: null,
+        correctionReason: null,
+        replacedByMinutesId: null,
         templateVersion: { number: 1, templateCode: 'ACTA' },
       });
       expect(dto.number).toMatch(/^AM-EPIS-\d+-01\/2026$/);

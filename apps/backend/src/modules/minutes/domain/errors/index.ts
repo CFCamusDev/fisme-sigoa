@@ -1,4 +1,5 @@
 export * from './invalid-minutes-data-error.js';
+export * from './minutes-correction-in-progress-error.js';
 export * from './minutes-already-exists-error.js';
 export * from './minutes-committee-not-in-force-error.js';
 export * from './minutes-execution-closed-error.js';
@@ -7,6 +8,7 @@ export * from './minutes-not-draft-error.js';
 export * from './minutes-not-editable-error.js';
 export * from './minutes-not-found-error.js';
 export * from './minutes-not-in-review-error.js';
+export * from './minutes-not-signed-error.js';
 export * from './minutes-program-mismatch-error.js';
 export * from './minutes-session-not-found-error.js';
 export * from './minutes-stale-error.js';

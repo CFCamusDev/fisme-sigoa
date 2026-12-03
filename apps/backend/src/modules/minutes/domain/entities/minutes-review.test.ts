@@ -82,6 +82,8 @@ function buildMinutes(overrides: Partial<MinutesProps> = {}): Minutes {
     returnComment: null,
     signature: null,
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,

@@ -1239,7 +1239,8 @@ enum MinutesStatus {
 }
 
 /// Acta de una sesión (Anexo 2). Nace en Borrador; el índice único parcial «minutes_session_active_key»
-/// (solo en el SQL de la migración) permite una sola acta vigente (no anulada) por sesión.
+/// (solo en el SQL de la migración) permite una sola acta vigente (no anulada) por sesión, y «minutes_correction_live_key»
+/// una sola corrección viva por acta (HU-046).
 model Minutes {
   id                   String        @id @default(cuid())
   sessionId            String
@@ -1257,6 +1258,7 @@ model Minutes {
   signedAt             DateTime?
   signedBy             String?
   correctedMinutesId   String?
+  correctionReason     String?       @db.Text
   createdBy            String
   updatedBy            String?
   createdAt            DateTime      @default(now())

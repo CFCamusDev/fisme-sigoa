@@ -1,4 +1,6 @@
 import {
+  correctMinutesBodySchema,
+  correctMinutesQuerySchema,
   editMinutesBodySchema,
   editMinutesQuerySchema,
   generateMinutesBodySchema,
@@ -54,6 +56,15 @@ export function createMinutesRouter(deps: MinutesRouterDependencies): Router {
 export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router {
   const router = Router();
 
+  // GET /minutes/:id (HU-046, CA2, RF-046, RS-002, RNF-008, RNF-009): consulta por id, también una original Anulada
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('acta.ver', 'GLOBAL'),
+    validateRequest({ params: minutesIdParamSchema, query: minutesQuerySchema }),
+    deps.controller.getMinutesById,
+  );
+
   // PATCH /minutes/:id (HU-043, CA1, CA2, RF-043, RS-002, RS-020, RNF-008, RNF-009)
   // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
   router.patch(
@@ -103,6 +114,20 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
     minutesSignedPdfBody(),
     validateRequest({ params: minutesIdParamSchema, query: signMinutesQuerySchema }),
     deps.controller.signMinutes,
+  );
+
+  // POST /minutes/:id/correct (HU-046, CA1, CA2, RF-046, RS-002, RS-003, RS-020, RNF-008, RNF-009)
+  // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
+  router.post(
+    '/:id/correct',
+    deps.authenticate,
+    deps.requirePermission('acta.anular', 'GLOBAL'),
+    validateRequest({
+      params: minutesIdParamSchema,
+      query: correctMinutesQuerySchema,
+      body: correctMinutesBodySchema,
+    }),
+    deps.controller.correctMinutes,
   );
 
   return router;

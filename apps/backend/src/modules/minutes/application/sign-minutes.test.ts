@@ -3,11 +3,17 @@ import { mock } from 'vitest-mock-extended';
 import type { AuditLogger } from '../../../shared/audit/audit-logger.js';
 import { ForbiddenError, ValidationError } from '../../../shared/errors/app-error.js';
 import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
-import { Minutes, type MinutesSignedFile, type MinutesStatus } from '../domain/entities/minutes.js';
+import {
+  Minutes,
+  type MinutesProps,
+  type MinutesSignedFile,
+  type MinutesStatus,
+} from '../domain/entities/minutes.js';
 import {
   MinutesExecutionClosedError,
   MinutesIdNotFoundError,
   MinutesNotInReviewError,
+  MinutesNotSignedError,
   MinutesStaleError,
 } from '../domain/errors/index.js';
 import type {
@@ -36,7 +42,10 @@ const UPLOADED: MinutesSignedFile = {
   sha256: 'd'.repeat(64),
 };
 
-function buildMinutes(status: MinutesStatus = 'IN_REVIEW'): Minutes {
+function buildMinutes(
+  status: MinutesStatus = 'IN_REVIEW',
+  overrides: Partial<MinutesProps> = {},
+): Minutes {
   return Minutes.restore({
     id: 'min-1',
     sessionId: 'sess-1',
@@ -64,9 +73,12 @@ function buildMinutes(status: MinutesStatus = 'IN_REVIEW'): Minutes {
     returnComment: null,
     signature: null,
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,
     updatedAt: IN_REVIEW_AT,
+    ...overrides,
   });
 }
 
@@ -284,5 +296,99 @@ describe('SignMinutesUseCase', () => {
     await expect(useCase.execute(command)).rejects.toThrow('auditoría caída');
 
     expect(fileStorage.discard).toHaveBeenCalledWith(UPLOADED.publicId);
+  });
+});
+
+describe('SignMinutesUseCase signing a correction (HU-046)', () => {
+  const ORIGINAL_UPDATED_AT = new Date('2026-12-11T08:00:00.000Z');
+
+  function setupCorrection(options: { original?: Minutes | null; voidSaved?: boolean } = {}) {
+    const ctx = setup();
+    const correction = buildMinutes('IN_REVIEW', {
+      id: 'min-2',
+      number: 'AM-EPIS-02/2026',
+      correctedMinutesId: 'min-1',
+      correctionReason: 'Error de fecha',
+    });
+    const original =
+      options.original === undefined
+        ? buildMinutes('SIGNED', { updatedAt: ORIGINAL_UPDATED_AT })
+        : options.original;
+    ctx.minutesRepository.findById.mockImplementation(async (id: string) =>
+      id === 'min-2' ? correction : original,
+    );
+    ctx.minutesRepository.transition.mockResolvedValue(options.voidSaved ?? true);
+    return { ...ctx, correction };
+  }
+
+  const correctionCommand = { ...command, minutesId: 'min-2' };
+
+  it('voids the corrected minutes in the same transaction when signing a correction', async () => {
+    const { useCase, minutesRepository, auditLogger } = setupCorrection();
+
+    const dto = await useCase.execute(correctionCommand);
+
+    const [voided, params] = minutesRepository.transition.mock.calls[0]!;
+    expect(voided.id).toBe('min-1');
+    expect(voided.status).toBe('VOIDED');
+    expect(params).toEqual({
+      expectedStatus: 'SIGNED',
+      expectedUpdatedAt: ORIGINAL_UPDATED_AT,
+      updatedBy: 'user-pres',
+    });
+    expect(minutesRepository.transition.mock.invocationCallOrder[0]).toBeLessThan(
+      minutesRepository.sign.mock.invocationCallOrder[0]!,
+    );
+    expect(dto.status).toBe('SIGNED');
+    expect(auditLogger.log).toHaveBeenCalledTimes(2);
+    expect(auditLogger.log).toHaveBeenCalledWith({
+      action: 'STATE_CHANGE',
+      entity: 'Minutes',
+      entityId: 'min-1',
+      actor: 'user-pres',
+      ip: '127.0.0.1',
+      before: { status: 'SIGNED' },
+      after: { status: 'VOIDED', correctedBy: 'min-2' },
+    });
+  });
+
+  it('does not touch any other minutes when signing minutes that correct nothing', async () => {
+    const { useCase, minutesRepository, auditLogger } = setup();
+
+    await useCase.execute(command);
+
+    expect(minutesRepository.transition).not.toHaveBeenCalled();
+    expect(auditLogger.log).toHaveBeenCalledTimes(1);
+  });
+
+  it('rolls back the signature when the original changed', async () => {
+    const { useCase, minutesRepository, fileStorage, auditLogger } = setupCorrection({
+      voidSaved: false,
+    });
+
+    await expect(useCase.execute(correctionCommand)).rejects.toBeInstanceOf(MinutesStaleError);
+
+    expect(minutesRepository.sign).not.toHaveBeenCalled();
+    expect(auditLogger.log).not.toHaveBeenCalled();
+    expect(fileStorage.discard).toHaveBeenCalledWith(UPLOADED.publicId);
+  });
+
+  it('rejects signing a correction whose original is no longer signed', async () => {
+    const { useCase, minutesRepository, fileStorage } = setupCorrection({
+      original: buildMinutes('VOIDED'),
+    });
+
+    await expect(useCase.execute(correctionCommand)).rejects.toBeInstanceOf(MinutesNotSignedError);
+
+    expect(minutesRepository.sign).not.toHaveBeenCalled();
+    expect(fileStorage.discard).toHaveBeenCalledWith(UPLOADED.publicId);
+  });
+
+  it('rejects signing a correction whose original does not exist', async () => {
+    const { useCase, minutesRepository } = setupCorrection({ original: null });
+
+    await expect(useCase.execute(correctionCommand)).rejects.toBeInstanceOf(MinutesIdNotFoundError);
+
+    expect(minutesRepository.sign).not.toHaveBeenCalled();
   });
 });

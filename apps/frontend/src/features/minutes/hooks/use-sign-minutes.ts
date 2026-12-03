@@ -28,6 +28,8 @@ export function useSignMinutes(
     retry: false,
     onSuccess: (minutes) => {
       queryClient.setQueryData(minutesKeys.bySession(sessionId), minutes);
+      // Firmar una corrección anula a la original (HU-046): sus consultas por id quedan obsoletas.
+      void queryClient.invalidateQueries({ queryKey: minutesKeys.byIdAll() });
     },
     onError: (error) => {
       if (error.status === 404 || error.status === 409) {

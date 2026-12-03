@@ -28,6 +28,7 @@ const COVERED_CONTENT_OPERATIONS = new Set([
   'POST /minutes/{id}/review',
   'POST /minutes/{id}/return',
   'POST /minutes/{id}/sign',
+  'POST /minutes/{id}/correct',
 ]);
 
 const EXEMPT_OPERATIONS: ReadonlyMap<string, string> = new Map([
@@ -511,5 +512,59 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
     const unchanged = await prisma.minutes.findUniqueOrThrow({ where: { id: minutesRow.id } });
     expect(unchanged.status).toBe('IN_REVIEW');
     expect(unchanged.signedFileId).toBeNull();
+  }, 5_000);
+
+  it('rejects POST /minutes/{id}/correct when the execution is closed and creates nothing', async () => {
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
+    const { executionId, sessionId } = await seedFrozenExecutionWithContent('CLOSED');
+    const execution = await prisma.processExecution.findUniqueOrThrow({
+      where: { id: executionId },
+    });
+    const template = await prisma.template.upsert({
+      where: { code: 'ACTA' },
+      update: {},
+      create: { code: 'ACTA', name: 'Acta de sesión', type: 'MINUTES' },
+    });
+    const tv =
+      (await prisma.templateVersion.findFirst({
+        where: { templateId: template.id, status: 'PUBLISHED' },
+      })) ??
+      (await prisma.templateVersion.create({
+        data: {
+          templateId: template.id,
+          number: 1,
+          status: 'PUBLISHED',
+          content: '<p>Acta</p>',
+          publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        },
+      }));
+    const minutesRow = await prisma.minutes.create({
+      data: {
+        sessionId,
+        programId: execution.programId,
+        year: 2026,
+        sequence: 4,
+        number: 'AM-EPIS-04/2026',
+        status: 'SIGNED',
+        templateVersionId: tv.id,
+        content: { schemaVersion: 1 },
+        createdBy: president.user.id,
+      },
+    });
+    const minutesBefore = await prisma.minutes.count();
+
+    const res = await request(app)
+      .post(`/minutes/${minutesRow.id}/correct`)
+      .set('Authorization', `Bearer ${president.token}`)
+      .send({ reason: 'Error en la fecha' });
+
+    expect(res.status).toBe(409);
+    expect(await prisma.minutes.count()).toBe(minutesBefore);
+    const unchanged = await prisma.minutes.findUniqueOrThrow({ where: { id: minutesRow.id } });
+    expect(unchanged.status).toBe('SIGNED');
   }, 5_000);
 });

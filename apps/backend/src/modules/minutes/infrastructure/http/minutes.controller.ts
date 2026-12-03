@@ -1,4 +1,5 @@
 import type {
+  CorrectMinutesBody,
   EditMinutesBody,
   MinutesIdParam,
   ReturnMinutesToDraftBody,
@@ -10,8 +11,10 @@ import type { RequestHandler } from 'express';
 import { ValidationError } from '../../../../shared/errors/app-error.js';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { CorrectMinutesUseCase } from '../../application/correct-minutes.js';
 import type { EditMinutesUseCase } from '../../application/edit-minutes.js';
 import type { GenerateMinutesUseCase } from '../../application/generate-minutes.js';
+import type { GetMinutesByIdUseCase } from '../../application/get-minutes-by-id.js';
 import type { GetSessionMinutesUseCase } from '../../application/get-session-minutes.js';
 import type { ReturnMinutesToDraftUseCase } from '../../application/return-minutes-to-draft.js';
 import type { SignMinutesUseCase } from '../../application/sign-minutes.js';
@@ -24,6 +27,8 @@ export interface MinutesControllerDependencies {
   readonly submitMinutesForReviewUseCase: SubmitMinutesForReviewUseCase;
   readonly returnMinutesToDraftUseCase: ReturnMinutesToDraftUseCase;
   readonly signMinutesUseCase: SignMinutesUseCase;
+  readonly correctMinutesUseCase: CorrectMinutesUseCase;
+  readonly getMinutesByIdUseCase: GetMinutesByIdUseCase;
 }
 
 /** Controlador del acta de sesión (HU-042): `/sessions/:id/minutes`; edición en `/minutes/:id` (HU-043). */
@@ -128,6 +133,40 @@ export class MinutesController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  correctMinutes: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { body, params } = getValidated<CorrectMinutesBody, MinutesIdParam>(res);
+
+      const response = await this.deps.correctMinutesUseCase.execute({
+        actorId,
+        ip,
+        minutesId: params.id,
+        reason: body.reason,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getMinutesById: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, MinutesIdParam>(res);
+
+      const response = await this.deps.getMinutesByIdUseCase.execute({
+        actorId,
+        minutesId: params.id,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }

@@ -55,6 +55,8 @@ function buildMinutes(status: 'DRAFT' | 'SIGNED' = 'DRAFT'): Minutes {
     returnComment: null,
     signature: null,
     correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,
     updatedAt: CREATED,
