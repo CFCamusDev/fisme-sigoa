@@ -76,8 +76,11 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
     await ensureActaTemplate();
     startMinute += 1;
     const fixture = await createSessionFixture(prisma, {
-      sessionDate: new Date(`${sessionDate}T00:00:00.000Z`),
       startTime: `10:${String(startMinute).padStart(2, '0')}`,
+    });
+    await prisma.session.update({
+      where: { id: fixture.sessionId },
+      data: { sessionDate: new Date(`${sessionDate}T00:00:00.000Z`) },
     });
     await createClosedSurveyRow(prisma, { sessionId: fixture.sessionId });
     const res = await request(app)
@@ -232,7 +235,7 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
 
       // Ejecución cerrada
       await prisma.processExecution.update({
-        where: { id: fixture.executionId },
+        where: { id: fixture.processExecutionId },
         data: { status: 'CLOSED' },
       });
       expect(
@@ -241,7 +244,7 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
 
       // Reabrimos y enviamos una vez; segundo envío recibe 409 por estado no Borrador
       await prisma.processExecution.update({
-        where: { id: fixture.executionId },
+        where: { id: fixture.processExecutionId },
         data: { status: 'IN_PROGRESS' },
       });
       const first = await postReview(member.token, dto.id).send({

@@ -316,9 +316,9 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
       jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['COMMITTEE_PRESIDENT'],
     });
-    const sessionFixture = await createSessionFixture(prisma, {
-      sessionDate: new Date('2026-06-15T00:00:00.000Z'),
-      startTime: '11:30',
+    const { executionId, sessionId } = await seedFrozenExecutionWithContent('CLOSED');
+    const execution = await prisma.processExecution.findUniqueOrThrow({
+      where: { id: executionId },
     });
     const template = await prisma.template.upsert({
       where: { code: 'ACTA' },
@@ -340,8 +340,8 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
       }));
     const minutesRow = await prisma.minutes.create({
       data: {
-        sessionId: sessionFixture.sessionId,
-        programId: sessionFixture.programId,
+        sessionId,
+        programId: execution.programId,
         year: 2026,
         sequence: 1,
         number: 'AM-EPIS-01/2026',
@@ -363,10 +363,6 @@ describe('Execution content immutability (PostgreSQL real, HU-030, T-030-10)', (
         },
         createdBy: president.user.id,
       },
-    });
-    await prisma.processExecution.update({
-      where: { id: sessionFixture.executionId },
-      data: { status: 'CLOSED' },
     });
 
     const res = await request(app)
