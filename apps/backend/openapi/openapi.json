@@ -3222,6 +3222,161 @@
         }
       }
     },
+    "/minutes/{id}/review": {
+      "post": {
+        "tags": ["Actas"],
+        "summary": "Enviar acta a revisión",
+        "description": "Envía un acta en Borrador a revisión (HU-044, RF-044, RS-020, RS-034). Congela los resultados del acta y los firmantes del Comité de Calidad vigente en la fecha de la sesión. Requiere acta.enviar_revision (GLOBAL).",
+        "operationId": "submitMinutesForReview",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["expectedUpdatedAt"],
+                "properties": {
+                  "expectedUpdatedAt": { "type": "string", "format": "date-time" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acta enviada a revisión con snapshot de firmantes congelado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "example": "no-store" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Minutes" }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido o parámetro incorrecto.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso acta.enviar_revision.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El acta no está en Borrador, no hay Comité vigente en la fecha de la sesión, algún proceso está Cerrado/Anulado, o el acta cambió desde 'expectedUpdatedAt'.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/minutes/{id}/return": {
+      "post": {
+        "tags": ["Actas"],
+        "summary": "Devolver acta a Borrador",
+        "description": "Devuelve un acta En revisión a Borrador con un comentario obligatorio (HU-044, RF-044, RS-020). Descarta el snapshot vigente. Requiere acta.editar (GLOBAL).",
+        "operationId": "returnMinutesToDraft",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["expectedUpdatedAt", "comment"],
+                "properties": {
+                  "expectedUpdatedAt": { "type": "string", "format": "date-time" },
+                  "comment": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acta devuelta a Borrador con el comentario de devolución.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "example": "no-store" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Minutes" }
+              }
+            }
+          },
+          "400": {
+            "description": "Comentario vacío, demasiado largo o cuerpo inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso acta.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El acta no está En revisión, algún proceso está Cerrado/Anulado, o el acta cambió desde 'expectedUpdatedAt'.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/me/permissions": {
       "get": {
         "tags": ["Auth"],
@@ -18326,7 +18481,9 @@
           "contributionTargets",
           "createdById",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "reviewSnapshot",
+          "returnComment"
         ],
         "properties": {
           "id": {
@@ -18511,6 +18668,36 @@
             "type": "string",
             "format": "date-time",
             "description": "Última modificación; se envía como expectedUpdatedAt al editar el acta."
+          },
+          "reviewSnapshot": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/MinutesReviewSnapshot" }]
+          },
+          "returnComment": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MinutesReviewSigner": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fullName", "degree", "position"],
+        "properties": {
+          "fullName": { "type": "string" },
+          "degree": { "type": "string", "nullable": true },
+          "position": { "type": "string", "enum": ["PRESIDENT", "MEMBER"] }
+        }
+      },
+      "MinutesReviewSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["frozenAt", "signers"],
+        "properties": {
+          "frozenAt": { "type": "string", "format": "date-time" },
+          "signers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MinutesReviewSigner" }
           }
         }
       },

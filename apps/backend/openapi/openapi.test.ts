@@ -3454,6 +3454,25 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       );
     });
 
+    it('documents POST /minutes/{id}/review and POST /minutes/{id}/return (HU-044)', () => {
+      const reviewOp = spec.paths['/minutes/{id}/review']?.post;
+      const returnOp = spec.paths['/minutes/{id}/return']?.post;
+
+      expect(reviewOp).toBeDefined();
+      expect(returnOp).toBeDefined();
+      expect(reviewOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(returnOp.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['200', '400', '401', '403', '404', '409']) {
+        expect(reviewOp.responses[code]).toBeDefined();
+        expect(returnOp.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.MinutesReviewSnapshot).toBeDefined();
+      expect(spec.components.schemas.MinutesReviewSigner).toBeDefined();
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['reviewSnapshot', 'returnComment']),
+      );
+    });
+
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
       const op = spec.paths['/surveys/{id}/participation']?.get;
 
