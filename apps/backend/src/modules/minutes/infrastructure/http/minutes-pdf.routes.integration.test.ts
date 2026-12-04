@@ -172,6 +172,8 @@ describe('GET /minutes/:id/pdf (PostgreSQL real, HU-047, T-047-08)', () => {
       number: minutes.number,
       status: 'DRAFT',
       templateVersion: 1,
+      evidences: 0,
+      omittedEvidences: 0,
     });
   }, 5_000);
 

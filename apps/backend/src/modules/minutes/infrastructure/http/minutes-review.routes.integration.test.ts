@@ -158,6 +158,8 @@ describe('Minutes review routes (PostgreSQL real, HU-044, RF-044, RNF-009)', () 
         { fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' },
         { fullName: 'Ing. Carlos Vega', degree: 'Ing.', position: 'MEMBER' },
       ]);
+      expect(updated.reviewSnapshot?.evidences).toEqual([]);
+      expect(updated.reviewSnapshot?.omittedEvidenceCount).toBe(0);
 
       const audit = await prisma.auditLog.findFirst({
         where: { entity: 'Minutes', entityId: dto.id, action: 'STATE_CHANGE' },
