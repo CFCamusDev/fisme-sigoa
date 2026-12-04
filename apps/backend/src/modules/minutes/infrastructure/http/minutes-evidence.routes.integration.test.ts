@@ -31,31 +31,6 @@ function makePngBytes(size: number): Buffer {
   return buf;
 }
 
-const ACTA_VARIABLES = [
-  { key: 'logo.url', label: 'Escudo' },
-  { key: 'minutes.number', label: 'Número' },
-  { key: 'minutes.convenedBy', label: 'Convocado por' },
-  { key: 'minutes.dateTime', label: 'Fecha y hora' },
-  { key: 'minutes.modality', label: 'Modalidad' },
-  { key: 'minutes.meetingUrl', label: 'Enlace' },
-  { key: 'minutes.recordingUrl', label: 'Grabación' },
-  { key: 'agenda.number', label: 'N°' },
-  { key: 'agenda.item', label: 'Punto' },
-  { key: 'attendees.number', label: 'N°' },
-  { key: 'attendees.name', label: 'Nombre' },
-  { key: 'attendees.role', label: 'Cargo' },
-  { key: 'results.code', label: 'Código' },
-  { key: 'results.statement', label: 'Enunciado' },
-  { key: 'results.levels', label: 'Porcentajes' },
-  { key: 'results.total', label: 'Respuestas' },
-  { key: 'contributions.code', label: 'Código' },
-  { key: 'contributions.text', label: 'Aporte' },
-  { key: 'evidence.caption', label: 'Descripción' },
-  { key: 'evidence.url', label: 'Imagen' },
-  { key: 'signers.name', label: 'Firmante' },
-  { key: 'signers.role', label: 'Cargo' },
-];
-
 const ACTA_HTML =
   '<header><p>UNTRM · FISME · EPIS</p><img src="{{logo.url}}" /></header>' +
   '<h1>Acta {{minutes.number}}</h1>' +
@@ -121,7 +96,6 @@ describe('Minutes frozen evidences HTTP integration (PostgreSQL real, HU-093)', 
           number: 1,
           status: 'PUBLISHED',
           content: ACTA_HTML,
-          variables: ACTA_VARIABLES,
           publishedAt: new Date('2026-01-01T00:00:00.000Z'),
         },
       });
@@ -189,7 +163,7 @@ describe('Minutes frozen evidences HTTP integration (PostgreSQL real, HU-093)', 
   }
 
   it('freezes evidences on review, blocks delete with 409, and keeps signed pdf immutable (CA1, CA2, CA3, CA4, CA7)', async () => {
-    const member = await createActor(['COMMITTEE_MEMBER']);
+    const member = await createActor(['COMMITTEE_MEMBER', 'COMMITTEE_PRESIDENT']);
     const { minutes, sessionId } = await createSessionWithDraftMinutes(member.token);
     const ev1 = await uploadPng(member.token, sessionId, 'Foto inicial');
 
@@ -249,7 +223,7 @@ describe('Minutes frozen evidences HTTP integration (PostgreSQL real, HU-093)', 
   }, 5_000);
 
   it('freezes current evidences in a correction minutes (CA8) and applies count/weight limits (CA5)', async () => {
-    const member = await createActor(['COMMITTEE_MEMBER', 'QUALITY_PRESIDENT']);
+    const member = await createActor(['COMMITTEE_MEMBER', 'COMMITTEE_PRESIDENT']);
     const { minutes, sessionId } = await createSessionWithDraftMinutes(member.token);
 
     // Subimos 1 pesada (> 3 MiB) + 11 válidas
