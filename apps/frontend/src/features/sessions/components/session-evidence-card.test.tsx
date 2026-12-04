@@ -18,8 +18,8 @@ describe('SessionEvidenceCard (HU-093, T-093-20)', () => {
       { permissions: CAN_EDIT },
     );
 
-    expect(screen.getByText('En acta')).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Eliminar evidencia grupo.jpg' });
+    expect(await screen.findByText('En acta')).toBeInTheDocument();
+    const button = await screen.findByRole('button', { name: 'Eliminar evidencia grupo.jpg' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAccessibleDescription(
       'La evidencia forma parte de un acta en revisión o firmada',
@@ -44,8 +44,9 @@ describe('SessionEvidenceCard (HU-093, T-093-20)', () => {
       { permissions: CAN_EDIT },
     );
 
+    const button = await screen.findByRole('button', { name: 'Eliminar evidencia grupo.jpg' });
     expect(screen.queryByText('En acta')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Eliminar evidencia grupo.jpg' }));
+    await user.click(button);
     expect(onDelete).toHaveBeenCalledWith(evidence);
   });
 });
