@@ -288,12 +288,13 @@ describe('buildMinutesRenderData (HU-047)', () => {
       isDraftPreview: true,
     });
 
-    expect(data.collections.evidence).toHaveLength(2);
-    expect(data.collections.evidence[0]?.caption).toBe(
+    const evidenceRows = data.collections.evidence ?? [];
+    expect(evidenceRows).toHaveLength(2);
+    expect(evidenceRows[0]?.caption).toBe(
       'Vista previa: el acta está en Borrador y las evidencias pueden cambiar.',
     );
-    expect(data.collections.evidence[0]?.url).toMatch(/^data:image\/png;base64,/);
-    expect(data.collections.evidence[1]).toEqual({
+    expect(evidenceRows[0]?.url).toMatch(/^data:image\/png;base64,/);
+    expect(evidenceRows[1]).toEqual({
       caption: 'Captura 1',
       url: `data:image/png;base64,${pngBytes.toString('base64')}`,
     });
@@ -333,8 +334,9 @@ describe('buildMinutesRenderData (HU-047)', () => {
     });
     const elapsedMs = performance.now() - start;
 
-    expect(data.collections.evidence).toHaveLength(MINUTES_EVIDENCE_MAX_IMAGES);
-    for (const row of data.collections.evidence) {
+    const evidenceRows = data.collections.evidence ?? [];
+    expect(evidenceRows).toHaveLength(MINUTES_EVIDENCE_MAX_IMAGES);
+    for (const row of evidenceRows) {
       expect(row.url).toMatch(/^data:image\/jpeg;base64,/);
     }
     expect(elapsedMs).toBeLessThan(2_000);
