@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { chromium } from '@playwright/test';
 import { copyWebBuildWithApiUrl } from './e2e-web-copy';
 
 /** Plazo para que cada servidor de un worker responda (la compilación del frontend va aparte). */
@@ -144,6 +145,13 @@ async function tryStart(options: StartWorkerStackOptions): Promise<WorkerStack> 
       );
     }
 
+    const chromiumPath =
+      process.env['PUPPETEER_EXECUTABLE_PATH'] ||
+      (() => {
+        const candidate = chromium.executablePath();
+        return fs.existsSync(candidate) ? candidate : undefined;
+      })();
+
     const backend = startProcess('pnpm --filter backend exec tsx src/server.ts', {
       ...process.env,
       NODE_ENV: 'test',
@@ -156,6 +164,7 @@ async function tryStart(options: StartWorkerStackOptions): Promise<WorkerStack> 
       RATE_LIMIT_LOGIN_MAX: '1000',
       RATE_LIMIT_SESSION_MAX: '1000',
       RATE_LIMIT_PUBLIC_MAX: '1000',
+      ...(chromiumPath ? { PUPPETEER_EXECUTABLE_PATH: chromiumPath } : {}),
     });
     processes.push(backend);
 
