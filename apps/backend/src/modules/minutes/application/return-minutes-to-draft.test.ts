@@ -12,6 +12,7 @@ import {
 } from '../domain/errors/index.js';
 import type {
   MinutesContributionRepository,
+  MinutesEvidenceRepository,
   MinutesPermissionChecker,
   MinutesRepository,
   MinutesSource,
@@ -93,6 +94,7 @@ function setup(
 ) {
   const minutesRepository = mock<MinutesRepository>();
   const contributionRepository = mock<MinutesContributionRepository>();
+  const minutesEvidenceRepository = mock<Pick<MinutesEvidenceRepository, 'deleteByMinutesId'>>();
   const sourceReader = mock<MinutesSourceReader>();
   const templateReader = mock<MinutesTemplateReader>();
   const permissionChecker = mock<MinutesPermissionChecker>();
@@ -104,12 +106,14 @@ function setup(
   );
   minutesRepository.transition.mockResolvedValue(options.transitionSaved ?? true);
   contributionRepository.listByMinutesId.mockResolvedValue([]);
+  minutesEvidenceRepository.deleteByMinutesId.mockResolvedValue();
   sourceReader.read.mockResolvedValue(buildSource(options.executionStatus ?? 'IN_PROGRESS'));
   templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
 
   const useCase = new ReturnMinutesToDraftUseCase({
     minutesRepository,
     contributionRepository,
+    minutesEvidenceRepository,
     sourceReader,
     templateReader,
     permissionChecker,
@@ -121,6 +125,7 @@ function setup(
   return {
     useCase,
     minutesRepository,
+    minutesEvidenceRepository,
     permissionChecker,
     auditLogger,
   };
@@ -217,10 +222,19 @@ describe('ReturnMinutesToDraftUseCase', () => {
     },
   );
 
+  it('releases the frozen evidences when the snapshot is discarded (INC-2)', async () => {
+    const { useCase, minutesEvidenceRepository } = setup();
+
+    await useCase.execute(command);
+
+    expect(minutesEvidenceRepository.deleteByMinutesId).toHaveBeenCalledWith('min-1');
+  });
+
   it('throws MinutesStaleError without auditing when conditional transition returns false', async () => {
-    const { useCase, auditLogger } = setup({ transitionSaved: false });
+    const { useCase, minutesEvidenceRepository, auditLogger } = setup({ transitionSaved: false });
 
     await expect(useCase.execute(command)).rejects.toBeInstanceOf(MinutesStaleError);
+    expect(minutesEvidenceRepository.deleteByMinutesId).not.toHaveBeenCalled();
     expect(auditLogger.log).not.toHaveBeenCalled();
   });
 });

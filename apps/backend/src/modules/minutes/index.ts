@@ -121,6 +121,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
   const returnMinutesToDraftUseCase = new ReturnMinutesToDraftUseCase({
     minutesRepository,
     contributionRepository,
+    minutesEvidenceRepository,
     sourceReader,
     templateReader,
     permissionChecker: deps.permissionChecker,
