@@ -23,7 +23,7 @@ describe('SessionEvidenceFrozenError', () => {
     const error = new SessionEvidenceFrozenError();
 
     expect(error).toBeInstanceOf(ConflictError);
-    expect(error.statusCode).toBe(409);
+    expect(error.httpStatus).toBe(409);
     expect(error.message).toBe('La evidencia forma parte de un acta en revisión o firmada');
   });
 });
