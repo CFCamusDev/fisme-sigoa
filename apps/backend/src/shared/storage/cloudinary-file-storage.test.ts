@@ -6,6 +6,7 @@ import {
 } from './cloudinary-file-storage.js';
 import { describeFileStorageContract } from './file-storage.integration.test.js';
 import { computeSha256 } from './file-hash.js';
+import { FileStorageMaxBytesExceededError, FileStorageUnavailableError } from './file-storage.js';
 import { AppError } from '../errors/app-error.js';
 
 interface FakeResource {
@@ -17,6 +18,7 @@ function createFakeCloudinaryClient(): {
   client: CloudinaryClient;
   uploadedResources: Map<string, FakeResource>;
   destroyedResources: string[];
+  fetchFn: typeof fetch;
 } {
   const uploadedResources = new Map<string, FakeResource>();
   const destroyedResources: string[] = [];
@@ -43,7 +45,21 @@ function createFakeCloudinaryClient(): {
     },
   };
 
-  return { client, uploadedResources, destroyedResources };
+  const fetchFn: typeof fetch = async (input) => {
+    const url = new URL(typeof input === 'string' ? input : input.toString());
+    const prefix = '/fake-cloud/raw/authenticated/';
+    const publicId = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : '';
+    const resource = uploadedResources.get(publicId);
+    if (!resource) {
+      return new Response(null, { status: 404 });
+    }
+    return new Response(new Uint8Array(resource.buffer), {
+      status: 200,
+      headers: { 'content-length': String(resource.buffer.byteLength) },
+    });
+  };
+
+  return { client, uploadedResources, destroyedResources, fetchFn };
 }
 
 describe('CloudinaryFileStorage (RS-072, RNF-013)', () => {
@@ -194,7 +210,51 @@ describe('CloudinaryFileStorage (RS-072, RNF-013)', () => {
 
   // Verificación de suite de contrato reutilizable
   describeFileStorageContract('cloudinary (fake client)', () => {
+    const { client, fetchFn } = createFakeCloudinaryClient();
+    return new CloudinaryFileStorage({ client, fetchFn });
+  });
+
+  it('downloads signed url with timeout and maps 404, 5xx, network errors and maxBytes', async () => {
     const { client } = createFakeCloudinaryClient();
-    return new CloudinaryFileStorage({ client });
+    const bytes = Buffer.from('contenido-cloudinary');
+
+    const storageOk = new CloudinaryFileStorage({
+      client,
+      fetchFn: async () =>
+        new Response(new Uint8Array(bytes), {
+          status: 200,
+          headers: { 'content-length': String(bytes.byteLength) },
+        }),
+    });
+    await expect(
+      storageOk.download('evidencias/foto.jpg', { maxBytes: bytes.length }),
+    ).resolves.toEqual(bytes);
+    await expect(
+      storageOk.download('evidencias/foto.jpg', { maxBytes: bytes.length - 1 }),
+    ).rejects.toThrow(FileStorageMaxBytesExceededError);
+
+    const storage404 = new CloudinaryFileStorage({
+      client,
+      fetchFn: async () => new Response(null, { status: 404 }),
+    });
+    await expect(storage404.download('missing.jpg', { maxBytes: 1024 })).resolves.toBeNull();
+
+    const storage503 = new CloudinaryFileStorage({
+      client,
+      fetchFn: async () => new Response(null, { status: 503 }),
+    });
+    await expect(storage503.download('err.jpg', { maxBytes: 1024 })).rejects.toThrow(
+      FileStorageUnavailableError,
+    );
+
+    const storageNetErr = new CloudinaryFileStorage({
+      client,
+      fetchFn: async () => {
+        throw new Error('ECONNRESET');
+      },
+    });
+    await expect(storageNetErr.download('err.jpg', { maxBytes: 1024 })).rejects.toThrow(
+      FileStorageUnavailableError,
+    );
   });
 });

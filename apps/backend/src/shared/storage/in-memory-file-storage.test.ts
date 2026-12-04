@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { computeSha256 } from './file-hash.js';
+import { FileStorageMaxBytesExceededError } from './file-storage.js';
 import { InMemoryFileStorage } from './in-memory-file-storage.js';
 
 describe('InMemoryFileStorage', () => {
@@ -88,5 +89,22 @@ describe('InMemoryFileStorage', () => {
       mimeType: 'application/pdf',
     });
     expect(next.publicId).toBe('file-1');
+  });
+
+  it('downloads stored bytes, returns null when missing and rejects when over maxBytes', async () => {
+    const content = Buffer.from('imagen-en-memoria');
+    const uploaded = await storage.upload({
+      content,
+      originalName: 'foto.jpg',
+      mimeType: 'image/jpeg',
+    });
+
+    await expect(
+      storage.download(uploaded.publicId, { maxBytes: content.length }),
+    ).resolves.toEqual(content);
+    await expect(storage.download('inexistente', { maxBytes: 1024 })).resolves.toBeNull();
+    await expect(
+      storage.download(uploaded.publicId, { maxBytes: content.length - 1 }),
+    ).rejects.toThrow(FileStorageMaxBytesExceededError);
   });
 });
