@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  DbProvider,
-  PrismaClientOrTx,
-} from '../../../../shared/prisma/prisma-unit-of-work.js';
+import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { computeSha256 } from '../../../../shared/storage/file-hash.js';
 import {
   FileStorageUnavailableError,
@@ -22,7 +19,7 @@ function createFakeDbProvider(
     evidence: {
       findMany: vi.fn(async () => rows),
     },
-  } as unknown as PrismaClientOrTx;
+  } as unknown as ReturnType<DbProvider['get']>;
 
   return {
     get: () => db,
