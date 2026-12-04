@@ -3380,7 +3380,11 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
       expect(del.responses['204']).toBeDefined();
+      expect(del.responses['409']?.description).toContain(
+        'La evidencia forma parte de un acta en revisión o firmada',
+      );
       expect(spec.components.schemas.SessionEvidence).toBeDefined();
+      expect(spec.components.schemas.SessionEvidence.properties.frozen).toBeDefined();
       expect(spec.components.schemas.ListSessionEvidencesResponse).toBeDefined();
     });
 
@@ -3467,6 +3471,10 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         expect(returnOp.responses[code]).toBeDefined();
       }
       expect(spec.components.schemas.MinutesReviewSnapshot).toBeDefined();
+      expect(spec.components.schemas.MinutesReviewSnapshot.required).toEqual(
+        expect.arrayContaining(['frozenAt', 'signers', 'evidences', 'omittedEvidenceCount']),
+      );
+      expect(spec.components.schemas.MinutesReviewEvidence).toBeDefined();
       expect(spec.components.schemas.MinutesReviewSigner).toBeDefined();
       expect(spec.components.schemas.Minutes.required).toEqual(
         expect.arrayContaining(['reviewSnapshot', 'returnComment']),
@@ -3535,7 +3543,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         type: 'string',
         format: 'binary',
       });
-      for (const code of ['200', '400', '401', '403', '404', '409']) {
+      for (const code of ['200', '400', '401', '403', '404', '409', '502', '503']) {
         expect(op.responses[code]).toBeDefined();
       }
     });
