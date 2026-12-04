@@ -85,7 +85,7 @@ function createBaseMinutes(
   });
 
   if (overrides.withReviewSnapshot) {
-    minutes.submitForReview(
+    return minutes.submitForReview(
       {
         committeeId: 'com-1',
         signers: [
