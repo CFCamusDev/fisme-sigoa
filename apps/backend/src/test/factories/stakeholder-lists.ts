@@ -23,6 +23,7 @@ export interface CreateStakeholderListMemberRowOptions {
   readonly ruc?: string | null;
   readonly sector?: string | null;
   readonly representative?: string | null;
+  readonly representativeDni?: string | null;
   readonly activity?: string | null;
   readonly email?: string | null;
   readonly mobile?: string | null;
@@ -89,6 +90,7 @@ export async function createStakeholderListMemberRow(
       ruc: options.ruc ?? null,
       sector: options.sector ?? null,
       representative: options.representative ?? null,
+      representativeDni: options.representativeDni ?? null,
       activity: options.activity ?? null,
       email: options.email ?? null,
       mobile: options.mobile ?? null,

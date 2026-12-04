@@ -9,6 +9,7 @@ export interface PrismaStakeholderListMemberRow {
   ruc: string | null;
   sector: string | null;
   representative: string | null;
+  representativeDni: string | null;
   activity: string | null;
   email: string | null;
   mobile: string | null;
@@ -31,7 +32,7 @@ export function mapPrismaStakeholderListMemberRowToDomain(
     ruc: row.ruc,
     sector: row.sector,
     representative: row.representative,
-    representativeDni: null,
+    representativeDni: row.representativeDni,
     activity: row.activity,
     email: row.email,
     mobile: row.mobile,

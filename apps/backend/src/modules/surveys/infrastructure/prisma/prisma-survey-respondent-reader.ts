@@ -21,11 +21,22 @@ export class PrismaSurveyRespondentReader implements SurveyRespondentReader {
             },
           },
         },
-        stakeholder: {
-          dni,
-          status: 'ACTIVE',
-        },
+        OR: [
+          {
+            stakeholder: {
+              dni,
+              status: 'ACTIVE',
+            },
+          },
+          {
+            representativeDni: dni,
+            stakeholder: {
+              status: 'ACTIVE',
+            },
+          },
+        ],
       },
+      orderBy: [{ id: 'asc' }],
       select: {
         id: true,
         fullName: true,
