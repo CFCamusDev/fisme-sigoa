@@ -62,7 +62,7 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
     const button = screen.getByRole('button', { name: 'Descargar PDF' });
     expect(button).toBeEnabled();
 
-    const clickPromise = user.click(button);
+    await user.click(button);
 
     await waitFor(() => {
       const pendingButton = screen.getByRole('button', { name: 'Generando PDF…' });
@@ -71,7 +71,6 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
     });
 
     release();
-    await clickPromise;
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Descargar PDF' })).toBeEnabled();
@@ -106,12 +105,11 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
     renderButton();
 
     const button = screen.getByRole('button', { name: 'Descargar PDF' });
-    const p1 = user.click(button);
-    const p2 = user.click(button);
+    await user.click(button);
+    await user.click(button);
 
     await waitFor(() => expect(requests).toBe(1));
     release();
-    await Promise.all([p1, p2]);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Descargar PDF' })).toBeEnabled();
