@@ -10301,6 +10301,7 @@
                   "sizeBytes": 2097152,
                   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                   "uploadedById": "user_cuid_1",
+                  "frozen": false,
                   "createdAt": "2026-12-02T15:00:00.000Z"
                 }
               }
@@ -10410,6 +10411,7 @@
                       "sizeBytes": 2097152,
                       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                       "uploadedById": "user_cuid_1",
+                      "frozen": false,
                       "createdAt": "2026-12-02T15:00:00.000Z"
                     }
                   ]
@@ -10540,6 +10542,7 @@
                   "sizeBytes": null,
                   "sha256": null,
                   "uploadedById": "user_cuid_1",
+                  "frozen": false,
                   "createdAt": "2026-12-02T15:00:00.000Z"
                 }
               }
@@ -19121,6 +19124,7 @@
           "sizeBytes",
           "sha256",
           "uploadedById",
+          "frozen",
           "createdAt"
         ],
         "properties": {
@@ -19159,6 +19163,10 @@
           },
           "uploadedById": {
             "type": "string"
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "Indica si la evidencia está congelada en un acta en revisión o firmada."
           },
           "createdAt": {
             "type": "string"

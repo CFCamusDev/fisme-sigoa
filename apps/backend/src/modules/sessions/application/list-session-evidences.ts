@@ -31,6 +31,8 @@ export class ListSessionEvidencesUseCase {
     }
 
     const evidences = await this.deps.evidenceRepository.listBySession(session.id);
-    return { items: evidences.map(buildSessionEvidenceDto) };
+    return {
+      items: evidences.map((evidence) => buildSessionEvidenceDto(evidence, { frozen: false })),
+    };
   }
 }

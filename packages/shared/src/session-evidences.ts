@@ -113,6 +113,7 @@ export const sessionEvidenceDtoSchema = z
       .regex(/^[0-9a-f]{64}$/)
       .nullable(),
     uploadedById: z.string(),
+    frozen: z.boolean(),
     createdAt: z.string(),
   })
   .strict();

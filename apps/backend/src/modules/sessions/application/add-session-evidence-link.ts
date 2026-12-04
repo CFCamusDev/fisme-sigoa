@@ -86,7 +86,7 @@ export class AddSessionEvidenceLinkUseCase {
         after: evidence.snapshot(),
       });
 
-      return buildSessionEvidenceDto(evidence);
+      return buildSessionEvidenceDto(evidence, { frozen: false });
     });
   }
 }

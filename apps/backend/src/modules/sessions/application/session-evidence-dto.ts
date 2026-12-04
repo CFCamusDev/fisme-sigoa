@@ -2,7 +2,10 @@ import { sessionEvidenceDtoSchema, type SessionEvidenceDto } from '@sigoa/shared
 import type { SessionEvidence } from '../domain/entities/session-evidence.js';
 
 /** El DTO se parsea con su esquema antes de confirmar la transacción (contrato, B3). */
-export function buildSessionEvidenceDto(evidence: SessionEvidence): SessionEvidenceDto {
+export function buildSessionEvidenceDto(
+  evidence: SessionEvidence,
+  options: { readonly frozen: boolean },
+): SessionEvidenceDto {
   return sessionEvidenceDtoSchema.parse({
     id: evidence.id,
     sessionId: evidence.sessionId,
@@ -14,6 +17,7 @@ export function buildSessionEvidenceDto(evidence: SessionEvidence): SessionEvide
     sizeBytes: evidence.file?.sizeBytes ?? null,
     sha256: evidence.file?.sha256 ?? null,
     uploadedById: evidence.uploadedBy,
+    frozen: options.frozen,
     createdAt: evidence.createdAt.toISOString(),
   });
 }
