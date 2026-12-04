@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MINUTES_EVIDENCE_ALLOWED_MIME_TYPES } from './minutes-evidence.js';
 import { surveyResultItemSchema } from './survey-results.js';
 
 /** Estados del acta (LS 5.7). HU-042 solo crea `DRAFT`; el resto llega con HUs posteriores. */
@@ -114,11 +115,25 @@ export const minutesReviewSignerSchema = z
   .strict();
 export type MinutesReviewSignerDto = z.infer<typeof minutesReviewSignerSchema>;
 
-/** Snapshot público de firmantes congelado al enviar el acta a revisión (sin ids internos, D10). */
+export const minutesReviewEvidenceSchema = z
+  .object({
+    evidenceId: idSchema,
+    order: z.number().int().min(1),
+    description: z.string(),
+    fileName: z.string(),
+    mimeType: z.enum(MINUTES_EVIDENCE_ALLOWED_MIME_TYPES),
+    sizeBytes: z.number().int().nonnegative(),
+  })
+  .strict();
+export type MinutesReviewEvidenceDto = z.infer<typeof minutesReviewEvidenceSchema>;
+
+/** Snapshot público de firmantes y evidencias congelado al enviar el acta a revisión (sin ids internos ni sha256, D10). */
 export const minutesReviewSnapshotSchema = z
   .object({
     frozenAt: isoDateTimeSchema,
     signers: z.array(minutesReviewSignerSchema),
+    evidences: z.array(minutesReviewEvidenceSchema),
+    omittedEvidenceCount: z.number().int().nonnegative(),
   })
   .strict();
 export type MinutesReviewSnapshotDto = z.infer<typeof minutesReviewSnapshotSchema>;

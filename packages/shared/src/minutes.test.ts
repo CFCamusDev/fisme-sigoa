@@ -227,20 +227,52 @@ describe('editMinutesBodySchema (HU-043)', () => {
   });
 
   it('accepts reviewSnapshot and returnComment in minutesDtoSchema when populated', () => {
-    const parsed = minutesDtoSchema.safeParse(
-      buildDto({
-        status: 'IN_REVIEW',
-        reviewSnapshot: {
-          frozenAt: '2026-12-12T09:00:00.000Z',
-          signers: [
-            { fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' },
-            { fullName: 'Ing. Carlos Vega', degree: null, position: 'MEMBER' },
-          ],
+    const validSnapshot = {
+      frozenAt: '2026-12-12T09:00:00.000Z',
+      signers: [
+        { fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' as const },
+        { fullName: 'Ing. Carlos Vega', degree: null, position: 'MEMBER' as const },
+      ],
+      evidences: [
+        {
+          evidenceId: 'ev-1',
+          order: 1,
+          description: 'Foto de la sesión',
+          fileName: 'foto.jpg',
+          mimeType: 'image/jpeg' as const,
+          sizeBytes: 1024,
         },
-        returnComment: 'Observación previa',
-      }),
-    );
-    expect(parsed.success).toBe(true);
+      ],
+      omittedEvidenceCount: 0,
+    };
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({
+          status: 'IN_REVIEW',
+          reviewSnapshot: validSnapshot,
+          returnComment: 'Observación previa',
+        }),
+      ).success,
+    ).toBe(true);
+
+    // Rechaza si faltan evidences u omittedEvidenceCount o si se filtra sha256
+    const { evidences: _ev, ...withoutEvidences } = validSnapshot;
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({ status: 'IN_REVIEW', reviewSnapshot: withoutEvidences }),
+      ).success,
+    ).toBe(false);
+    expect(
+      minutesDtoSchema.safeParse(
+        buildDto({
+          status: 'IN_REVIEW',
+          reviewSnapshot: {
+            ...validSnapshot,
+            evidences: [{ ...validSnapshot.evidences[0], sha256: 'a'.repeat(64) }],
+          },
+        }),
+      ).success,
+    ).toBe(false);
   });
 
   it('validates submitMinutesForReviewBodySchema and rejects unknown fields or invalid timestamp', () => {

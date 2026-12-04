@@ -29,6 +29,8 @@ describe('useSubmitMinutesForReview (HU-044, T-044-08)', () => {
       reviewSnapshot: {
         frozenAt: '2026-12-12T09:00:00.000Z',
         signers: [{ fullName: 'Dra. Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+        evidences: [],
+        omittedEvidenceCount: 0,
       },
     });
     server.use(http.post('*/minutes/min-1/review', () => HttpResponse.json(inReview)));
