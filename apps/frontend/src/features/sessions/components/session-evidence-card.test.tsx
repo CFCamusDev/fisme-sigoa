@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithBase } from '@/test/render-with-providers';
+import { renderWithProviders as renderWithBase } from '@/test/render';
 import { makeSessionEvidence } from '../test/sessions-fixtures';
 import { SessionEvidenceCard } from './session-evidence-card';
 
