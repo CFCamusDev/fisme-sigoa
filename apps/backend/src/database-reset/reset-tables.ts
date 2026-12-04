@@ -35,6 +35,7 @@ export const RESET_TABLES = [
   'attendees',
   'session_convocations',
   'session_convocation_recipients',
+  'minutes_evidences',
   'evidences',
   'quality_committees',
   'committee_members',
