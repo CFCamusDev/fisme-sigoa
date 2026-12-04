@@ -1,5 +1,6 @@
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { SessionEvidence } from '../../domain/entities/session-evidence.js';
+import { SessionEvidenceFrozenError } from '../../domain/errors/session-evidence-frozen-error.js';
 import type { SessionEvidenceRepository } from '../../domain/ports/session-evidence-repository.js';
 
 type EvidenceRow = {
@@ -114,7 +115,15 @@ export class PrismaSessionEvidenceRepository implements SessionEvidenceRepositor
       return false;
     }
     // El borrado condicional decide: de varias eliminaciones simultáneas solo una afecta una fila.
-    const { count } = await db.evidence.deleteMany({ where: { id } });
+    let count: number;
+    try {
+      ({ count } = await db.evidence.deleteMany({ where: { id } }));
+    } catch (error) {
+      if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2003') {
+        throw new SessionEvidenceFrozenError();
+      }
+      throw error;
+    }
     if (count === 0) {
       return false;
     }

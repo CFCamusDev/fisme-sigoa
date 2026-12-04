@@ -17,6 +17,7 @@ import { RetryConvocationUseCase } from './application/retry-convocation.js';
 import { AddSessionEvidenceLinkUseCase } from './application/add-session-evidence-link.js';
 import { UploadSessionEvidenceUseCase } from './application/upload-session-evidence.js';
 import type { FileStorage } from '../../shared/storage/file-storage.js';
+import type { SessionEvidenceFreezeChecker } from './domain/ports/session-evidence-freeze-checker.js';
 import type { SessionPermissionChecker } from './domain/ports/session-permission-checker.js';
 import { createExecutionSessionsRouter } from './infrastructure/http/execution-sessions.routes.js';
 import { SessionEvidencesController } from './infrastructure/http/session-evidences.controller.js';
@@ -55,6 +56,7 @@ export interface SessionsModuleDependencies {
     scope?: SessionRoutePermissionScope,
   ) => RequestHandler;
   readonly permissionChecker: SessionPermissionChecker;
+  readonly freezeChecker: SessionEvidenceFreezeChecker;
   readonly emailSender: EmailSender;
   readonly logoUrlResolver: LogoUrlResolver;
   readonly fileStorage: FileStorage;
@@ -206,6 +208,7 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
     sessionRepository,
     processExecutionReader,
     evidenceRepository,
+    freezeChecker: deps.freezeChecker,
     evidenceStorage,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
@@ -293,6 +296,7 @@ export * from './application/get-session-convocations.js';
 export * from './domain/policies/convocation-block-reason.js';
 export * from './infrastructure/prisma/prisma-convocation-actor-reader.js';
 export * from './domain/entities/session-evidence.js';
+export * from './domain/policies/evidence-freeze-rules.js';
 export * from './domain/policies/evidence-upload-rules.js';
 export * from './application/session-evidence-dto.js';
 export * from './application/upload-session-evidence.js';
