@@ -356,4 +356,44 @@ describe('SessionEvidencesPanel (HU-041, T-041-16)', () => {
       expect(screen.queryByRole('dialog', { name: 'Eliminar evidencia' })).not.toBeInTheDocument(),
     );
   });
+
+  it('shows the server message and refreshes the list when deleting a frozen evidence returns 409', async () => {
+    const user = userEvent.setup();
+    let getCount = 0;
+    const gate = createGate();
+    server.use(
+      http.get('*/sessions/sess-1/evidences', () => {
+        getCount += 1;
+        const frozen = getCount > 1;
+        return HttpResponse.json({ items: [makeSessionEvidence({ frozen })] });
+      }),
+      http.delete('*/evidences/evi-1', async () => {
+        await gate.promise;
+        return HttpResponse.json(
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'La evidencia forma parte de un acta en revisión o firmada',
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: 'Eliminar evidencia grupo.jpg' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Eliminar evidencia' });
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+
+    gate.release();
+
+    expect(
+      await within(dialog).findByText('La evidencia forma parte de un acta en revisión o firmada'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Eliminar' })).toBeEnabled(),
+    );
+    expect(await screen.findByText('En acta')).toBeInTheDocument();
+  });
 });
