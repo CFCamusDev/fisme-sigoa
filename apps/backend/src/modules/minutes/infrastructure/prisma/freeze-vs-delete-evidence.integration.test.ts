@@ -1,5 +1,8 @@
+import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createSessionEvidenceFreezeChecker } from '../../../../session-evidence-freeze-adapter.js';
+import { createApp } from '../../../../app.js';
+import { setupAppRoutes } from '../../../../routes.js';
+import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-storage.js';
@@ -8,35 +11,32 @@ import { seedAuthorizationFast } from '../../../../test/factories/authorization.
 import { createMinutesRow } from '../../../../test/factories/minutes.js';
 import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
-import { DeleteSessionEvidenceUseCase } from '../../../sessions/application/delete-session-evidence.js';
-import { SessionEvidenceFrozenError } from '../../../sessions/domain/errors/session-evidence-frozen-error.js';
-import type { SessionPermissionChecker } from '../../../sessions/domain/ports/session-permission-checker.js';
-import { PrismaSessionEvidenceRepository } from '../../../sessions/infrastructure/prisma/prisma-session-evidence-repository.js';
-import { PrismaSessionProcessExecutionReader } from '../../../sessions/infrastructure/prisma/prisma-session-process-execution-reader.js';
-import { PrismaSessionRepository } from '../../../sessions/infrastructure/prisma/prisma-session-repository.js';
-import { FileStorageSessionEvidenceStorage } from '../../../sessions/infrastructure/storage/file-storage-session-evidence-storage.js';
-import { SubmitMinutesForReviewUseCase } from '../../application/submit-minutes-for-review.js';
-import type { MinutesPermissionChecker } from '../../domain/ports/minutes-permission-checker.js';
-import { PrismaMinutesCommitteeReader } from './prisma-minutes-committee-reader.js';
-import { PrismaMinutesContributionRepository } from './prisma-minutes-contribution-repository.js';
-import { PrismaMinutesEvidenceRepository } from './prisma-minutes-evidence-repository.js';
+import { createTestEnv } from '../../../../test/test-env.js';
 import { PrismaMinutesRepository } from './prisma-minutes-repository.js';
-import { PrismaMinutesSourceReader } from './prisma-minutes-source-reader.js';
-import { PrismaMinutesTemplateReader } from './prisma-minutes-template-reader.js';
-import { PrismaSessionEvidenceReader } from './prisma-session-evidence-reader.js';
-
-const ALLOW_ALL: MinutesPermissionChecker & SessionPermissionChecker = {
-  async assertAllowed() {
-    // Permitido en pruebas de carrera entre módulos.
-  },
-};
 
 describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real, HU-093, CA2)', () => {
   const { getPrisma } = useTestDatabase();
   const prisma = getPrisma();
+  const env = createTestEnv({
+    AUTH_JWT_SECRET: 'test-secret-at-least-32-chars-long-freeze-vs-delete',
+  });
+  const fileStorage = new InMemoryFileStorage();
   const uow = new PrismaUnitOfWork(prisma);
   const auditServices = createPrismaAuditServices(uow);
-  const fileStorage = new InMemoryFileStorage();
+
+  const app = createApp({
+    env,
+    setupRoutes: (instance) => {
+      setupAppRoutes(instance, {
+        unitOfWork: uow,
+        auditLogger: auditServices.auditLogger,
+        dbProvider: uow,
+        env,
+        emailSender: new InMemoryEmailSender(),
+        fileStorage,
+      });
+    },
+  });
 
   beforeEach(async () => {
     fileStorage.clear();
@@ -46,37 +46,15 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
   it('never ends with a deleted evidence inside a frozen snapshot', async () => {
     const actor = await createAuthenticatedActor({
       prisma,
-      jwtSecret: 'test-secret-at-least-32-chars-long-freeze-vs-delete',
+      jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['COMMITTEE_MEMBER'],
     });
 
-    const submitUseCase = new SubmitMinutesForReviewUseCase({
-      minutesRepository: new PrismaMinutesRepository(uow),
-      contributionRepository: new PrismaMinutesContributionRepository(uow),
-      sourceReader: new PrismaMinutesSourceReader(uow),
-      templateReader: new PrismaMinutesTemplateReader(uow),
-      committeeReader: new PrismaMinutesCommitteeReader(uow),
-      sessionEvidenceReader: new PrismaSessionEvidenceReader(uow, fileStorage),
-      minutesEvidenceRepository: new PrismaMinutesEvidenceRepository(uow),
-      permissionChecker: ALLOW_ALL,
-      unitOfWork: uow,
-      auditLogger: auditServices.auditLogger,
-    });
-
-    const deleteUseCase = new DeleteSessionEvidenceUseCase({
-      sessionRepository: new PrismaSessionRepository(uow),
-      processExecutionReader: new PrismaSessionProcessExecutionReader(uow),
-      evidenceRepository: new PrismaSessionEvidenceRepository(uow),
-      freezeChecker: createSessionEvidenceFreezeChecker(uow),
-      evidenceStorage: new FileStorageSessionEvidenceStorage(fileStorage),
-      permissionChecker: ALLOW_ALL,
-      unitOfWork: uow,
-      auditLogger: auditServices.auditLogger,
-    });
-
     for (let round = 0; round < 5; round += 1) {
-      const { sessionId, programId } = await createSessionFixture(prisma, {
-        sessionDate: new Date('2026-12-10T00:00:00.000Z'),
+      const { sessionId, processExecutionId } = await createSessionFixture(prisma);
+      const { programId } = await prisma.processExecution.findUniqueOrThrow({
+        where: { id: processExecutionId },
+        select: { programId: true },
       });
       await prisma.qualityCommittee.create({
         data: {
@@ -92,6 +70,7 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
                 degree: 'Dra.',
                 position: 'PRESIDENT',
                 userId: actor.user.id,
+                createdBy: actor.user.id,
               },
             ],
           },
@@ -104,7 +83,7 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
       });
       const evidence = await prisma.evidence.create({
         data: {
-          sessionId,
+          session: { connect: { id: sessionId } },
           kind: 'PHOTO',
           fileName: `foto-${round}.jpg`,
           description: 'Foto de la sesión',
@@ -124,19 +103,17 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
       const minutes = await createMinutesRow(prisma, { sessionId, programId });
       const minutesRow = await prisma.minutes.findUniqueOrThrow({ where: { id: minutes.id } });
 
-      const [submitResult, deleteResult] = await Promise.allSettled([
-        submitUseCase.execute({
-          actorId: actor.user.id,
-          minutesId: minutes.id,
-          expectedUpdatedAt: minutesRow.updatedAt,
-        }),
-        deleteUseCase.execute({
-          actorId: actor.user.id,
-          evidenceId: evidence.id,
-        }),
+      const [submitRes, deleteRes] = await Promise.all([
+        request(app)
+          .post(`/minutes/${minutes.id}/review`)
+          .set('Authorization', `Bearer ${actor.token}`)
+          .send({ expectedUpdatedAt: minutesRow.updatedAt.toISOString() }),
+        request(app)
+          .delete(`/evidences/${evidence.id}`)
+          .set('Authorization', `Bearer ${actor.token}`),
       ]);
 
-      expect(submitResult.status).toBe('fulfilled');
+      expect(submitRes.status).toBe(200);
 
       const reloadedMinutes = await new PrismaMinutesRepository(uow).findById(minutes.id);
       const evidenceCountInDb = await prisma.evidence.count({ where: { id: evidence.id } });
@@ -145,12 +122,15 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
         (item) => item.evidenceId,
       );
 
-      if (deleteResult.status === 'fulfilled') {
+      if (deleteRes.status === 204) {
         expect(evidenceCountInDb).toBe(0);
         expect(frozenIds).toEqual([]);
         expect(linksCount).toBe(0);
       } else {
-        expect(deleteResult.reason).toBeInstanceOf(SessionEvidenceFrozenError);
+        expect(deleteRes.status).toBe(409);
+        expect(deleteRes.body.error?.message).toBe(
+          'La evidencia forma parte de un acta en revisión o firmada',
+        );
         expect(evidenceCountInDb).toBe(1);
         expect(frozenIds).toEqual([evidence.id]);
         expect(linksCount).toBe(1);
