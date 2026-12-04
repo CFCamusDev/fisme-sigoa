@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { stakeholderDniSchema } from './stakeholders.js';
 
 export const STAKEHOLDER_LIST_TYPES = [
   'ADVISORY_BOARD',
@@ -75,9 +76,37 @@ export const addStakeholderListMemberRequestSchema = z
       STAKEHOLDER_LIST_MEMBER_REPRESENTATIVE_MAX_LENGTH,
       'El representante',
     ),
+    representativeDni: stakeholderDniSchema.nullable().optional(),
   })
   .strict();
 export type AddStakeholderListMemberRequest = z.infer<typeof addStakeholderListMemberRequestSchema>;
+
+export const editListMemberRepresentativeParamsSchema = z
+  .object({
+    id: stakeholderListIdSchema,
+    memberId: stakeholderListIdSchema,
+  })
+  .strict();
+export type EditListMemberRepresentativeParams = z.infer<
+  typeof editListMemberRepresentativeParamsSchema
+>;
+
+export const editListMemberRepresentativeRequestSchema = z
+  .object({
+    representative: z
+      .string()
+      .trim()
+      .min(1, 'El nombre del representante es obligatorio')
+      .max(
+        STAKEHOLDER_LIST_MEMBER_REPRESENTATIVE_MAX_LENGTH,
+        `El representante no puede exceder ${STAKEHOLDER_LIST_MEMBER_REPRESENTATIVE_MAX_LENGTH} caracteres`,
+      ),
+    representativeDni: stakeholderDniSchema,
+  })
+  .strict();
+export type EditListMemberRepresentativeRequest = z.infer<
+  typeof editListMemberRepresentativeRequestSchema
+>;
 
 export const copyStakeholderListRequestSchema = z
   .object({
@@ -157,6 +186,7 @@ export const stakeholderListMemberDtoSchema = z
     position: z.string().min(1).nullable(),
     graduationYear: z.number().int().nullable(),
     cycle: z.string().min(1).nullable(),
+    missingRepresentativeDni: z.boolean(),
     createdAt: z.string().datetime(),
   })
   .strict();

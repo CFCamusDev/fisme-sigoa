@@ -17644,6 +17644,10 @@
           "representative": {
             "type": ["string", "null"],
             "maxLength": 150
+          },
+          "representativeDni": {
+            "type": ["string", "null"],
+            "pattern": "^\\d{8}$"
           }
         }
       },
@@ -17677,6 +17681,7 @@
           "position",
           "graduationYear",
           "cycle",
+          "missingRepresentativeDni",
           "createdAt"
         ],
         "properties": {
@@ -17721,6 +17726,9 @@
           },
           "cycle": {
             "type": ["string", "null"]
+          },
+          "missingRepresentativeDni": {
+            "type": "boolean"
           },
           "createdAt": {
             "type": "string",

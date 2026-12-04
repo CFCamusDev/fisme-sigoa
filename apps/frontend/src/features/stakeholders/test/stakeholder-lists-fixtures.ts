@@ -19,6 +19,7 @@ export const EMPLOYER_LIST_MEMBER: StakeholderListMemberDto = {
   position: 'Gerencia TI',
   graduationYear: null,
   cycle: null,
+  missingRepresentativeDni: false,
   createdAt: '2026-11-16T10:10:00.000Z',
 };
 
@@ -37,6 +38,7 @@ export const GRADUATE_LIST_MEMBER: StakeholderListMemberDto = {
   position: null,
   graduationYear: 2022,
   cycle: null,
+  missingRepresentativeDni: false,
   createdAt: '2026-11-16T10:10:00.000Z',
 };
 
