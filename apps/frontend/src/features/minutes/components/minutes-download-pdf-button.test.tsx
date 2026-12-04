@@ -30,10 +30,12 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
     vi.restoreAllMocks();
   });
 
-  it('hides the button when the user lacks documento.descargar', () => {
+  it('hides the button when the user lacks documento.descargar', async () => {
     renderButton(WITHOUT_DOWNLOAD);
 
-    expect(screen.queryByRole('button', { name: /Descargar PDF/i })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /Descargar PDF/i })).not.toBeInTheDocument();
+    });
   });
 
   it('downloads the pdf and disables the button while it is in flight', async () => {
@@ -59,7 +61,7 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
 
     renderButton();
 
-    const button = screen.getByRole('button', { name: 'Descargar PDF' });
+    const button = await screen.findByRole('button', { name: 'Descargar PDF' });
     expect(button).toBeEnabled();
 
     await user.click(button);
@@ -104,7 +106,7 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
 
     renderButton();
 
-    const button = screen.getByRole('button', { name: 'Descargar PDF' });
+    const button = await screen.findByRole('button', { name: 'Descargar PDF' });
     await user.click(button);
     await user.click(button);
 
@@ -135,7 +137,7 @@ describe('MinutesDownloadPdfButton (HU-047, T-047-09)', () => {
 
     renderButton();
 
-    await user.click(screen.getByRole('button', { name: 'Descargar PDF' }));
+    await user.click(await screen.findByRole('button', { name: 'Descargar PDF' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Ya tienes una descarga oficial en curso.');
