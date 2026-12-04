@@ -31,6 +31,7 @@ export function mapPrismaStakeholderListMemberRowToDomain(
     ruc: row.ruc,
     sector: row.sector,
     representative: row.representative,
+    representativeDni: null,
     activity: row.activity,
     email: row.email,
     mobile: row.mobile,

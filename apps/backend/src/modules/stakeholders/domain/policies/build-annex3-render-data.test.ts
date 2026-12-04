@@ -39,6 +39,7 @@ function makeMember(
     ruc: overrides.ruc ?? null,
     sector: overrides.sector ?? null,
     representative: overrides.representative ?? null,
+    representativeDni: overrides.representativeDni ?? null,
     activity: overrides.activity ?? null,
     email: overrides.email ?? null,
     mobile: overrides.mobile ?? null,

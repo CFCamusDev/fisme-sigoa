@@ -7,10 +7,12 @@ import {
 } from '../entities/stakeholder-list-enums.js';
 import { IncompleteListMemberError } from '../errors/incomplete-list-member-error.js';
 import { InvalidStakeholderListDataError } from '../errors/invalid-stakeholder-list-data-error.js';
+import { assertRepresentativeDni } from './representative-dni.js';
 
 export interface StakeholderListMemberDetails {
   readonly activity?: string | null;
   readonly representative?: string | null;
+  readonly representativeDni?: string | null;
 }
 
 export interface StakeholderListMemberSnapshotFields {
@@ -19,6 +21,7 @@ export interface StakeholderListMemberSnapshotFields {
   readonly ruc: string | null;
   readonly sector: string | null;
   readonly representative: string | null;
+  readonly representativeDni: string | null;
   readonly activity: string | null;
   readonly email: string | null;
   readonly mobile: string | null;
@@ -27,7 +30,10 @@ export interface StakeholderListMemberSnapshotFields {
   readonly cycle: string | null;
 }
 
-type SnapshotFieldKey = Exclude<keyof StakeholderListMemberSnapshotFields, 'fullName'>;
+type SnapshotFieldKey = Exclude<
+  keyof StakeholderListMemberSnapshotFields,
+  'fullName' | 'representativeDni'
+>;
 
 interface TypeFieldRule {
   readonly allowedKinds: readonly StakeholderKind[];
@@ -142,11 +148,14 @@ export function buildStakeholderListMemberSnapshot(
     STAKEHOLDER_LIST_MEMBER_REPRESENTATIVE_MAX_LENGTH,
     'El representante',
   );
+  const representativeDni = assertRepresentativeDni(listType, details.representativeDni, {
+    required: false,
+  });
 
   const institutionValue =
     stakeholder.kind === 'INSTITUTION' ? stakeholder.fullName : stakeholder.institution;
 
-  const candidate: Omit<StakeholderListMemberSnapshotFields, 'fullName'> = {
+  const candidate: Omit<StakeholderListMemberSnapshotFields, 'fullName' | 'representativeDni'> = {
     institution: institutionValue,
     ruc: stakeholder.ruc,
     sector: stakeholder.sector,
@@ -166,6 +175,7 @@ export function buildStakeholderListMemberSnapshot(
     ruc: copied.has('ruc') ? candidate.ruc : null,
     sector: copied.has('sector') ? candidate.sector : null,
     representative: copied.has('representative') ? candidate.representative : null,
+    representativeDni,
     activity: copied.has('activity') ? candidate.activity : null,
     email: copied.has('email') ? candidate.email : null,
     mobile: copied.has('mobile') ? candidate.mobile : null,
