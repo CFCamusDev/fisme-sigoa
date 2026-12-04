@@ -26,6 +26,9 @@ export type {
   MinutesPdfGenerator,
   MinutesRenderData,
 };
+export { Minutes } from './domain/entities/minutes.js';
+export { MinutesNumber } from './domain/value-objects/minutes-number.js';
+export { buildMinutesRenderData } from './domain/policies/build-minutes-render-data.js';
 import { MinutesController } from './infrastructure/http/minutes.controller.js';
 import {
   createMinutesByIdRouter,
