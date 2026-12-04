@@ -19,7 +19,7 @@ function createBaseMinutes(
     id: 'min-1',
     sessionId: 'sess-1',
     programId: 'prog-1',
-    number: MinutesNumber.fromSequence(2026, 1),
+    number: MinutesNumber.of({ programCode: 'EPIS', year: 2026, sequence: 1 }),
     templateVersionId: 'tv-acta-1',
     content: {
       schemaVersion: 1,
@@ -217,7 +217,7 @@ describe('buildMinutesRenderData (HU-047)', () => {
       id: 'min-300',
       sessionId: 'sess-300',
       programId: 'prog-1',
-      number: MinutesNumber.fromSequence(2026, 2),
+      number: MinutesNumber.of({ programCode: 'EPIS', year: 2026, sequence: 2 }),
       templateVersionId: 'tv-acta-1',
       content: {
         schemaVersion: 1,
