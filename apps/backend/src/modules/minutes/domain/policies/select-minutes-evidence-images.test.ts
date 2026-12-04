@@ -123,4 +123,30 @@ describe('selectMinutesEvidenceImages (HU-093, CA5)', () => {
     // 1 por peso (ev-heavy) + 2 por cantidad (ev-10 y ev-11) = 3
     expect(result.omittedCount).toBe(3);
   });
+
+  it('includes exactly the max count when all 10 images are within the weight limit', () => {
+    const candidates = Array.from({ length: MINUTES_EVIDENCE_MAX_IMAGES }, (_, idx) =>
+      makeCandidate({
+        id: `ev-${String(idx + 1).padStart(2, '0')}`,
+        sizeBytes: MINUTES_EVIDENCE_MAX_IMAGE_BYTES,
+        createdAt: new Date(`2026-12-01T10:00:00.000Z`),
+      }),
+    );
+
+    const result = selectMinutesEvidenceImages(candidates);
+
+    expect(result.included).toHaveLength(MINUTES_EVIDENCE_MAX_IMAGES);
+    expect(result.omittedCount).toBe(0);
+  });
+
+  it('breaks ties stably by id when createdAt timestamps are equal', () => {
+    const sameDate = new Date('2026-12-01T10:00:00.000Z');
+    const result = selectMinutesEvidenceImages([
+      makeCandidate({ id: 'ev-z', createdAt: sameDate }),
+      makeCandidate({ id: 'ev-a', createdAt: sameDate }),
+      makeCandidate({ id: 'ev-m', createdAt: sameDate }),
+    ]);
+
+    expect(result.included.map((item) => item.evidenceId)).toEqual(['ev-a', 'ev-m', 'ev-z']);
+  });
 });

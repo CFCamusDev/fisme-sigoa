@@ -15,6 +15,13 @@ describe('isEvidenceFrozen (HU-093, CA2)', () => {
   it('returns true when at least one linked minutes is IN_REVIEW or SIGNED', () => {
     expect(isEvidenceFrozen([{ minutesStatus: 'IN_REVIEW' }])).toBe(true);
     expect(isEvidenceFrozen([{ minutesStatus: 'VOIDED' }, { minutesStatus: 'SIGNED' }])).toBe(true);
+    expect(
+      isEvidenceFrozen([
+        { minutesStatus: 'DRAFT' },
+        { minutesStatus: 'VOIDED' },
+        { minutesStatus: 'IN_REVIEW' },
+      ]),
+    ).toBe(true);
   });
 });
 

@@ -341,4 +341,25 @@ describe('buildMinutesRenderData (HU-047)', () => {
     }
     expect(elapsedMs).toBeLessThan(2_000);
   });
+
+  it('combines preview legend, images and omitted notice for a draft over limits', () => {
+    const minutes = createBaseMinutes({ withReviewSnapshot: false });
+    const imgBytes = Buffer.from([0xff, 0xd8, 0xff]);
+
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [{ caption: 'Foto incluida', mimeType: 'image/jpeg', content: imgBytes }],
+      omittedCount: 1,
+      isDraftPreview: true,
+    });
+
+    const rows = data.collections.evidence ?? [];
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.caption).toBe(
+      'Vista previa: el acta está en Borrador y las evidencias pueden cambiar.',
+    );
+    expect(rows[1]?.caption).toBe('Foto incluida');
+    expect(rows[2]?.caption).toBe(
+      '1 evidencia(s) no se incluyó(yeron) por superar el límite de cantidad o de peso.',
+    );
+  });
 });
