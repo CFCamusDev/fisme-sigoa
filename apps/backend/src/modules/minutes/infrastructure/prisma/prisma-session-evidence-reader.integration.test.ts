@@ -37,7 +37,7 @@ describe('PrismaSessionEvidenceReader Integration (PostgreSQL real, HU-093)', ()
     });
     await prisma.evidence.create({
       data: {
-        sessionId,
+        session: { connect: { id: sessionId } },
         kind: 'PDF',
         fileName: 'doc.pdf',
         description: 'PDF',
