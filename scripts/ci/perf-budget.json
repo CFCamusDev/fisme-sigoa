@@ -87,6 +87,12 @@
       "test": "renders a real pdf of a large list within the time budget",
       "ms": 10000,
       "reason": "Renderiza FO-03 con 600 miembros en Chromium real para demostrar cumplimiento de RNF-021 (< 10 s)."
+    },
+    {
+      "file": "apps/backend/src/minutes-pdf-ten-photos.chromium.integration.test.ts",
+      "test": "renders minutes with ten photos in under ten seconds without network requests",
+      "ms": 10000,
+      "reason": "Renderiza ACTA con 10 imágenes de ~3 MiB en Chromium real para demostrar cumplimiento de RNF-021 (< 10 s)."
     }
   ]
 }

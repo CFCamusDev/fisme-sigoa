@@ -24,6 +24,7 @@ const VALID_DTO = {
   sizeBytes: 2_097_152,
   sha256: 'a'.repeat(64),
   uploadedById: 'user-1',
+  frozen: false,
   createdAt: '2026-12-02T10:00:00.000Z',
 };
 
@@ -91,15 +92,19 @@ describe('evidenceIdParamSchema', () => {
 });
 
 describe('sessionEvidenceDtoSchema', () => {
-  it('accepts a complete dto and a list', () => {
+  it('accepts a complete dto (frozen or not) and a list', () => {
     expect(sessionEvidenceDtoSchema.parse(VALID_DTO)).toEqual(VALID_DTO);
+    expect(sessionEvidenceDtoSchema.parse({ ...VALID_DTO, frozen: true }).frozen).toBe(true);
     expect(listSessionEvidencesResponseSchema.parse({ items: [] })).toEqual({ items: [] });
     expect(listSessionEvidencesResponseSchema.parse({ items: [VALID_DTO] }).items).toHaveLength(1);
   });
 
-  it('rejects a negative size, a malformed hash and a disallowed mime type', () => {
+  it('rejects a negative size, a malformed hash, missing frozen and a disallowed mime type', () => {
     expect(sessionEvidenceDtoSchema.safeParse({ ...VALID_DTO, sizeBytes: -1 }).success).toBe(false);
     expect(sessionEvidenceDtoSchema.safeParse({ ...VALID_DTO, sha256: 'xyz' }).success).toBe(false);
+    const { frozen: _omitted, ...withoutFrozen } = VALID_DTO;
+    expect(sessionEvidenceDtoSchema.safeParse(withoutFrozen).success).toBe(false);
+    expect(sessionEvidenceDtoSchema.safeParse({ ...VALID_DTO, frozen: 'no' }).success).toBe(false);
     expect(
       sessionEvidenceDtoSchema.safeParse({ ...VALID_DTO, mimeType: 'application/x-msdownload' })
         .success,

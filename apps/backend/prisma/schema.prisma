@@ -858,8 +858,9 @@ model Evidence {
   uploadedBy   String
   createdAt    DateTime     @default(now())
 
-  session    Session    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  storedFile StoredFile? @relation(fields: [storedFileId], references: [id], onDelete: Restrict)
+  session      Session           @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  storedFile   StoredFile?       @relation(fields: [storedFileId], references: [id], onDelete: Restrict)
+  minutesLinks MinutesEvidence[]
 
   @@index([sessionId, createdAt])
   @@map("evidences")
@@ -1269,8 +1270,9 @@ model Minutes {
   templateVersion  TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
   signedFile       StoredFile?     @relation(fields: [signedFileId], references: [id], onDelete: Restrict)
   correctedMinutes Minutes?        @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
-  corrections      Minutes[]       @relation("MinutesCorrection")
+  corrections      Minutes[]             @relation("MinutesCorrection")
   contributions    MinutesContribution[]
+  evidences        MinutesEvidence[]
 
   @@unique([programId, year, sequence])
   @@unique([programId, number])
@@ -1313,4 +1315,21 @@ model MinutesContribution {
   @@unique([minutesId, order])
   @@index([minutesId])
   @@map("minutes_contributions")
+}
+
+/// Vínculo de una evidencia congelada con un acta en revisión o firmada (HU-093, RF-047, RF-044).
+model MinutesEvidence {
+  id         String   @id @default(cuid())
+  minutesId  String
+  evidenceId String
+  order      Int
+  createdAt  DateTime @default(now())
+
+  minutes  Minutes  @relation(fields: [minutesId], references: [id], onDelete: Restrict)
+  evidence Evidence @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+
+  @@unique([minutesId, evidenceId])
+  @@unique([minutesId, order])
+  @@index([evidenceId])
+  @@map("minutes_evidences")
 }

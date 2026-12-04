@@ -108,6 +108,8 @@ describe('Minutes review state machine', () => {
       committeeId: 'comm-2026',
       signers: SIGNERS,
       results: draft.content.results,
+      evidences: [],
+      omittedEvidenceCount: 0,
     });
     expect(inReview.reviewSnapshot?.results).not.toBe(draft.content.results);
     expect(inReview.reviewSnapshot?.results[0]).not.toBe(draft.content.results[0]);

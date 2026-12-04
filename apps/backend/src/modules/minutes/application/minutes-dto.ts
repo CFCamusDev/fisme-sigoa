@@ -36,6 +36,15 @@ export function buildMinutesDto(
             degree: signer.degree,
             position: signer.position,
           })),
+          evidences: (minutes.reviewSnapshot.evidences ?? []).map((evidence) => ({
+            evidenceId: evidence.evidenceId,
+            order: evidence.order,
+            description: evidence.description,
+            fileName: evidence.fileName,
+            mimeType: evidence.mimeType,
+            sizeBytes: evidence.sizeBytes,
+          })),
+          omittedEvidenceCount: minutes.reviewSnapshot.omittedEvidenceCount ?? 0,
         }
       : null,
     returnComment: minutes.returnComment,

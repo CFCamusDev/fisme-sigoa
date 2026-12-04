@@ -122,7 +122,7 @@ export class UploadSessionEvidenceUseCase {
           after: evidence.snapshot(),
         });
 
-        return buildSessionEvidenceDto(evidence);
+        return buildSessionEvidenceDto(evidence, { frozen: false });
       });
     } catch (error) {
       await discardEvidenceFileQuietly(this.deps.evidenceStorage, file.publicId, this.deps.logger);

@@ -98,6 +98,138 @@ describe('GetMinutesByIdUseCase', () => {
     expect(minutesRepository.findById).not.toHaveBeenCalled();
   });
 
+  it('returns the frozen evidences and the omitted count in the review snapshot (INC-4)', async () => {
+    const withEvidences = Minutes.restore({
+      id: 'min-1',
+      sessionId: 'sess-1',
+      programId: 'prog-1',
+      year: 2026,
+      sequence: 1,
+      number: 'AM-EPIS-01/2026',
+      status: 'IN_REVIEW',
+      templateVersionId: 'tv-2',
+      content: {
+        schemaVersion: 1,
+        general: {
+          sessionDate: '2026-12-10',
+          startTime: '10:00',
+          modality: 'IN_PERSON',
+          meetingUrl: null,
+          recordingUrl: null,
+          convenedBy: 'Presidente del Comité',
+        },
+        agenda: [],
+        attendees: [],
+        results: [],
+      },
+      reviewSnapshot: {
+        frozenAt: NOW.toISOString(),
+        committeeId: 'com-1',
+        signers: [
+          {
+            memberId: 'mem-1',
+            fullName: 'Dra. Ana Paredes',
+            degree: 'Dra.',
+            position: 'PRESIDENT',
+            userId: 'user-1',
+          },
+        ],
+        results: [],
+        evidences: [
+          {
+            evidenceId: 'ev-1',
+            order: 1,
+            kind: 'PHOTO',
+            description: 'Foto de la sesión',
+            fileName: 'foto.jpg',
+            mimeType: 'image/jpeg',
+            sizeBytes: 2048,
+            sha256: 'a'.repeat(64),
+          },
+        ],
+        omittedEvidenceCount: 2,
+      },
+      returnComment: null,
+      signature: null,
+      correctedMinutesId: null,
+      correctionReason: null,
+      replacedByMinutesId: null,
+      createdBy: 'user-1',
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const { useCase } = setup(withEvidences);
+
+    const dto = await useCase.execute({ actorId: 'user-1', minutesId: 'min-1' });
+
+    expect(dto.reviewSnapshot?.evidences).toEqual([
+      {
+        evidenceId: 'ev-1',
+        order: 1,
+        description: 'Foto de la sesión',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 2048,
+      },
+    ]);
+    expect(dto.reviewSnapshot?.omittedEvidenceCount).toBe(2);
+  });
+
+  it('defaults the evidences to an empty list for a snapshot frozen before HU-093 (INC-4)', async () => {
+    const legacySnapshot = Minutes.restore({
+      id: 'min-1',
+      sessionId: 'sess-1',
+      programId: 'prog-1',
+      year: 2026,
+      sequence: 1,
+      number: 'AM-EPIS-01/2026',
+      status: 'SIGNED',
+      templateVersionId: 'tv-2',
+      content: {
+        schemaVersion: 1,
+        general: {
+          sessionDate: '2026-12-10',
+          startTime: '10:00',
+          modality: 'IN_PERSON',
+          meetingUrl: null,
+          recordingUrl: null,
+          convenedBy: 'Presidente del Comité',
+        },
+        agenda: [],
+        attendees: [],
+        results: [],
+      },
+      reviewSnapshot: {
+        frozenAt: NOW.toISOString(),
+        committeeId: 'com-1',
+        signers: [
+          {
+            memberId: 'mem-1',
+            fullName: 'Dra. Ana Paredes',
+            degree: 'Dra.',
+            position: 'PRESIDENT',
+            userId: 'user-1',
+          },
+        ],
+        results: [],
+      },
+      returnComment: null,
+      signature: null,
+      correctedMinutesId: null,
+      correctionReason: null,
+      replacedByMinutesId: null,
+      createdBy: 'user-1',
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const { useCase } = setup(legacySnapshot);
+
+    const dto = await useCase.execute({ actorId: 'user-1', minutesId: 'min-1' });
+
+    expect(dto.reviewSnapshot?.evidences).toEqual([]);
+    expect(dto.reviewSnapshot?.omittedEvidenceCount).toBe(0);
+  });
+
   it('rejects unknown minutes', async () => {
     const { useCase } = setup(null);
 

@@ -17,5 +17,6 @@ export * from './session-stakeholder-list-not-found-error.js';
 export * from './session-unchanged-since-convocation-error.js';
 export * from './session-without-list-error.js';
 export * from './invalid-session-evidence-error.js';
+export * from './session-evidence-frozen-error.js';
 export * from './session-evidence-limit-reached-error.js';
 export * from './session-evidence-not-found-error.js';

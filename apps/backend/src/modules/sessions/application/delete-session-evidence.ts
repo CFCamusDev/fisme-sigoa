@@ -1,7 +1,12 @@
 import type { AuditLogger } from '../../../shared/audit/audit-logger.js';
 import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
-import { SessionEvidenceNotFoundError, SessionNotFoundError } from '../domain/errors/index.js';
+import {
+  SessionEvidenceFrozenError,
+  SessionEvidenceNotFoundError,
+  SessionNotFoundError,
+} from '../domain/errors/index.js';
 import type {
+  SessionEvidenceFreezeChecker,
   SessionEvidenceRepository,
   SessionEvidenceStorage,
   SessionPermissionChecker,
@@ -16,6 +21,7 @@ export interface DeleteSessionEvidenceDependencies {
   readonly sessionRepository: Pick<SessionRepository, 'findByIdForUpdate'>;
   readonly processExecutionReader: SessionProcessExecutionReader;
   readonly evidenceRepository: Pick<SessionEvidenceRepository, 'findById' | 'deleteById'>;
+  readonly freezeChecker: SessionEvidenceFreezeChecker;
   readonly evidenceStorage: SessionEvidenceStorage;
   readonly permissionChecker: SessionPermissionChecker;
   readonly unitOfWork: UnitOfWork;
@@ -50,6 +56,12 @@ export class DeleteSessionEvidenceUseCase {
         throw new SessionNotFoundError(evidence.sessionId);
       }
       await assertSessionEditableForEvidence(session, this.deps.processExecutionReader);
+
+      const frozenIds = await this.deps.freezeChecker.findFrozenIds([evidence.id]);
+      if (frozenIds.has(evidence.id)) {
+        throw new SessionEvidenceFrozenError();
+      }
+      await this.deps.freezeChecker.releaseVoidedLinks(evidence.id);
 
       const deleted = await this.deps.evidenceRepository.deleteById(evidence.id);
       if (!deleted) {

@@ -30,6 +30,8 @@ const IN_REVIEW = makeMinutes({
   reviewSnapshot: {
     frozenAt: '2026-12-12T09:00:00.000Z',
     signers: [{ fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+    evidences: [],
+    omittedEvidenceCount: 0,
   },
 });
 

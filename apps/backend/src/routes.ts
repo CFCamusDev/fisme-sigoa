@@ -1,4 +1,5 @@
 import type { Express } from 'express';
+import { createSessionEvidenceFreezeChecker } from './session-evidence-freeze-adapter.js';
 import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
@@ -387,6 +388,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     authenticate: authServices.authenticate,
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
+    freezeChecker: createSessionEvidenceFreezeChecker(deps.dbProvider),
     emailSender,
     logoUrlResolver,
     fileStorage,

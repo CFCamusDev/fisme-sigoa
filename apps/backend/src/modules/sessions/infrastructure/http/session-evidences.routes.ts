@@ -62,7 +62,8 @@ export function createSessionEvidencesRouter(deps: SessionEvidencesRouterDepende
 export function createEvidencesRouter(deps: SessionEvidencesRouterDependencies): Router {
   const router = Router();
 
-  // DELETE /evidences/:id (HU-041, RF-041, RS-002, RS-020, RS-071, RNF-008, RNF-009)
+  // DELETE /evidences/:id (HU-041, HU-093, CA2, RF-041, RS-002, RS-020, RS-071, RNF-008, RNF-009)
+  // Responde 409 (`SessionEvidenceFrozenError`) si la evidencia pertenece a un acta En revisión o Firmada
   router.delete(
     '/:id',
     deps.authenticate,

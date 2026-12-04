@@ -3596,7 +3596,7 @@
       "get": {
         "tags": ["Actas"],
         "summary": "Descargar acta en PDF",
-        "description": "Genera el PDF oficial del acta desde la versión de plantilla con la que fue creada (HU-047, RF-047, RS-002, RS-063, RNF-021, RNF-040). Registra la descarga en la auditoría (DOWNLOAD) y limita a una generación en vuelo por usuario (409). Requiere documento.descargar (GLOBAL).",
+        "description": "Genera el PDF oficial del acta desde la versión de plantilla con la que fue creada (HU-047, HU-093, RF-047, RS-002, RS-063, RS-072, RNF-021, RNF-040). La sección VI incluye las evidencias fotográficas según el estado del acta (Borrador: vigentes en vista previa; En revisión, Firmada o Anulada: congeladas en el snapshot). Registra la descarga en la auditoría (DOWNLOAD) y limita a una generación en vuelo por usuario (409). Requiere documento.descargar (GLOBAL).",
         "operationId": "downloadMinutesPdf",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -3656,6 +3656,18 @@
           },
           "409": {
             "description": "Ya existe una descarga oficial en curso para este usuario.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "502": {
+            "description": "Una evidencia fotográfica no superó la verificación de integridad SHA-256.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "503": {
+            "description": "El servicio de almacenamiento de archivos no está disponible temporalmente para leer las evidencias.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
             }
@@ -10301,6 +10313,7 @@
                   "sizeBytes": 2097152,
                   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                   "uploadedById": "user_cuid_1",
+                  "frozen": false,
                   "createdAt": "2026-12-02T15:00:00.000Z"
                 }
               }
@@ -10410,6 +10423,7 @@
                       "sizeBytes": 2097152,
                       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                       "uploadedById": "user_cuid_1",
+                      "frozen": false,
                       "createdAt": "2026-12-02T15:00:00.000Z"
                     }
                   ]
@@ -10540,6 +10554,7 @@
                   "sizeBytes": null,
                   "sha256": null,
                   "uploadedById": "user_cuid_1",
+                  "frozen": false,
                   "createdAt": "2026-12-02T15:00:00.000Z"
                 }
               }
@@ -10993,7 +11008,7 @@
             }
           },
           "409": {
-            "description": "Un proceso vinculado a la sesión no está abierto.",
+            "description": "Un proceso vinculado a la sesión no está abierto o la evidencia forma parte de un acta en revisión o firmada («La evidencia forma parte de un acta en revisión o firmada»).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19013,16 +19028,34 @@
           "position": { "type": "string", "enum": ["PRESIDENT", "MEMBER"] }
         }
       },
+      "MinutesReviewEvidence": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidenceId", "order", "description", "fileName", "mimeType", "sizeBytes"],
+        "properties": {
+          "evidenceId": { "type": "string" },
+          "order": { "type": "integer", "minimum": 1 },
+          "description": { "type": "string" },
+          "fileName": { "type": "string" },
+          "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png"] },
+          "sizeBytes": { "type": "integer", "minimum": 0 }
+        }
+      },
       "MinutesReviewSnapshot": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["frozenAt", "signers"],
+        "required": ["frozenAt", "signers", "evidences", "omittedEvidenceCount"],
         "properties": {
           "frozenAt": { "type": "string", "format": "date-time" },
           "signers": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/MinutesReviewSigner" }
-          }
+          },
+          "evidences": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MinutesReviewEvidence" }
+          },
+          "omittedEvidenceCount": { "type": "integer", "minimum": 0 }
         }
       },
       "MinutesContributionTarget": {
@@ -19121,6 +19154,7 @@
           "sizeBytes",
           "sha256",
           "uploadedById",
+          "frozen",
           "createdAt"
         ],
         "properties": {
@@ -19159,6 +19193,10 @@
           },
           "uploadedById": {
             "type": "string"
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "Indica si la evidencia está congelada en un acta en revisión o firmada."
           },
           "createdAt": {
             "type": "string"

@@ -1,6 +1,22 @@
+import type { MinutesEvidenceAllowedMimeType } from '@sigoa/shared';
 import type { Minutes } from '../entities/minutes.js';
 import type { MinutesContribution } from '../entities/minutes-contribution.js';
 import type { MinutesSessionModality } from './minutes-content.js';
+
+export interface MinutesRenderEvidenceItem {
+  readonly caption: string;
+  readonly mimeType: MinutesEvidenceAllowedMimeType;
+  readonly content: Buffer;
+}
+
+export interface MinutesRenderEvidenceInput {
+  readonly items: readonly MinutesRenderEvidenceItem[];
+  readonly omittedCount: number;
+  readonly isDraftPreview: boolean;
+}
+
+const TRANSPARENT_PIXEL_DATA_URI =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 export interface MinutesRenderData {
   readonly scalars: Readonly<Record<string, string>>;
@@ -62,6 +78,7 @@ function formatContributionText(contribution: MinutesContribution): string {
 export function buildMinutesRenderData(
   minutes: Minutes,
   contributions: readonly MinutesContribution[],
+  evidences: MinutesRenderEvidenceInput,
 ): MinutesRenderData {
   const { general, agenda, attendees, results } = minutes.content;
 
@@ -111,6 +128,26 @@ export function buildMinutesRenderData(
     role: formatSignerRole(signer.position),
   }));
 
+  const evidenceRows: Array<{ caption: string; url: string }> = [];
+  if (evidences.isDraftPreview && (evidences.items.length > 0 || evidences.omittedCount > 0)) {
+    evidenceRows.push({
+      caption: 'Vista previa: el acta está en Borrador y las evidencias pueden cambiar.',
+      url: TRANSPARENT_PIXEL_DATA_URI,
+    });
+  }
+  for (const item of evidences.items) {
+    evidenceRows.push({
+      caption: item.caption.trim().length > 0 ? item.caption : '—',
+      url: `data:${item.mimeType};base64,${item.content.toString('base64')}`,
+    });
+  }
+  if (evidences.omittedCount > 0) {
+    evidenceRows.push({
+      caption: `${evidences.omittedCount} evidencia(s) no se incluyó(yeron) por superar el límite de cantidad o de peso.`,
+      url: TRANSPARENT_PIXEL_DATA_URI,
+    });
+  }
+
   return {
     scalars,
     collections: {
@@ -118,7 +155,7 @@ export function buildMinutesRenderData(
       attendees: attendeeRows,
       results: resultRows,
       contributions: contributionRows,
-      evidence: [],
+      evidence: evidenceRows,
       signers: signerRows,
     },
   };

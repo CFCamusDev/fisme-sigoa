@@ -201,6 +201,7 @@ export function makeSessionEvidence(overrides?: Partial<SessionEvidenceDto>): Se
     sizeBytes: 2 * 1024 * 1024,
     sha256: 'a'.repeat(64),
     uploadedById: 'user-1',
+    frozen: false,
     createdAt: '2026-12-02T15:00:00.000Z',
     ...overrides,
   };

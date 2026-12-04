@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 import type { MinutesDto, ReturnMinutesToDraftBody } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
+import { sessionKeys } from '@/features/sessions';
 import { returnMinutesToDraft } from '../api/minutes-api';
 import { minutesKeys } from './minutes-keys';
 
@@ -26,6 +27,7 @@ export function useReturnMinutesToDraft(
     onSuccess: (minutes) => {
       queryClient.setQueryData(minutesKeys.bySession(sessionId), minutes);
       void queryClient.invalidateQueries({ queryKey: minutesKeys.bySession(sessionId) });
+      void queryClient.invalidateQueries({ queryKey: sessionKeys.evidences(sessionId) });
     },
     onError: (error) => {
       if (error.status === 404 || error.status === 409) {

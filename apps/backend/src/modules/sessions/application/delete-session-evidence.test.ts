@@ -7,10 +7,12 @@ import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
 import { Session } from '../domain/entities/session.js';
 import { SessionEvidence } from '../domain/entities/session-evidence.js';
 import {
+  SessionEvidenceFrozenError,
   SessionEvidenceNotFoundError,
   SessionExecutionNotOpenError,
 } from '../domain/errors/index.js';
 import type {
+  SessionEvidenceFreezeChecker,
   SessionEvidenceRepository,
   SessionEvidenceStorage,
   SessionPermissionChecker,
@@ -97,6 +99,10 @@ async function harness(options: { failDiscard?: boolean } = {}) {
     { id: 'exec-1', name: 'Medición OE 2026', status: 'IN_PROGRESS' },
   ]);
 
+  const freezeChecker = mock<SessionEvidenceFreezeChecker>();
+  freezeChecker.findFrozenIds.mockResolvedValue(new Set());
+  freezeChecker.releaseVoidedLinks.mockResolvedValue();
+
   const permissionChecker = mock<SessionPermissionChecker>();
   permissionChecker.assertAllowed.mockResolvedValue(undefined);
   const unitOfWork: UnitOfWork = {
@@ -110,6 +116,7 @@ async function harness(options: { failDiscard?: boolean } = {}) {
     sessionRepository,
     processExecutionReader,
     evidenceRepository,
+    freezeChecker,
     evidenceStorage,
     permissionChecker,
     unitOfWork,
@@ -122,6 +129,7 @@ async function harness(options: { failDiscard?: boolean } = {}) {
     evidence,
     fileStorage,
     evidenceRepository,
+    freezeChecker,
     processExecutionReader,
     permissionChecker,
     auditLogger,
@@ -210,5 +218,32 @@ describe('DeleteSessionEvidenceUseCase', () => {
 
     expect(auditLogger.log).toHaveBeenCalledTimes(1);
     expect(errors).toEqual([expect.objectContaining({ publicId: evidence.file?.publicId })]);
+  });
+
+  it('rejects deleting an evidence frozen in minutes under review or signed (CA2)', async () => {
+    const { useCase, freezeChecker, evidenceRepository, fileStorage, auditLogger } =
+      await harness();
+    freezeChecker.findFrozenIds.mockResolvedValue(new Set(['ev-1']));
+
+    await expect(useCase.execute({ actorId: 'user-2', evidenceId: 'ev-1' })).rejects.toThrow(
+      'La evidencia forma parte de un acta en revisión o firmada',
+    );
+    await expect(useCase.execute({ actorId: 'user-2', evidenceId: 'ev-1' })).rejects.toBeInstanceOf(
+      SessionEvidenceFrozenError,
+    );
+
+    expect(freezeChecker.releaseVoidedLinks).not.toHaveBeenCalled();
+    expect(evidenceRepository.deleteById).not.toHaveBeenCalled();
+    expect(auditLogger.log).not.toHaveBeenCalled();
+    expect(fileStorage.size).toBe(1);
+  });
+
+  it('releases voided links before deleting the evidence', async () => {
+    const { useCase, freezeChecker, evidenceRepository } = await harness();
+
+    await useCase.execute({ actorId: 'user-2', evidenceId: 'ev-1' });
+
+    expect(freezeChecker.releaseVoidedLinks).toHaveBeenCalledWith('ev-1');
+    expect(evidenceRepository.deleteById).toHaveBeenCalledWith('ev-1');
   });
 });

@@ -92,17 +92,23 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     return authorizationPromise;
   }
 
+  async function clearMinutesAndEvidences(): Promise<void> {
+    await prisma.minutesEvidence.deleteMany();
+    await prisma.evidence.deleteMany();
+    await prisma.minutesContribution.deleteMany();
+    await prisma.minutes.deleteMany();
+    await prisma.storedFile.deleteMany({
+      where: { resolution: null, evidence: null, minutes: null },
+    });
+  }
+
   return {
     seedUser(options) {
       return seedE2EUserWithClient(prisma, options, ensureAuthorization);
     },
 
     async resetCatalog() {
-      await prisma.minutesContribution.deleteMany();
-      await prisma.minutes.deleteMany();
-      await prisma.storedFile.deleteMany({
-        where: { resolution: null, evidence: null, minutes: null },
-      });
+      await clearMinutesAndEvidences();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -330,11 +336,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetStakeholders() {
-      await prisma.minutesContribution.deleteMany();
-      await prisma.minutes.deleteMany();
-      await prisma.storedFile.deleteMany({
-        where: { resolution: null, evidence: null, minutes: null },
-      });
+      await clearMinutesAndEvidences();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -393,11 +395,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
-      await prisma.minutesContribution.deleteMany();
-      await prisma.minutes.deleteMany();
-      await prisma.storedFile.deleteMany({
-        where: { resolution: null, evidence: null, minutes: null },
-      });
+      await clearMinutesAndEvidences();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -505,11 +503,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       await seedCatalogVersionDefaults(prisma);
       await seedTemplateDefaults(prisma);
 
-      await prisma.minutesContribution.deleteMany();
-      await prisma.minutes.deleteMany();
-      await prisma.storedFile.deleteMany({
-        where: { resolution: null, evidence: null, minutes: null },
-      });
+      await clearMinutesAndEvidences();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();

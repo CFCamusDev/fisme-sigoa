@@ -42,6 +42,8 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
           { fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' },
           { fullName: 'Carlos Vega', degree: 'Ing.', position: 'MEMBER' },
         ],
+        evidences: [],
+        omittedEvidenceCount: 0,
       },
     });
 
@@ -81,6 +83,8 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
       reviewSnapshot: {
         frozenAt: '2026-12-12T09:00:00.000Z',
         signers: [{ fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+        evidences: [],
+        omittedEvidenceCount: 0,
       },
     });
     const returned = makeMinutes({
@@ -157,6 +161,8 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
       reviewSnapshot: {
         frozenAt: '2026-12-12T09:00:00.000Z',
         signers: [{ fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+        evidences: [],
+        omittedEvidenceCount: 0,
       },
     });
     let requests = 0;
@@ -193,6 +199,8 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
       reviewSnapshot: {
         frozenAt: '2026-12-12T09:00:00.000Z',
         signers: [{ fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+        evidences: [],
+        omittedEvidenceCount: 0,
       },
     });
     server.use(http.get('*/sessions/sess-1/minutes', () => HttpResponse.json(inReview)));

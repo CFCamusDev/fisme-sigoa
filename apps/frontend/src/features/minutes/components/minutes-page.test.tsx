@@ -191,4 +191,37 @@ describe('MinutesPage (HU-042, T-042-21, RF-042, RNF-036)', () => {
 
     expect(await screen.findByRole('link', { name: /Volver a sesiones/ })).toBeInTheDocument();
   }, 5_000);
+
+  it('lists frozen evidences and omitted count notice when the minutes is in review or signed', async () => {
+    const signed = makeMinutes({
+      status: 'SIGNED',
+      reviewSnapshot: {
+        frozenAt: '2026-12-12T09:00:00.000Z',
+        signers: [{ fullName: 'Ana Paredes', degree: 'Dra.', position: 'PRESIDENT' }],
+        evidences: [
+          {
+            evidenceId: 'ev-1',
+            order: 1,
+            description: 'Foto de asistentes',
+            fileName: 'asistentes.jpg',
+            mimeType: 'image/jpeg',
+            sizeBytes: 2048,
+          },
+        ],
+        omittedEvidenceCount: 2,
+      },
+    });
+    server.use(http.get('*/sessions/sess-1/minutes', () => HttpResponse.json(signed)));
+
+    renderWithProviders(<MinutesPage sessionId="sess-1" />, { permissions: CAN_VIEW_ONLY });
+
+    expect(await screen.findByText('Evidencias fotográficas')).toBeInTheDocument();
+    expect(screen.getByText('Foto de asistentes')).toBeInTheDocument();
+    expect(screen.getByText(/asistentes\.jpg/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '2 evidencia(s) no se incluyó(yeron) en el PDF por superar el límite de cantidad o de peso.',
+      ),
+    ).toBeInTheDocument();
+  }, 5_000);
 });

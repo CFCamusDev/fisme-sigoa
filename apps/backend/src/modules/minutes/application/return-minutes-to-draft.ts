@@ -8,6 +8,7 @@ import {
 } from '../domain/errors/index.js';
 import type {
   MinutesContributionRepository,
+  MinutesEvidenceRepository,
   MinutesPermissionChecker,
   MinutesRepository,
   MinutesSourceReader,
@@ -19,6 +20,7 @@ import type { ReturnMinutesToDraftCommand } from './return-minutes-to-draft.type
 export interface ReturnMinutesToDraftDependencies {
   readonly minutesRepository: MinutesRepository;
   readonly contributionRepository: MinutesContributionRepository;
+  readonly minutesEvidenceRepository: Pick<MinutesEvidenceRepository, 'deleteByMinutesId'>;
   readonly sourceReader: MinutesSourceReader;
   readonly templateReader: MinutesTemplateReader;
   readonly permissionChecker: MinutesPermissionChecker;
@@ -70,6 +72,7 @@ export class ReturnMinutesToDraftUseCase {
       if (!saved) {
         throw new MinutesStaleError();
       }
+      await this.deps.minutesEvidenceRepository.deleteByMinutesId(minutes.id);
 
       const [contributions, template] = await Promise.all([
         this.deps.contributionRepository.listByMinutesId(minutes.id),
