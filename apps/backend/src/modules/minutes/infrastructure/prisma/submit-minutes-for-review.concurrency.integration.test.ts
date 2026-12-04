@@ -57,8 +57,10 @@ describe('SubmitMinutesForReviewUseCase concurrency (PostgreSQL real, HU-093)', 
     });
 
     for (let round = 0; round < 3; round += 1) {
-      const { sessionId, programId } = await createSessionFixture(prisma, {
-        sessionDate: new Date('2026-12-10T00:00:00.000Z'),
+      const { sessionId, processExecutionId } = await createSessionFixture(prisma);
+      const { programId } = await prisma.processExecution.findUniqueOrThrow({
+        where: { id: processExecutionId },
+        select: { programId: true },
       });
       await prisma.qualityCommittee.create({
         data: {
@@ -74,6 +76,7 @@ describe('SubmitMinutesForReviewUseCase concurrency (PostgreSQL real, HU-093)', 
                 degree: 'Dra.',
                 position: 'PRESIDENT',
                 userId: actor.user.id,
+                createdBy: actor.user.id,
               },
             ],
           },
@@ -81,7 +84,7 @@ describe('SubmitMinutesForReviewUseCase concurrency (PostgreSQL real, HU-093)', 
       });
       const evidence = await prisma.evidence.create({
         data: {
-          sessionId,
+          session: { connect: { id: sessionId } },
           kind: 'PHOTO',
           fileName: `foto-${round}.jpg`,
           description: 'Foto de la sesión',
