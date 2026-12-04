@@ -10,5 +10,6 @@ export * from './session-process-execution-reader.js';
 export * from './session-reader.js';
 export * from './session-repository.js';
 export * from './session-stakeholder-list-reader.js';
+export * from './session-evidence-freeze-checker.js';
 export * from './session-evidence-repository.js';
 export * from './session-evidence-storage.js';

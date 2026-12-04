@@ -2,6 +2,8 @@ export * from './invalid-minutes-data-error.js';
 export * from './minutes-correction-in-progress-error.js';
 export * from './minutes-already-exists-error.js';
 export * from './minutes-committee-not-in-force-error.js';
+export * from './minutes-evidence-integrity-error.js';
+export * from './minutes-evidence-unavailable-error.js';
 export * from './minutes-execution-closed-error.js';
 export * from './minutes-id-not-found-error.js';
 export * from './minutes-not-draft-error.js';
