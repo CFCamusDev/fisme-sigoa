@@ -140,4 +140,98 @@ describe('PrismaSurveyRespondentReader Integration (PostgreSQL real, HU-038, T-0
     expect(await reader.findByDni(survey.id, '11223344')).toBeNull();
     expect(await reader.findByDni(survey.id, '99999999')).toBeNull();
   }, 5_000);
+
+  it('matches an active employer by its representative dni and ignores voided institutions', async () => {
+    const programId = await createSurveyTestProgram(prisma, 'prog-reader-rep');
+
+    const employerList = await prisma.stakeholderList.create({
+      data: {
+        id: 'list-emp-rep',
+        programId,
+        type: 'EMPLOYER',
+        year: 2027,
+        createdBy: 'user-1',
+      },
+    });
+
+    await prisma.stakeholder.createMany({
+      data: [
+        {
+          id: 'stk-emp-active',
+          kind: 'INSTITUTION',
+          fullName: 'Tech Amazonas SAC',
+          ruc: '20123456781',
+          position: 'Gerencia TI',
+          status: 'ACTIVE',
+          createdBy: 'user-1',
+        },
+        {
+          id: 'stk-emp-voided',
+          kind: 'INSTITUTION',
+          fullName: 'Empresa Anulada SAC',
+          ruc: '20123456782',
+          status: 'VOIDED',
+          voidReason: 'Empresa dada de baja en el padrón',
+          voidedAt: new Date('2026-12-01T10:00:00.000Z'),
+          voidedBy: 'user-1',
+          createdBy: 'user-1',
+        },
+      ],
+    });
+
+    await prisma.stakeholderListMember.createMany({
+      data: [
+        {
+          id: 'mem-emp-active',
+          listId: employerList.id,
+          stakeholderId: 'stk-emp-active',
+          fullName: 'Tech Amazonas SAC',
+          institution: 'Tech Amazonas SAC',
+          representative: 'Carlos Mendoza',
+          representativeDni: '70000021',
+          position: 'Gerencia TI',
+          createdBy: 'user-1',
+        },
+        {
+          id: 'mem-emp-voided',
+          listId: employerList.id,
+          stakeholderId: 'stk-emp-voided',
+          fullName: 'Empresa Anulada SAC',
+          institution: 'Empresa Anulada SAC',
+          representative: 'Jorge Ruiz',
+          representativeDni: '70000022',
+          createdBy: 'user-1',
+        },
+      ],
+    });
+
+    const session = await prisma.session.create({
+      data: {
+        id: 'sess-reader-rep',
+        stakeholderType: 'EMPLOYER',
+        stakeholderListId: employerList.id,
+        sessionDate: new Date('2026-12-02T00:00:00.000Z'),
+        startTime: '09:00',
+        modality: 'IN_PERSON',
+        createdBy: 'user-1',
+      },
+    });
+
+    const survey = await surveyRepo.create({
+      id: 'srv-reader-rep',
+      sessionId: session.id,
+      title: 'Encuesta Empleadores',
+      status: 'PUBLISHED',
+      minParticipation: 3,
+      createdBy: 'user-1',
+    });
+
+    expect(await reader.findByDni(survey.id, '70000021')).toEqual({
+      listMemberId: 'mem-emp-active',
+      fullName: 'Tech Amazonas SAC',
+      position: 'Gerencia TI',
+    });
+
+    expect(await reader.findByDni(survey.id, '70000022')).toBeNull();
+  }, 5_000);
 });
