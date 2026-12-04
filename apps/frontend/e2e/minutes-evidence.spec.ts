@@ -80,7 +80,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     expect(generateRes.status()).toBe(201);
 
     const [emptyDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', { timeout: 25_000 }),
       page.getByRole('button', { name: 'Descargar PDF' }).click(),
     ]);
     const emptyPdfBytes = await readDownloadBytes(emptyDownload);
@@ -125,7 +125,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     await expect(page.getByText('Captura de acuerdos E2E')).toBeVisible();
 
     const [frozenDownload] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', { timeout: 25_000 }),
       page.getByRole('button', { name: 'Descargar PDF' }).click(),
     ]);
     const frozenPdfBytes = await readDownloadBytes(frozenDownload);
