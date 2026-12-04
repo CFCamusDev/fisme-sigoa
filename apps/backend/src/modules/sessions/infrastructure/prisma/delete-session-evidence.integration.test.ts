@@ -25,6 +25,10 @@ describe('DeleteSessionEvidenceUseCase Integration (PostgreSQL real, concurrenci
       sessionRepository: new PrismaSessionRepository(uow),
       processExecutionReader: new PrismaSessionProcessExecutionReader(uow),
       evidenceRepository: new PrismaSessionEvidenceRepository(uow),
+      freezeChecker: {
+        findFrozenIds: async () => new Set<string>(),
+        releaseVoidedLinks: async () => undefined,
+      },
       evidenceStorage,
       permissionChecker: { assertAllowed: async () => undefined },
       unitOfWork: uow,
