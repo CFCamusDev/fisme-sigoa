@@ -157,6 +157,10 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
       setStatus('La evidencia se eliminó.');
     } catch (error) {
       setDeleteError(getSessionErrorMessage(error));
+      const apiErr = error as { status?: number } | null;
+      if (apiErr?.status === 409) {
+        void evidencesQuery.refetch();
+      }
     }
   }
 
