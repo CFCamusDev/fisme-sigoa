@@ -57,7 +57,7 @@ export function MinutesDownloadPdfButton({
           <span>{download.isPending ? 'Generando PDF…' : 'Descargar PDF'}</span>
         </Button>
         {download.isError && (
-          <Alert variant="destructive" role="alert" className="max-w-sm">
+          <Alert variant="danger" role="alert" className="max-w-sm">
             <AlertCircle className="size-4" aria-hidden="true" />
             <AlertDescription>{getMinutesErrorMessage(download.error)}</AlertDescription>
           </Alert>
