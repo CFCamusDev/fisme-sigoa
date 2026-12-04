@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { MINUTES_EVIDENCE_MAX_IMAGE_BYTES, MINUTES_EVIDENCE_MAX_IMAGES } from '@sigoa/shared';
 import { describe, expect, it } from 'vitest';
 import { Minutes } from '../entities/minutes.js';
 import { MinutesContribution } from '../entities/minutes-contribution.js';
@@ -112,6 +113,8 @@ function createBaseMinutes(
   return minutes;
 }
 
+const EMPTY_EVIDENCES = { items: [], omittedCount: 0, isDraftPreview: false } as const;
+
 describe('buildMinutesRenderData (HU-047)', () => {
   it('maps scalars, collections and review signers with es-PE formatting', () => {
     const minutes = createBaseMinutes({ withReviewSnapshot: true });
@@ -140,7 +143,7 @@ describe('buildMinutesRenderData (HU-047)', () => {
       }),
     ];
 
-    const data = buildMinutesRenderData(minutes, contributions);
+    const data = buildMinutesRenderData(minutes, contributions, EMPTY_EVIDENCES);
 
     expect(data.scalars).toEqual({
       'minutes.number': 'AM-EPIS-01/2026',
@@ -186,7 +189,11 @@ describe('buildMinutesRenderData (HU-047)', () => {
       withReviewSnapshot: false,
     });
 
-    const data = buildMinutesRenderData(minutes, []);
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [],
+      omittedCount: 0,
+      isDraftPreview: true,
+    });
 
     expect(data.scalars['minutes.modality']).toBe('Presencial');
     expect(data.scalars['minutes.meetingUrl']).toBe('—');
@@ -245,11 +252,91 @@ describe('buildMinutesRenderData (HU-047)', () => {
     });
 
     const start = performance.now();
-    const data = buildMinutesRenderData(minutes, []);
+    const data = buildMinutesRenderData(minutes, [], EMPTY_EVIDENCES);
     const elapsedMs = performance.now() - start;
 
     expect(data.collections.results).toHaveLength(300);
     expect(data.scalars['minutes.modality']).toBe('Híbrida');
     expect(elapsedMs).toBeLessThan(500);
+  });
+
+  it('builds one row per frozen image with its caption and a data uri (CA3)', () => {
+    const minutes = createBaseMinutes({ withReviewSnapshot: true });
+    const imgBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [{ caption: 'Foto grupal', mimeType: 'image/jpeg', content: imgBytes }],
+      omittedCount: 0,
+      isDraftPreview: false,
+    });
+
+    expect(data.collections.evidence).toEqual([
+      {
+        caption: 'Foto grupal',
+        url: `data:image/jpeg;base64,${imgBytes.toString('base64')}`,
+      },
+    ]);
+  });
+
+  it('marks the evidences of a draft as preview (CA4)', () => {
+    const minutes = createBaseMinutes({ withReviewSnapshot: false });
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [{ caption: 'Captura 1', mimeType: 'image/png', content: pngBytes }],
+      omittedCount: 0,
+      isDraftPreview: true,
+    });
+
+    expect(data.collections.evidence).toHaveLength(2);
+    expect(data.collections.evidence[0]?.caption).toBe(
+      'Vista previa: el acta está en Borrador y las evidencias pueden cambiar.',
+    );
+    expect(data.collections.evidence[0]?.url).toMatch(/^data:image\/png;base64,/);
+    expect(data.collections.evidence[1]).toEqual({
+      caption: 'Captura 1',
+      url: `data:image/png;base64,${pngBytes.toString('base64')}`,
+    });
+  });
+
+  it('adds the omitted evidences notice (CA5)', () => {
+    const minutes = createBaseMinutes({ withReviewSnapshot: true });
+
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [],
+      omittedCount: 2,
+      isDraftPreview: false,
+    });
+
+    expect(data.collections.evidence).toEqual([
+      {
+        caption: '2 evidencia(s) no se incluyó(yeron) por superar el límite de cantidad o de peso.',
+        url: expect.stringMatching(/^data:image\/png;base64,/),
+      },
+    ]);
+  });
+
+  it('encodes 10 images of 3 MiB within 2 000 ms without non-data urls', () => {
+    const minutes = createBaseMinutes({ withReviewSnapshot: true });
+    const bigBuffer = Buffer.alloc(MINUTES_EVIDENCE_MAX_IMAGE_BYTES, 0x11);
+    const items = Array.from({ length: MINUTES_EVIDENCE_MAX_IMAGES }, (_, idx) => ({
+      caption: `Foto ${idx + 1}`,
+      mimeType: 'image/jpeg' as const,
+      content: bigBuffer,
+    }));
+
+    const start = performance.now();
+    const data = buildMinutesRenderData(minutes, [], {
+      items,
+      omittedCount: 0,
+      isDraftPreview: false,
+    });
+    const elapsedMs = performance.now() - start;
+
+    expect(data.collections.evidence).toHaveLength(MINUTES_EVIDENCE_MAX_IMAGES);
+    for (const row of data.collections.evidence) {
+      expect(row.url).toMatch(/^data:image\/jpeg;base64,/);
+    }
+    expect(elapsedMs).toBeLessThan(2_000);
   });
 });

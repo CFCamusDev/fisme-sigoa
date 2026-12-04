@@ -44,7 +44,11 @@ export class DownloadMinutesPdfUseCase {
       this.deps.templateReader.findVersionSummary(minutes.templateVersionId),
     ]);
 
-    const data = buildMinutesRenderData(minutes, contributions);
+    const data = buildMinutesRenderData(minutes, contributions, {
+      items: [],
+      omittedCount: 0,
+      isDraftPreview: false,
+    });
     const generated = await this.deps.pdfGenerator.generate({
       actorId: query.actorId,
       ip: query.ip,
