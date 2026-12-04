@@ -111,6 +111,12 @@
       "modules": ["auth"],
       "transversal": true
     },
+    "minutes-evidence.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones", "_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
     "minutes-sign.spec.ts": {
       "features": ["minutes", "sessions"],
       "routes": ["_app/sesiones_.$sessionId.acta"],
