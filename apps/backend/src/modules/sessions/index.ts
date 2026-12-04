@@ -201,6 +201,7 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
   const listSessionEvidencesUseCase = new ListSessionEvidencesUseCase({
     sessionRepository,
     evidenceRepository,
+    freezeChecker: deps.freezeChecker,
     permissionChecker: deps.permissionChecker,
   });
 
