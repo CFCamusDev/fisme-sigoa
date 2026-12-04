@@ -3592,6 +3592,77 @@
         }
       }
     },
+    "/minutes/{id}/pdf": {
+      "get": {
+        "tags": ["Actas"],
+        "summary": "Descargar acta en PDF",
+        "description": "Genera el PDF oficial del acta desde la versión de plantilla con la que fue creada (HU-047, RF-047, RS-002, RS-063, RNF-021, RNF-040). Registra la descarga en la auditoría (DOWNLOAD) y limita a una generación en vuelo por usuario (409). Requiere documento.descargar (GLOBAL).",
+        "operationId": "downloadMinutesPdf",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "description": "Identificador del acta."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF oficial del acta generado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string", "example": "no-store" },
+                "description": "Evita almacenar la descarga en caché."
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "example": "attachment; filename=\"acta-am-epis-01-2026-v1.pdf\""
+                },
+                "description": "Nombre de descarga del acta en PDF."
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador no válido o parámetros de consulta desconocidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso documento.descargar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Ya existe una descarga oficial en curso para este usuario.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/me/permissions": {
       "get": {
         "tags": ["Auth"],

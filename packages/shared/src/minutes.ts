@@ -275,3 +275,11 @@ export const correctMinutesBodySchema = z
   })
   .strict();
 export type CorrectMinutesBody = z.infer<typeof correctMinutesBodySchema>;
+
+/** `GET /minutes/:id/pdf`: parámetro de ruta para descargar el acta en PDF (RF-047). */
+export const downloadMinutesPdfParamsSchema = z.object({ id: idSchema }).strict();
+export type DownloadMinutesPdfParams = z.infer<typeof downloadMinutesPdfParamsSchema>;
+
+/** `GET /minutes/:id/pdf`: la consulta no admite parámetros. */
+export const downloadMinutesPdfQuerySchema = z.object({}).strict();
+export type DownloadMinutesPdfQuery = z.infer<typeof downloadMinutesPdfQuerySchema>;

@@ -11,6 +11,7 @@ import { useMinutesById } from '../hooks/use-minutes-by-id';
 import { useSessionMinutes } from '../hooks/use-session-minutes';
 import { getMinutesErrorMessage } from '../lib/minutes-error-message';
 import { GenerateMinutesButton } from './generate-minutes-button';
+import { MinutesDownloadPdfButton } from './minutes-download-pdf-button';
 import { MinutesView } from './minutes-view';
 
 export interface MinutesPageProps {
@@ -73,7 +74,18 @@ export function MinutesPage({ sessionId, minutesId }: MinutesPageProps) {
               ? `Acta N.° ${minutes.number}`
               : 'Genera el acta con los resultados de las encuestas cerradas.'
           }
-          actions={minutes ? <StatusBadge status={minutes.status} /> : undefined}
+          actions={
+            minutes ? (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <MinutesDownloadPdfButton
+                  minutesId={minutes.id}
+                  minutesNumber={minutes.number}
+                  templateVersionNumber={minutes.templateVersion.number}
+                />
+                <StatusBadge status={minutes.status} />
+              </div>
+            ) : undefined
+          }
         />
       </div>
 

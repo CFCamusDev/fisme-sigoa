@@ -1,5 +1,6 @@
 export * from './minutes-keys';
 export * from './use-correct-minutes';
+export * from './use-download-minutes-pdf';
 export * from './use-edit-minutes';
 export * from './use-generate-minutes';
 export * from './use-minutes-by-id';

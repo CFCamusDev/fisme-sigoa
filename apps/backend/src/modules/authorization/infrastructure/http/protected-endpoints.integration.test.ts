@@ -623,6 +623,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'acta.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/minutes/{id}/pdf',
+    requestPath: '/minutes/min-1/pdf',
+    requiredPermission: 'documento.descargar',
+  },
+  {
     method: 'delete',
     openApiPath: '/evidences/{id}',
     requestPath: '/evidences/ev-1',
