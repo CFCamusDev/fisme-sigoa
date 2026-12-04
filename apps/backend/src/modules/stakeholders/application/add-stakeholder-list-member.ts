@@ -77,7 +77,7 @@ export class AddStakeholderListMemberUseCase {
         after: member.snapshot(),
       });
 
-      return buildStakeholderListMemberDto(member);
+      return buildStakeholderListMemberDto(member, list.type);
     });
   }
 }
