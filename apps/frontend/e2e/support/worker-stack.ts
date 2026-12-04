@@ -148,6 +148,14 @@ async function tryStart(options: StartWorkerStackOptions): Promise<WorkerStack> 
     const chromiumPath =
       process.env['PUPPETEER_EXECUTABLE_PATH'] ||
       (() => {
+        const systemCandidates = [
+          '/usr/bin/google-chrome',
+          '/usr/bin/google-chrome-stable',
+          '/usr/bin/chromium',
+          '/usr/bin/chromium-browser',
+        ];
+        const foundSystem = systemCandidates.find((candidate) => fs.existsSync(candidate));
+        if (foundSystem) return foundSystem;
         const candidate = chromium.executablePath();
         return fs.existsSync(candidate) ? candidate : undefined;
       })();
