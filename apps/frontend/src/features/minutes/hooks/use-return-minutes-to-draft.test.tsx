@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
+import { sessionKeys } from '@/features/sessions';
 import { makeMinutes } from '../test/minutes-fixtures';
 import { minutesKeys } from './minutes-keys';
 import { useReturnMinutesToDraft } from './use-return-minutes-to-draft';
@@ -34,6 +35,7 @@ describe('useReturnMinutesToDraft (HU-044, T-044-08)', () => {
     });
     server.use(http.post('*/minutes/min-1/return', () => HttpResponse.json(returned)));
     const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(sessionKeys.evidences('sess-1'), { items: [] });
 
     const { result } = renderHook(() => useReturnMinutesToDraft('sess-1'), { wrapper });
     await act(async () => {
@@ -41,6 +43,7 @@ describe('useReturnMinutesToDraft (HU-044, T-044-08)', () => {
     });
 
     expect(queryClient.getQueryData(minutesKeys.bySession('sess-1'))).toEqual(returned);
+    expect(queryClient.getQueryState(sessionKeys.evidences('sess-1'))?.isInvalidated).toBe(true);
   });
 
   it('shares one in-flight request for repeated returns', async () => {

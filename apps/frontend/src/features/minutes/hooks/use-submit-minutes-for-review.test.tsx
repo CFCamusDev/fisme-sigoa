@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
+import { sessionKeys } from '@/features/sessions';
 import { makeMinutes } from '../test/minutes-fixtures';
 import { minutesKeys } from './minutes-keys';
 import { useSubmitMinutesForReview } from './use-submit-minutes-for-review';
@@ -35,6 +36,7 @@ describe('useSubmitMinutesForReview (HU-044, T-044-08)', () => {
     });
     server.use(http.post('*/minutes/min-1/review', () => HttpResponse.json(inReview)));
     const { queryClient, wrapper } = createWrapper();
+    queryClient.setQueryData(sessionKeys.evidences('sess-1'), { items: [] });
 
     const { result } = renderHook(() => useSubmitMinutesForReview('sess-1'), { wrapper });
     await act(async () => {
@@ -42,6 +44,7 @@ describe('useSubmitMinutesForReview (HU-044, T-044-08)', () => {
     });
 
     expect(queryClient.getQueryData(minutesKeys.bySession('sess-1'))).toEqual(inReview);
+    expect(queryClient.getQueryState(sessionKeys.evidences('sess-1'))?.isInvalidated).toBe(true);
   });
 
   it('shares one in-flight request for repeated submissions', async () => {

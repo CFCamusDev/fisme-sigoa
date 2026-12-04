@@ -19,6 +19,18 @@ import { MinutesReviewActions } from './minutes-review-actions';
 import { MinutesSignatureCard } from './minutes-signature-card';
 import { MinutesSignPanel } from './minutes-sign-panel';
 
+const SIZE_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${SIZE_FORMATTER.format(bytes)} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${SIZE_FORMATTER.format(bytes / 1024)} KB`;
+  }
+  return `${SIZE_FORMATTER.format(bytes / (1024 * 1024))} MB`;
+}
+
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   const headingId = useId();
   return (
@@ -151,6 +163,32 @@ export function MinutesView({ minutes, onCorrected }: MinutesViewProps) {
           </ul>
         </Section>
       )}
+
+      {(minutes.status === 'IN_REVIEW' || minutes.status === 'SIGNED') &&
+        minutes.reviewSnapshot &&
+        (minutes.reviewSnapshot.evidences.length > 0 ||
+          minutes.reviewSnapshot.omittedEvidenceCount > 0) && (
+          <Section title="Evidencias fotográficas">
+            {minutes.reviewSnapshot.evidences.length > 0 && (
+              <ul className="space-y-1 text-sm">
+                {minutes.reviewSnapshot.evidences.map((evidence) => (
+                  <li key={evidence.evidenceId} className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-medium text-foreground">{evidence.description}</span>
+                    <span className="text-muted-foreground">
+                      ({evidence.fileName}, {formatBytes(evidence.sizeBytes)})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {minutes.reviewSnapshot.omittedEvidenceCount > 0 && (
+              <p className="text-muted-foreground text-sm">
+                {minutes.reviewSnapshot.omittedEvidenceCount} evidencia(s) no se incluyó(yeron) en
+                el PDF por superar el límite de cantidad o de peso.
+              </p>
+            )}
+          </Section>
+        )}
 
       <Section title="Información general">
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
