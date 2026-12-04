@@ -225,6 +225,9 @@ describe('DeleteSessionEvidenceUseCase', () => {
       await harness();
     freezeChecker.findFrozenIds.mockResolvedValue(new Set(['ev-1']));
 
+    await expect(useCase.execute({ actorId: 'user-2', evidenceId: 'ev-1' })).rejects.toThrow(
+      'La evidencia forma parte de un acta en revisión o firmada',
+    );
     await expect(useCase.execute({ actorId: 'user-2', evidenceId: 'ev-1' })).rejects.toBeInstanceOf(
       SessionEvidenceFrozenError,
     );

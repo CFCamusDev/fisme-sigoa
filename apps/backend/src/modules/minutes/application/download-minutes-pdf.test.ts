@@ -3,7 +3,11 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import { ForbiddenError } from '../../../shared/errors/app-error.js';
 import { Minutes } from '../domain/entities/minutes.js';
 import { MinutesContribution } from '../domain/entities/minutes-contribution.js';
-import { MinutesIdNotFoundError } from '../domain/errors/index.js';
+import {
+  MinutesEvidenceIntegrityError,
+  MinutesEvidenceUnavailableError,
+  MinutesIdNotFoundError,
+} from '../domain/errors/index.js';
 import type {
   MinutesContributionRepository,
   MinutesPdfGenerator,
@@ -385,5 +389,47 @@ describe('DownloadMinutesPdfUseCase (T-047-07, RF-047)', () => {
         }),
       }),
     );
+  });
+
+  it('propagates 503 MinutesEvidenceUnavailableError without generating the pdf', async () => {
+    sessionEvidenceReader.listImages.mockResolvedValueOnce([
+      {
+        id: 'ev-1',
+        kind: 'PHOTO',
+        description: 'Foto',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 100,
+        sha256: 'a'.repeat(64),
+        createdAt: NOW,
+      },
+    ]);
+    sessionEvidenceReader.readContent.mockRejectedValueOnce(new MinutesEvidenceUnavailableError());
+
+    await expect(useCase.execute({ actorId: 'user-1', minutesId: 'min-1' })).rejects.toBeInstanceOf(
+      MinutesEvidenceUnavailableError,
+    );
+    expect(pdfGenerator.generate).not.toHaveBeenCalled();
+  });
+
+  it('propagates 502 MinutesEvidenceIntegrityError without generating the pdf', async () => {
+    sessionEvidenceReader.listImages.mockResolvedValueOnce([
+      {
+        id: 'ev-1',
+        kind: 'PHOTO',
+        description: 'Foto',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 100,
+        sha256: 'a'.repeat(64),
+        createdAt: NOW,
+      },
+    ]);
+    sessionEvidenceReader.readContent.mockRejectedValueOnce(new MinutesEvidenceIntegrityError());
+
+    await expect(useCase.execute({ actorId: 'user-1', minutesId: 'min-1' })).rejects.toBeInstanceOf(
+      MinutesEvidenceIntegrityError,
+    );
+    expect(pdfGenerator.generate).not.toHaveBeenCalled();
   });
 });

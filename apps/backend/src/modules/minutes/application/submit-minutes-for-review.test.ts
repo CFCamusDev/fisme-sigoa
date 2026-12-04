@@ -361,4 +361,13 @@ describe('SubmitMinutesForReviewUseCase', () => {
       { id: 'link-1', minutesId: 'min-1', evidenceId: 'ev-corr', order: 1 },
     ]);
   });
+
+  it('propagates reader errors without transitioning or auditing', async () => {
+    const { useCase, sessionEvidenceReader, minutesRepository, auditLogger } = setup();
+    sessionEvidenceReader.listImages.mockRejectedValueOnce(new Error('DB read error'));
+
+    await expect(useCase.execute(command)).rejects.toThrow('DB read error');
+    expect(minutesRepository.transition).not.toHaveBeenCalled();
+    expect(auditLogger.log).not.toHaveBeenCalled();
+  });
 });
