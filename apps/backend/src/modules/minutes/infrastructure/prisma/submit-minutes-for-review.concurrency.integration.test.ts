@@ -57,7 +57,9 @@ describe('SubmitMinutesForReviewUseCase concurrency (PostgreSQL real, HU-093)', 
     });
 
     for (let round = 0; round < 3; round += 1) {
-      const { sessionId, processExecutionId } = await createSessionFixture(prisma);
+      const { sessionId, processExecutionId } = await createSessionFixture(prisma, {
+        startTime: `10:0${round}`,
+      });
       const { programId } = await prisma.processExecution.findUniqueOrThrow({
         where: { id: processExecutionId },
         select: { programId: true },
@@ -101,7 +103,25 @@ describe('SubmitMinutesForReviewUseCase concurrency (PostgreSQL real, HU-093)', 
         },
       });
       const minutes = await createMinutesRow(prisma, { sessionId, programId });
-      const row = await prisma.minutes.findUniqueOrThrow({ where: { id: minutes.id } });
+      const row = await prisma.minutes.update({
+        where: { id: minutes.id },
+        data: {
+          content: {
+            schemaVersion: 1,
+            general: {
+              sessionDate: '2026-12-10',
+              startTime: '10:00',
+              modality: 'IN_PERSON',
+              meetingUrl: null,
+              recordingUrl: null,
+              convenedBy: 'Dirección EPIS',
+            },
+            agenda: [{ number: 1, item: 'Revisión' }],
+            attendees: [],
+            results: [],
+          },
+        },
+      });
 
       const results = await Promise.allSettled([
         useCase.execute({
