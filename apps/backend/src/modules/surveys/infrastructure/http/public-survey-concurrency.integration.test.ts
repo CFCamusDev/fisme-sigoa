@@ -7,6 +7,7 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import { createTestEnv } from '../../../../test/test-env.js';
+import { RESPONDENT_NOT_ELIGIBLE_MESSAGE } from '../../domain/errors/respondent-not-eligible-error.js';
 import { hashPublicTestToken, seedPublicSurveyFixture } from './public-survey-test-fixtures.js';
 
 describe('Public survey 50 concurrent responses (PostgreSQL real, HU-038, T-038-19, RNF-019)', () => {
@@ -140,4 +141,64 @@ describe('Public survey 50 concurrent responses (PostgreSQL real, HU-038, T-038-
       }),
     ).toBe(25);
   }, 15_000);
+
+  it('lets exactly one institution response win under concurrent session-link submissions', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const seeded = await seedPublicSurveyFixture(prisma, { suffix: `inst-${round}` });
+      const repDni = `7000090${round}`;
+      await prisma.stakeholder.create({
+        data: {
+          id: `stk-inst-${round}`,
+          kind: 'INSTITUTION',
+          fullName: `Tech Amazonas ${round} SAC`,
+          ruc: `2012345678${round}`,
+          status: 'ACTIVE',
+          createdBy: 'user-1',
+        },
+      });
+      await prisma.stakeholderListMember.create({
+        data: {
+          id: `mem-inst-${round}`,
+          listId: seeded.listId,
+          stakeholderId: `stk-inst-${round}`,
+          fullName: `Tech Amazonas ${round} SAC`,
+          institution: `Tech Amazonas ${round} SAC`,
+          representative: 'Carlos Mendoza',
+          representativeDni: repDni,
+          position: 'Gerencia TI',
+          createdBy: 'user-1',
+        },
+      });
+
+      const responses = await Promise.all(
+        Array.from({ length: 4 }, (_, idx) =>
+          request(app)
+            .post(`/public/session-surveys/${seeded.sessionLinkToken}/responses`)
+            .send({
+              declarationAccepted: true,
+              respondent: {
+                fullName: `Carlos Mendoza ${idx}`,
+                dni: repDni,
+                position: 'Gerente TI',
+              },
+              answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
+            }),
+        ),
+      );
+
+      const created = responses.filter((res) => res.status === 201);
+      const rejected = responses.filter((res) => res.status === 403);
+
+      expect(created).toHaveLength(1);
+      expect(rejected).toHaveLength(3);
+      for (const rej of rejected) {
+        expect((rej.body as { message?: string }).message).toBe(RESPONDENT_NOT_ELIGIBLE_MESSAGE);
+      }
+      expect(
+        await prisma.surveyResponse.count({
+          where: { surveyId: seeded.surveyId, listMemberId: `mem-inst-${round}` },
+        }),
+      ).toBe(1);
+    }
+  }, 5_000);
 });

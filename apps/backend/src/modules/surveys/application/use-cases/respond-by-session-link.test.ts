@@ -345,4 +345,126 @@ describe('RespondBySessionLinkUseCase (HU-038, T-038-24)', () => {
       }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
+
+  it('stores the response for the institution matched by its representative dni', async () => {
+    const {
+      useCase,
+      sessionLinkRepository,
+      surveyRepository,
+      surveyRespondentReader,
+      publicSurveyReader,
+      surveyResponseRepository,
+      invitationRepository,
+    } = buildSut();
+
+    sessionLinkRepository.findActiveByTokenHash.mockResolvedValue(makeSessionLink());
+    surveyRepository.findById.mockResolvedValue(makeSurvey('PUBLISHED'));
+    surveyRepository.findByIdForShare.mockResolvedValue(makeSurvey('PUBLISHED'));
+    surveyRespondentReader.findByDni.mockResolvedValue({
+      listMemberId: 'mem-emp-1',
+      fullName: 'Tech Amazonas SAC',
+      position: 'Gerencia TI',
+    });
+    publicSurveyReader.load.mockResolvedValue(makeContent());
+    surveyResponseRepository.create.mockResolvedValue({
+      id: 'resp-emp-1',
+      surveyId: 'survey-1',
+      listMemberId: 'mem-emp-1',
+      channel: 'SESSION_LINK',
+      invitationId: null,
+      respondentName: 'Carlos Mendoza',
+      respondentPosition: 'Gerente TI',
+      declarationAccepted: true,
+      submittedAt: NOW,
+    } as SurveyResponse);
+    invitationRepository.findBySurveyAndMember.mockResolvedValue(null);
+
+    const result = await useCase.execute({
+      token: 'link-1',
+      declarationAccepted: true,
+      respondent: {
+        fullName: 'Carlos Mendoza',
+        dni: '70000001',
+        position: 'Gerente TI',
+      },
+      answers: [{ questionId: 'q-oe1', scaleLevelId: 'lvl-4' }],
+    });
+
+    expect(result.submittedAt).toBe(NOW.toISOString());
+    expect(surveyRespondentReader.findByDni).toHaveBeenCalledWith('survey-1', '70000001');
+    expect(surveyResponseRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        surveyId: 'survey-1',
+        listMemberId: 'mem-emp-1',
+        channel: 'SESSION_LINK',
+        respondentName: 'Carlos Mendoza',
+        respondentPosition: 'Gerente TI',
+      }),
+    );
+  });
+
+  it('rejects an unknown dni and an institution that already answered with the same error', async () => {
+    const {
+      useCase,
+      sessionLinkRepository,
+      surveyRepository,
+      surveyRespondentReader,
+      publicSurveyReader,
+      surveyResponseRepository,
+    } = buildSut();
+
+    sessionLinkRepository.findActiveByTokenHash.mockResolvedValue(makeSessionLink());
+    surveyRepository.findById.mockResolvedValue(makeSurvey('PUBLISHED'));
+    surveyRepository.findByIdForShare.mockResolvedValue(makeSurvey('PUBLISHED'));
+    surveyRespondentReader.findByDni.mockResolvedValueOnce(null);
+
+    let unknownError: unknown;
+    try {
+      await useCase.execute({
+        token: 'link-1',
+        declarationAccepted: true,
+        respondent: {
+          fullName: 'Persona Ajena',
+          dni: '79999999',
+          position: 'Invitado',
+        },
+        answers: [{ questionId: 'q-oe1', scaleLevelId: 'lvl-4' }],
+      });
+    } catch (error) {
+      unknownError = error;
+    }
+
+    surveyRespondentReader.findByDni.mockResolvedValueOnce({
+      listMemberId: 'mem-emp-1',
+      fullName: 'Tech Amazonas SAC',
+      position: 'Gerencia TI',
+    });
+    publicSurveyReader.load.mockResolvedValue(makeContent());
+    surveyResponseRepository.create.mockRejectedValueOnce(new AlreadyAnsweredError());
+
+    let duplicateError: unknown;
+    try {
+      await useCase.execute({
+        token: 'link-1',
+        declarationAccepted: true,
+        respondent: {
+          fullName: 'Carlos Mendoza',
+          dni: '70000001',
+          position: 'Gerente TI',
+        },
+        answers: [{ questionId: 'q-oe1', scaleLevelId: 'lvl-4' }],
+      });
+    } catch (error) {
+      duplicateError = error;
+    }
+
+    expect(unknownError).toBeInstanceOf(RespondentNotEligibleError);
+    expect(duplicateError).toBeInstanceOf(RespondentNotEligibleError);
+    expect((unknownError as RespondentNotEligibleError).message).toBe(
+      RESPONDENT_NOT_ELIGIBLE_MESSAGE,
+    );
+    expect((duplicateError as RespondentNotEligibleError).message).toBe(
+      RESPONDENT_NOT_ELIGIBLE_MESSAGE,
+    );
+  });
 });
