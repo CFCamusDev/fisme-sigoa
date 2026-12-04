@@ -18,7 +18,7 @@ function makeValidPng(fillByte: number): Buffer {
   for (let y = 0; y < height; y += 1) {
     raw[y * stride] = 0;
   }
-  const idat = zlib.deflateSync(raw);
+  const idat = zlib.deflateSync(raw, { level: 0 });
   const crcTable = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
     let c = n;
