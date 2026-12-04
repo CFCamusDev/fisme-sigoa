@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { MinutesDto } from '@sigoa/shared';
 import type { AuditLogger } from '../../../shared/audit/audit-logger.js';
 import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
@@ -8,13 +9,16 @@ import {
   MinutesNotDraftError,
   MinutesStaleError,
 } from '../domain/errors/index.js';
+import { selectMinutesEvidenceImages } from '../domain/policies/select-minutes-evidence-images.js';
 import type {
   MinutesCommitteeReader,
   MinutesContributionRepository,
+  MinutesEvidenceRepository,
   MinutesPermissionChecker,
   MinutesRepository,
   MinutesSourceReader,
   MinutesTemplateReader,
+  SessionEvidenceReader,
 } from '../domain/ports/index.js';
 import { buildMinutesDto } from './minutes-dto.js';
 import type { SubmitMinutesForReviewCommand } from './submit-minutes-for-review.types.js';
@@ -25,9 +29,12 @@ export interface SubmitMinutesForReviewDependencies {
   readonly sourceReader: MinutesSourceReader;
   readonly templateReader: MinutesTemplateReader;
   readonly committeeReader: MinutesCommitteeReader;
+  readonly sessionEvidenceReader: Pick<SessionEvidenceReader, 'listImages'>;
+  readonly minutesEvidenceRepository: Pick<MinutesEvidenceRepository, 'insertMany'>;
   readonly permissionChecker: MinutesPermissionChecker;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
+  readonly idGenerator?: () => string;
   readonly clock?: () => Date;
 }
 
@@ -37,9 +44,11 @@ export interface SubmitMinutesForReviewDependencies {
  * si dos envíos parten del mismo estado/`updatedAt`, solo uno gana y el otro recibe 409.
  */
 export class SubmitMinutesForReviewUseCase {
+  private readonly idGenerator: () => string;
   private readonly clock: () => Date;
 
   constructor(private readonly deps: SubmitMinutesForReviewDependencies) {
+    this.idGenerator = deps.idGenerator ?? randomUUID;
     this.clock = deps.clock ?? (() => new Date());
   }
 
@@ -76,8 +85,16 @@ export class SubmitMinutesForReviewUseCase {
         throw new MinutesCommitteeNotInForceError();
       }
 
+      const rawImages = await this.deps.sessionEvidenceReader.listImages(minutes.sessionId);
+      const selectedEvidences = selectMinutesEvidenceImages(rawImages);
+
       const updated = minutes.submitForReview(
-        { committeeId: committee.committeeId, signers: committee.members },
+        {
+          committeeId: committee.committeeId,
+          signers: committee.members,
+          evidences: selectedEvidences.included,
+          omittedEvidenceCount: selectedEvidences.omittedCount,
+        },
         this.clock(),
       );
 
@@ -89,6 +106,15 @@ export class SubmitMinutesForReviewUseCase {
       if (!saved) {
         throw new MinutesStaleError();
       }
+
+      await this.deps.minutesEvidenceRepository.insertMany(
+        selectedEvidences.included.map((item) => ({
+          id: this.idGenerator(),
+          minutesId: minutes.id,
+          evidenceId: item.evidenceId,
+          order: item.order,
+        })),
+      );
 
       const [contributions, template] = await Promise.all([
         this.deps.contributionRepository.listByMinutesId(minutes.id),
@@ -110,6 +136,7 @@ export class SubmitMinutesForReviewUseCase {
           status: minutes.status,
           ...(minutes.returnComment !== null ? { returnComment: minutes.returnComment } : {}),
           signers: [],
+          evidenceCount: 0,
         },
         after: {
           status: updated.status,
@@ -117,6 +144,8 @@ export class SubmitMinutesForReviewUseCase {
             fullName: signer.fullName,
             position: signer.position,
           })),
+          evidenceCount: selectedEvidences.included.length,
+          omittedEvidenceCount: selectedEvidences.omittedCount,
         },
       });
 

@@ -15,11 +15,14 @@ import type {
   MinutesCommitteeInForce,
   MinutesCommitteeReader,
   MinutesContributionRepository,
+  MinutesEvidenceRepository,
   MinutesPermissionChecker,
   MinutesRepository,
   MinutesSource,
   MinutesSourceReader,
   MinutesTemplateReader,
+  SessionEvidenceImageMetadata,
+  SessionEvidenceReader,
 } from '../domain/ports/index.js';
 import { SubmitMinutesForReviewUseCase } from './submit-minutes-for-review.js';
 
@@ -31,6 +34,7 @@ const TEMPLATE = { id: 'tv-1', number: 2, templateCode: 'ACTA', templateName: 'A
 function buildMinutes(
   status: MinutesStatus = 'DRAFT',
   returnComment: string | null = null,
+  correctedMinutesId: string | null = null,
 ): Minutes {
   return Minutes.restore({
     id: 'min-1',
@@ -58,8 +62,8 @@ function buildMinutes(
     reviewSnapshot: null,
     returnComment,
     signature: null,
-    correctedMinutesId: null,
-    correctionReason: null,
+    correctedMinutesId,
+    correctionReason: correctedMinutesId ? 'Corrección de datos' : null,
     replacedByMinutesId: null,
     createdBy: 'user-1',
     createdAt: CREATED,
@@ -100,6 +104,7 @@ function setup(
     minutes?: Minutes | null;
     executionStatus?: string;
     committee?: MinutesCommitteeInForce | null;
+    evidences?: readonly SessionEvidenceImageMetadata[];
     transitionSaved?: boolean;
   } = {},
 ) {
@@ -108,6 +113,8 @@ function setup(
   const sourceReader = mock<MinutesSourceReader>();
   const templateReader = mock<MinutesTemplateReader>();
   const committeeReader = mock<MinutesCommitteeReader>();
+  const sessionEvidenceReader = mock<Pick<SessionEvidenceReader, 'listImages'>>();
+  const minutesEvidenceRepository = mock<Pick<MinutesEvidenceRepository, 'insertMany'>>();
   const permissionChecker = mock<MinutesPermissionChecker>();
   const auditLogger = mock<AuditLogger>();
   const unitOfWork: UnitOfWork = { run: vi.fn(async (work) => await work()) };
@@ -122,16 +129,22 @@ function setup(
   committeeReader.findInForce.mockResolvedValue(
     options.committee === undefined ? COMMITTEE : options.committee,
   );
+  sessionEvidenceReader.listImages.mockResolvedValue(options.evidences ?? []);
+  minutesEvidenceRepository.insertMany.mockResolvedValue();
 
+  let seq = 0;
   const useCase = new SubmitMinutesForReviewUseCase({
     minutesRepository,
     contributionRepository,
     sourceReader,
     templateReader,
     committeeReader,
+    sessionEvidenceReader,
+    minutesEvidenceRepository,
     permissionChecker,
     unitOfWork,
     auditLogger,
+    idGenerator: () => `link-${++seq}`,
     clock: () => NOW,
   });
 
@@ -139,6 +152,8 @@ function setup(
     useCase,
     minutesRepository,
     committeeReader,
+    sessionEvidenceReader,
+    minutesEvidenceRepository,
     permissionChecker,
     auditLogger,
   };
@@ -185,13 +200,20 @@ describe('SubmitMinutesForReviewUseCase', () => {
         entityId: 'min-1',
         actor: 'user-2',
         ip: '127.0.0.1',
-        before: { status: 'DRAFT', returnComment: 'Corregir punto 1', signers: [] },
+        before: {
+          status: 'DRAFT',
+          returnComment: 'Corregir punto 1',
+          signers: [],
+          evidenceCount: 0,
+        },
         after: {
           status: 'IN_REVIEW',
           signers: [
             { fullName: 'Dra. Ana Paredes', position: 'PRESIDENT' },
             { fullName: 'Ing. Carlos Vega', position: 'MEMBER' },
           ],
+          evidenceCount: 0,
+          omittedEvidenceCount: 0,
         },
       }),
     );
@@ -252,9 +274,91 @@ describe('SubmitMinutesForReviewUseCase', () => {
   );
 
   it('throws MinutesStaleError without auditing when conditional transition returns false', async () => {
-    const { useCase, auditLogger } = setup({ transitionSaved: false });
+    const { useCase, minutesEvidenceRepository, auditLogger } = setup({ transitionSaved: false });
 
     await expect(useCase.execute(command)).rejects.toBeInstanceOf(MinutesStaleError);
+    expect(minutesEvidenceRepository.insertMany).not.toHaveBeenCalled();
     expect(auditLogger.log).not.toHaveBeenCalled();
+  });
+
+  it('freezes the image evidences in the review snapshot with the signers (CA1, CA5)', async () => {
+    const evidences: SessionEvidenceImageMetadata[] = [
+      {
+        id: 'ev-1',
+        kind: 'PHOTO',
+        description: 'Foto de la reunión',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 2048,
+        sha256: 'a'.repeat(64),
+        createdAt: new Date('2026-12-10T10:00:00.000Z'),
+      },
+      {
+        id: 'ev-heavy',
+        kind: 'SCREENSHOT',
+        description: 'Captura pesada',
+        fileName: 'pesada.png',
+        mimeType: 'image/png',
+        sizeBytes: 5 * 1024 * 1024,
+        sha256: 'b'.repeat(64),
+        createdAt: new Date('2026-12-10T10:05:00.000Z'),
+      },
+    ];
+    const { useCase, minutesRepository, minutesEvidenceRepository, auditLogger } = setup({
+      evidences,
+    });
+
+    await useCase.execute(command);
+
+    const submitted = minutesRepository.transition.mock.calls[0]?.[0];
+    expect(submitted?.reviewSnapshot?.evidences).toEqual([
+      {
+        evidenceId: 'ev-1',
+        order: 1,
+        kind: 'PHOTO',
+        description: 'Foto de la reunión',
+        fileName: 'foto.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 2048,
+        sha256: 'a'.repeat(64),
+      },
+    ]);
+    expect(submitted?.reviewSnapshot?.omittedEvidenceCount).toBe(1);
+    expect(minutesEvidenceRepository.insertMany).toHaveBeenCalledWith([
+      { id: 'link-1', minutesId: 'min-1', evidenceId: 'ev-1', order: 1 },
+    ]);
+    expect(auditLogger.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        after: expect.objectContaining({ evidenceCount: 1, omittedEvidenceCount: 1 }),
+      }),
+    );
+  });
+
+  it('freezes the current session evidences for a correction minutes (CA8)', async () => {
+    const evidences: SessionEvidenceImageMetadata[] = [
+      {
+        id: 'ev-corr',
+        kind: 'SCREENSHOT',
+        description: 'Captura nueva',
+        fileName: 'nueva.png',
+        mimeType: 'image/png',
+        sizeBytes: 1024,
+        sha256: 'c'.repeat(64),
+        createdAt: new Date('2026-12-10T11:00:00.000Z'),
+      },
+    ];
+    const { useCase, minutesRepository, minutesEvidenceRepository } = setup({
+      minutes: buildMinutes('DRAFT', null, 'min-orig'),
+      evidences,
+    });
+
+    await useCase.execute(command);
+
+    const submitted = minutesRepository.transition.mock.calls[0]?.[0];
+    expect(submitted?.reviewSnapshot?.evidences).toHaveLength(1);
+    expect(submitted?.reviewSnapshot?.evidences?.[0]?.evidenceId).toBe('ev-corr');
+    expect(minutesEvidenceRepository.insertMany).toHaveBeenCalledWith([
+      { id: 'link-1', minutesId: 'min-1', evidenceId: 'ev-corr', order: 1 },
+    ]);
   });
 });

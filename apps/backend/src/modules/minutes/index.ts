@@ -34,9 +34,11 @@ import {
 import { PrismaMinutesCatalogReader } from './infrastructure/prisma/prisma-minutes-catalog-reader.js';
 import { PrismaMinutesCommitteeReader } from './infrastructure/prisma/prisma-minutes-committee-reader.js';
 import { PrismaMinutesContributionRepository } from './infrastructure/prisma/prisma-minutes-contribution-repository.js';
+import { PrismaMinutesEvidenceRepository } from './infrastructure/prisma/prisma-minutes-evidence-repository.js';
 import { PrismaMinutesRepository } from './infrastructure/prisma/prisma-minutes-repository.js';
 import { PrismaMinutesSourceReader } from './infrastructure/prisma/prisma-minutes-source-reader.js';
 import { PrismaMinutesTemplateReader } from './infrastructure/prisma/prisma-minutes-template-reader.js';
+import { PrismaSessionEvidenceReader } from './infrastructure/prisma/prisma-session-evidence-reader.js';
 import { FileStorageMinutesSignedFileStorage } from './infrastructure/storage/file-storage-minutes-signed-file-storage.js';
 
 export interface MinutesModuleDependencies {
@@ -71,6 +73,8 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
   const committeeReader = new PrismaMinutesCommitteeReader(deps.dbProvider);
   const minutesRepository = new PrismaMinutesRepository(deps.dbProvider);
   const contributionRepository = new PrismaMinutesContributionRepository(deps.dbProvider);
+  const minutesEvidenceRepository = new PrismaMinutesEvidenceRepository(deps.dbProvider);
+  const sessionEvidenceReader = new PrismaSessionEvidenceReader(deps.dbProvider, deps.fileStorage);
 
   const generateMinutesUseCase = new GenerateMinutesUseCase({
     sourceReader,
@@ -107,6 +111,8 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     sourceReader,
     templateReader,
     committeeReader,
+    sessionEvidenceReader,
+    minutesEvidenceRepository,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
