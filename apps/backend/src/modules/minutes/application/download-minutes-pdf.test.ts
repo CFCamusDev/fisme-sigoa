@@ -21,7 +21,7 @@ function createMinutesFixture(templateVersionId = 'tv-acta-2'): Minutes {
     id: 'min-1',
     sessionId: 'sess-1',
     programId: 'prog-1',
-    number: MinutesNumber.fromSequence(2026, 1),
+    number: MinutesNumber.of({ programCode: 'EPIS', year: 2026, sequence: 1 }),
     templateVersionId,
     content: {
       schemaVersion: 1,
