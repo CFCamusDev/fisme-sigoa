@@ -59,9 +59,8 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
       await prisma.qualityCommittee.create({
         data: {
           programId,
-          name: `Comité Carrera R${round}`,
-          validFrom: new Date('2026-01-01T00:00:00.000Z'),
-          validTo: new Date('2026-12-31T00:00:00.000Z'),
+          periodStart: new Date('2026-01-01T00:00:00.000Z'),
+          periodEnd: new Date('2026-12-31T00:00:00.000Z'),
           createdBy: actor.user.id,
           members: {
             create: [
