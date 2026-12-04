@@ -1,11 +1,17 @@
+import type { FrozenMinutesEvidenceMetadata } from '@sigoa/shared';
 import { MinutesIdNotFoundError } from '../domain/errors/index.js';
-import { buildMinutesRenderData } from '../domain/policies/build-minutes-render-data.js';
+import {
+  buildMinutesRenderData,
+  type MinutesRenderEvidenceItem,
+} from '../domain/policies/build-minutes-render-data.js';
+import { selectMinutesEvidenceImages } from '../domain/policies/select-minutes-evidence-images.js';
 import type {
   MinutesContributionRepository,
   MinutesPdfGenerator,
   MinutesPermissionChecker,
   MinutesRepository,
   MinutesTemplateReader,
+  SessionEvidenceReader,
 } from '../domain/ports/index.js';
 import type {
   DownloadMinutesPdfQuery,
@@ -16,6 +22,7 @@ export interface DownloadMinutesPdfDependencies {
   readonly minutesRepository: MinutesRepository;
   readonly contributionRepository: MinutesContributionRepository;
   readonly templateReader: MinutesTemplateReader;
+  readonly sessionEvidenceReader: SessionEvidenceReader;
   readonly permissionChecker: MinutesPermissionChecker;
   readonly pdfGenerator: MinutesPdfGenerator;
 }
@@ -44,10 +51,44 @@ export class DownloadMinutesPdfUseCase {
       this.deps.templateReader.findVersionSummary(minutes.templateVersionId),
     ]);
 
+    const isDraftPreview = minutes.status === 'DRAFT';
+    let selectedEvidences: readonly FrozenMinutesEvidenceMetadata[];
+    let baseOmittedCount: number;
+
+    if (isDraftPreview) {
+      const rawImages = await this.deps.sessionEvidenceReader.listImages(minutes.sessionId);
+      const selected = selectMinutesEvidenceImages(rawImages);
+      selectedEvidences = selected.included;
+      baseOmittedCount = selected.omittedCount;
+    } else {
+      selectedEvidences = minutes.reviewSnapshot?.evidences ?? [];
+      baseOmittedCount = minutes.reviewSnapshot?.omittedEvidenceCount ?? 0;
+    }
+
+    const renderEvidenceItems: MinutesRenderEvidenceItem[] = [];
+    let missingCount = 0;
+    if (selectedEvidences.length > 0) {
+      const { items: downloaded, missingIds } =
+        await this.deps.sessionEvidenceReader.readContent(selectedEvidences);
+      const contentById = new Map(downloaded.map((entry) => [entry.evidenceId, entry]));
+      for (const meta of selectedEvidences) {
+        const entry = contentById.get(meta.evidenceId);
+        if (entry) {
+          renderEvidenceItems.push({
+            caption: meta.description,
+            mimeType: entry.mimeType,
+            content: entry.content,
+          });
+        }
+      }
+      missingCount = missingIds.length;
+    }
+
+    const totalOmitted = baseOmittedCount + missingCount;
     const data = buildMinutesRenderData(minutes, contributions, {
-      items: [],
-      omittedCount: 0,
-      isDraftPreview: false,
+      items: renderEvidenceItems,
+      omittedCount: totalOmitted,
+      isDraftPreview,
     });
     const generated = await this.deps.pdfGenerator.generate({
       actorId: query.actorId,
@@ -62,6 +103,8 @@ export class DownloadMinutesPdfUseCase {
           number: minutes.number,
           status: minutes.status,
           templateVersion: templateSummary?.number ?? minutes.templateVersionId,
+          evidences: renderEvidenceItems.length,
+          omittedEvidences: totalOmitted,
         },
       },
     });

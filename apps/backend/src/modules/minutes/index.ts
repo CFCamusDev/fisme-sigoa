@@ -163,6 +163,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     minutesRepository,
     contributionRepository,
     templateReader,
+    sessionEvidenceReader,
     permissionChecker: deps.permissionChecker,
     pdfGenerator: deps.pdfGenerator,
   });
