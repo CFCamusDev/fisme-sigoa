@@ -51,7 +51,9 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
     });
 
     for (let round = 0; round < 5; round += 1) {
-      const { sessionId, processExecutionId } = await createSessionFixture(prisma);
+      const { sessionId, processExecutionId } = await createSessionFixture(prisma, {
+        startTime: `10:0${round}`,
+      });
       const { programId } = await prisma.processExecution.findUniqueOrThrow({
         where: { id: processExecutionId },
         select: { programId: true },
@@ -100,7 +102,25 @@ describe('SubmitMinutesForReview vs DeleteSessionEvidence race (PostgreSQL real,
         },
       });
       const minutes = await createMinutesRow(prisma, { sessionId, programId });
-      const minutesRow = await prisma.minutes.findUniqueOrThrow({ where: { id: minutes.id } });
+      const minutesRow = await prisma.minutes.update({
+        where: { id: minutes.id },
+        data: {
+          content: {
+            schemaVersion: 1,
+            general: {
+              sessionDate: '2026-12-10',
+              startTime: '10:00',
+              modality: 'IN_PERSON',
+              meetingUrl: null,
+              recordingUrl: null,
+              convenedBy: 'Dirección EPIS',
+            },
+            agenda: [{ number: 1, item: 'Revisión' }],
+            attendees: [],
+            results: [],
+          },
+        },
+      });
 
       const [submitRes, deleteRes] = await Promise.all([
         request(app)
