@@ -81,7 +81,8 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
     deps.controller.editMinutes,
   );
 
-  // POST /minutes/:id/review (HU-044, CA1, RF-044, RS-002, RS-020, RS-034, RNF-008, RNF-009)
+  // POST /minutes/:id/review (HU-044, CA1, HU-093, CA1, CA8, RF-044, RS-002, RS-020, RS-034, RNF-008, RNF-009)
+  // Congela firmantes, resultados y metadatos de evidencias de imagen (409 si está desactualizada o proceso cerrado)
   router.post(
     '/:id/review',
     deps.authenticate,
@@ -132,8 +133,9 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
     deps.controller.correctMinutes,
   );
 
-  // GET /minutes/:id/pdf (HU-047, CA1, RF-047, RS-002, RS-063, RNF-008, RNF-009)
+  // GET /minutes/:id/pdf (HU-047, CA1, HU-093, CA3-CA7, RF-047, RS-002, RS-063, RS-072, RNF-008, RNF-009)
   // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controlador
+  // Respuestas por evidencia: 502 si falla el hash SHA-256; 503 si el almacén no está disponible
   router.get(
     '/:id/pdf',
     deps.authenticate,
