@@ -3525,6 +3525,21 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       );
     });
 
+    it('documents GET /minutes/{id}/pdf with binary pdf response and error codes (HU-047)', () => {
+      const op = spec.paths['/minutes/{id}/pdf']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.operationId).toBe('downloadMinutesPdf');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.responses['200']?.content['application/pdf']?.schema).toMatchObject({
+        type: 'string',
+        format: 'binary',
+      });
+      for (const code of ['200', '400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+    });
+
     it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
       const op = spec.paths['/surveys/{id}/participation']?.get;
 
