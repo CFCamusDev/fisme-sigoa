@@ -1,3 +1,4 @@
+import type { FrozenMinutesEvidenceMetadata } from '@sigoa/shared';
 import { InvalidMinutesDataError } from '../errors/invalid-minutes-data-error.js';
 import { MinutesCommitteeNotInForceError } from '../errors/minutes-committee-not-in-force-error.js';
 import { MinutesNotDraftError } from '../errors/minutes-not-draft-error.js';
@@ -19,12 +20,14 @@ export interface MinutesReviewSigner {
   readonly userId: string | null;
 }
 
-/** Snapshot inmutable de firmantes y resultados congelado al enviar el acta a revisión (RF-044, RS-034). */
+/** Snapshot inmutable de firmantes, resultados y evidencias congelado al enviar el acta a revisión (RF-044, RS-034, HU-093). */
 export interface MinutesReviewSnapshot {
   readonly frozenAt: string;
   readonly committeeId: string;
   readonly signers: readonly MinutesReviewSigner[];
   readonly results: readonly MinutesSurveyResults[];
+  readonly evidences?: readonly FrozenMinutesEvidenceMetadata[];
+  readonly omittedEvidenceCount?: number;
 }
 
 /** Archivo PDF firmado, tal como lo guardó el almacén (el hash SHA-256 es de los bytes subidos). */
@@ -52,6 +55,8 @@ export interface SignMinutesInput {
 export interface SubmitMinutesForReviewInput {
   readonly committeeId: string;
   readonly signers: readonly MinutesReviewSigner[];
+  readonly evidences?: readonly FrozenMinutesEvidenceMetadata[];
+  readonly omittedEvidenceCount?: number;
 }
 
 export interface MinutesProps {
@@ -201,6 +206,8 @@ export class Minutes {
         committeeId: input.committeeId,
         signers: input.signers.map((signer) => ({ ...signer })),
         results: structuredClone(this.props.content.results),
+        evidences: (input.evidences ?? []).map((item) => ({ ...item })),
+        omittedEvidenceCount: input.omittedEvidenceCount ?? 0,
       },
       returnComment: null,
       updatedAt: now,

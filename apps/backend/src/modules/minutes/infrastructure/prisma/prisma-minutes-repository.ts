@@ -48,6 +48,19 @@ type MinutesRow = {
   updatedAt: Date;
 };
 
+function restoreReviewSnapshot(raw: unknown): MinutesReviewSnapshot | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const snapshot = raw as MinutesReviewSnapshot;
+  return {
+    ...snapshot,
+    evidences: Array.isArray(snapshot.evidences) ? snapshot.evidences : [],
+    omittedEvidenceCount:
+      typeof snapshot.omittedEvidenceCount === 'number' ? snapshot.omittedEvidenceCount : 0,
+  };
+}
+
 function toDomain(row: MinutesRow): Minutes {
   return Minutes.restore({
     id: row.id,
@@ -59,7 +72,7 @@ function toDomain(row: MinutesRow): Minutes {
     status: row.status,
     templateVersionId: row.templateVersionId,
     content: row.content as MinutesContent,
-    reviewSnapshot: (row.reviewSnapshot as MinutesReviewSnapshot | null) ?? null,
+    reviewSnapshot: restoreReviewSnapshot(row.reviewSnapshot),
     returnComment: row.returnComment,
     signature:
       row.signedAt && row.signedBy && row.signedFile
