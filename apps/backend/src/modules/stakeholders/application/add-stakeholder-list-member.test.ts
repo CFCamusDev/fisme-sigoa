@@ -79,6 +79,7 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
       listId: 'list-1',
       stakeholderId: 'stk-1',
       representative: '  Carlos Mendoza  ',
+      representativeDni: '70000001',
       actorId: 'user-1',
       ip: '10.0.0.1',
     });
@@ -98,6 +99,7 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
       position: 'Gerente General',
       graduationYear: null,
       cycle: null,
+      missingRepresentativeDni: false,
       createdAt: NOW.toISOString(),
     });
     expect(stakeholderListMemberRepository.add).toHaveBeenCalledTimes(1);
