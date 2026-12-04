@@ -22,20 +22,40 @@ describe('PrismaMinutesEvidenceRepository (PostgreSQL real, HU-093, CA1)', () =>
 
     const ev1 = await prisma.evidence.create({
       data: {
-        sessionId,
+        session: { connect: { id: sessionId } },
         kind: 'PHOTO',
         fileName: 'foto1.jpg',
         description: 'Foto 1',
         uploadedBy: 'user-1',
+        storedFile: {
+          create: {
+            provider: 'in-memory',
+            publicId: 'repo-ev-1',
+            url: 'memory://repo-ev-1',
+            mimeType: 'image/jpeg',
+            sizeBytes: 100,
+            sha256: 'a'.repeat(64),
+          },
+        },
       },
     });
     const ev2 = await prisma.evidence.create({
       data: {
-        sessionId,
+        session: { connect: { id: sessionId } },
         kind: 'SCREENSHOT',
         fileName: 'captura.png',
         description: 'Captura 2',
         uploadedBy: 'user-1',
+        storedFile: {
+          create: {
+            provider: 'in-memory',
+            publicId: 'repo-ev-2',
+            url: 'memory://repo-ev-2',
+            mimeType: 'image/png',
+            sizeBytes: 200,
+            sha256: 'b'.repeat(64),
+          },
+        },
       },
     });
 
@@ -64,20 +84,40 @@ describe('PrismaMinutesEvidenceRepository (PostgreSQL real, HU-093, CA1)', () =>
     const minutes = await createMinutesRow(prisma, { sessionId });
     const ev1 = await prisma.evidence.create({
       data: {
-        sessionId,
+        session: { connect: { id: sessionId } },
         kind: 'PHOTO',
         fileName: 'foto1.jpg',
         description: 'Foto 1',
         uploadedBy: 'user-1',
+        storedFile: {
+          create: {
+            provider: 'in-memory',
+            publicId: 'repo-ev-3',
+            url: 'memory://repo-ev-3',
+            mimeType: 'image/jpeg',
+            sizeBytes: 100,
+            sha256: 'c'.repeat(64),
+          },
+        },
       },
     });
     const ev2 = await prisma.evidence.create({
       data: {
-        sessionId,
+        session: { connect: { id: sessionId } },
         kind: 'PHOTO',
         fileName: 'foto2.jpg',
         description: 'Foto 2',
         uploadedBy: 'user-1',
+        storedFile: {
+          create: {
+            provider: 'in-memory',
+            publicId: 'repo-ev-4',
+            url: 'memory://repo-ev-4',
+            mimeType: 'image/jpeg',
+            sizeBytes: 100,
+            sha256: 'd'.repeat(64),
+          },
+        },
       },
     });
 
