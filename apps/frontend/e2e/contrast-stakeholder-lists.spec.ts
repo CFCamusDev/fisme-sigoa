@@ -60,8 +60,8 @@ test.describe('Color Contrast Accessibility (WCAG 2.1 AA) — Stakeholder Lists'
     await expectNoContrastViolations(page, { context: 'stakeholder-lists-picker-desktop' });
 
     await page.getByRole('button', { name: 'Agregar Tech Amazonas SAC a la lista' }).click();
-    await page.getByLabel(/Representante legal/i).fill('Carlos Mendoza');
-    await page.getByLabel(/DNI del representante legal/i).fill('70000001');
+    await page.getByLabel('Representante legal', { exact: true }).fill('Carlos Mendoza');
+    await page.getByLabel('DNI del representante legal', { exact: true }).fill('70000001');
     await Promise.all([
       page.waitForResponse(
         (res) =>

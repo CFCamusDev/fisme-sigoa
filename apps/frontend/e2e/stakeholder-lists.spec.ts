@@ -79,8 +79,8 @@ test.describe('Stakeholder Lists Flow (HU-022, T-022-29, CA1, CA2, CA3)', () => 
 
     // Intento con empleador sin sector -> muestra campo faltante (CA2)
     await page.getByRole('button', { name: 'Agregar Empresa Sin Sector SAC a la lista' }).click();
-    await page.getByLabel(/Representante legal/i).fill('Luis Diaz');
-    await page.getByLabel(/DNI del representante legal/i).fill('70000002');
+    await page.getByLabel('Representante legal', { exact: true }).fill('Luis Diaz');
+    await page.getByLabel('DNI del representante legal', { exact: true }).fill('70000002');
     await Promise.all([
       page.waitForResponse(
         (res) =>
@@ -99,8 +99,8 @@ test.describe('Stakeholder Lists Flow (HU-022, T-022-29, CA1, CA2, CA3)', () => 
 
     // Agregar empleador completo (CA1)
     await page.getByRole('button', { name: 'Agregar Tech Amazonas SAC a la lista' }).click();
-    await page.getByLabel(/Representante legal/i).fill('Carlos Mendoza');
-    await page.getByLabel(/DNI del representante legal/i).fill('70000001');
+    await page.getByLabel('Representante legal', { exact: true }).fill('Carlos Mendoza');
+    await page.getByLabel('DNI del representante legal', { exact: true }).fill('70000001');
     await Promise.all([
       page.waitForResponse(
         (res) =>
