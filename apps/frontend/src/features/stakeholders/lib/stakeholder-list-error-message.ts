@@ -18,6 +18,8 @@ function capitalizeField(field: string): string {
   return field.charAt(0).toUpperCase() + field.slice(1);
 }
 
+const MEMBER_ONLY_PATHS = new Set(['representative', 'representativeDni']);
+
 /** Extrae los nombres de campos faltantes en español devueltos por el servidor (CA2). */
 export function getMissingListMemberFields(error: unknown): string[] {
   if (!error || typeof error !== 'object') {
@@ -29,8 +31,27 @@ export function getMissingListMemberFields(error: unknown): string[] {
   }
   return apiErr.details
     .map((detail) => (typeof detail?.path === 'string' ? detail.path.trim() : ''))
-    .filter((path) => path.length > 0)
+    .filter((path) => path.length > 0 && !MEMBER_ONLY_PATHS.has(path))
     .map(capitalizeField);
+}
+
+/** Extrae el mensaje de error específico del campo representativeDni (400 o 409). */
+export function getRepresentativeDniFieldError(error: unknown): string | null {
+  if (!error || typeof error !== 'object') {
+    return null;
+  }
+  const apiErr = error as Partial<ApiError>;
+  if ((apiErr.status !== 400 && apiErr.status !== 409) || !Array.isArray(apiErr.details)) {
+    return null;
+  }
+  const match = apiErr.details.find(
+    (detail) =>
+      typeof detail?.path === 'string' &&
+      detail.path.trim() === 'representativeDni' &&
+      typeof detail.message === 'string' &&
+      detail.message.trim().length > 0,
+  );
+  return match?.message.trim() ?? null;
 }
 
 /** Mensaje al usuario para los errores de listas del Anexo 3 (HU-022, HU-026). */

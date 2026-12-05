@@ -511,6 +511,7 @@ describe('StakeholderListsPage (HU-022, T-022-28)', () => {
       await within(sheet).findByRole('button', { name: /Agregar Selva Soft SAC a la lista/i }),
     );
     await user.type(within(sheet).getByLabelText(/Representante legal/i), 'Carlos Mendoza');
+    await user.type(within(sheet).getByLabelText(/DNI del representante legal/i), '70000001');
     await user.click(within(sheet).getByRole('button', { name: /^Confirmar$/i }));
     expect(await screen.findByText(/Se agregó "Selva Soft SAC" a la lista/i)).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBe(sheet);

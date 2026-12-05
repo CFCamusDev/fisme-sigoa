@@ -70,12 +70,15 @@ describe('StakeholderListMemberPicker (HU-022, T-022-28)', () => {
 
     const repInput = screen.getByLabelText(/Representante legal/i);
     await user.type(repInput, 'Carlos Mendoza');
+    const dniInput = screen.getByLabelText(/DNI del representante legal/i);
+    await user.type(dniInput, '70000001');
     await user.click(screen.getByRole('button', { name: /Confirmar/i }));
 
     await waitFor(() => expect(onMemberAdded).toHaveBeenCalledTimes(1));
     expect(capturedBody).toEqual({
       stakeholderId: INSTITUTION_STAKEHOLDER.id,
       representative: 'Carlos Mendoza',
+      representativeDni: '70000001',
     });
   });
 
