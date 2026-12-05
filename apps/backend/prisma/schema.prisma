@@ -697,8 +697,9 @@ model StakeholderListMember {
   institution    String?
   ruc            String?
   sector         String?
-  representative String?
-  activity       String?
+  representative    String?
+  representativeDni String?  @db.VarChar(8)
+  activity          String?
   email          String?
   mobile         String?
   position       String?
@@ -715,6 +716,7 @@ model StakeholderListMember {
   responses   SurveyResponse[]
 
   @@unique([listId, stakeholderId])
+  @@unique([listId, representativeDni])
   @@index([stakeholderId])
   @@map("stakeholder_list_members")
 }

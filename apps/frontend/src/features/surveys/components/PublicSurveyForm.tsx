@@ -111,9 +111,21 @@ export function PublicSurveyForm({
               maxLength={8}
               className="w-full"
               aria-invalid={Boolean(errors.respondent?.dni)}
-              aria-describedby={errors.respondent?.dni ? 'respondent-dni-error' : undefined}
+              aria-describedby={
+                [
+                  survey.access.representsInstitution ? 'respondent-dni-help' : null,
+                  errors.respondent?.dni ? 'respondent-dni-error' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               {...register('respondent.dni')}
             />
+            {survey.access.representsInstitution ? (
+              <p id="respondent-dni-help" className="text-meta text-muted-foreground">
+                Ingresa el DNI de tu representante legal registrado
+              </p>
+            ) : null}
             {errors.respondent?.dni ? (
               <p id="respondent-dni-error" role="alert" className="text-meta text-destructive">
                 {errors.respondent.dni.message}

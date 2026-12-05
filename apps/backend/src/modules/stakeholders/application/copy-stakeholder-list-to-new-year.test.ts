@@ -81,7 +81,7 @@ describe('CopyStakeholderListToNewYearUseCase (HU-022, T-022-08, T-022-21)', () 
       id: 'mem-old-1',
       list: sourceList,
       stakeholder: employerOld,
-      details: { representative: 'Carlos Mendoza' },
+      details: { representative: 'Carlos Mendoza', representativeDni: '70000001' },
       actorId: 'user-1',
       now: PAST,
     });
@@ -128,6 +128,7 @@ describe('CopyStakeholderListToNewYearUseCase (HU-022, T-022-08, T-022-21)', () 
       position: 'Director TI',
       email: 'nuevo@techamazonas.pe',
       mobile: '999888777',
+      missingRepresentativeDni: false,
     });
 
     expect(stakeholderListRepository.save).toHaveBeenCalledTimes(1);

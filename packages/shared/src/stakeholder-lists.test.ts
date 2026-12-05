@@ -5,6 +5,8 @@ import {
   addStakeholderListMemberRequestSchema,
   copyStakeholderListRequestSchema,
   createStakeholderListRequestSchema,
+  editListMemberRepresentativeParamsSchema,
+  editListMemberRepresentativeRequestSchema,
   exportStakeholderListPdfParamsSchema,
   exportStakeholderListPdfQuerySchema,
   listStakeholderListsQuerySchema,
@@ -99,6 +101,7 @@ describe('stakeholder-lists shared schemas', () => {
       position: null,
       graduationYear: null,
       cycle: null,
+      missingRepresentativeDni: false,
       createdAt: '2026-11-16T10:00:00.000Z',
     });
 
@@ -141,5 +144,73 @@ describe('stakeholder-lists shared schemas', () => {
 
     expect(exportStakeholderListPdfQuerySchema.safeParse({}).success).toBe(true);
     expect(exportStakeholderListPdfQuerySchema.safeParse({ format: 'pdf' }).success).toBe(false);
+  });
+
+  it('validates representative dni in add member and edit representative schemas', () => {
+    const validAdd = addStakeholderListMemberRequestSchema.parse({
+      stakeholderId: 'stk-1',
+      representative: 'Carlos Mendoza',
+      representativeDni: ' 70000001 ',
+    });
+    expect(validAdd.representativeDni).toBe('70000001');
+
+    expect(
+      addStakeholderListMemberRequestSchema.safeParse({
+        stakeholderId: 'stk-1',
+        representativeDni: null,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      addStakeholderListMemberRequestSchema.safeParse({
+        stakeholderId: 'stk-1',
+        representativeDni: '1234567',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      addStakeholderListMemberRequestSchema.safeParse({
+        stakeholderId: 'stk-1',
+        representativeDni: '123456789',
+      }).success,
+    ).toBe(false);
+
+    const validEdit = editListMemberRepresentativeRequestSchema.parse({
+      representative: '  Maria Paredes  ',
+      representativeDni: ' 70000002 ',
+    });
+    expect(validEdit).toEqual({
+      representative: 'Maria Paredes',
+      representativeDni: '70000002',
+    });
+
+    expect(
+      editListMemberRepresentativeRequestSchema.safeParse({
+        representative: '   ',
+        representativeDni: '70000002',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      editListMemberRepresentativeRequestSchema.safeParse({
+        representative: 'Maria Paredes',
+        representativeDni: '7000001',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      editListMemberRepresentativeRequestSchema.safeParse({
+        representative: 'Maria Paredes',
+        representativeDni: '70000002',
+        extra: 'no-permitido',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      editListMemberRepresentativeParamsSchema.parse({
+        id: ' list-1 ',
+        memberId: ' mem-1 ',
+      }),
+    ).toEqual({ id: 'list-1', memberId: 'mem-1' });
   });
 });

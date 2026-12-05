@@ -51,6 +51,7 @@ export class GetPublicSurveyUseCase {
     }
 
     const requiresRespondentData = input.via === 'SESSION_LINK';
+    const representsInstitution = requiresRespondentData && content.audience === 'EMPLOYER';
     const sections = content.sections
       .map((section) => ({
         id: section.id,
@@ -82,6 +83,7 @@ export class GetPublicSurveyUseCase {
       access: {
         via: input.via,
         requiresRespondentData,
+        representsInstitution,
       },
       sections,
     });

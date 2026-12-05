@@ -404,6 +404,17 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     },
   },
   {
+    method: 'patch',
+    openApiPath: '/stakeholder-lists/{id}/members/{memberId}/representative',
+    requestPath:
+      '/stakeholder-lists/stakeholder_list_target_1/members/stakeholder_list_member_target_1/representative',
+    requiredPermission: 'constituyente.editar',
+    sampleBody: {
+      representative: 'Carlos Mendoza',
+      representativeDni: '70000001',
+    },
+  },
+  {
     method: 'post',
     openApiPath: '/stakeholder-lists/{id}/copy',
     requestPath: '/stakeholder-lists/stakeholder_list_target_1/copy',

@@ -12,6 +12,7 @@ function makePublicSurvey(requiresRespondentData: boolean): PublicSurveyDto {
     access: {
       via: requiresRespondentData ? 'SESSION_LINK' : 'INVITATION',
       requiresRespondentData,
+      representsInstitution: false,
     },
     sections: [
       {

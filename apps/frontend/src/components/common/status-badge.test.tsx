@@ -38,12 +38,13 @@ const GLOSSARY_STATUSES = [
   'NOT_EVALUATED',
   'MET',
   'NOT_MET',
+  'MISSING_DATA',
 ] as const;
 
 describe('StatusBadge and status coverage', () => {
-  it('covers all 30 glossary statuses plus MET, NOT_MET and FAILED in STATUS map', () => {
+  it('covers all 30 glossary statuses plus MET, NOT_MET, FAILED and MISSING_DATA in STATUS map', () => {
     expectStatusCoverage(GLOSSARY_STATUSES);
-    expect(Object.keys(STATUS)).toHaveLength(33);
+    expect(Object.keys(STATUS)).toHaveLength(34);
   });
 
   it('renders the failed delivery status with icon and text, never color alone', () => {

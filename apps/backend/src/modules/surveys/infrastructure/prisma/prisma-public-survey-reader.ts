@@ -12,6 +12,11 @@ export class PrismaPublicSurveyReader implements PublicSurveyReader {
       where: { id: surveyId },
       select: {
         title: true,
+        session: {
+          select: {
+            stakeholderType: true,
+          },
+        },
         sections: {
           orderBy: [{ order: 'asc' }, { id: 'asc' }],
           select: {
@@ -50,6 +55,7 @@ export class PrismaPublicSurveyReader implements PublicSurveyReader {
 
     return {
       title: survey.title,
+      audience: survey.session.stakeholderType,
       sections: survey.sections.map((section) => ({
         id: section.id,
         kind: section.kind,

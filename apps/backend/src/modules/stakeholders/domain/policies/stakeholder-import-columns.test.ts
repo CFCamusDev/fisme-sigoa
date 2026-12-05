@@ -8,6 +8,7 @@ describe('getStakeholderImportColumns', () => {
       'Institución',
       'Sector',
       'Representante',
+      'DNI del representante',
       'Correo',
       'Celular',
       'Cargo',

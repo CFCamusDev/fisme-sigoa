@@ -3,7 +3,12 @@ import type { StakeholderListMemberDto } from '@sigoa/shared';
 import type { AuditLogger } from '../../../shared/audit/audit-logger.js';
 import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
 import { StakeholderListMember } from '../domain/entities/stakeholder-list-member.js';
-import { StakeholderListNotFoundError, StakeholderNotFoundError } from '../domain/errors/index.js';
+import {
+  DuplicateRepresentativeDniError,
+  StakeholderListNotFoundError,
+  StakeholderNotFoundError,
+} from '../domain/errors/index.js';
+import { assertRepresentativeDni } from '../domain/policies/representative-dni.js';
 import type { StakeholderListMemberRepository } from '../domain/ports/stakeholder-list-member-repository.js';
 import type { StakeholderListRepository } from '../domain/ports/stakeholder-list-repository.js';
 import type { StakeholderPermissionChecker } from '../domain/ports/stakeholder-permission-checker.js';
@@ -53,6 +58,21 @@ export class AddStakeholderListMemberUseCase {
         throw new StakeholderNotFoundError();
       }
 
+      const representativeDni = assertRepresentativeDni(list.type, command.representativeDni, {
+        required: list.type === 'EMPLOYER',
+      });
+
+      if (representativeDni !== null) {
+        const existingByDni =
+          await this.deps.stakeholderListMemberRepository.findByRepresentativeDni(
+            list.id,
+            representativeDni,
+          );
+        if (existingByDni) {
+          throw new DuplicateRepresentativeDniError();
+        }
+      }
+
       const member = StakeholderListMember.create({
         id: this.idGenerator(),
         list,
@@ -60,6 +80,7 @@ export class AddStakeholderListMemberUseCase {
         details: {
           activity: command.activity,
           representative: command.representative,
+          representativeDni,
         },
         actorId: command.actorId,
         now: this.clock(),
@@ -77,7 +98,7 @@ export class AddStakeholderListMemberUseCase {
         after: member.snapshot(),
       });
 
-      return buildStakeholderListMemberDto(member);
+      return buildStakeholderListMemberDto(member, list.type);
     });
   }
 }

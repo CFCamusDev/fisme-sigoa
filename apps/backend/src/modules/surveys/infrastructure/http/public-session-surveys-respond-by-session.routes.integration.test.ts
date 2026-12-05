@@ -245,4 +245,73 @@ describe('POST /public/session-surveys/:token/responses (PostgreSQL real, HU-038
     expect(uniqueMessages.size).toBe(1);
     expect(await prisma.surveyResponse.count({ where: { surveyId: seeded.surveyId } })).toBe(1);
   }, 5_000);
+
+  it('answers a session link as an employer institution and rejects unknown or already-answered with the same 403 message', async () => {
+    const publicApp = buildApp(100);
+    const seeded = await seedPublicSurveyFixture(prisma, { suffix: 'spost-inst' });
+
+    await prisma.stakeholder.create({
+      data: {
+        id: 'stk-inst-http',
+        kind: 'INSTITUTION',
+        fullName: 'Tech Amazonas HTTP SAC',
+        ruc: '20123456799',
+        status: 'ACTIVE',
+        createdBy: 'user-1',
+      },
+    });
+    await prisma.stakeholderListMember.create({
+      data: {
+        id: 'mem-inst-http',
+        listId: seeded.listId,
+        stakeholderId: 'stk-inst-http',
+        fullName: 'Tech Amazonas HTTP SAC',
+        institution: 'Tech Amazonas HTTP SAC',
+        representative: 'Carlos Mendoza',
+        representativeDni: '70000088',
+        position: 'Gerente TI',
+        createdBy: 'user-1',
+      },
+    });
+
+    const okRes = await request(publicApp)
+      .post(`/public/session-surveys/${seeded.sessionLinkToken}/responses`)
+      .send({
+        declarationAccepted: true,
+        respondent: {
+          fullName: 'Carlos Mendoza',
+          dni: '70000088',
+          position: 'Gerente TI',
+        },
+        answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
+      });
+    expect(okRes.status).toBe(201);
+
+    const unknownRes = await request(publicApp)
+      .post(`/public/session-surveys/${seeded.sessionLinkToken}/responses`)
+      .send({
+        declarationAccepted: true,
+        respondent: {
+          fullName: 'Persona Ajena',
+          dni: '79999999',
+          position: 'Invitado',
+        },
+        answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
+      });
+    expect(unknownRes.status).toBe(403);
+
+    const repeatRes = await request(publicApp)
+      .post(`/public/session-surveys/${seeded.sessionLinkToken}/responses`)
+      .send({
+        declarationAccepted: true,
+        respondent: {
+          fullName: 'Carlos Mendoza',
+          dni: '70000088',
+          position: 'Gerente TI',
+        },
+        answers: [{ questionId: seeded.oeQuestionId, scaleLevelId: seeded.level4Id }],
+      });
+    expect(repeatRes.status).toBe(403);
+    expect(repeatRes.body.error.message).toBe(unknownRes.body.error.message);
+  }, 5_000);
 });

@@ -34,7 +34,11 @@ describe('public-survey-responses schemas', () => {
     it('parses a valid public survey view with nullable scales', () => {
       const input = {
         title: 'Encuesta de validación OE',
-        access: { via: 'INVITATION' as const, requiresRespondentData: false },
+        access: {
+          via: 'INVITATION' as const,
+          requiresRespondentData: false,
+          representsInstitution: false,
+        },
         sections: [
           {
             id: 'sec-1',
@@ -72,7 +76,11 @@ describe('public-survey-responses schemas', () => {
       expect(() =>
         publicSurveySchema.parse({
           title: 'Encuesta',
-          access: { via: 'SESSION_LINK', requiresRespondentData: true },
+          access: {
+            via: 'SESSION_LINK',
+            requiresRespondentData: true,
+            representsInstitution: false,
+          },
           sections: [],
           internalId: 'secret',
         }),

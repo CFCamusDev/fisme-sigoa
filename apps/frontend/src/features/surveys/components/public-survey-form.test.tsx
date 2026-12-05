@@ -5,12 +5,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicSurveyForm } from './PublicSurveyForm';
 
-function makeSurvey(requiresRespondentData: boolean): PublicSurveyDto {
+function makeSurvey(
+  requiresRespondentData: boolean,
+  representsInstitution = false,
+): PublicSurveyDto {
   return {
     title: 'Encuesta de validación',
     access: {
       via: requiresRespondentData ? 'SESSION_LINK' : 'INVITATION',
       requiresRespondentData,
+      representsInstitution,
     },
     sections: [
       {
@@ -107,6 +111,34 @@ describe('PublicSurveyForm (HU-038, T-038-31)', () => {
     });
     expect(screen.getByLabelText(/Nombres y apellidos/i)).toHaveAttribute('aria-invalid', 'true');
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows the institution help for employer session links', () => {
+    const { rerender } = render(
+      <PublicSurveyForm
+        survey={makeSurvey(true, false)}
+        isSubmitting={false}
+        serverErrorMessage={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Ingresa el DNI de tu representante legal registrado'),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <PublicSurveyForm
+        survey={makeSurvey(true, true)}
+        isSubmitting={false}
+        serverErrorMessage={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    const help = screen.getByText('Ingresa el DNI de tu representante legal registrado');
+    expect(help).toBeInTheDocument();
+    expect(screen.getByLabelText(/DNI/i).getAttribute('aria-describedby')).toContain(help.id);
   });
 
   it('disables submit button while pending and blocks double click', async () => {

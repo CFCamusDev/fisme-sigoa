@@ -16,7 +16,11 @@ function renderWithQuery(ui: React.ReactElement, strict = false) {
 
 const SAMPLE_INVITATION_SURVEY = {
   title: 'Encuesta de validación OE 2026',
-  access: { via: 'INVITATION' as const, requiresRespondentData: false },
+  access: {
+    via: 'INVITATION' as const,
+    requiresRespondentData: false,
+    representsInstitution: false,
+  },
   sections: [
     {
       id: 'sec-resp',
@@ -173,7 +177,11 @@ describe('PublicSurveyPage (HU-038, T-038-31)', () => {
       http.get(`*/public/session-surveys/${sessionToken}`, () =>
         HttpResponse.json({
           ...SAMPLE_INVITATION_SURVEY,
-          access: { via: 'SESSION_LINK', requiresRespondentData: true },
+          access: {
+            via: 'SESSION_LINK',
+            requiresRespondentData: true,
+            representsInstitution: false,
+          },
         }),
       ),
       http.post(`*/public/session-surveys/${sessionToken}/responses`, () =>

@@ -83,6 +83,9 @@ export const STATUS = {
   // Logro de Atributos del Graduado frente a meta
   MET: { label: 'Logrado', tone: 'success' },
   NOT_MET: { label: 'No logrado', tone: 'danger' },
+
+  // Datos faltantes en registros migrados o previos
+  MISSING_DATA: { label: 'Datos faltantes', tone: 'warning' },
 } as const satisfies Record<string, StatusDescriptor>;
 
 export type StatusKey = keyof typeof STATUS;

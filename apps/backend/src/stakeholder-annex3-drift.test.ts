@@ -38,6 +38,7 @@ describe('Annex 3 (FO-03) render data drift check (T-026-01)', () => {
         ruc: '20123456789',
         sector: 'Tecnología',
         representative: 'Representante Ficticio',
+        representativeDni: null,
         activity: 'Actividad Ficticia',
         email: 'persona@ejemplo.test',
         mobile: '999000111',

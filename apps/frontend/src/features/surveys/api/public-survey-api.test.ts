@@ -10,14 +10,22 @@ describe('public-survey API client (HU-038, T-038-16)', () => {
       http.get('*/public/surveys/tok-inv-1', () =>
         HttpResponse.json({
           title: 'Encuesta OE',
-          access: { via: 'INVITATION', requiresRespondentData: false },
+          access: {
+            via: 'INVITATION',
+            requiresRespondentData: false,
+            representsInstitution: false,
+          },
           sections: [],
         }),
       ),
       http.get('*/public/session-surveys/tok-ses-1', () =>
         HttpResponse.json({
           title: 'Encuesta Sesión',
-          access: { via: 'SESSION_LINK', requiresRespondentData: true },
+          access: {
+            via: 'SESSION_LINK',
+            requiresRespondentData: true,
+            representsInstitution: false,
+          },
           sections: [],
         }),
       ),

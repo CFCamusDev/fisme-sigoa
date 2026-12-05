@@ -45,11 +45,13 @@ export interface SeedSurveySessionResult {
 
 export interface SeedPublicSurveyResult {
   readonly surveyId: string;
+  readonly sessionId: string;
   readonly invitationToken: string;
   readonly invitationTokenSecond: string;
   readonly sessionLinkToken: string;
   readonly listedDni: string;
   readonly secondListedDni: string;
+  readonly thirdListedDni: string;
   readonly unlistedDni: string;
 }
 
@@ -72,7 +74,7 @@ export interface E2ESeeder {
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
   seedMinutesSession(): Promise<SeedSurveySessionResult>;
-  seedPublicSurvey(): Promise<SeedPublicSurveyResult>;
+  seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
 

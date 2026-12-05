@@ -8,6 +8,7 @@ export * from './stakeholder-list-keys';
 export * from './use-stakeholder-lists';
 export * from './use-create-stakeholder-list';
 export * from './use-add-stakeholder-list-member';
+export * from './use-edit-list-member-representative';
 export * from './use-copy-stakeholder-list';
 export * from './use-download-stakeholder-import-template';
 export * from './use-download-stakeholder-list-pdf';
