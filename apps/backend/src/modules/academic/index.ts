@@ -1,9 +1,65 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import type { AuditLogger } from '../../shared/audit/audit-logger.js';
+import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
+import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
+import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
+import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
+import {
+  createStudyPlanRouter,
+  type AcademicRoutePermissionScope,
+} from './infrastructure/http/study-plan.routes.js';
+import { PrismaStudyPlanProgramResolver } from './infrastructure/prisma/prisma-study-plan-program-resolver.js';
+import { PrismaStudyPlanRepository } from './infrastructure/prisma/prisma-study-plan-repository.js';
 
 export interface AcademicModuleDependencies {
-  readonly [key: string]: unknown;
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: AcademicRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: StudyPlanPermissionChecker;
+  readonly clock?: () => Date;
 }
 
-export function createAcademicModule(_deps?: AcademicModuleDependencies): Router {
-  return Router();
+export function createAcademicModule(deps?: AcademicModuleDependencies): Router {
+  if (!deps) {
+    return Router();
+  }
+
+  const studyPlanRepository = new PrismaStudyPlanRepository(deps.dbProvider);
+  const programResolver = new PrismaStudyPlanProgramResolver(deps.dbProvider);
+
+  const registerStudyPlanUseCase = new RegisterStudyPlanUseCase({
+    studyPlanRepository,
+    programResolver,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const controller = new StudyPlanController({
+    registerStudyPlanUseCase,
+  });
+
+  return createStudyPlanRouter({
+    controller,
+    authenticate: deps.authenticate,
+    requirePermission: deps.requirePermission,
+  });
 }
+
+export * from './domain/entities/study-plan-status.js';
+export * from './domain/entities/study-plan.js';
+export * from './domain/policies/study-plan-currency.js';
+export * from './domain/errors/index.js';
+export * from './domain/ports/index.js';
+export * from './application/study-plan-dto.js';
+export * from './application/register-study-plan.js';
+export * from './application/register-study-plan.types.js';
+export * from './infrastructure/http/study-plan.controller.js';
+export * from './infrastructure/http/study-plan.routes.js';

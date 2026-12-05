@@ -54,6 +54,7 @@ import {
   type ExecutionPreconditionProvider,
 } from './modules/processes/index.js';
 import { createQualityCommitteeModule } from './modules/quality-committee/index.js';
+import { createAcademicModule } from './modules/academic/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -438,6 +439,18 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   app.use(
     '/quality-committees',
     createQualityCommitteeModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      clock: deps.clock,
+    }),
+  );
+  app.use(
+    '/study-plans',
+    createAcademicModule({
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       dbProvider: deps.dbProvider,
