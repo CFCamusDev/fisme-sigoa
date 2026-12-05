@@ -1,7 +1,8 @@
-import type { PublicSurveySection } from '@sigoa/shared';
+import type { PublicSurveySection, StakeholderListTypeValue } from '@sigoa/shared';
 
 export interface PublicSurveyContent {
   readonly title: string;
+  readonly audience?: StakeholderListTypeValue;
   readonly sections: readonly PublicSurveySection[];
 }
 

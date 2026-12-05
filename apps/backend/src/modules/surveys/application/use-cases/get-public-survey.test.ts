@@ -177,7 +177,11 @@ describe('GetPublicSurveyUseCase (HU-038, T-038-22)', () => {
 
     const result = await useCase.execute({ via: 'INVITATION', token: 'inv-1' });
 
-    expect(result.access).toEqual({ via: 'INVITATION', requiresRespondentData: false });
+    expect(result.access).toEqual({
+      via: 'INVITATION',
+      requiresRespondentData: false,
+      representsInstitution: false,
+    });
     expect(result.sections[0]?.questions.map((q) => q.type)).toEqual(['DECLARATION']);
     expect(publicSurveySchema.parse(result)).toEqual(result);
     expect('id' in result).toBe(false);
@@ -192,7 +196,11 @@ describe('GetPublicSurveyUseCase (HU-038, T-038-22)', () => {
 
     const result = await useCase.execute({ via: 'SESSION_LINK', token: 'link-1' });
 
-    expect(result.access).toEqual({ via: 'SESSION_LINK', requiresRespondentData: true });
+    expect(result.access).toEqual({
+      via: 'SESSION_LINK',
+      requiresRespondentData: true,
+      representsInstitution: false,
+    });
     expect(result.sections[0]?.questions.map((q) => q.type)).toEqual([
       'RESPONDENT_NAME',
       'RESPONDENT_DNI',
@@ -266,5 +274,29 @@ describe('GetPublicSurveyUseCase (HU-038, T-038-22)', () => {
     await expect(useCase.execute({ via: 'SESSION_LINK', token: 'link-1' })).rejects.toBeInstanceOf(
       SessionLinkUnavailableError,
     );
+  });
+
+  it('flags institution audiences only for session links', async () => {
+    const {
+      useCase,
+      invitationRepository,
+      sessionLinkRepository,
+      surveyRepository,
+      publicSurveyReader,
+    } = buildSut();
+
+    invitationRepository.findByTokenHash.mockResolvedValue(makeInvitation());
+    sessionLinkRepository.findActiveByTokenHash.mockResolvedValue(makeSessionLink());
+    surveyRepository.findById.mockResolvedValue(makeSurvey('PUBLISHED'));
+    publicSurveyReader.load.mockResolvedValue({
+      ...makeContent(),
+      audience: 'EMPLOYER',
+    });
+
+    const viaInvitation = await useCase.execute({ via: 'INVITATION', token: 'inv-1' });
+    expect(viaInvitation.access.representsInstitution).toBe(false);
+
+    const viaSessionLink = await useCase.execute({ via: 'SESSION_LINK', token: 'link-1' });
+    expect(viaSessionLink.access.representsInstitution).toBe(true);
   });
 });

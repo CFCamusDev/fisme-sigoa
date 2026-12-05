@@ -85,6 +85,7 @@ export const publicSurveyAccessSchema = z
   .object({
     via: responseChannelSchema,
     requiresRespondentData: z.boolean(),
+    representsInstitution: z.boolean(),
   })
   .strict();
 

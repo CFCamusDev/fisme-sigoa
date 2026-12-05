@@ -5,12 +5,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PublicSurveyForm } from './PublicSurveyForm';
 
-function makeSurvey(requiresRespondentData: boolean): PublicSurveyDto {
+function makeSurvey(
+  requiresRespondentData: boolean,
+  representsInstitution = false,
+): PublicSurveyDto {
   return {
     title: 'Encuesta de validación',
     access: {
       via: requiresRespondentData ? 'SESSION_LINK' : 'INVITATION',
       requiresRespondentData,
+      representsInstitution,
     },
     sections: [
       {

@@ -14900,7 +14900,12 @@
                 "schema": { "$ref": "#/components/schemas/PublicSurveyDto" },
                 "example": {
                   "title": "Encuesta de validación OE 2026",
-                  "access": { "via": "INVITATION", "requiresRespondentData": false },
+                  "access": {
+                    "type": "object",
+                    "via": "INVITATION",
+                    "requiresRespondentData": false,
+                    "representsInstitution": false
+                  },
                   "sections": [
                     {
                       "id": "sec_1",
@@ -15040,7 +15045,12 @@
                 "schema": { "$ref": "#/components/schemas/PublicSurveyDto" },
                 "example": {
                   "title": "Encuesta de validación OE 2026",
-                  "access": { "via": "SESSION_LINK", "requiresRespondentData": true },
+                  "access": {
+                    "type": "object",
+                    "via": "SESSION_LINK",
+                    "requiresRespondentData": true,
+                    "representsInstitution": false
+                  },
                   "sections": [
                     {
                       "id": "sec_resp",
@@ -20669,10 +20679,11 @@
           "title": { "type": "string", "minLength": 1 },
           "access": {
             "type": "object",
-            "required": ["via", "requiresRespondentData"],
+            "required": ["via", "requiresRespondentData", "representsInstitution"],
             "properties": {
               "via": { "type": "string", "enum": ["INVITATION", "SESSION_LINK"] },
-              "requiresRespondentData": { "type": "boolean" }
+              "requiresRespondentData": { "type": "boolean" },
+              "representsInstitution": { "type": "boolean" }
             }
           },
           "sections": { "type": "array", "items": { "type": "object" } }

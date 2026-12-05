@@ -48,7 +48,11 @@ describe('GET /public/session-surveys/:token (PostgreSQL real, HU-038, T-038-29)
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     const parsed = publicSurveySchema.parse(res.body);
-    expect(parsed.access).toEqual({ via: 'SESSION_LINK', requiresRespondentData: true });
+    expect(parsed.access).toEqual({
+      via: 'SESSION_LINK',
+      requiresRespondentData: true,
+      representsInstitution: false,
+    });
     const questionTypes = parsed.sections.flatMap((s) => s.questions.map((q) => q.type));
     expect(questionTypes).toContain('RESPONDENT_NAME');
     expect(questionTypes).toContain('RESPONDENT_DNI');
