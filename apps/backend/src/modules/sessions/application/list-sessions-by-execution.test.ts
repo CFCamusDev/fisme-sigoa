@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenError } from '../../../shared/errors/app-error.js';
 import { SessionExecutionNotFoundError } from '../domain/errors/session-execution-not-found-error.js';
 import type {
+  SessionDocumentStatusReader,
   SessionPermissionChecker,
   SessionProcessExecutionReader,
   SessionReader,
@@ -44,13 +45,34 @@ function createHarness() {
     assertAllowed: vi.fn().mockResolvedValue(undefined),
   };
 
+  const documentStatusReader: SessionDocumentStatusReader = {
+    findBySessionIds: vi.fn().mockResolvedValue(
+      new Map([
+        [
+          'sess-1',
+          {
+            surveyStatuses: ['CLOSED', 'PUBLISHED'],
+            minutesStatusesNewestFirst: ['DRAFT', 'VOIDED'],
+          },
+        ],
+      ]),
+    ),
+  };
+
   const useCase = new ListSessionsByExecutionUseCase({
     sessionReader,
     processExecutionReader,
+    documentStatusReader,
     permissionChecker,
   });
 
-  return { useCase, sessionReader, processExecutionReader, permissionChecker };
+  return {
+    useCase,
+    sessionReader,
+    processExecutionReader,
+    permissionChecker,
+    documentStatusReader,
+  };
 }
 
 describe('ListSessionsByExecutionUseCase', () => {
@@ -74,6 +96,37 @@ describe('ListSessionsByExecutionUseCase', () => {
       page: 1,
       pageSize: 20,
     });
+  });
+
+  it('adds survey and minutes status per session', async () => {
+    const { useCase, documentStatusReader } = createHarness();
+
+    const response = await useCase.execute({
+      actorId: 'user-1',
+      executionId: 'exec-1',
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(documentStatusReader.findBySessionIds).toHaveBeenCalledTimes(1);
+    expect(documentStatusReader.findBySessionIds).toHaveBeenCalledWith(['sess-1']);
+    expect(response.items[0]?.surveyStatus).toBe('PUBLISHED');
+    expect(response.items[0]?.minuteStatus).toBe('DRAFT');
+  });
+
+  it('reports no survey and no minutes as null', async () => {
+    const { useCase, documentStatusReader } = createHarness();
+    vi.mocked(documentStatusReader.findBySessionIds).mockResolvedValueOnce(new Map());
+
+    const response = await useCase.execute({
+      actorId: 'user-1',
+      executionId: 'exec-1',
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(response.items[0]?.surveyStatus).toBeNull();
+    expect(response.items[0]?.minuteStatus).toBeNull();
   });
 
   it('returns an empty page', async () => {

@@ -3031,7 +3031,7 @@
       "get": {
         "tags": ["Minutes"],
         "summary": "Consultar un acta por su id",
-        "description": "Consulta un acta en cualquier estado, incluida una original Anulada con el enlace a su corrección en 'replacedByMinutesId' y sin cambios en su contenido (HU-046, CA2, RF-046, RS-003). Requiere el permiso 'acta.ver' con alcance GLOBAL (RS-002, RNF-009).",
+        "description": "Consulta un acta en cualquier estado, incluida una original Anulada con el enlace a su corrección en 'replacedByMinutesId' y sin cambios en su contenido (HU-046, CA2, RF-046, RS-003). Incluye 'submitBlockers' (HU-092). Requiere el permiso 'acta.ver' con alcance GLOBAL (RS-002, RNF-009).",
         "operationId": "getMinutesById",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -3221,7 +3221,8 @@
                   "updatedAt": "2026-12-12T09:00:00.000Z",
                   "reviewSnapshot": null,
                   "returnComment": null,
-                  "signature": null
+                  "signature": null,
+                  "submitBlockers": []
                 }
               }
             }
@@ -10840,7 +10841,8 @@
                   "updatedAt": "2026-12-11T10:30:00.000Z",
                   "reviewSnapshot": null,
                   "returnComment": null,
-                  "signature": null
+                  "signature": null,
+                  "submitBlockers": []
                 }
               }
             }
@@ -10900,7 +10902,7 @@
       "get": {
         "tags": ["Minutes"],
         "summary": "Consultar el acta de la sesión",
-        "description": "Devuelve el acta vigente de la sesión con su contenido, sus aportes y la versión de plantilla usada al generarla (RN-004). Requiere el permiso 'acta.ver' con alcance GLOBAL (HU-042, RF-042, RS-002).",
+        "description": "Devuelve el acta vigente de la sesión con su contenido, sus aportes y la versión de plantilla usada al generarla (RN-004). Incluye 'submitBlockers', calculado con la misma regla que valida el envío a revisión (HU-092, RF-044). Requiere el permiso 'acta.ver' con alcance GLOBAL (HU-042, RF-042, RS-002).",
         "operationId": "getSessionMinutes",
         "security": [
           {
@@ -11003,7 +11005,8 @@
                   "updatedAt": "2026-12-11T10:30:00.000Z",
                   "reviewSnapshot": null,
                   "returnComment": null,
-                  "signature": null
+                  "signature": null,
+                  "submitBlockers": []
                 }
               }
             }
@@ -11826,7 +11829,7 @@
       "get": {
         "tags": ["Sessions"],
         "summary": "Listar sesiones de una ejecución",
-        "description": "Lista de forma paginada las sesiones vinculadas a una ejecución de proceso (RF-032).",
+        "description": "Lista de forma paginada las sesiones vinculadas a una ejecución de proceso (RF-032). Cada sesión trae 'surveyStatus' y 'minuteStatus' (null si no tiene encuesta o acta). Requiere 'sesion.ver' (GLOBAL): sin 'sesion.editar', asistentes, convocatoria y evidencias se consultan en solo lectura (HU-092, RS-002, RNF-009).",
         "security": [
           {
             "bearerAuth": []
@@ -11887,6 +11890,8 @@
                       "recordingUrl": null,
                       "executionIds": ["exec_cuid_1"],
                       "attendeeCount": 0,
+                      "surveyStatus": null,
+                      "minuteStatus": null,
                       "createdAt": "2026-11-17T15:00:00.000Z",
                       "updatedAt": "2026-11-17T15:00:00.000Z"
                     }
@@ -18800,6 +18805,82 @@
           }
         }
       },
+      "SessionListItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "stakeholderType",
+          "stakeholderListId",
+          "sessionDate",
+          "startTime",
+          "modality",
+          "meetingUrl",
+          "recordingUrl",
+          "executionIds",
+          "createdAt",
+          "updatedAt",
+          "attendeeCount",
+          "surveyStatus",
+          "minuteStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stakeholderType": {
+            "type": "string",
+            "enum": ["ADVISORY_BOARD", "EMPLOYER", "GRADUATE", "STUDENT", "TEACHER"]
+          },
+          "stakeholderListId": {
+            "type": ["string", "null"]
+          },
+          "sessionDate": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "modality": {
+            "type": "string",
+            "enum": ["VIRTUAL", "IN_PERSON", "HYBRID"]
+          },
+          "meetingUrl": {
+            "type": ["string", "null"]
+          },
+          "recordingUrl": {
+            "type": ["string", "null"]
+          },
+          "executionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attendeeCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "surveyStatus": {
+            "type": ["string", "null"],
+            "enum": ["DRAFT", "PUBLISHED", "CLOSED", null],
+            "description": "Estado agregado de las encuestas de la sesión: Publicada si alguna lo está, si no Borrador si alguna lo es, si no Cerrada; null si no tiene encuesta (HU-092)."
+          },
+          "minuteStatus": {
+            "type": ["string", "null"],
+            "enum": ["DRAFT", "IN_REVIEW", "SIGNED", "VOIDED", null],
+            "description": "Estado del acta vigente de la sesión (Anulada si solo hay actas anuladas); null si no tiene acta (HU-092)."
+          }
+        }
+      },
       "ListSessionsResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -18808,7 +18889,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Session"
+              "$ref": "#/components/schemas/SessionListItem"
             }
           },
           "total": {
@@ -18940,6 +19021,7 @@
           "content",
           "contributions",
           "contributionTargets",
+          "submitBlockers",
           "createdById",
           "createdAt",
           "updatedAt",
@@ -19127,6 +19209,14 @@
             "description": "OE y AG del catálogo vigente que se pueden elegir para un aporte nuevo; vacío si el acta no está en Borrador.",
             "items": {
               "$ref": "#/components/schemas/MinutesContributionTarget"
+            }
+          },
+          "submitBlockers": {
+            "type": "array",
+            "description": "Motivos que bloquean «Enviar a revisión» del acta en Borrador: COMMITTEE_MISSING si no hay Comité de Calidad con miembros vigente en la fecha de la sesión (RF-044, RS-034). Vacío si se puede enviar o el acta no está en Borrador (HU-092).",
+            "items": {
+              "type": "string",
+              "enum": ["COMMITTEE_MISSING"]
             }
           },
           "createdById": {

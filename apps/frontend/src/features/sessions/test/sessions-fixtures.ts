@@ -27,6 +27,8 @@ export const SAMPLE_SESSION_DTO: SessionDto = {
 export const SAMPLE_SESSION_LIST_ITEM: SessionListItemDto = {
   ...SAMPLE_SESSION_DTO,
   attendeeCount: 3,
+  surveyStatus: null,
+  minuteStatus: null,
 };
 
 export function makeSessionsResponse(
@@ -34,7 +36,11 @@ export function makeSessionsResponse(
   overrides?: Partial<ListSessionsResponse>,
 ): ListSessionsResponse {
   return {
-    items: items.map((item) => ('attendeeCount' in item ? item : { ...item, attendeeCount: 0 })),
+    items: items.map((item) =>
+      'attendeeCount' in item
+        ? item
+        : { ...item, attendeeCount: 0, surveyStatus: null, minuteStatus: null },
+    ),
     total: overrides?.total ?? items.length,
     page: overrides?.page ?? 1,
     pageSize: overrides?.pageSize ?? 20,

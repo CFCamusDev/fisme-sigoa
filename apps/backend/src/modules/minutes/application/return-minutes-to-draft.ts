@@ -15,6 +15,7 @@ import type {
   MinutesTemplateReader,
 } from '../domain/ports/index.js';
 import { buildMinutesDto } from './minutes-dto.js';
+import type { MinutesSubmitBlockersResolver } from './submit-blockers-resolver.js';
 import type { ReturnMinutesToDraftCommand } from './return-minutes-to-draft.types.js';
 
 export interface ReturnMinutesToDraftDependencies {
@@ -24,6 +25,7 @@ export interface ReturnMinutesToDraftDependencies {
   readonly sourceReader: MinutesSourceReader;
   readonly templateReader: MinutesTemplateReader;
   readonly permissionChecker: MinutesPermissionChecker;
+  readonly submitBlockersResolver: MinutesSubmitBlockersResolver;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
   readonly clock?: () => Date;
@@ -82,7 +84,8 @@ export class ReturnMinutesToDraftUseCase {
         throw new MinutesIdNotFoundError(minutes.id);
       }
 
-      const dto = buildMinutesDto(updated, contributions, template, []);
+      const submitBlockers = await this.deps.submitBlockersResolver.resolve(updated);
+      const dto = buildMinutesDto(updated, contributions, template, [], submitBlockers);
 
       await this.deps.auditLogger.log({
         action: 'STATE_CHANGE',

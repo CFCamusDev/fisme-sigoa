@@ -11,4 +11,9 @@ export interface MinutesCommitteeInForce {
  */
 export interface MinutesCommitteeReader {
   findInForce(programId: string, sessionDate: Date): Promise<MinutesCommitteeInForce | null>;
+  /** Igual que `findInForce` con la fecha de la sesión; `null` si no hay Comité o la sesión no existe (HU-092). */
+  findInForceForSession(
+    programId: string,
+    sessionId: string,
+  ): Promise<MinutesCommitteeInForce | null>;
 }

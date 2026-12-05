@@ -1,4 +1,4 @@
-import { minutesDtoSchema, type MinutesDto } from '@sigoa/shared';
+import { minutesDtoSchema, type MinutesDto, type MinutesSubmitBlockerValue } from '@sigoa/shared';
 import type { Minutes } from '../domain/entities/minutes.js';
 import type { MinutesContribution } from '../domain/entities/minutes-contribution.js';
 import type { MinutesCatalogTarget } from '../domain/policies/minutes-edit.js';
@@ -10,6 +10,7 @@ export function buildMinutesDto(
   contributions: readonly MinutesContribution[],
   template: MinutesTemplateVersionSummary,
   catalogTargets: readonly MinutesCatalogTarget[] = [],
+  submitBlockers: readonly MinutesSubmitBlockerValue[] = [],
 ): MinutesDto {
   return minutesDtoSchema.parse({
     id: minutes.id,
@@ -66,6 +67,7 @@ export function buildMinutesDto(
     })),
     // Solo un acta en Borrador se puede editar: fuera de él no se ofrecen códigos.
     contributionTargets: minutes.status === 'DRAFT' ? catalogTargets : [],
+    submitBlockers,
     createdById: minutes.createdBy,
     createdAt: minutes.createdAt.toISOString(),
     updatedAt: minutes.updatedAt.toISOString(),

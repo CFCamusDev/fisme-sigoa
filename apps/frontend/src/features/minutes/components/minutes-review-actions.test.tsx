@@ -215,4 +215,68 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Devolver a Borrador' })).toHaveFocus();
   });
+
+  it('warns about a missing committee and disables the submit button with the reason (HU-092, CA4)', async () => {
+    server.use(
+      http.get('*/sessions/sess-1/minutes', () =>
+        HttpResponse.json(makeMinutes({ status: 'DRAFT', submitBlockers: ['COMMITTEE_MISSING'] })),
+      ),
+    );
+
+    renderPage([...CAN_REVIEW, { code: 'comite.ver', scope: 'GLOBAL' }]);
+
+    const notice = await screen.findByText(
+      /No hay un Comité de Calidad vigente en la fecha de la sesión/i,
+    );
+    const submit = screen.getByRole('button', { name: 'Enviar a revisión' });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('aria-describedby', notice.closest('[id]')?.id);
+    expect(screen.getByRole('link', { name: 'Ir a Comité de Calidad' })).toHaveAttribute(
+      'href',
+      '/comite-calidad',
+    );
+  });
+
+  it('shows the committee notice without a link when the user cannot see the committee', async () => {
+    server.use(
+      http.get('*/sessions/sess-1/minutes', () =>
+        HttpResponse.json(makeMinutes({ status: 'DRAFT', submitBlockers: ['COMMITTEE_MISSING'] })),
+      ),
+    );
+
+    renderPage(CAN_REVIEW);
+
+    expect(
+      await screen.findByText(/No hay un Comité de Calidad vigente en la fecha de la sesión/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ir a Comité de Calidad' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar a revisión' })).toBeDisabled();
+  });
+
+  it('enables the submit button without a notice when a committee is in force (HU-092, CA5)', async () => {
+    server.use(
+      http.get('*/sessions/sess-1/minutes', () =>
+        HttpResponse.json(makeMinutes({ status: 'DRAFT', submitBlockers: [] })),
+      ),
+    );
+
+    renderPage(CAN_REVIEW);
+
+    const submit = await screen.findByRole('button', { name: 'Enviar a revisión' });
+    expect(submit).toBeEnabled();
+    expect(screen.queryByText(/No hay un Comité de Calidad vigente/i)).not.toBeInTheDocument();
+  });
+
+  it('does not show the committee notice to a user who cannot submit', async () => {
+    server.use(
+      http.get('*/sessions/sess-1/minutes', () =>
+        HttpResponse.json(makeMinutes({ status: 'DRAFT', submitBlockers: ['COMMITTEE_MISSING'] })),
+      ),
+    );
+
+    renderPage(CAN_VIEW_ONLY);
+
+    await screen.findByText(/AM-EPIS-01\/2026/);
+    expect(screen.queryByText(/No hay un Comité de Calidad vigente/i)).not.toBeInTheDocument();
+  });
 });

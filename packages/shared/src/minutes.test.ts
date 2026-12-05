@@ -56,6 +56,7 @@ function buildDto(overrides: Record<string, unknown> = {}) {
     signature: null,
     contributions: [],
     contributionTargets: [{ kind: 'OE', code: 'OEP1', title: 'Formar profesionales' }],
+    submitBlockers: [],
     createdById: 'user-1',
     createdAt: '2026-12-11T10:00:00.000Z',
     updatedAt: '2026-12-11T10:30:00.000Z',
@@ -138,6 +139,18 @@ describe('minutes dto concurrency token and targets (HU-043)', () => {
       ).success,
     ).toBe(false);
     expect(minutesDtoSchema.safeParse(buildDto({ contributionTargets: [] })).success).toBe(true);
+  });
+});
+
+describe('minutes dto submit blockers (HU-092)', () => {
+  it('requires submitBlockers and accepts only known reasons', () => {
+    const { submitBlockers: _b, ...withoutBlockers } = buildDto();
+    expect(minutesDtoSchema.safeParse(withoutBlockers).success).toBe(false);
+    expect(
+      minutesDtoSchema.safeParse(buildDto({ submitBlockers: ['COMMITTEE_MISSING'] })).success,
+    ).toBe(true);
+    expect(minutesDtoSchema.safeParse(buildDto({ submitBlockers: ['OTHER'] })).success).toBe(false);
+    expect(minutesDtoSchema.safeParse(buildDto({ submitBlockers: null })).success).toBe(false);
   });
 });
 

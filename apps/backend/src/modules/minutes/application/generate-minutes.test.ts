@@ -98,6 +98,7 @@ function setup(
   minutesRepository.allocateSequence.mockResolvedValue(1);
   let counter = 0;
   const useCase = new GenerateMinutesUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     sourceReader,
     templateReader,
     catalogReader,

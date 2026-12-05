@@ -62,6 +62,7 @@ function setup(minutes: Minutes | null) {
   templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
   catalogReader.listTargets.mockResolvedValue([]);
   const useCase = new GetMinutesByIdUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     minutesRepository,
     contributionRepository,
     templateReader,

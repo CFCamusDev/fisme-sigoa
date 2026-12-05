@@ -108,6 +108,7 @@ function setup(options: { minutes?: Minutes | null; executionStatus?: string } =
 
   let counter = 0;
   const useCase = new CorrectMinutesUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     minutesRepository,
     contributionRepository,
     sourceReader,

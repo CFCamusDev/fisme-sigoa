@@ -9,6 +9,7 @@ import {
   MinutesNotDraftError,
   MinutesStaleError,
 } from '../domain/errors/index.js';
+import { hasCommitteeInForce } from '../domain/policies/submit-blockers.js';
 import { selectMinutesEvidenceImages } from '../domain/policies/select-minutes-evidence-images.js';
 import type {
   MinutesCommitteeReader,
@@ -81,7 +82,7 @@ export class SubmitMinutesForReviewUseCase {
         source?.session.sessionDate ??
         new Date(`${minutes.content.general.sessionDate}T00:00:00.000Z`);
       const committee = await this.deps.committeeReader.findInForce(minutes.programId, sessionDate);
-      if (!committee || committee.members.length === 0) {
+      if (!committee || !hasCommitteeInForce(committee)) {
         throw new MinutesCommitteeNotInForceError();
       }
 

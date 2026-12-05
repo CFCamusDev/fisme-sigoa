@@ -13,6 +13,8 @@ export function useSessionMinutes(
     queryFn: () => getSessionMinutes(sessionId!),
     enabled: Boolean(sessionId),
     staleTime: 0,
+    // El aviso del Comité cambia en otra pantalla: se revalida al volver (HU-092, D8).
+    refetchOnMount: 'always',
     retry: false,
   });
 }

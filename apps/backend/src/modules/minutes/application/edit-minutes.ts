@@ -17,6 +17,7 @@ import type {
 } from '../domain/ports/index.js';
 import type { EditMinutesCommand } from './edit-minutes.types.js';
 import { buildMinutesDto } from './minutes-dto.js';
+import type { MinutesSubmitBlockersResolver } from './submit-blockers-resolver.js';
 
 export interface EditMinutesDependencies {
   readonly minutesRepository: MinutesRepository;
@@ -25,6 +26,7 @@ export interface EditMinutesDependencies {
   readonly templateReader: MinutesTemplateReader;
   readonly catalogReader: MinutesCatalogReader;
   readonly permissionChecker: MinutesPermissionChecker;
+  readonly submitBlockersResolver: MinutesSubmitBlockersResolver;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
   readonly idGenerator?: () => string;
@@ -119,7 +121,14 @@ export class EditMinutesUseCase {
         after: snapshot(applied.minutes, applied.contributions),
       });
 
-      return buildMinutesDto(applied.minutes, applied.contributions, template, targets);
+      const submitBlockers = await this.deps.submitBlockersResolver.resolve(applied.minutes);
+      return buildMinutesDto(
+        applied.minutes,
+        applied.contributions,
+        template,
+        targets,
+        submitBlockers,
+      );
     });
   }
 }

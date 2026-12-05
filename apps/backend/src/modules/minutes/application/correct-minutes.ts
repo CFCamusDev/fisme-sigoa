@@ -15,6 +15,7 @@ import type {
 } from '../domain/ports/index.js';
 import { MinutesNumber } from '../domain/value-objects/minutes-number.js';
 import { buildMinutesDto } from './minutes-dto.js';
+import type { MinutesSubmitBlockersResolver } from './submit-blockers-resolver.js';
 import type { CorrectMinutesCommand } from './correct-minutes.types.js';
 
 export interface CorrectMinutesDependencies {
@@ -24,6 +25,7 @@ export interface CorrectMinutesDependencies {
   readonly templateReader: MinutesTemplateReader;
   readonly catalogReader: MinutesCatalogReader;
   readonly permissionChecker: MinutesPermissionChecker;
+  readonly submitBlockersResolver: MinutesSubmitBlockersResolver;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
   readonly idGenerator?: () => string;
@@ -136,7 +138,8 @@ export class CorrectMinutesUseCase {
       });
 
       const targets = await this.deps.catalogReader.listTargets(correction.programId);
-      return buildMinutesDto(correction, contributions, template, targets);
+      const submitBlockers = await this.deps.submitBlockersResolver.resolve(correction);
+      return buildMinutesDto(correction, contributions, template, targets, submitBlockers);
     });
   }
 }

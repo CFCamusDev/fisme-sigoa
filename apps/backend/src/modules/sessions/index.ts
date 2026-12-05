@@ -39,6 +39,7 @@ import { PrismaConvocationActorReader } from './infrastructure/prisma/prisma-con
 import { PrismaSessionEvidenceRepository } from './infrastructure/prisma/prisma-session-evidence-repository.js';
 import { PrismaSessionConvocationRecipientReader } from './infrastructure/prisma/prisma-session-convocation-recipient-reader.js';
 import { PrismaSessionConvocationRepository } from './infrastructure/prisma/prisma-session-convocation-repository.js';
+import { PrismaSessionDocumentStatusReader } from './infrastructure/prisma/prisma-session-document-status-reader.js';
 import { PrismaSessionExecutionRepository } from './infrastructure/prisma/prisma-session-execution-repository.js';
 import { PrismaSessionListMemberReader } from './infrastructure/prisma/prisma-session-list-member-reader.js';
 import { PrismaSessionProcessExecutionReader } from './infrastructure/prisma/prisma-session-process-execution-reader.js';
@@ -114,6 +115,7 @@ export function createSessionsModule(deps?: SessionsModuleDependencies): Session
   const listSessionsByExecutionUseCase = new ListSessionsByExecutionUseCase({
     sessionReader: sessionExecutionRepository,
     processExecutionReader,
+    documentStatusReader: new PrismaSessionDocumentStatusReader(deps.dbProvider),
     permissionChecker: deps.permissionChecker,
   });
 

@@ -67,7 +67,8 @@ export interface E2ESeeder {
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
-  seedMinutesSession(): Promise<SeedSurveySessionResult>;
+  /** `withCommittee: false` deja la sesión sin Comité de Calidad vigente (HU-092). */
+  seedMinutesSession(options?: { withCommittee?: boolean }): Promise<SeedSurveySessionResult>;
   seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
@@ -469,7 +470,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       };
     },
 
-    async seedMinutesSession() {
+    async seedMinutesSession(options?: { withCommittee?: boolean }) {
       const seeded = await this.seedSurveySession();
       await createClosedSurveyRow(prisma, { sessionId: seeded.sessionId });
       const program = await prisma.program.findFirstOrThrow({
@@ -477,6 +478,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       });
       await prisma.committeeMember.deleteMany();
       await prisma.qualityCommittee.deleteMany();
+      if (options?.withCommittee === false) {
+        return seeded;
+      }
       await prisma.qualityCommittee.create({
         data: {
           programId: program.id,

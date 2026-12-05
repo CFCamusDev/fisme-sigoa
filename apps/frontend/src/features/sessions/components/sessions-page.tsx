@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useProcessExecutions } from '@/features/processes';
+import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useExecutionSessions } from '../hooks/use-execution-sessions';
 import { getSessionErrorMessage } from '../lib/session-error-message';
@@ -31,6 +32,7 @@ const PAGE_SIZE = 20;
 
 export function SessionsPage() {
   const navigate = useNavigate();
+  const { allowed: canEditSession } = usePermission('sesion.editar', 'GLOBAL');
   const executionSelectId = useId();
   const [selectedExecutionId, setSelectedExecutionId] = useState<string>('');
   const [page, setPage] = useState<number>(1);
@@ -285,7 +287,11 @@ export function SessionsPage() {
                     ? `Asistentes de la sesión · ${formatSessionDate(panelState.session.sessionDate)} (${panelState.session.startTime})`
                     : 'Asistentes de la sesión'
                 }
-                description="Marca quiénes asistieron de la lista del Anexo 3 y registra su cargo en la sesión."
+                description={
+                  canEditSession
+                    ? 'Marca quiénes asistieron de la lista del Anexo 3 y registra su cargo en la sesión.'
+                    : 'Consulta quiénes asistieron de la lista del Anexo 3 y su cargo en la sesión.'
+                }
                 size="md"
                 onRestoreFocus={restoreFocus}
               >
@@ -312,7 +318,11 @@ export function SessionsPage() {
                     ? `Convocatoria · ${formatSessionDate(panelState.session.sessionDate)} (${panelState.session.startTime})`
                     : 'Convocatoria'
                 }
-                description="Convoca por correo a las personas de la lista y revisa el estado de cada envío."
+                description={
+                  canEditSession
+                    ? 'Convoca por correo a las personas de la lista y revisa el estado de cada envío.'
+                    : 'Revisa el estado de la convocatoria y de cada envío.'
+                }
                 size="md"
                 onRestoreFocus={restoreFocus}
               >
@@ -337,7 +347,11 @@ export function SessionsPage() {
                     ? `Evidencias · ${formatSessionDate(panelState.session.sessionDate)} (${panelState.session.startTime})`
                     : 'Evidencias'
                 }
-                description="Sube fotos, capturas o documentos PDF de la sesión y consulta los ya registrados."
+                description={
+                  canEditSession
+                    ? 'Sube fotos, capturas o documentos PDF de la sesión y consulta los ya registrados.'
+                    : 'Consulta las fotos, capturas y documentos PDF registrados en la sesión.'
+                }
                 size="md"
                 onRestoreFocus={restoreFocus}
               >

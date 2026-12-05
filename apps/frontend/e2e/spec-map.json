@@ -153,6 +153,12 @@
       "modules": ["auth"],
       "transversal": true
     },
+    "session-read-only.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones", "_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
     "staging-corrections.spec.ts": {
       "features": ["processes", "sessions", "users"],
       "routes": [
