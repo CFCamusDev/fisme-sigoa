@@ -113,6 +113,34 @@ describe('PublicSurveyForm (HU-038, T-038-31)', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('shows the institution help for employer session links', () => {
+    const { rerender } = render(
+      <PublicSurveyForm
+        survey={makeSurvey(true, false)}
+        isSubmitting={false}
+        serverErrorMessage={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Ingresa el DNI de tu representante legal registrado'),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <PublicSurveyForm
+        survey={makeSurvey(true, true)}
+        isSubmitting={false}
+        serverErrorMessage={null}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    const help = screen.getByText('Ingresa el DNI de tu representante legal registrado');
+    expect(help).toBeInTheDocument();
+    expect(screen.getByLabelText(/DNI/i).getAttribute('aria-describedby')).toContain(help.id);
+  });
+
   it('disables submit button while pending and blocks double click', async () => {
     const user = userEvent.setup();
     let releaseGate!: () => void;
