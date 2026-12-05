@@ -38,6 +38,25 @@ export function selectChangedRepeatableTests(entries, options = {}) {
   };
 }
 
+/**
+ * Entorno de base de datos para los E2E del job de repetición. Con un worker, el E2E usa la base de
+ * pruebas tal como está (`prepareTestDatabase` no la recrea) y la integración, repetida antes en el
+ * mismo job, deja filas (p. ej. una plantilla `ACTA` mínima) que la siembra del E2E no reemplaza.
+ * Los E2E usan por eso una base propia `<base>_e2e_test`, como la base limpia de los shards E2E.
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {NodeJS.ProcessEnv}
+ */
+export function e2eDatabaseEnv(env) {
+  const raw = env.TEST_DATABASE_URL || env.DATABASE_URL;
+  if (!raw) return {};
+  const url = new URL(raw);
+  const name = url.pathname.replace(/^\//, '');
+  const base = name.endsWith('_test') ? name.slice(0, -'_test'.length) : name;
+  url.pathname = `/${base}_e2e_test`;
+  const value = url.toString();
+  return { TEST_DATABASE_URL: value, DATABASE_URL: value };
+}
+
 function quote(value) {
   return `"${value}"`;
 }
@@ -54,7 +73,8 @@ export function buildRepeatCommands(selected, options = {}) {
 
   if (selected.integration.length > 0) {
     const relFiles = selected.integration.map((f) => f.replace(/^apps\/backend\//, ''));
-    const baseCmd = 'pnpm --filter backend exec vitest run --project integration --sequence.shuffle';
+    const baseCmd =
+      'pnpm --filter backend exec vitest run --project integration --sequence.shuffle';
     const inlineCmd = `${baseCmd} ${relFiles.map(quote).join(' ')}`;
     const useList = inlineCmd.length > maxLen;
     for (let pass = 1; pass <= repeat; pass += 1) {
@@ -156,7 +176,9 @@ function main() {
 
   if (!hasAny) {
     console.log('[repeat-changed-tests] sin pruebas que repetir.');
-    appendSummary('### Repetición de pruebas cambiadas\n- Estado: **sin pruebas que repetir** (0 archivos de integración o E2E nuevos/modificados).');
+    appendSummary(
+      '### Repetición de pruebas cambiadas\n- Estado: **sin pruebas que repetir** (0 archivos de integración o E2E nuevos/modificados).',
+    );
     writeFacts({ repeatedIntegration: 0, repeatedE2e: 0, repeatedTotal: 0 });
     return;
   }
@@ -174,7 +196,9 @@ function main() {
     if (dryRun) continue;
 
     const listHandle = item.fileList ? writeFileList({ ...item.fileList, root: REPO_ROOT }) : null;
-    const env = listHandle ? { ...process.env, ...listHandle.env } : process.env;
+    const baseEnv =
+      item.kind === 'e2e' ? { ...process.env, ...e2eDatabaseEnv(process.env) } : process.env;
+    const env = listHandle ? { ...baseEnv, ...listHandle.env } : baseEnv;
     try {
       const res = spawnSync(item.command, { cwd: REPO_ROOT, env, stdio: 'inherit', shell: true });
       if (res.status !== 0) {
