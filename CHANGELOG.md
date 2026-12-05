@@ -3,6 +3,45 @@
 Todos los cambios relevantes de FISME-SIGOA se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.3.0] - Encuestas y actas
+
+Tercer release: construcción, publicación y cierre de encuestas desde plantilla, invitaciones con token, enlace y QR de la sesión, respuesta sin cuenta o como institución, avance de participación, resultados, evidencias de la sesión, convocatoria por correo, y el ciclo completo del acta (generación, edición, revisión, firma, corrección y descarga en PDF con evidencia fotográfica congelada).
+Incluye 22 historias de usuario y el cierre de release (`REL-030`).
+
+### EP-00 Habilitadoras técnicas
+
+- HU-088 Pruebas rápidas en local y en el CI.
+- HU-089 DoD y plantillas de PR con la certificación en el CI.
+- HU-090 Repetición dirigida y puerta local sin duplicados.
+
+### EP-05 M05 Constituyentes y Comité de Calidad
+
+- HU-024 Ver ficha e historial del constituyente.
+
+### EP-07 M07 Sesiones y encuestas
+
+- HU-034 Construir encuesta desde plantilla.
+- HU-035 Publicar y cerrar encuesta.
+- HU-036 Enviar invitaciones con token.
+- HU-037 Generar enlace y QR de la sesión.
+- HU-038 Responder encuesta sin cuenta.
+- HU-039 Ver avance de participación.
+- HU-040 Calcular resultados de la encuesta.
+- HU-041 Registrar evidencias de la sesión.
+- HU-083 Convocar a la sesión por correo.
+- HU-091 Responder por enlace de sesión como institución.
+- HU-092 Sesión en solo lectura, estados visibles y aviso del comité.
+
+### EP-08 M08 Actas y resoluciones
+
+- HU-042 Generar acta de la sesión.
+- HU-043 Editar acta en Borrador.
+- HU-044 Enviar acta a revisión.
+- HU-045 Firmar acta con PDF.
+- HU-046 Corregir acta firmada.
+- HU-047 Descargar acta en PDF.
+- HU-093 Evidencia fotográfica y firmas congeladas en el PDF del acta.
+
 ## [0.2.0] - Catálogo y constituyentes
 
 Segundo release: gestión de versiones de catálogo de OE y AG, plantillas oficiales, registro maestro y listas de constituyentes (Anexo 3), Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), resoluciones, sesiones con constituyentes y generación de anexos en PDF.
