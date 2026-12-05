@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildRepeatCommands,
+  e2eDatabaseEnv,
   selectChangedRepeatableTests,
   // @ts-expect-error script sin archivo de declaraciones .d.ts
 } from '../../../../scripts/ci/repeat-changed-tests.mjs';
@@ -72,5 +73,24 @@ describe('repeat-changed-tests script (T-088-13)', () => {
       ],
       packageDir: 'apps/backend',
     });
+  });
+
+  it('runs e2e on its own database so integration leftovers cannot leak into it', () => {
+    const env = e2eDatabaseEnv({
+      DATABASE_URL: 'postgresql://localhost:5432/oeag_test?schema=public',
+    });
+
+    expect(env.DATABASE_URL).toBe('postgresql://localhost:5432/oeag_e2e_test?schema=public');
+    expect(env.TEST_DATABASE_URL).toBe(env.DATABASE_URL);
+  });
+
+  it('prefers TEST_DATABASE_URL and leaves the environment untouched without a url', () => {
+    expect(
+      e2eDatabaseEnv({
+        TEST_DATABASE_URL: 'postgresql://localhost:5434/sigoa_test',
+        DATABASE_URL: 'postgresql://localhost:5432/other_test',
+      }).TEST_DATABASE_URL,
+    ).toBe('postgresql://localhost:5434/sigoa_e2e_test');
+    expect(e2eDatabaseEnv({})).toEqual({});
   });
 });
