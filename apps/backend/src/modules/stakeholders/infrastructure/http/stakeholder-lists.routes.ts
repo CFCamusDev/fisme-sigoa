@@ -5,6 +5,8 @@ import {
   addStakeholderListMemberRequestSchema,
   copyStakeholderListRequestSchema,
   createStakeholderListRequestSchema,
+  editListMemberRepresentativeParamsSchema,
+  editListMemberRepresentativeRequestSchema,
   exportStakeholderListPdfParamsSchema,
   exportStakeholderListPdfQuerySchema,
   listStakeholderListsQuerySchema,
@@ -74,6 +76,19 @@ export function createStakeholderListsRouter(deps: StakeholderListsRouterDepende
       body: addStakeholderListMemberRequestSchema,
     }),
     deps.controller.addStakeholderListMember,
+  );
+
+  // PATCH /stakeholder-lists/:id/members/:memberId/representative (HU-091, T-091-07, CA1, CA2, CA5)
+  // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controller
+  router.patch(
+    '/:id/members/:memberId/representative',
+    deps.authenticate,
+    deps.requirePermission('constituyente.editar', 'GLOBAL'),
+    validateRequest({
+      params: editListMemberRepresentativeParamsSchema,
+      body: editListMemberRepresentativeRequestSchema,
+    }),
+    deps.controller.editListMemberRepresentative,
   );
 
   // POST /stakeholder-lists/:id/copy (HU-022, T-022-12, CA3, RF-022, RS-002, RS-020)

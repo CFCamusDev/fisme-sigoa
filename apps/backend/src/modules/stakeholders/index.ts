@@ -7,6 +7,7 @@ import { ConfirmStakeholderImportUseCase } from './application/confirm-stakehold
 import { CopyStakeholderListToNewYearUseCase } from './application/copy-stakeholder-list-to-new-year.js';
 import { CreateStakeholderListUseCase } from './application/create-stakeholder-list.js';
 import { DownloadStakeholderImportTemplateUseCase } from './application/download-stakeholder-import-template.js';
+import { EditListMemberRepresentativeUseCase } from './application/edit-list-member-representative.js';
 import { EditStakeholderUseCase } from './application/edit-stakeholder.js';
 import { GetStakeholderHistoryUseCase } from './application/get-stakeholder-history.js';
 import { ExportStakeholderListPdfUseCase } from './application/export-stakeholder-list-pdf.js';
@@ -134,6 +135,14 @@ export function createStakeholderListsModule(deps?: StakeholdersModuleDependenci
     clock: deps.clock,
   });
 
+  const editListMemberRepresentativeUseCase = new EditListMemberRepresentativeUseCase({
+    stakeholderListRepository,
+    stakeholderListMemberRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const copyStakeholderListToNewYearUseCase = new CopyStakeholderListToNewYearUseCase({
     stakeholderListRepository,
     stakeholderListMemberRepository,
@@ -189,6 +198,7 @@ export function createStakeholderListsModule(deps?: StakeholdersModuleDependenci
   const controller = new StakeholderListsController({
     createStakeholderListUseCase,
     addStakeholderListMemberUseCase,
+    editListMemberRepresentativeUseCase,
     copyStakeholderListToNewYearUseCase,
     listStakeholderListsUseCase,
     previewStakeholderImportUseCase,
