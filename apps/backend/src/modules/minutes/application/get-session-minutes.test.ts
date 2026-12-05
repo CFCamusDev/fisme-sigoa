@@ -6,6 +6,7 @@ import { MinutesContribution } from '../domain/entities/minutes-contribution.js'
 import { MinutesNotFoundError } from '../domain/errors/index.js';
 import type {
   MinutesCatalogReader,
+  MinutesCommitteeReader,
   MinutesContributionRepository,
   MinutesPermissionChecker,
   MinutesRepository,
@@ -13,6 +14,7 @@ import type {
 } from '../domain/ports/index.js';
 import { MinutesNumber } from '../domain/value-objects/minutes-number.js';
 import { GetSessionMinutesUseCase } from './get-session-minutes.js';
+import { CommitteeMinutesSubmitBlockersResolver } from './submit-blockers-resolver.js';
 
 const NOW = new Date('2026-12-11T10:00:00.000Z');
 const TEMPLATE = { id: 'tv-2', number: 2, templateCode: 'ACTA', templateName: 'Acta de sesión' };
@@ -174,5 +176,55 @@ describe('GetSessionMinutesUseCase', () => {
     templateReader.findVersionSummary.mockResolvedValue(null);
 
     await expect(useCase.execute(query)).rejects.toBeInstanceOf(MinutesNotFoundError);
+  });
+});
+
+describe('GetSessionMinutesUseCase submit blockers (HU-092)', () => {
+  const COMMITTEE = {
+    committeeId: 'c-1',
+    members: [
+      {
+        memberId: 'm-1',
+        fullName: 'Ana Prueba',
+        degree: 'Mg.',
+        position: 'PRESIDENT' as const,
+        userId: null,
+      },
+    ],
+  };
+
+  function setupWithCommittee(committee: typeof COMMITTEE | null) {
+    const { useCase: _unused, ...base } = setup();
+    const committeeReader = mock<MinutesCommitteeReader>();
+    committeeReader.findInForceForSession.mockResolvedValue(committee);
+    const useCase = new GetSessionMinutesUseCase({
+      submitBlockersResolver: new CommitteeMinutesSubmitBlockersResolver(committeeReader),
+      minutesRepository: base.minutesRepository,
+      contributionRepository: base.contributionRepository,
+      templateReader: base.templateReader,
+      catalogReader: base.catalogReader,
+      permissionChecker: base.permissionChecker,
+    });
+    base.minutesRepository.findBySessionId.mockResolvedValue(buildMinutes());
+    base.contributionRepository.listByMinutesId.mockResolvedValue([]);
+    base.templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
+    return { useCase, committeeReader };
+  }
+
+  it('reports COMMITTEE_MISSING for a draft without a committee in force', async () => {
+    const { useCase, committeeReader } = setupWithCommittee(null);
+
+    const dto = await useCase.execute(query);
+
+    expect(dto.submitBlockers).toEqual(['COMMITTEE_MISSING']);
+    expect(committeeReader.findInForceForSession).toHaveBeenCalledWith('prog-1', 'sess-1');
+  });
+
+  it('returns no blockers when a committee is in force', async () => {
+    const { useCase } = setupWithCommittee(COMMITTEE);
+
+    const dto = await useCase.execute(query);
+
+    expect(dto.submitBlockers).toEqual([]);
   });
 });
