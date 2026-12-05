@@ -225,6 +225,7 @@
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
     },
     "modules": {
+      "academic": "Módulo academic en construcción (Tramo 1 de HU-049, sin endpoints ni pantallas aún; se asocia en Tramo 2).",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }
