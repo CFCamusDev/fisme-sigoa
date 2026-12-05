@@ -1,6 +1,11 @@
 import { listSessionsResponseSchema, type ListSessionsResponse } from '@sigoa/shared';
 import { SessionExecutionNotFoundError } from '../domain/errors/session-execution-not-found-error.js';
+import {
+  aggregateSurveyStatus,
+  pickMinutesStatus,
+} from '../domain/policies/session-document-status.js';
 import type {
+  SessionDocumentStatusReader,
   SessionPermissionChecker,
   SessionProcessExecutionReader,
   SessionReader,
@@ -10,6 +15,7 @@ import type { ListSessionsByExecutionQueryInput } from './list-sessions-by-execu
 export interface ListSessionsByExecutionDependencies {
   readonly sessionReader: SessionReader;
   readonly processExecutionReader: SessionProcessExecutionReader;
+  readonly documentStatusReader: SessionDocumentStatusReader;
   readonly permissionChecker: SessionPermissionChecker;
 }
 
@@ -36,21 +42,30 @@ export class ListSessionsByExecutionUseCase {
       pageSize: query.pageSize,
     });
 
+    const statuses = await this.deps.documentStatusReader.findBySessionIds(
+      result.items.map((item) => item.id),
+    );
+
     return listSessionsResponseSchema.parse({
-      items: result.items.map((item) => ({
-        id: item.id,
-        stakeholderType: item.stakeholderType,
-        stakeholderListId: item.stakeholderListId,
-        sessionDate: item.sessionDate,
-        startTime: item.startTime,
-        modality: item.modality,
-        meetingUrl: item.meetingUrl,
-        recordingUrl: item.recordingUrl,
-        executionIds: [...item.executionIds],
-        attendeeCount: item.attendeeCount,
-        createdAt: item.createdAt.toISOString(),
-        updatedAt: item.updatedAt.toISOString(),
-      })),
+      items: result.items.map((item) => {
+        const documents = statuses.get(item.id);
+        return {
+          id: item.id,
+          stakeholderType: item.stakeholderType,
+          stakeholderListId: item.stakeholderListId,
+          sessionDate: item.sessionDate,
+          startTime: item.startTime,
+          modality: item.modality,
+          meetingUrl: item.meetingUrl,
+          recordingUrl: item.recordingUrl,
+          executionIds: [...item.executionIds],
+          attendeeCount: item.attendeeCount,
+          createdAt: item.createdAt.toISOString(),
+          updatedAt: item.updatedAt.toISOString(),
+          surveyStatus: aggregateSurveyStatus(documents?.surveyStatuses ?? []),
+          minuteStatus: pickMinutesStatus(documents?.minutesStatusesNewestFirst ?? []),
+        };
+      }),
       total: result.total,
       page: query.page,
       pageSize: query.pageSize,

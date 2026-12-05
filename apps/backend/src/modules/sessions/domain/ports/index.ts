@@ -13,3 +13,4 @@ export * from './session-stakeholder-list-reader.js';
 export * from './session-evidence-freeze-checker.js';
 export * from './session-evidence-repository.js';
 export * from './session-evidence-storage.js';
+export * from './session-document-status-reader.js';
