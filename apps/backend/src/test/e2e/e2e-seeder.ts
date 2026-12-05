@@ -39,11 +39,13 @@ export interface SeedSurveySessionResult {
 
 export interface SeedPublicSurveyResult {
   readonly surveyId: string;
+  readonly sessionId: string;
   readonly invitationToken: string;
   readonly invitationTokenSecond: string;
   readonly sessionLinkToken: string;
   readonly listedDni: string;
   readonly secondListedDni: string;
+  readonly thirdListedDni: string;
   readonly unlistedDni: string;
 }
 
@@ -66,7 +68,7 @@ export interface E2ESeeder {
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
   seedMinutesSession(): Promise<SeedSurveySessionResult>;
-  seedPublicSurvey(): Promise<SeedPublicSurveyResult>;
+  seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
 
@@ -496,7 +498,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       return seeded;
     },
 
-    async seedPublicSurvey() {
+    async seedPublicSurvey(options?: { institutions?: boolean }) {
       await ensureAuthorization();
       await seedParameterDefaults(prisma);
       await seedResponseScaleDefaults(prisma);
@@ -566,46 +568,86 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         },
       });
 
-      const listedDni = '41111111';
-      const secondListedDni = '42222222';
-      const thirdListedDni = '43333333';
+      const useInstitutions = Boolean(options?.institutions);
+      const listedDni = useInstitutions ? '71111111' : '41111111';
+      const secondListedDni = useInstitutions ? '72222222' : '42222222';
+      const thirdListedDni = useInstitutions ? '73333333' : '43333333';
       const unlistedDni = '49999999';
 
-      const [stk1, stk2, stk3] = await Promise.all([
-        prisma.stakeholder.create({
-          data: {
-            kind: 'PERSON',
-            fullName: 'Elena Mendoza',
-            dni: listedDni,
-            email: 'elena.mendoza@example.test',
-            position: 'Jefa de Sistemas',
-            status: 'ACTIVE',
-            createdBy: 'SEED',
-          },
-        }),
-        prisma.stakeholder.create({
-          data: {
-            kind: 'PERSON',
-            fullName: 'Jorge Salazar',
-            dni: secondListedDni,
-            email: 'jorge.salazar@example.test',
-            position: 'Arquitecto',
-            status: 'ACTIVE',
-            createdBy: 'SEED',
-          },
-        }),
-        prisma.stakeholder.create({
-          data: {
-            kind: 'PERSON',
-            fullName: 'Rosa Huamán',
-            dni: thirdListedDni,
-            email: 'rosa.huaman@example.test',
-            position: 'Analista',
-            status: 'ACTIVE',
-            createdBy: 'SEED',
-          },
-        }),
-      ]);
+      const [stk1, stk2, stk3] = useInstitutions
+        ? await Promise.all([
+            prisma.stakeholder.create({
+              data: {
+                kind: 'INSTITUTION',
+                fullName: 'Tech Amazonas E2E SAC',
+                ruc: '20111111111',
+                sector: 'Software',
+                position: 'Gerencia TI',
+                email: 'contacto1@techamazonas.example.test',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+            prisma.stakeholder.create({
+              data: {
+                kind: 'INSTITUTION',
+                fullName: 'Andes Digital E2E SAC',
+                ruc: '20222222222',
+                sector: 'Servicios',
+                position: 'Dirección',
+                email: 'contacto2@andesdigital.example.test',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+            prisma.stakeholder.create({
+              data: {
+                kind: 'INSTITUTION',
+                fullName: 'Selva Cloud E2E SAC',
+                ruc: '20333333333',
+                sector: 'Tecnología',
+                position: 'Gerencia General',
+                email: 'contacto3@selvacloud.example.test',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+          ])
+        : await Promise.all([
+            prisma.stakeholder.create({
+              data: {
+                kind: 'PERSON',
+                fullName: 'Elena Mendoza',
+                dni: listedDni,
+                email: 'elena.mendoza@example.test',
+                position: 'Jefa de Sistemas',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+            prisma.stakeholder.create({
+              data: {
+                kind: 'PERSON',
+                fullName: 'Jorge Salazar',
+                dni: secondListedDni,
+                email: 'jorge.salazar@example.test',
+                position: 'Arquitecto',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+            prisma.stakeholder.create({
+              data: {
+                kind: 'PERSON',
+                fullName: 'Rosa Huamán',
+                dni: thirdListedDni,
+                email: 'rosa.huaman@example.test',
+                position: 'Analista',
+                status: 'ACTIVE',
+                createdBy: 'SEED',
+              },
+            }),
+          ]);
 
       const [mem1, mem2] = await Promise.all([
         prisma.stakeholderListMember.create({
@@ -613,6 +655,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
             listId: list.id,
             stakeholderId: stk1.id,
             fullName: stk1.fullName,
+            institution: useInstitutions ? stk1.fullName : null,
+            ruc: useInstitutions ? stk1.ruc : null,
+            representative: useInstitutions ? 'Elena Mendoza' : null,
+            representativeDni: useInstitutions ? listedDni : null,
             email: stk1.email,
             position: stk1.position,
             createdBy: 'SEED',
@@ -623,6 +669,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
             listId: list.id,
             stakeholderId: stk2.id,
             fullName: stk2.fullName,
+            institution: useInstitutions ? stk2.fullName : null,
+            ruc: useInstitutions ? stk2.ruc : null,
+            representative: useInstitutions ? 'Jorge Salazar' : null,
+            representativeDni: useInstitutions ? secondListedDni : null,
             email: stk2.email,
             position: stk2.position,
             createdBy: 'SEED',
@@ -633,6 +683,10 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
             listId: list.id,
             stakeholderId: stk3.id,
             fullName: stk3.fullName,
+            institution: useInstitutions ? stk3.fullName : null,
+            ruc: useInstitutions ? stk3.ruc : null,
+            representative: useInstitutions ? 'Rosa Huamán' : null,
+            representativeDni: useInstitutions ? thirdListedDni : null,
             email: stk3.email,
             position: stk3.position,
             createdBy: 'SEED',
@@ -797,11 +851,13 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
 
       return {
         surveyId: survey.id,
+        sessionId: session.id,
         invitationToken,
         invitationTokenSecond,
         sessionLinkToken,
         listedDni,
         secondListedDni,
+        thirdListedDni,
         unlistedDni,
       };
     },

@@ -199,6 +199,12 @@
       "routes": ["_auth/login"],
       "modules": ["auth"],
       "transversal": true
+    },
+    "session-link-institution.spec.ts": {
+      "features": ["surveys", "stakeholders"],
+      "routes": ["encuesta/sesion/$token", "_app/sesiones_.$sessionId.encuestas"],
+      "modules": ["surveys", "stakeholders"],
+      "transversal": false
     }
   },
   "sinE2E": {
