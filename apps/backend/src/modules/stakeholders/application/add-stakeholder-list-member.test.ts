@@ -7,8 +7,10 @@ import { StakeholderList } from '../domain/entities/stakeholder-list.js';
 import { Stakeholder } from '../domain/entities/stakeholder.js';
 import {
   DuplicateListMemberError,
+  DuplicateRepresentativeDniError,
   IncompleteListMemberError,
   IneligibleListMemberError,
+  InvalidStakeholderListDataError,
   StakeholderListNotFoundError,
   StakeholderNotFoundError,
 } from '../domain/errors/index.js';
@@ -310,5 +312,130 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
     ).rejects.toBeInstanceOf(DuplicateListMemberError);
 
     expect(auditLogger.log).not.toHaveBeenCalled();
+  });
+
+  it('requires the representative name and dni for an employer institution and audits masked dni', async () => {
+    const list = StakeholderList.create({
+      id: 'list-emp',
+      programId: 'prog-1',
+      type: 'EMPLOYER',
+      year: 2027,
+      actorId: 'user-1',
+      now: NOW,
+    });
+    const employer = Stakeholder.register({
+      id: 'stk-emp',
+      kind: 'INSTITUTION',
+      fullName: 'Tech Amazonas SAC',
+      ruc: '20123456789',
+      sector: 'Tecnologia',
+      position: 'Gerente General',
+      email: 'contacto@techamazonas.pe',
+      mobile: '987654321',
+      actorId: 'user-1',
+      now: NOW,
+    });
+
+    stakeholderListRepository.findById.mockResolvedValue(list);
+    stakeholderRepository.findById.mockResolvedValue(employer);
+
+    await expect(
+      useCase.execute({
+        listId: 'list-emp',
+        stakeholderId: 'stk-emp',
+        representative: 'Carlos Mendoza',
+        actorId: 'user-1',
+      }),
+    ).rejects.toBeInstanceOf(InvalidStakeholderListDataError);
+
+    stakeholderListMemberRepository.findByRepresentativeDni.mockResolvedValueOnce(null);
+
+    const dto = await useCase.execute({
+      listId: 'list-emp',
+      stakeholderId: 'stk-emp',
+      representative: 'Carlos Mendoza',
+      representativeDni: '70000078',
+      actorId: 'user-1',
+    });
+
+    expect(dto.missingRepresentativeDni).toBe(false);
+    expect(JSON.stringify(auditLogger.log.mock.calls[0]?.[0])).not.toContain('70000078');
+    expect(auditLogger.log.mock.calls[0]?.[0]).toMatchObject({
+      action: 'CREATE',
+      after: {
+        representativeDniMasked: '******78',
+      },
+    });
+  });
+
+  it('rejects a duplicate representative dni in the same employer list', async () => {
+    const list = StakeholderList.create({
+      id: 'list-emp',
+      programId: 'prog-1',
+      type: 'EMPLOYER',
+      year: 2027,
+      actorId: 'user-1',
+      now: NOW,
+    });
+    const employer = Stakeholder.register({
+      id: 'stk-emp',
+      kind: 'INSTITUTION',
+      fullName: 'Tech Amazonas SAC',
+      ruc: '20123456789',
+      sector: 'Tecnologia',
+      position: 'Gerente General',
+      email: 'contacto@techamazonas.pe',
+      mobile: '987654321',
+      actorId: 'user-1',
+      now: NOW,
+    });
+
+    stakeholderListRepository.findById.mockResolvedValueOnce(list);
+    stakeholderRepository.findById.mockResolvedValueOnce(employer);
+    stakeholderListMemberRepository.findByRepresentativeDni.mockResolvedValueOnce({} as never);
+
+    await expect(
+      useCase.execute({
+        listId: 'list-emp',
+        stakeholderId: 'stk-emp',
+        representative: 'Carlos Mendoza',
+        representativeDni: '70000078',
+        actorId: 'user-1',
+      }),
+    ).rejects.toBeInstanceOf(DuplicateRepresentativeDniError);
+    expect(stakeholderListMemberRepository.add).not.toHaveBeenCalled();
+  });
+
+  it('rejects representative dni on non-employer lists', async () => {
+    const list = StakeholderList.create({
+      id: 'list-teacher',
+      programId: 'prog-1',
+      type: 'TEACHER',
+      year: 2027,
+      actorId: 'user-1',
+      now: NOW,
+    });
+    const teacher = Stakeholder.register({
+      id: 'stk-t',
+      kind: 'PERSON',
+      fullName: 'Luis Paredes',
+      dni: '12345678',
+      email: 'luis@untrm.edu.pe',
+      mobile: '987654321',
+      actorId: 'user-1',
+      now: NOW,
+    });
+
+    stakeholderListRepository.findById.mockResolvedValueOnce(list);
+    stakeholderRepository.findById.mockResolvedValueOnce(teacher);
+
+    await expect(
+      useCase.execute({
+        listId: 'list-teacher',
+        stakeholderId: 'stk-t',
+        representativeDni: '70000078',
+        actorId: 'user-1',
+      }),
+    ).rejects.toBeInstanceOf(InvalidStakeholderListDataError);
   });
 });
