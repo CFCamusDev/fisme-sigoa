@@ -314,7 +314,7 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
     expect(auditLogger.log).not.toHaveBeenCalled();
   });
 
-  it('saves an employer without dni flagging missingRepresentativeDni and audits masked dni when present', async () => {
+  it('requires the representative name and dni for an employer institution', async () => {
     const list = StakeholderList.create({
       id: 'list-emp',
       programId: 'prog-1',
@@ -339,20 +339,23 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
     stakeholderListRepository.findById.mockResolvedValue(list);
     stakeholderRepository.findById.mockResolvedValue(employer);
 
-    const dtoWithoutDni = await useCase.execute({
-      listId: 'list-emp',
-      stakeholderId: 'stk-emp',
-      representative: 'Carlos Mendoza',
-      actorId: 'user-1',
-    });
+    await expect(
+      useCase.execute({
+        listId: 'list-emp',
+        stakeholderId: 'stk-emp',
+        representative: 'Carlos Mendoza',
+        actorId: 'user-1',
+      }),
+    ).rejects.toBeInstanceOf(InvalidStakeholderListDataError);
 
-    expect(dtoWithoutDni.missingRepresentativeDni).toBe(true);
-    expect(auditLogger.log.mock.calls[0]?.[0]).toMatchObject({
-      action: 'CREATE',
-      after: {
-        representativeDniMasked: null,
-      },
-    });
+    await expect(
+      useCase.execute({
+        listId: 'list-emp',
+        stakeholderId: 'stk-emp',
+        representativeDni: '70000078',
+        actorId: 'user-1',
+      }),
+    ).rejects.toBeInstanceOf(IncompleteListMemberError);
 
     stakeholderListMemberRepository.findByRepresentativeDni.mockResolvedValueOnce(null);
 
@@ -365,8 +368,8 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
     });
 
     expect(dto.missingRepresentativeDni).toBe(false);
-    expect(JSON.stringify(auditLogger.log.mock.calls[1]?.[0])).not.toContain('70000078');
-    expect(auditLogger.log.mock.calls[1]?.[0]).toMatchObject({
+    expect(JSON.stringify(auditLogger.log.mock.calls[0]?.[0])).not.toContain('70000078');
+    expect(auditLogger.log.mock.calls[0]?.[0]).toMatchObject({
       action: 'CREATE',
       after: {
         representativeDniMasked: '******78',

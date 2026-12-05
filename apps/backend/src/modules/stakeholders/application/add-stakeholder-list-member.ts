@@ -58,9 +58,8 @@ export class AddStakeholderListMemberUseCase {
         throw new StakeholderNotFoundError();
       }
 
-      // HU-091: la obligatoriedad en alta se activa en T-091-11 (Tramo 2) junto con la UI
       const representativeDni = assertRepresentativeDni(list.type, command.representativeDni, {
-        required: false,
+        required: list.type === 'EMPLOYER',
       });
 
       if (representativeDni !== null) {
