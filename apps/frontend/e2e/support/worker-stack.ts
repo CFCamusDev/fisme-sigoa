@@ -172,6 +172,9 @@ async function tryStart(options: StartWorkerStackOptions): Promise<WorkerStack> 
       RATE_LIMIT_LOGIN_MAX: '1000',
       RATE_LIMIT_SESSION_MAX: '1000',
       RATE_LIMIT_PUBLIC_MAX: '1000',
+      // Todo el tráfico de un worker sale de la misma IP: con el límite general por defecto un shard
+      // cargado recibe 429 en pantallas autenticadas. El 429 se prueba en integración, no en E2E.
+      RATE_LIMIT_GENERAL_MAX: '5000',
       ...(chromiumPath ? { PUPPETEER_EXECUTABLE_PATH: chromiumPath } : {}),
     });
     processes.push(backend);
