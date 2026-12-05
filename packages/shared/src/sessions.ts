@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { minutesStatusSchema } from './minutes.js';
 import { stakeholderListTypeSchema } from './stakeholder-lists.js';
+import { surveyStatusSchema } from './surveys.js';
 
 export const SESSION_MODALITIES = ['VIRTUAL', 'IN_PERSON', 'HYBRID'] as const;
 export type SessionModalityValue = (typeof SESSION_MODALITIES)[number];
@@ -241,6 +243,10 @@ export type SessionDto = z.infer<typeof sessionDtoSchema>;
 export const sessionListItemSchema = sessionDtoSchema
   .extend({
     attendeeCount: z.number().int().nonnegative(),
+    /** Estado agregado de las encuestas de la sesión; `null` = sin encuesta (HU-092, RF-032). */
+    surveyStatus: surveyStatusSchema.nullable(),
+    /** Estado del acta vigente de la sesión; `null` = sin acta (HU-092, RF-041). */
+    minuteStatus: minutesStatusSchema.nullable(),
   })
   .strict();
 

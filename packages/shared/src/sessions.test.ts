@@ -218,6 +218,8 @@ describe('sessions schemas', () => {
         recordingUrl: null,
         executionIds: ['exec-1'],
         attendeeCount: 0,
+        surveyStatus: null,
+        minuteStatus: null,
         createdAt: '2026-11-17T15:00:00.000Z',
         updatedAt: '2026-11-17T15:00:00.000Z',
       }).success,
@@ -235,10 +237,44 @@ describe('sessions schemas', () => {
         recordingUrl: null,
         executionIds: ['exec-1'],
         attendeeCount: -1,
+        surveyStatus: null,
+        minuteStatus: null,
         createdAt: '2026-11-17T15:00:00.000Z',
         updatedAt: '2026-11-17T15:00:00.000Z',
       }).success,
     ).toBe(false);
+  });
+
+  it('accepts every survey and minutes status and rejects unknown ones in the list item', () => {
+    const base = {
+      id: 'sess-1',
+      stakeholderType: 'EMPLOYER',
+      stakeholderListId: null,
+      sessionDate: '2026-11-20',
+      startTime: '10:00',
+      modality: 'IN_PERSON',
+      meetingUrl: null,
+      recordingUrl: null,
+      executionIds: ['exec-1'],
+      attendeeCount: 0,
+      createdAt: '2026-11-17T15:00:00.000Z',
+      updatedAt: '2026-11-17T15:00:00.000Z',
+    };
+    for (const surveyStatus of ['DRAFT', 'PUBLISHED', 'CLOSED', null]) {
+      expect(
+        sessionListItemSchema.safeParse({ ...base, surveyStatus, minuteStatus: null }).success,
+      ).toBe(true);
+    }
+    for (const minuteStatus of ['DRAFT', 'IN_REVIEW', 'SIGNED', 'VOIDED', null]) {
+      expect(
+        sessionListItemSchema.safeParse({ ...base, surveyStatus: null, minuteStatus }).success,
+      ).toBe(true);
+    }
+    expect(
+      sessionListItemSchema.safeParse({ ...base, surveyStatus: 'OPEN', minuteStatus: null })
+        .success,
+    ).toBe(false);
+    expect(sessionListItemSchema.safeParse({ ...base, minuteStatus: null }).success).toBe(false);
   });
 
   it('requires at least one field to update', () => {

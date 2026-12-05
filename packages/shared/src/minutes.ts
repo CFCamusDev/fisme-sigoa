@@ -9,6 +9,13 @@ export const minutesStatusSchema = z.enum(MINUTES_STATUSES, {
 });
 export type MinutesStatusValue = z.infer<typeof minutesStatusSchema>;
 
+/** Motivos que impiden enviar un acta a revisión (HU-092, RF-044, RS-034). */
+export const MINUTES_SUBMIT_BLOCKERS = ['COMMITTEE_MISSING'] as const;
+export const minutesSubmitBlockerSchema = z.enum(MINUTES_SUBMIT_BLOCKERS, {
+  message: 'El motivo de bloqueo del envío no es válido',
+});
+export type MinutesSubmitBlockerValue = z.infer<typeof minutesSubmitBlockerSchema>;
+
 export const MINUTES_CONTRIBUTION_KINDS = ['OE', 'AG', 'OPEN_QUESTION'] as const;
 export const minutesContributionKindSchema = z.enum(MINUTES_CONTRIBUTION_KINDS, {
   message: 'El tipo de aporte no es válido',
@@ -173,6 +180,8 @@ export const minutesDtoSchema = z
     signature: minutesSignatureSchema.nullable(),
     contributions: z.array(minutesContributionDtoSchema),
     contributionTargets: z.array(minutesContributionTargetSchema),
+    /** Motivos que bloquean «Enviar a revisión»; vacío si se puede enviar o no está en Borrador (HU-092). */
+    submitBlockers: z.array(minutesSubmitBlockerSchema),
     createdById: z.string().min(1),
     createdAt: isoDateTimeSchema,
     /** Token de concurrencia de `PATCH /minutes/:id` (`expectedUpdatedAt`). */
