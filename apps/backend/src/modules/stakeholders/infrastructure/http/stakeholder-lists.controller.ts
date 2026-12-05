@@ -77,28 +77,6 @@ export class StakeholderListsController {
     }
   };
 
-  editListMemberRepresentative: RequestHandler = async (req, res, next) => {
-    try {
-      const { actorId, ip } = resolveRequestActor(req);
-      const { id, memberId } = getValidated<unknown, EditListMemberRepresentativeParams>(
-        res,
-      ).params;
-      const body = req.body as EditListMemberRepresentativeRequest;
-
-      const response = await this.editListMemberRepresentativeUseCase.execute({
-        ...body,
-        listId: id,
-        memberId,
-        actorId,
-        ip,
-      });
-
-      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
-  };
-
   addStakeholderListMember: RequestHandler = async (req, res, next) => {
     try {
       const { actorId, ip } = resolveRequestActor(req);
