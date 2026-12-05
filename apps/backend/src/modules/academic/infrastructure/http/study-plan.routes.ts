@@ -1,4 +1,9 @@
-import { registerStudyPlanRequestSchema, studyPlanListQuerySchema } from '@sigoa/shared';
+import {
+  markStudyPlanCurrentRequestSchema,
+  registerStudyPlanRequestSchema,
+  studyPlanIdParamsSchema,
+  studyPlanListQuerySchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { StudyPlanController } from './study-plan.controller.js';
@@ -33,6 +38,18 @@ export function createStudyPlanRouter(deps: StudyPlanRouterDependencies): Router
     deps.requirePermission('academico.editar', 'GLOBAL'),
     validateRequest({ body: registerStudyPlanRequestSchema }),
     deps.controller.registerStudyPlan,
+  );
+
+  // POST /study-plans/:id/current (HU-049, T-049-10, RF-049, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/current',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      params: studyPlanIdParamsSchema,
+      body: markStudyPlanCurrentRequestSchema,
+    }),
+    deps.controller.markStudyPlanCurrent,
   );
 
   return router;
