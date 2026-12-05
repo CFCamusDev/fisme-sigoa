@@ -192,7 +192,9 @@ describe('Public survey 50 concurrent responses (PostgreSQL real, HU-038, T-038-
       expect(created).toHaveLength(1);
       expect(rejected).toHaveLength(3);
       for (const rej of rejected) {
-        expect((rej.body as { message?: string }).message).toBe(RESPONDENT_NOT_ELIGIBLE_MESSAGE);
+        expect((rej.body as { error?: { message?: string } }).error?.message).toBe(
+          RESPONDENT_NOT_ELIGIBLE_MESSAGE,
+        );
       }
       expect(
         await prisma.surveyResponse.count({
