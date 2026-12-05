@@ -36,6 +36,27 @@ export function parsePrFilesJson(rawJson) {
 }
 
 /**
+ * Tope de salida de `gh api`: la respuesta con parches de un PR grande (p. ej. un release hacia main)
+ * supera el límite por defecto de 1 MiB de `spawnSync` y terminaba el proceso sin estado.
+ */
+export const GH_API_MAX_BUFFER = 256 * 1024 * 1024;
+
+/**
+ * Crea el ejecutor de `gh` con el tope de salida ampliado.
+ * @param {typeof spawnSync} [spawn]
+ * @returns {(args: string[]) => { status: number, stdout: string, stderr: string }}
+ */
+export function createGhRunner(spawn = spawnSync) {
+  return (ghArgs) =>
+    spawn('gh', ghArgs, {
+      encoding: 'utf8',
+      env: process.env,
+      shell: false,
+      maxBuffer: GH_API_MAX_BUFFER,
+    });
+}
+
+/**
  * Obtiene los archivos modificados de un PR usando `gh api`.
  * @param {{ repo: string, prNumber: string | number, execGh?: (args: string[]) => { status: number, stdout: string, stderr: string } }} options
  * @returns {Array<{ filename: string, status: string }>}
@@ -45,14 +66,7 @@ export function fetchPrChangedFiles({ repo, prNumber, execGh }) {
     throw new Error('Faltan repo o prNumber para consultar archivos del PR.');
   }
   const args = ['api', `repos/${repo}/pulls/${prNumber}/files`, '--paginate', '--slurp'];
-  const runner =
-    execGh ??
-    ((ghArgs) =>
-      spawnSync('gh', ghArgs, {
-        encoding: 'utf8',
-        env: process.env,
-        shell: false,
-      }));
+  const runner = execGh ?? createGhRunner();
   const res = runner(args);
   if (res.status !== 0) {
     throw new Error((res.stderr || 'Error al consultar archivos del PR con gh').trim());
