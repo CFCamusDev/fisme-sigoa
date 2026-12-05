@@ -1,4 +1,4 @@
-import type { SessionModalityValue } from '@sigoa/shared';
+import type { MinutesStatusValue, SessionModalityValue, SurveyStatusValue } from '@sigoa/shared';
 
 export const SESSION_MODALITY_LABELS: Record<SessionModalityValue, string> = {
   VIRTUAL: 'Virtual',
@@ -26,3 +26,16 @@ export function formatSessionDate(isoDate: string): string {
   }
   return DATE_FORMATTER.format(new Date(Date.UTC(year, month - 1, day)));
 }
+
+export const SURVEY_STATUS_LABELS: Record<SurveyStatusValue, string> = {
+  DRAFT: 'Borrador',
+  PUBLISHED: 'Publicada',
+  CLOSED: 'Cerrada',
+};
+
+export const MINUTES_STATUS_LABELS: Record<MinutesStatusValue, string> = {
+  DRAFT: 'Borrador',
+  IN_REVIEW: 'En revisión',
+  SIGNED: 'Firmada',
+  VOIDED: 'Anulada',
+};
