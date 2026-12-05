@@ -9,6 +9,7 @@ import {
   FileCheck,
   FileDown,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   ListChecks,
   ShieldCheck,
@@ -169,6 +170,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/sesiones',
         icon: CalendarClock,
         permission: 'sesion.ver',
+      },
+    ],
+  },
+  {
+    id: 'academico',
+    title: 'Académico',
+    icon: GraduationCap,
+    items: [
+      {
+        title: 'Planes de estudio',
+        href: '/planes-estudio',
+        icon: GraduationCap,
+        permission: 'academico.ver',
       },
     ],
   },

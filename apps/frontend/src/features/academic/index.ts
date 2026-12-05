@@ -1,3 +1,3 @@
 export * from './api';
-export * from './components/study-plans-page';
+export * from './components';
 export * from './hooks';

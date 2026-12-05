@@ -538,4 +538,38 @@ describe('AppLayout Component', () => {
 
     expect(screen.queryByRole('link', { name: /Anexos/i })).not.toBeInTheDocument();
   });
+
+  it('renders the Planes de estudio link with academico.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
+    );
+
+    const studyPlansLink = await screen.findByRole('link', { name: /Planes de estudio/i });
+    expect(studyPlansLink).toBeInTheDocument();
+    expect(studyPlansLink).toHaveAttribute('href', '/planes-estudio');
+  });
+
+  it('hides it without permission or with own scope only', () => {
+    const first = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'catalogo.ver', scope: 'GLOBAL' }] },
+    );
+
+    expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+    first.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'OWN' }] },
+    );
+
+    expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+  });
 });
