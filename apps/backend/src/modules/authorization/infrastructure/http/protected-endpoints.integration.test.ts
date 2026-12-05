@@ -794,6 +794,26 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
       members: [{ fullName: 'Ana Torres', degree: 'Dr.', position: 'PRESIDENT' }],
     },
   },
+  {
+    method: 'post',
+    openApiPath: '/study-plans',
+    requestPath: '/study-plans',
+    requiredPermission: 'academico.editar',
+    sampleBody: { curriculumNumber: 4, version: 1 },
+  },
+  {
+    method: 'get',
+    openApiPath: '/study-plans',
+    requestPath: '/study-plans',
+    requiredPermission: 'academico.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/study-plans/{id}/current',
+    requestPath: '/study-plans/sp-1/current',
+    requiredPermission: 'academico.editar',
+    sampleBody: {},
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

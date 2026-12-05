@@ -15163,6 +15163,303 @@
           }
         }
       }
+    },
+    "/study-plans": {
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Registrar un plan de estudios versionado",
+        "description": "Registra un nuevo plan de estudios por número de currículo y versión; si makeCurrent es true (por defecto) o es el primero del programa, queda vigente y degrada el anterior a histórico en la misma transacción auditada (HU-049, RF-049, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterStudyPlanRequest"
+              },
+              "example": {
+                "curriculumNumber": 4,
+                "version": 1,
+                "makeCurrent": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Plan de estudios registrado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlan"
+                },
+                "example": {
+                  "id": "sp_cuid_01",
+                  "curriculumNumber": 4,
+                  "version": 1,
+                  "status": "CURRENT",
+                  "createdAt": "2026-05-10T10:00:00.000Z",
+                  "updatedAt": "2026-05-10T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un plan con ese número de currículo y versión, o no hay programa registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar planes de estudios del programa",
+        "description": "Devuelve los planes de estudios paginados, con el plan vigente primero y luego ordenados por número de currículo y versión descendentes (HU-049, INC-1, RF-049).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de planes de estudios obtenido correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlanListResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "sp_cuid_01",
+                      "curriculumNumber": 4,
+                      "version": 1,
+                      "status": "CURRENT",
+                      "createdAt": "2026-05-10T10:00:00.000Z",
+                      "updatedAt": "2026-05-10T10:00:00.000Z"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 10,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/study-plans/{id}/current": {
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Marcar un plan de estudios como vigente",
+        "description": "Promueve un plan de estudios a vigente y degrada el vigente anterior a histórico dentro de la misma transacción auditada. Es idempotente si ya está vigente (HU-049, RF-049, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan de estudios vigente confirmado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPlan"
+                },
+                "example": {
+                  "id": "sp_cuid_02",
+                  "curriculumNumber": 5,
+                  "version": 1,
+                  "status": "CURRENT",
+                  "createdAt": "2026-05-10T10:00:00.000Z",
+                  "updatedAt": "2026-05-12T12:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador o cuerpo inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -20807,6 +21104,47 @@
         "required": ["submitted"],
         "properties": {
           "submitted": { "type": "boolean", "enum": [true] }
+        }
+      },
+      "StudyPlanStatus": {
+        "type": "string",
+        "enum": ["CURRENT", "HISTORICAL"]
+      },
+      "RegisterStudyPlanRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["curriculumNumber", "version"],
+        "properties": {
+          "curriculumNumber": { "type": "integer", "minimum": 1, "maximum": 999 },
+          "version": { "type": "integer", "minimum": 1, "maximum": 99 },
+          "makeCurrent": { "type": "boolean", "default": true }
+        }
+      },
+      "StudyPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "curriculumNumber", "version", "status", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "curriculumNumber": { "type": "integer", "minimum": 1 },
+          "version": { "type": "integer", "minimum": 1 },
+          "status": { "$ref": "#/components/schemas/StudyPlanStatus" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "StudyPlanListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page", "pageSize", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StudyPlan" }
+          },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "total": { "type": "integer", "minimum": 0 }
         }
       }
     },
