@@ -64,7 +64,7 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
 
     const res = await request(app)
       .post(`/study-plans/${target.studyPlanId}/current`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send();
 
     expect(res.status).toBe(200);
@@ -94,7 +94,7 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
 
     const res = await request(app)
       .post(`/study-plans/${current.studyPlanId}/current`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({});
 
     expect(res.status).toBe(200);
@@ -120,7 +120,7 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
 
     const res = await request(app)
       .post('/study-plans/missing-plan-id/current')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({});
 
     expect(res.status).toBe(404);
@@ -131,13 +131,13 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
 
     const longIdRes = await request(app)
       .post(`/study-plans/${'x'.repeat(65)}/current`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({});
     expect(longIdRes.status).toBe(400);
 
     const unknownBodyRes = await request(app)
       .post('/study-plans/sp-1/current')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ extra: 'unexpected' });
     expect(unknownBodyRes.status).toBe(400);
   }, 5_000);
@@ -150,7 +150,7 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
       prisma,
       method: 'post',
       path: '/study-plans/sp-1/current',
-      authHeader: `Bearer ${director.accessToken}`,
+      authHeader: `Bearer ${director.token}`,
       actorId: director.user.id,
       expectedPermission: 'academico.editar',
       body: {},
@@ -179,7 +179,7 @@ describe('POST /study-plans/:id/current (PostgreSQL real, HU-049, T-049-19)', ()
         Array.from({ length: 5 }, () =>
           request(app)
             .post(`/study-plans/${target.studyPlanId}/current`)
-            .set('Authorization', `Bearer ${member.accessToken}`)
+            .set('Authorization', `Bearer ${member.token}`)
             .send({}),
         ),
       );

@@ -59,7 +59,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 4, version: 1, makeCurrent: true });
 
     expect(res.status).toBe(201);
@@ -81,7 +81,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 5, version: 1, makeCurrent: true });
 
     expect(res.status).toBe(201);
@@ -105,7 +105,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 5, version: 1, makeCurrent: false });
 
     expect(res.status).toBe(201);
@@ -131,7 +131,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 4, version: 2 });
 
     expect(res.status).toBe(201);
@@ -144,7 +144,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({});
 
     expect(res.status).toBe(400);
@@ -155,19 +155,19 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const outOfRangeRes = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 1000, version: 1 });
     expect(outOfRangeRes.status).toBe(400);
 
     const nonIntegerRes = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 4, version: 1.5 });
     expect(nonIntegerRes.status).toBe(400);
 
     const unknownFieldRes = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 4, version: 1, extra: 'unexpected' });
     expect(unknownFieldRes.status).toBe(400);
   }, 5_000);
@@ -183,7 +183,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
 
     const res = await request(app)
       .post('/study-plans')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ curriculumNumber: 4, version: 1, makeCurrent: false });
 
     expect(res.status).toBe(409);
@@ -203,7 +203,7 @@ describe('POST /study-plans (PostgreSQL real, HU-049, T-049-18)', () => {
       prisma,
       method: 'post',
       path: '/study-plans',
-      authHeader: `Bearer ${director.accessToken}`,
+      authHeader: `Bearer ${director.token}`,
       actorId: director.user.id,
       expectedPermission: 'academico.editar',
       body: { curriculumNumber: 4, version: 1 },

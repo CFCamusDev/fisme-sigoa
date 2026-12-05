@@ -70,7 +70,7 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
 
     const page1Res = await request(app)
       .get('/study-plans?page=1&pageSize=2')
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
 
     expect(page1Res.status).toBe(200);
     expect(page1Res.headers['cache-control']).toBe('no-store');
@@ -81,7 +81,7 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
 
     const page2Res = await request(app)
       .get('/study-plans?page=2&pageSize=2')
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
 
     expect(page2Res.status).toBe(200);
     const page2 = studyPlanListResponseSchema.parse(page2Res.body);
@@ -93,12 +93,12 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
 
     const outOfRangeRes = await request(app)
       .get('/study-plans?page=1&pageSize=51')
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
     expect(outOfRangeRes.status).toBe(400);
 
     const unknownFieldRes = await request(app)
       .get('/study-plans?extra=1')
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
     expect(unknownFieldRes.status).toBe(400);
   }, 5_000);
 
@@ -107,7 +107,7 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
 
     const res = await request(app)
       .get('/study-plans')
-      .set('Authorization', `Bearer ${student.accessToken}`);
+      .set('Authorization', `Bearer ${student.token}`);
 
     expect(res.status).toBe(403);
   }, 5_000);
@@ -117,7 +117,7 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
 
     const res = await request(app)
       .get('/study-plans')
-      .set('Authorization', `Bearer ${teacher.accessToken}`);
+      .set('Authorization', `Bearer ${teacher.token}`);
 
     expect(res.status).toBe(403);
   }, 5_000);
