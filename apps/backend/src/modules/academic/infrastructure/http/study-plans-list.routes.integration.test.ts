@@ -103,11 +103,11 @@ describe('GET /study-plans (PostgreSQL real, HU-049, INC-1)', () => {
   }, 5_000);
 
   it('returns 403 without academico.ver', async () => {
-    const student = await createActor(['STUDENT']);
+    const actorWithoutRole = await createActor([]);
 
     const res = await request(app)
       .get('/study-plans')
-      .set('Authorization', `Bearer ${student.token}`);
+      .set('Authorization', `Bearer ${actorWithoutRole.token}`);
 
     expect(res.status).toBe(403);
   }, 5_000);
