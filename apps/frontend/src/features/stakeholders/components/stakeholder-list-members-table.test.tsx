@@ -21,7 +21,12 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
-      { permissions: ['constituyente.ver', 'constituyente.editar'] },
+      {
+        permissions: [
+          { code: 'constituyente.ver', scope: 'GLOBAL' },
+          { code: 'constituyente.editar', scope: 'GLOBAL' },
+        ],
+      },
     );
 
     expect(screen.getByText('Falta DNI del representante')).toBeInTheDocument();
@@ -70,7 +75,7 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
-      { permissions: ['constituyente.editar'] },
+      { permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
     );
 
     await user.click(screen.getByRole('button', { name: /Completar DNI de Tech Amazonas SAC/i }));
@@ -81,12 +86,11 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
     await user.type(screen.getByLabelText(/DNI del representante legal/i), '70000078');
 
     const saveButton = screen.getByRole('button', { name: /Guardar/i });
-    const clickPromise = user.click(saveButton);
+    await user.click(saveButton);
     await waitFor(() => expect(saveButton).toBeDisabled());
     expect(patchCalls).toBe(1);
 
     releaseGate();
-    await clickPromise;
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -120,7 +124,7 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
-      { permissions: ['constituyente.editar'] },
+      { permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
     );
 
     await user.click(screen.getByRole('button', { name: /Completar DNI de Tech Amazonas SAC/i }));
