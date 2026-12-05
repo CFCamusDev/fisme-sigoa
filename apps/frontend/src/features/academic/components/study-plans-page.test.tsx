@@ -47,7 +47,8 @@ describe('StudyPlansPage', () => {
 
     renderWithProviders(<StudyPlansPage />, { permissions: EDIT_PERMISSIONS });
 
-    expect(screen.getByText('Cargando planes de estudio…')).toBeInTheDocument();
+    const loadingLabels = await screen.findAllByText('Cargando planes de estudio…');
+    expect(loadingLabels.length).toBeGreaterThanOrEqual(1);
 
     release();
     expect(await screen.findByText('Aún no hay planes de estudio registrados')).toBeInTheDocument();

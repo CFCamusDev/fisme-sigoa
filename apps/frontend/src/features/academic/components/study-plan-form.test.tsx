@@ -18,7 +18,7 @@ describe('StudyPlanForm', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Registrar plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Registrar plan' }));
 
     expect(await screen.findByText(/Indica el número de currículo/i)).toBeInTheDocument();
     expect(screen.getByText(/Indica la versión del plan/i)).toBeInTheDocument();
@@ -38,12 +38,12 @@ describe('StudyPlanForm', () => {
       />,
     );
 
-    const checkbox = screen.getByRole('checkbox', { name: /Marcar como plan vigente/i });
+    const checkbox = await screen.findByRole('checkbox', { name: /Marcar como plan vigente/i });
     expect(checkbox).toBeChecked();
 
     await user.type(screen.getByLabelText('Número de currículo'), '4');
     await user.type(screen.getByLabelText('Versión'), '1');
-    await user.click(screen.getByRole('button', { name: 'Registrar plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Registrar plan' }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
@@ -66,7 +66,9 @@ describe('StudyPlanForm', () => {
       />,
     );
 
-    expect(screen.getByText('El plan vigente actual pasará a histórico.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('El plan vigente actual pasará a histórico.'),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: /Marcar como plan vigente/i }));
     expect(
@@ -86,7 +88,7 @@ describe('StudyPlanForm', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Registrar plan' }));
+    await user.click(await screen.findByRole('button', { name: 'Registrar plan' }));
 
     await waitFor(() => {
       expect(screen.getByLabelText('Número de currículo')).toHaveFocus();
