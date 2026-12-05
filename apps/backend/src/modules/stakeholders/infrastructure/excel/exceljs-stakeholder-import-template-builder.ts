@@ -14,6 +14,7 @@ const EXAMPLE_VALUES_BY_TYPE: Record<StakeholderListType, readonly string[]> = {
     'Empresa Ejemplo SAC',
     'Tecnología',
     'Carlos Mendoza',
+    '70000001',
     'contacto@ejemplo.com',
     '987654321',
     'Gerente General',

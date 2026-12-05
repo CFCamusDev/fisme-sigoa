@@ -11,6 +11,7 @@ import { Stakeholder, collectStakeholderDataErrors } from '../entities/stakehold
 import { IncompleteListMemberError } from '../errors/incomplete-list-member-error.js';
 import { InvalidStakeholderDataError } from '../errors/invalid-stakeholder-data-error.js';
 import { InvalidStakeholderListDataError } from '../errors/invalid-stakeholder-list-data-error.js';
+import { assertRepresentativeDni } from './representative-dni.js';
 import type { StakeholderImportColumnKey } from './stakeholder-import-columns.js';
 import {
   buildStakeholderListMemberSnapshot,
@@ -42,6 +43,7 @@ export interface AnalyzeStakeholderImportInput {
   readonly rows: readonly RawImportRow[];
   readonly existingByDocument: ReadonlyMap<string, Stakeholder>;
   readonly memberStakeholderIds: ReadonlySet<string>;
+  readonly existingRepresentativeDnis?: ReadonlySet<string>;
   readonly idGenerator: () => string;
   readonly actorId: string;
   readonly now?: Date;
@@ -93,6 +95,19 @@ export function normalizeImportDocument(
     return normalized.length >= 9 && normalized.length <= 11
       ? normalized.padStart(11, '0')
       : normalized;
+  }
+  return normalized.length >= 6 && normalized.length <= 8
+    ? normalized.padStart(8, '0')
+    : normalized;
+}
+
+export function normalizeImportRepresentativeDni(rawDni: string | null | undefined): string | null {
+  const normalized = normalizeCellText(rawDni);
+  if (normalized === null) {
+    return null;
+  }
+  if (!/^\d+$/.test(normalized)) {
+    return normalized;
   }
   return normalized.length >= 6 && normalized.length <= 8
     ? normalized.padStart(8, '0')
@@ -179,6 +194,33 @@ function isDomainRowError(error: unknown): error is Error {
   );
 }
 
+function validateImportRepresentativeDni(
+  listType: StakeholderListType,
+  rawDni: string | null,
+  existingDnis: ReadonlySet<string>,
+  seenDnis: ReadonlySet<string>,
+): { value: string | null } | { error: string } {
+  try {
+    const value = assertRepresentativeDni(listType, rawDni, {
+      required: listType === 'EMPLOYER',
+    });
+    if (value !== null) {
+      if (existingDnis.has(value)) {
+        return { error: 'El DNI del representante ya está registrado en la lista.' };
+      }
+      if (seenDnis.has(value)) {
+        return { error: 'El DNI del representante está repetido dentro del archivo.' };
+      }
+    }
+    return { value };
+  } catch (error) {
+    if (error instanceof InvalidStakeholderListDataError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
 /**
  * Clasifica cada fila del archivo Excel en NEW, EXISTING, ALREADY_IN_LIST o INVALID,
  * reutilizando las reglas de Stakeholder y del Anexo 3 sin duplicar validaciones.
@@ -187,6 +229,8 @@ export function analyzeStakeholderImport(
   input: AnalyzeStakeholderImportInput,
 ): AnalyzeStakeholderImportResult {
   const seenDocuments = new Set<string>();
+  const existingRepDnis = input.existingRepresentativeDnis ?? new Set<string>();
+  const seenRepDnis = new Set<string>();
   const analyzedRows: AnalyzedImportRow[] = [];
   const totals = {
     total: input.rows.length,
@@ -201,6 +245,7 @@ export function analyzeStakeholderImport(
     const document = normalizeImportDocument(input.listType, row.values.document);
     const fullName = normalizeCellText(row.values.fullName);
     const representative = normalizeCellText(row.values.representative);
+    const representativeDniRaw = normalizeImportRepresentativeDni(row.values.representativeDni);
     const activity = normalizeCellText(row.values.activity);
 
     const resolvedDoc = resolveDocumentAndKind(input.listType, document);
@@ -231,12 +276,11 @@ export function analyzeStakeholderImport(
         }
 
         try {
-          const snapshot = buildStakeholderListMemberSnapshot(input.listType, existing, {
-            activity,
-            representative,
-          });
-
           if (input.memberStakeholderIds.has(existing.id)) {
+            buildStakeholderListMemberSnapshot(input.listType, existing, {
+              activity,
+              representative,
+            });
             totals.alreadyInList += 1;
             analyzedRows.push({
               rowNumber: row.rowNumber,
@@ -248,6 +292,30 @@ export function analyzeStakeholderImport(
               memberToAdd: null,
             });
             continue;
+          }
+
+          const repDniResult = validateImportRepresentativeDni(
+            input.listType,
+            representativeDniRaw,
+            existingRepDnis,
+            seenRepDnis,
+          );
+          if ('error' in repDniResult) {
+            totals.invalid += 1;
+            analyzedRows.push(
+              invalidRow(row.rowNumber, validDocument, existing.fullName, [repDniResult.error]),
+            );
+            continue;
+          }
+
+          const snapshot = buildStakeholderListMemberSnapshot(input.listType, existing, {
+            activity,
+            representative,
+            representativeDni: repDniResult.value,
+          });
+
+          if (repDniResult.value !== null) {
+            seenRepDnis.add(repDniResult.value);
           }
 
           totals.existing += 1;
@@ -323,6 +391,16 @@ export function analyzeStakeholderImport(
     });
     rowErrors.push(...dataErrors);
 
+    const repDniResult = validateImportRepresentativeDni(
+      input.listType,
+      representativeDniRaw,
+      existingRepDnis,
+      seenRepDnis,
+    );
+    if ('error' in repDniResult) {
+      rowErrors.push(repDniResult.error);
+    }
+
     if (rowErrors.length > 0) {
       const candidate = Stakeholder.create({
         id: 'candidate',
@@ -385,7 +463,12 @@ export function analyzeStakeholderImport(
       const snapshot = buildStakeholderListMemberSnapshot(input.listType, stakeholder, {
         activity,
         representative,
+        representativeDni: 'error' in repDniResult ? null : repDniResult.value,
       });
+
+      if (!('error' in repDniResult) && repDniResult.value !== null) {
+        seenRepDnis.add(repDniResult.value);
+      }
 
       totals.new += 1;
       analyzedRows.push({

@@ -118,6 +118,7 @@ describe('analyzeStakeholderImport', () => {
             fullName: 'Otro Nombre Ignorado',
             sector: 'Otro Sector',
             representative: 'Carlos Mendoza',
+            representativeDni: '70000001',
             email: 'otro@example.com',
             mobile: '999999999',
             position: 'Director',
@@ -312,6 +313,7 @@ describe('analyzeStakeholderImport', () => {
             fullName: 'Empresa Cero SAC',
             sector: 'Servicios',
             representative: 'Rosa Perez',
+            representativeDni: '70000002',
             email: 'empresa@example.com',
             mobile: '912345679',
             position: 'Gerente',
@@ -402,5 +404,95 @@ describe('analyzeStakeholderImport', () => {
     expect(errors).toContain('El correo electrónico no tiene un formato válido.');
     expect(errors).toContain('El celular debe tener 9 dígitos e iniciar con 9.');
     expect(errors.some((e) => e.includes('representante'))).toBe(true);
+  });
+
+  it('validates representative dni on employer imports (required, format, pad zeros, duplicates)', () => {
+    const result = analyzeStakeholderImport({
+      listType: 'EMPLOYER',
+      rows: [
+        {
+          rowNumber: 2,
+          values: {
+            document: '20111111111',
+            fullName: 'Empresa Cero SAC',
+            sector: 'TI',
+            representative: 'Rep Uno',
+            representativeDni: '1234567',
+            email: 'uno@empresa.test',
+            mobile: '987654321',
+            position: 'Gerente',
+          },
+        },
+        {
+          rowNumber: 3,
+          values: {
+            document: '20222222222',
+            fullName: 'Empresa Repetida Archivo SAC',
+            sector: 'TI',
+            representative: 'Rep Dos',
+            representativeDni: '01234567',
+            email: 'dos@empresa.test',
+            mobile: '987654322',
+            position: 'Gerente',
+          },
+        },
+        {
+          rowNumber: 4,
+          values: {
+            document: '20333333333',
+            fullName: 'Empresa Repetida Lista SAC',
+            sector: 'TI',
+            representative: 'Rep Tres',
+            representativeDni: '70000099',
+            email: 'tres@empresa.test',
+            mobile: '987654323',
+            position: 'Gerente',
+          },
+        },
+        {
+          rowNumber: 5,
+          values: {
+            document: '20444444444',
+            fullName: 'Empresa Sin Dni SAC',
+            sector: 'TI',
+            representative: 'Rep Cuatro',
+            representativeDni: null,
+            email: 'cuatro@empresa.test',
+            mobile: '987654324',
+            position: 'Gerente',
+          },
+        },
+        {
+          rowNumber: 6,
+          values: {
+            document: '20555555555',
+            fullName: 'Empresa Dni Malo SAC',
+            sector: 'TI',
+            representative: 'Rep Cinco',
+            representativeDni: '12345',
+            email: 'cinco@empresa.test',
+            mobile: '987654325',
+            position: 'Gerente',
+          },
+        },
+      ],
+      existingByDocument: new Map(),
+      memberStakeholderIds: new Set(),
+      existingRepresentativeDnis: new Set(['70000099']),
+      idGenerator: createSequentialIds(),
+      actorId: 'actor-1',
+      now: NOW,
+    });
+
+    expect(result.rows[0]?.status).toBe('NEW');
+    expect(result.rows[0]?.memberToAdd?.snapshot.representativeDni).toBe('01234567');
+    expect(result.rows[1]?.status).toBe('INVALID');
+    expect(result.rows[1]?.errors[0]).toContain('repetido');
+    expect(result.rows[2]?.status).toBe('INVALID');
+    expect(result.rows[2]?.errors[0]).toContain('ya está registrado en la lista');
+    expect(result.rows[3]?.status).toBe('INVALID');
+    expect(result.rows[3]?.errors[0]).toContain('obligatorio');
+    expect(result.rows[4]?.status).toBe('INVALID');
+    expect(result.rows[4]?.errors[0]).toContain('8 dígitos');
   });
 });
