@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createPrismaAuditServices } from '../../../shared/prisma/create-prisma-audit-services.js';
-import { PrismaUnitOfWork } from '../../../shared/prisma/prisma-unit-of-work.js';
-import { useTestDatabase } from '../../../test/db/use-test-database.js';
-import { seedAuthorizationFast } from '../../../test/factories/authorization-fast.js';
-import type { StudyPlanPermissionChecker } from '../domain/ports/study-plan-permission-checker.js';
-import { PrismaStudyPlanProgramResolver } from '../infrastructure/prisma/prisma-study-plan-program-resolver.js';
-import { PrismaStudyPlanRepository } from '../infrastructure/prisma/prisma-study-plan-repository.js';
-import { RegisterStudyPlanUseCase } from './register-study-plan.js';
+import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
+import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
+import { RegisterStudyPlanUseCase } from '../../application/register-study-plan.js';
+import type { StudyPlanPermissionChecker } from '../../domain/ports/study-plan-permission-checker.js';
+import { PrismaStudyPlanProgramResolver } from './prisma-study-plan-program-resolver.js';
+import { PrismaStudyPlanRepository } from './prisma-study-plan-repository.js';
 
 const ALLOW_ALL: StudyPlanPermissionChecker = {
   async assertAllowed() {
