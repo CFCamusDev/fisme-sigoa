@@ -159,28 +159,6 @@ export class StakeholderListsController {
     }
   };
 
-  editListMemberRepresentative: RequestHandler = async (req, res, next) => {
-    try {
-      const { actorId, ip } = resolveRequestActor(req);
-      const { id, memberId } = getValidated<unknown, EditListMemberRepresentativeParams>(
-        res,
-      ).params;
-      const body = req.body as EditListMemberRepresentativeRequest;
-
-      const response = await this.editListMemberRepresentativeUseCase.execute({
-        ...body,
-        listId: id,
-        memberId,
-        actorId,
-        ip,
-      });
-
-      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
-  };
-
   listStakeholderLists: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
@@ -233,28 +211,6 @@ export class StakeholderListsController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  editListMemberRepresentative: RequestHandler = async (req, res, next) => {
-    try {
-      const { actorId, ip } = resolveRequestActor(req);
-      const { id, memberId } = getValidated<unknown, EditListMemberRepresentativeParams>(
-        res,
-      ).params;
-      const body = req.body as EditListMemberRepresentativeRequest;
-
-      const response = await this.editListMemberRepresentativeUseCase.execute({
-        ...body,
-        listId: id,
-        memberId,
-        actorId,
-        ip,
-      });
-
-      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }
