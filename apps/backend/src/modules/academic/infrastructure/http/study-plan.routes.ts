@@ -1,4 +1,4 @@
-import { registerStudyPlanRequestSchema } from '@sigoa/shared';
+import { registerStudyPlanRequestSchema, studyPlanListQuerySchema } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { StudyPlanController } from './study-plan.controller.js';
@@ -16,6 +16,15 @@ export interface StudyPlanRouterDependencies {
 
 export function createStudyPlanRouter(deps: StudyPlanRouterDependencies): Router {
   const router = Router();
+
+  // GET /study-plans (HU-049, INC-1, RF-049, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('academico.ver', 'GLOBAL'),
+    validateRequest({ query: studyPlanListQuerySchema }),
+    deps.controller.listStudyPlans,
+  );
 
   // POST /study-plans (HU-049, T-049-09, RF-049, RS-002, RS-020, RNF-008, RNF-009)
   router.post(

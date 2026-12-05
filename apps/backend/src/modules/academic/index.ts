@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
@@ -42,8 +43,15 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     clock: deps.clock,
   });
 
+  const listStudyPlansUseCase = new ListStudyPlansUseCase({
+    studyPlanRepository,
+    programResolver,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new StudyPlanController({
     registerStudyPlanUseCase,
+    listStudyPlansUseCase,
   });
 
   return createStudyPlanRouter({
@@ -59,6 +67,8 @@ export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
 export * from './application/study-plan-dto.js';
+export * from './application/list-study-plans.js';
+export * from './application/list-study-plans.types.js';
 export * from './application/register-study-plan.js';
 export * from './application/register-study-plan.types.js';
 export * from './infrastructure/http/study-plan.controller.js';
