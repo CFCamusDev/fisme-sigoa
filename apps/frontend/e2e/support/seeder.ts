@@ -73,7 +73,7 @@ export interface E2ESeeder {
   }): Promise<string>;
   countUsersBySurname(firstSurname: string): Promise<number>;
   seedSurveySession(): Promise<SeedSurveySessionResult>;
-  seedMinutesSession(): Promise<SeedSurveySessionResult>;
+  seedMinutesSession(options?: { withCommittee?: boolean }): Promise<SeedSurveySessionResult>;
   seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
   close(): Promise<void>;
 }
