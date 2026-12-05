@@ -99,6 +99,7 @@ import {
   copyStakeholderListRequestSchema,
   copyStakeholderListResponseSchema,
   createStakeholderListRequestSchema,
+  editListMemberRepresentativeRequestSchema,
   listStakeholderListsResponseSchema,
   stakeholderListDtoSchema,
   stakeholderListMemberDtoSchema,
@@ -2801,6 +2802,12 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           codes: ['201', '400', '401', '403', '404', '409'],
         },
         {
+          path: '/stakeholder-lists/{id}/members/{memberId}/representative',
+          method: 'patch',
+          id: 'editListMemberRepresentative',
+          codes: ['200', '400', '401', '403', '404', '409'],
+        },
+        {
           path: '/stakeholder-lists/{id}/copy',
           method: 'post',
           id: 'copyStakeholderList',
@@ -2835,6 +2842,14 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
 
+      const editRepOp =
+        spec.paths['/stakeholder-lists/{id}/members/{memberId}/representative'].patch;
+      expect(
+        editListMemberRepresentativeRequestSchema.safeParse(
+          editRepOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
       const copyOp = spec.paths['/stakeholder-lists/{id}/copy'].post;
       expect(
         copyStakeholderListRequestSchema.safeParse(
@@ -2847,6 +2862,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ['StakeholderListMemberDto', stakeholderListMemberDtoSchema],
         ['CreateStakeholderListRequest', createStakeholderListRequestSchema],
         ['AddStakeholderListMemberRequest', addStakeholderListMemberRequestSchema],
+        ['EditListMemberRepresentativeRequest', editListMemberRepresentativeRequestSchema],
         ['CopyStakeholderListRequest', copyStakeholderListRequestSchema],
         ['ListStakeholderListsResponse', listStakeholderListsResponseSchema],
         ['CopyStakeholderListResponse', copyStakeholderListResponseSchema],
@@ -2870,6 +2886,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         controller: {
           createStakeholderList: vi.fn(),
           addStakeholderListMember: vi.fn(),
+          editListMemberRepresentative: vi.fn(),
           copyStakeholderList: vi.fn(),
           listStakeholderLists: vi.fn(),
           previewStakeholderImport: vi.fn(),
@@ -2895,6 +2912,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(routerEndpoints.sort()).toEqual([
         'get /stakeholder-lists',
         'get /stakeholder-lists/excel-template',
+        'patch /stakeholder-lists/{id}/members/{memberId}/representative',
         'post /stakeholder-lists',
         'post /stakeholder-lists/{id}/copy',
         'post /stakeholder-lists/{id}/import/confirm',

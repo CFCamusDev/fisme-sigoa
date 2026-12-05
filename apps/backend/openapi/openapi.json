@@ -9178,6 +9178,126 @@
         }
       }
     },
+    "/stakeholder-lists/{id}/members/{memberId}/representative": {
+      "patch": {
+        "tags": ["StakeholderLists"],
+        "summary": "Actualizar representante legal y DNI de un miembro de lista",
+        "description": "Actualiza el nombre y el DNI de 8 dígitos del representante legal de una institución de Empleadores. Requiere `constituyente.editar` (GLOBAL).",
+        "operationId": "editListMemberRepresentative",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditListMemberRepresentativeRequest"
+              },
+              "example": {
+                "representative": "María Paredes",
+                "representativeDni": "70000001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Representante actualizado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store",
+                "description": "Evita almacenar datos personales en caché del navegador."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StakeholderListMemberDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o lista que no es de Empleadores.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso constituyente.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lista o miembro no encontrado en esa lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El DNI del representante ya está registrado en otro miembro de la lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stakeholder-lists/{id}/copy": {
       "post": {
         "tags": ["StakeholderLists"],
@@ -17647,6 +17767,22 @@
           },
           "representativeDni": {
             "type": ["string", "null"],
+            "pattern": "^\\d{8}$"
+          }
+        }
+      },
+      "EditListMemberRepresentativeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["representative", "representativeDni"],
+        "properties": {
+          "representative": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "representativeDni": {
+            "type": "string",
             "pattern": "^\\d{8}$"
           }
         }
