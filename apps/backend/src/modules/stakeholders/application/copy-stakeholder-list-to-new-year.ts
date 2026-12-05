@@ -109,6 +109,7 @@ export class CopyStakeholderListToNewYearUseCase {
             details: {
               activity: sourceMember.activity,
               representative: sourceMember.representative,
+              representativeDni: sourceMember.representativeDni,
             },
             actorId: command.actorId,
             now,

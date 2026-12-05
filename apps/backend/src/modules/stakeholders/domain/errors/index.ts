@@ -1,4 +1,5 @@
 export * from './duplicate-list-member-error.js';
+export * from './duplicate-representative-dni-error.js';
 export * from './duplicate-stakeholder-error.js';
 export * from './duplicate-stakeholder-list-error.js';
 export * from './import-template-mismatch-error.js';

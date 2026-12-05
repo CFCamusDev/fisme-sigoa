@@ -47,12 +47,12 @@ El limitador general (`RATE_LIMIT_GENERAL_MAX`, 300 por minuto y por IP) cuenta 
 
 ## Verificación local (`verify-pr-local`)
 
-| Comando                                | Cobertura                                                            |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm verify:pr:quick`                 | Convenciones, calidad estática, auditoría y Docker Compose.          |
-| `pnpm verify:pr`                       | Lo anterior más integración con PostgreSQL, cobertura y compilación. |
-| `pnpm verify:pr:full`                  | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.   |
-| `pnpm verify:pr:status --require full` | Comprueba que el último informe sirve para el `HEAD` actual.         |
+| Comando                                   | Cobertura                                                                                                                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify:pr:quick`                    | Convenciones, calidad estática, auditoría y Docker Compose.                                                                                                                  |
+| `pnpm verify:pr`                          | Lo anterior más integración con PostgreSQL, cobertura y compilación.                                                                                                         |
+| `pnpm verify:pr:full`                     | Lo anterior más PDF con Chromium, E2E y pruebas de humo de Docker.                                                                                                           |
+| `pnpm verify:pr:status --require <nivel>` | Comprueba que el último informe sirve para el `HEAD` actual. Niveles: `quick < standard < full` (acumulativos), y `local` o `gate` (exactos; `gate` lee `gate-report.json`). |
 
 Las comprobaciones se reparten en grupos (`convenciones`, `integracion`, `e2e`, `cobertura`, `estaticas`, `imagenes`) que corren en paralelo. La preparación (`build:shared`, `db:generate` y la migración de una plantilla de base de datos) se hace una sola vez antes de los grupos; cada grupo con base de datos usa su propia base desechable `sigoa_verify_<hex>_test`, clonada de esa plantilla, y se elimina al terminar. El grupo `e2e` corre solo, al final, porque es sensible al tiempo.
 
@@ -241,3 +241,81 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 - **H1 descartada:** `globalSetup` y el clonado de bases por worker toman ~2.2–2.6 s; un archivo aislado tarda 3.3 s.
 - **Causa del supuesto piso de ~170 s:** no existía un piso fijo de Vitest. En mediciones previas, las listas de 82, 77 y 174 archivos superaban `MAX_COMMAND_LENGTH` y `verify-pr-local.mjs` caía a la categoría completa (ejecutando los 174 archivos en todos los casos). Al entregar la lista por archivo (`T-087-03`), el tiempo escala de forma lineal con los archivos seleccionados.
 - **Archivos más lentos (cola de la suite completa):** `src/test/db/worker-isolation.integration.test.ts` (51.92 s), `src/modules/authorization/infrastructure/prisma/seed/authorization-seed.integration.test.ts` (18.06 s), `src/modules/catalog/infrastructure/http/catalog-objectives.routes.integration.test.ts` (17.99 s), `src/seed-database.integration.test.ts` (12.49 s) y `src/modules/resolutions/infrastructure/http/resolutions-register.routes.integration.test.ts` (10.79 s).
+
+---
+
+## Puerta local rápida y certificación en el CI (HU-088)
+
+### Nuevo flujo de trabajo
+
+1. **`pre-push` mínimo (`pnpm verify:gate`):** bloquea empujones directos a `main`/`develop` y ejecuta convenciones (`branch-name`, `commit-messages`, `forbidden-files`, `public-safety`, `branch-sync`) más `format:check`, `lint` y `typecheck` con caché local. Escribe su informe en `node_modules/.cache/sigoa-verify/gate-report.json` para no sobrescribir `last-report.json`.
+2. **Puerta local rápida (`pnpm verify:local`):** ejecuta `--mode local` sobre lo afectado (convenciones, estáticas con caché, unitarias sin cobertura global, integración afectada y E2E relacionados), sin `--repeat`, sin imágenes Docker y sin copia limpia. Su presupuesto total es **180 s** (bloque `local` de `scripts/ci/perf-budget.json`).
+3. **Certificación en el CI (`pnpm verify:ci`):** la certificación completa de la HU (suite entera, repetición 3x de pruebas cambiadas, entorno limpio) se realiza en GitHub Actions sobre el PR borrador. `pnpm verify:ci --watch` espera el run de `PR checks` del `HEAD` actual, descarga los artefactos `ci-facts-*`, verifica que no haya jobs fallidos ni pruebas _flaky_, y escribe `node_modules/.cache/sigoa-verify/ci-report.json`. `pnpm verify:ci:status` valida que el informe corresponde al `HEAD` actual y al árbol limpio.
+
+### Piezas técnicas implementadas
+
+- **Servicio `postgres-test` (`docker-compose.yml`):** perfil `test`, `postgres:16` en `tmpfs` (`/var/lib/postgresql/data`), puerto `127.0.0.1:5434:5432`, `shm_size: 512m`, memoria `1536M`, con `fsync=off`, `synchronous_commit=off`, `full_page_writes=off`, `shared_buffers=256MB` y `max_connections=200`. Se levanta con `docker compose --profile test up -d postgres-test`. La base de desarrollo (`postgres`, puerto `5433`) no cambia. `verify-pr-local.mjs` y `test-affected.mjs` registran el `fsync` del servidor de pruebas y avisan si está en `on`.
+- **PostgreSQL efímero en el CI:** `integracion`, `aislamiento`, `e2e-shards` y `repeticion` ejecutan `ALTER SYSTEM SET fsync=off`, `synchronous_commit=off`, `full_page_writes=off`, `pg_reload_conf()` y `SHOW fsync` al arrancar el servicio.
+- **Integración sin recarga (`isolate: false`):** en `apps/backend/vitest.config.ts`, el proyecto `integration` usa `pool: 'forks'`, `isolate: false`, `unstubEnvs: true` y `restoreMocks: true`. La guardia estática `integration-shared-state.test.ts` verifica que ningún archivo de integración deje timers, globales o `process.env` sin restaurar.
+- **Cachés locales (`scripts/ci/cache-flags.mjs`):** agrega caché en `node_modules/.cache/{eslint,prettier,tsc}/<paquete>` para `lint`, `format:check` y `typecheck` solo cuando `CI` y `SIGOA_NO_CACHE` no están definidas. `buildCleanEnvironment` fija `CI=true` y `SIGOA_NO_CACHE=1`.
+- **Caché de Playwright en el CI (`.github/actions/playwright-browsers/action.yml`):** almacena `~/.cache/ms-playwright` por versión exacta de `@playwright/test`; en acierto instala solo `install-deps chromium`.
+- **Job de imágenes por alcance (`scripts/ci/image-scope.mjs`):** comparte `touchesImageOrPdfScope` con `verify-pr-local.mjs` y omite el job en PRs que no tocan Docker, compose, deploy, Prisma, seed, PDF o `pnpm-lock.yaml` (siempre corre completo en `push`, `main` o con etiqueta `force-all`).
+- **Repetición de pruebas cambiadas (`scripts/ci/repeat-changed-tests.mjs`) y gate _flaky_ (`scripts/ci/ci-summary.mjs --mode flaky-gate`):** el job `Repetición de pruebas cambiadas` ejecuta 3 veces los archivos de integración (`--sequence.shuffle`) y E2E (`--repeat-each=3 --retries=0`) nuevos o modificados del PR; es requerido por `calidad` y `e2e`. Además, el agregador `e2e` falla si el informe combinado tiene pruebas _flaky_.
+- **Decisiones de variantes (`isolate` y shards):**
+  - `isolate: false` con `pool: 'forks'` se adopta frente a `isolate: true` (reducción preliminar de 294 s a 67 s).
+  - La medición comparativa de shards (E2E 2/3/4 e integración 1 vs 2) y de `final-2026-12-01.json` se completa sobre el PR borrador en `sigoa-verify`.
+
+### Recomendaciones para el equipo local (Windows / WSL2)
+
+- **Exclusiones del antivirus (Windows Defender):** excluir la carpeta del repositorio, la caché de `pnpm` y `%LOCALAPPDATA%\ms-playwright` reduce la sobrecarga al importar módulos con `isolate: false`.
+- **Dev Drive (ReFS):** ubicar el repositorio en un volumen Dev Drive mejora el rendimiento de E/S en `node_modules` y compilaciones.
+- **Plan de energía:** usar «Alto rendimiento» o «Equilibrado» conectado a corriente durante las pruebas locales.
+- **Memoria de WSL2 (`.wslconfig`):** asignar suficiente memoria (ej. `memory=6GB` o superior) para que Docker Desktop ejecute `postgres-test` (`1536M` en `tmpfs`) sin paginar.
+
+---
+
+## Repetición dirigida y puerta local sin duplicados (HU-090)
+
+### 1. Puerta única (`pnpm verify:local`)
+
+- En cada tramo, `pnpm verify:local` es la **única** ejecución de la puerta (no se ejecutan `lint`, `typecheck`, `depcruise` ni `test:affected` sueltos antes).
+- La caché de preparación (`scripts/ci/prep-cache.mjs`) guarda los hashes de `packages/shared/src/**` y `apps/backend/prisma/schema.prisma` en `node_modules/.cache/sigoa-verify/prep.json` para omitir `build:shared` y `db:generate` cuando no cambiaron (solo en `local` y `gate`).
+- En `local`, si la plantilla de base de datos se migró en esa misma ejecución con el mismo hash de `schema.prisma` y `migrations/`, se omite la migración doble (`disposable-db`).
+
+### 2. Repetición dirigida (`--rerun-failed`) y umbral
+
+- Tras un fallo en `verify:local`, una vez confirmado el commit `fix(...)`, ejecuta:
+  ```bash
+  pnpm verify:local --rerun-failed --causes 1 --explain
+  ```
+- Lógica en `scripts/ci/rerun-failed.mjs`: repite únicamente las comprobaciones fallidas (`--only`), los archivos de prueba fallidos, las pruebas afectadas por el diff `base.headSha..HEAD` y `format`/`lint`/`typecheck` de ese diff.
+- **Umbral (obliga a `verify:local` completo, o falla con `--no-fallback`):**
+  1. 3 o más causas distintas (`--causes N`; el script rechaza subdeclaraciones frente a los grupos fallidos).
+  2. Fallos en 2 o más grupos a la vez.
+  3. Corrección transversal (`packages/shared/**`, `apps/backend/prisma/**`, ayudantes bajo `**/test/**`, `setup*.ts`, `src/test/db/**`, configuraciones de Vitest/Playwright/TS, `package.json`, `pnpm-lock.yaml`, o motor de selección en modo `all`).
+  4. Más de 10 archivos modificados en la corrección o cambios en contratos (`*.dto.ts`, `openapi.json`, permisos/seed).
+  5. Fallo de infraestructura en el informe base (timeout, base caída, puerto ocupado, proceso terminado).
+  6. Informe base con más de 24 h, de otra rama, o diff con commits que no son `fix(...)`.
+- **Tercera ronda sobre la misma causa:** si el informe base ya era combinado (`round >= 2`), `--rerun-failed` bloquea la ejecución y remite a `AGENTS.md §12`.
+
+### 3. Evidencia combinada (`base` / `rerun`)
+
+- El informe generado por `--rerun-failed` incluye `base { headSha, completedAt, failedChecks, failedFiles, causes }`, `rerun { headSha, executed, reason, fixCommits }` y `overallStatus`.
+- `pnpm verify:pr:status --require local` acepta la evidencia combinada solo si `rerun.headSha === HEAD`, el árbol está limpio, todos los commits entre `base.headSha` y `HEAD` son `fix(...)` y `overallStatus === 'ok'`.
+
+### 4. Mapa spec–feature E2E (`apps/frontend/e2e/spec-map.json`)
+
+- **Mantenimiento obligatorio:** cada spec en `apps/frontend/e2e/*.spec.ts` declara `features`, `routes`, `modules` y `transversal`. Cualquier feature, ruta o módulo sin spec debe figurar en `sinE2E` con un motivo no vacío.
+- **Validación:** `pnpm check:e2e-map` (`scripts/ci/check-e2e-map.mjs`) corre en `verify:local`, `verify:gate` y el job `estaticas` del CI.
+- **Cuándo se ejecuta `files` vs `full`:** `decideE2eScope` selecciona solo los specs no transversales asociados + todos los specs `transversal: true` únicamente cuando todo archivo que dispara E2E pertenece a un feature, ruta, módulo o spec no transversal mapeado. Cualquier cambio transversal (`components/`, `lib/`, `stores/`, `hooks/`, `routes/__root*`, autenticación, `routes.ts`, `packages/shared/**`, `spec-map.json`, `rules.json`, `e2e/support/`) amplía a `full`.
+- **Agregar un spec o feature nuevo:**
+  1. Crea el spec en `apps/frontend/e2e/<nombre>.spec.ts` (o la carpeta en `apps/frontend/src/features/<nombre>`).
+  2. Regístralo en `apps/frontend/e2e/spec-map.json` (en `specs` o en `sinE2E` con motivo).
+  3. Verifica con `pnpm check:e2e-map` y `node scripts/perf/affected-harness.mjs --mode inject-e2e --history-only`.
+
+### 5. Caché de aprobado por job en el CI
+
+- `scripts/ci/job-inputs.json` declara los globs de entrada por cada job (`estaticas`, `unitarias`, `integracion`, `aislamiento`, `seguridad`, `imagenes`, `e2e-shards`).
+- `scripts/ci/job-pass-cache.mjs` calcula un SHA-256 estable con `git ls-files -s` y usa `actions/cache/restore@v4` / `save@v4` con clave `pass-<job>[-shard]-<hash>`.
+- Si un run anterior en verde del mismo PR tuvo el mismo hash, el job termina en verde publicando `aprobado por caché (run #id, hash H)` y restaurando los blobs requeridos por `calidad` y `e2e`.
+- **Desactivación obligatoria:** nunca se usa en `push` a `develop`/`main`, en ramas `release/*` ni cuando el PR tiene la etiqueta `force-all`.

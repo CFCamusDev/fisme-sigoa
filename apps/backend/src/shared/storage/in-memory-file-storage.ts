@@ -1,5 +1,11 @@
 import { computeSha256 } from './file-hash.js';
-import type { FileStorage, StoredFileInfo, UploadFileInput } from './file-storage.js';
+import {
+  FileStorageMaxBytesExceededError,
+  type DownloadFileOptions,
+  type FileStorage,
+  type StoredFileInfo,
+  type UploadFileInput,
+} from './file-storage.js';
 
 interface StoredFileRecord {
   readonly info: StoredFileInfo;
@@ -42,6 +48,17 @@ export class InMemoryFileStorage implements FileStorage {
 
   getUrl(publicId: string): string {
     return `memory://${publicId}`;
+  }
+
+  async download(publicId: string, options: DownloadFileOptions): Promise<Buffer | null> {
+    const record = this._files.get(publicId);
+    if (!record) {
+      return null;
+    }
+    if (record.content.byteLength > options.maxBytes) {
+      throw new FileStorageMaxBytesExceededError(options.maxBytes);
+    }
+    return Buffer.from(record.content);
   }
 
   async delete(publicId: string): Promise<void> {

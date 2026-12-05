@@ -6,6 +6,7 @@ name: PR checks
 on:
   pull_request:
     branches: [develop, main]
+    # No se incluye ready_for_review (HU-088 D12): el run del borrador queda asociado al PR por SHA.
     types: [opened, edited, synchronize, reopened]
 
 permissions:
@@ -102,26 +103,64 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
+      - name: Calcular clave de caché de aprobado
+        id: pass_key
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/job-pass-cache.mjs --job estaticas --write-key
+      - name: Restaurar caché de aprobado
+        id: pass
+        if: steps.pass_key.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .sigoa-pass/estaticas
+          key: ${{ steps.pass_key.outputs.key }}
+      - name: Publicar resumen de aprobado por caché
+        if: steps.pass.outputs.cache-hit == 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job estaticas --print-summary
       - uses: pnpm/action-setup@v6
+        if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
+        if: steps.pass.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Paridad de variables de entorno
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm check:env-parity
       - name: Verificación de rutas de Windows
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm check:windows-paths
       - name: Verificación de patrones de pruebas
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm check:test-patterns
+      - name: Verificación del mapa spec–feature
+        if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm check:e2e-map
       - name: Lint y formato
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm lint && pnpm format:check
       - name: Typecheck (TypeScript estricto)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm typecheck
       - name: Arquitectura hexagonal (dependency-cruiser)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm depcruise
       - name: Build
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm build
+      - name: Registrar marca de aprobado para caché
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job estaticas --write-pass
+      - name: Guardar caché de aprobado
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .sigoa-pass/estaticas
+          key: ${{ steps.pass_key.outputs.key }}
 
   unitarias:
     name: Calidad · Unitarias con cobertura
@@ -133,13 +172,32 @@ jobs:
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
+      - name: Calcular clave de caché de aprobado
+        id: pass_key
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/job-pass-cache.mjs --job unitarias --write-key
+      - name: Restaurar caché de aprobado
+        id: pass
+        if: steps.pass_key.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .sigoa-pass/unitarias
+          key: ${{ steps.pass_key.outputs.key }}
+      - name: Publicar resumen de aprobado por caché
+        if: steps.pass.outputs.cache-hit == 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job unitarias --print-summary
       - uses: pnpm/action-setup@v6
+        if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
+        if: steps.pass.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Pruebas con cobertura (umbral 80 % en vitest.config)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: |
           mkdir -p tmp/ci-reports
           pnpm build:shared && pnpm db:generate
@@ -147,16 +205,27 @@ jobs:
           pnpm --filter frontend test:coverage --reporter=default --reporter=json --outputFile.json=${{ github.workspace }}/tmp/ci-reports/unit-frontend.json
           pnpm --filter @sigoa/shared --if-present test:coverage
       - name: Publicar resumen de pruebas más lentas (unitarias)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pass.outputs.cache-hit != 'true' }}
         run: node scripts/ci/ci-summary.mjs --mode tests --vitest tmp/ci-reports/unit-backend.json,tmp/ci-reports/unit-frontend.json
       - name: Verificar presupuesto por prueba (unitarias)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: node scripts/ci/check-perf-budget.mjs --tier unit --vitest tmp/ci-reports/unit-backend.json,tmp/ci-reports/unit-frontend.json
       - name: Auditar selección de pruebas afectadas (unitarias)
-        if: always()
+        if: always() && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/ci/affected/audit.mjs --vitest tmp/ci-reports/unit-backend.json,tmp/ci-reports/unit-frontend.json --base "origin/${BASE_REF:-develop}"
+      - name: Registrar marca de aprobado para caché
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job unitarias --write-pass
+      - name: Guardar caché de aprobado
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .sigoa-pass/unitarias
+          key: ${{ steps.pass_key.outputs.key }}
 
   integracion:
     name: Calidad · Integración (shard ${{ matrix.shard }}/1)
@@ -183,23 +252,50 @@ jobs:
       DATABASE_URL: postgresql://test:test@localhost:5432/oeag_test
       NODE_ENV: test
     steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
+      - name: Calcular clave de caché de aprobado
+        id: pass_key
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/job-pass-cache.mjs --job integracion --shard ${{ matrix.shard }} --write-key
+      - name: Restaurar caché de aprobado
+        id: pass
+        if: steps.pass_key.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .sigoa-pass/integracion-${{ matrix.shard }}
+            tmp/integration-blobs
+          key: ${{ steps.pass_key.outputs.key }}
+      - name: Publicar resumen de aprobado por caché
+        if: steps.pass.outputs.cache-hit == 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job integracion --shard ${{ matrix.shard }} --print-summary
       - uses: pnpm/action-setup@v6
+        if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
+        if: steps.pass.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Preparar paquetes compartidos y cliente Prisma
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm build:shared && pnpm db:generate
       - name: Migraciones desde cero
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm --filter backend prisma migrate deploy
       - name: Pruebas de integración (shard ${{ matrix.shard }}/1)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: |
           mkdir -p tmp/integration-blobs
           pnpm --filter backend exec vitest run --project integration --shard=${{ matrix.shard }}/${{ env.SHARDS }} --exclude src/test/db/worker-isolation.integration.test.ts --reporter=blob --outputFile=${{ github.workspace }}/tmp/integration-blobs/blob-${{ matrix.shard }}.json
       - name: Estabilidad del PDF con Chromium (3 pasadas)
-        if: matrix.shard == 1
+        if: matrix.shard == 1 && steps.pass.outputs.cache-hit != 'true'
         run: |
           for i in 1 2 3; do
             echo "==> Pasada $i de 3: prueba de integración del PDF con Chromium real..."
@@ -212,6 +308,81 @@ jobs:
           name: integration-blob-${{ matrix.shard }}
           path: tmp/integration-blobs/
           retention-days: 7
+      - name: Registrar marca de aprobado para caché
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job integracion --shard ${{ matrix.shard }} --write-pass
+      - name: Guardar caché de aprobado
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .sigoa-pass/integracion-${{ matrix.shard }}
+            tmp/integration-blobs
+          key: ${{ steps.pass_key.outputs.key }}
+
+  repeticion:
+    name: Repetición de pruebas cambiadas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: convenciones
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: oeag_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://test:test@localhost:5432/oeag_test
+      NODE_ENV: test
+      CI: 'true'
+    steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
+      - uses: actions/checkout@v7
+      - name: Detectar pruebas cambiadas para repetir
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/repeat-changed-tests.mjs --detect-only
+      - uses: pnpm/action-setup@v6
+        if: steps.detect.outputs.has_any == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.detect.outputs.has_any == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.detect.outputs.has_any == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Preparar paquetes compartidos y cliente Prisma
+        if: steps.detect.outputs.has_any == 'true'
+        run: pnpm build:shared && pnpm db:generate
+      - name: Migraciones desde cero
+        if: steps.detect.outputs.has_integration == 'true'
+        run: pnpm --filter backend prisma migrate deploy
+      - name: Instalar navegadores de Playwright con caché
+        if: steps.detect.outputs.has_e2e == 'true'
+        uses: ./.github/actions/playwright-browsers
+      - name: Repetir pruebas nuevas o modificadas (3 pasadas)
+        if: steps.detect.outputs.has_any == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/repeat-changed-tests.mjs
+      - name: Subir hechos del job de repetición
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-repeticion
+          path: tmp/ci-facts/repeticion.json
+          retention-days: 7
 
   calidad:
     name: Lint, tipos, pruebas y build
@@ -221,7 +392,7 @@ jobs:
       actions: read
       contents: read
     if: always()
-    needs: [convenciones, estaticas, unitarias, integracion, aislamiento]
+    needs: [convenciones, estaticas, unitarias, integracion, aislamiento, repeticion]
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/oeag_test
       NODE_ENV: test
@@ -283,6 +454,15 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/ci/affected/audit.mjs --vitest tmp/ci-reports/integration-report.json,tmp/ci-reports/isolation-integration.json --base "origin/${BASE_REF:-develop}"
+      - name: Generar y subir hechos del job de calidad
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/ci-summary.mjs --mode facts --job "Lint, tipos, pruebas y build" --vitest tmp/ci-reports/integration-report.json --out tmp/ci-facts/calidad.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-calidad
+          path: tmp/ci-facts/calidad.json
+          retention-days: 7
 
   aislamiento:
     name: Calidad y E2E · Aislamiento de workers
@@ -304,6 +484,10 @@ jobs:
       NODE_ENV: test
       CI: 'true'
     steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -326,9 +510,9 @@ jobs:
           name: isolation-integration-report
           path: tmp/ci-reports/isolation-integration.json
           retention-days: 7
-      - name: Instalar navegadores de Playwright con dependencias
+      - name: Instalar navegadores de Playwright con caché
         if: github.base_ref == 'develop' || (github.base_ref == 'main' && startsWith(github.head_ref, 'release/'))
-        run: pnpm --filter frontend exec playwright install --with-deps chromium
+        uses: ./.github/actions/playwright-browsers
       - name: Prueba de aislamiento de workers (E2E)
         if: github.base_ref == 'develop' || (github.base_ref == 'main' && startsWith(github.head_ref, 'release/'))
         env:
@@ -350,14 +534,43 @@ jobs:
     needs: convenciones
     steps:
       - uses: actions/checkout@v7
+      - name: Calcular clave de caché de aprobado
+        id: pass_key
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/job-pass-cache.mjs --job seguridad --write-key
+      - name: Restaurar caché de aprobado
+        id: pass
+        if: steps.pass_key.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .sigoa-pass/seguridad
+          key: ${{ steps.pass_key.outputs.key }}
+      - name: Publicar resumen de aprobado por caché
+        if: steps.pass.outputs.cache-hit == 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job seguridad --print-summary
       - uses: pnpm/action-setup@v6
+        if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
+        if: steps.pass.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: pnpm audit (falla con vulnerabilidades altas o críticas)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm audit --audit-level high
+      - name: Registrar marca de aprobado para caché
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job seguridad --write-pass
+      - name: Guardar caché de aprobado
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .sigoa-pass/seguridad
+          key: ${{ steps.pass_key.outputs.key }}
 
   imagenes:
     name: Construcción, endurecimiento e imágenes Docker
@@ -366,17 +579,30 @@ jobs:
     needs: convenciones
     steps:
       - uses: actions/checkout@v7
+      - name: Calcular alcance de imágenes
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/image-scope.mjs
       - uses: pnpm/action-setup@v6
+        if: steps.scope.outputs.run == 'true'
       - uses: actions/setup-node@v7
+        if: steps.scope.outputs.run == 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
       - name: Validar endurecimiento de Docker Compose
+        if: steps.scope.outputs.run == 'true'
         run: docker compose --env-file deploy/stack.env.example -f docker-compose.prod.yml config --format json | node scripts/ci/verify-compose-hardening.mjs
       - name: Pruebas de humo de imágenes Docker y PDF Open Sans
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/ci/smoke-image.sh
       - name: Prueba de despliegue desde cero (migrate, seed y primer administrador)
+        if: steps.scope.outputs.run == 'true'
         run: bash scripts/ci/smoke-fresh-deploy.sh
       - name: Diagnóstico del entorno host y Docker ante fallos
         if: failure()
@@ -414,16 +640,42 @@ jobs:
       NODE_ENV: test
       CI: 'true'
     steps:
+      - name: Ajustar PostgreSQL de pruebas
+        env:
+          PGPASSWORD: test
+        run: psql -h 127.0.0.1 -U test -d oeag_test -c "ALTER SYSTEM SET fsync=off" -c "ALTER SYSTEM SET synchronous_commit=off" -c "ALTER SYSTEM SET full_page_writes=off" -c "SELECT pg_reload_conf()" -c "SHOW fsync"
       - uses: actions/checkout@v7
+      - name: Calcular clave de caché de aprobado
+        id: pass_key
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/job-pass-cache.mjs --job e2e-shards --shard ${{ matrix.shard }} --write-key
+      - name: Restaurar caché de aprobado
+        id: pass
+        if: steps.pass_key.outputs.enabled == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .sigoa-pass/e2e-shards-${{ matrix.shard }}
+            apps/frontend/blob-report
+          key: ${{ steps.pass_key.outputs.key }}
+      - name: Publicar resumen de aprobado por caché
+        if: steps.pass.outputs.cache-hit == 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job e2e-shards --shard ${{ matrix.shard }} --print-summary
       - uses: pnpm/action-setup@v6
+        if: steps.pass.outputs.cache-hit != 'true'
       - uses: actions/setup-node@v7
+        if: steps.pass.outputs.cache-hit != 'true'
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Instalar navegadores de Playwright con dependencias
-        run: pnpm --filter frontend exec playwright install --with-deps chromium
+      - if: steps.pass.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Instalar navegadores de Playwright con caché
+        if: steps.pass.outputs.cache-hit != 'true'
+        uses: ./.github/actions/playwright-browsers
       - name: Ejecutar pruebas E2E (shard ${{ matrix.shard }}/2)
+        if: steps.pass.outputs.cache-hit != 'true'
         run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ env.SHARDS }} --grep-invert "Worker isolation" --reporter=blob
       - name: Subir informe blob del shard E2E
         uses: actions/upload-artifact@v7
@@ -434,11 +686,23 @@ jobs:
           retention-days: 7
       - name: Subir resultados de Playwright en fallo
         uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && steps.pass.outputs.cache-hit != 'true'
         with:
           name: playwright-test-results-${{ matrix.shard }}
           path: apps/frontend/test-results/
           retention-days: 7
+      - name: Registrar marca de aprobado para caché
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        run: node scripts/ci/job-pass-cache.mjs --job e2e-shards --shard ${{ matrix.shard }} --write-pass
+      - name: Guardar caché de aprobado
+        if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .sigoa-pass/e2e-shards-${{ matrix.shard }}
+            apps/frontend/blob-report
+          key: ${{ steps.pass_key.outputs.key }}
 
   e2e:
     name: Pruebas end-to-end (Playwright)
@@ -448,7 +712,7 @@ jobs:
       actions: read
       contents: read
     if: always() && (github.base_ref == 'develop' || (github.base_ref == 'main' && startsWith(github.head_ref, 'release/')))
-    needs: [e2e-shards, aislamiento]
+    needs: [e2e-shards, aislamiento, repeticion]
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/oeag_test
       NODE_ENV: test
@@ -503,6 +767,8 @@ jobs:
       - name: Publicar resumen de pruebas más lentas y reintentadas (E2E)
         if: ${{ !cancelled() }}
         run: node scripts/ci/ci-summary.mjs --mode tests --playwright tmp/ci-reports/e2e-report.json
+      - name: Fallar si hubo pruebas flaky (E2E)
+        run: node scripts/ci/ci-summary.mjs --mode flaky-gate --playwright tmp/ci-reports/e2e-report.json,tmp/ci-reports/isolation-e2e.json
       - name: Verificar presupuesto por prueba (E2E)
         run: node scripts/ci/check-perf-budget.mjs --tier e2e --playwright tmp/ci-reports/e2e-report.json
       - name: Subir reporte HTML combinado de Playwright
@@ -511,4 +777,13 @@ jobs:
         with:
           name: playwright-report
           path: apps/frontend/playwright-report/
+          retention-days: 7
+      - name: Generar y subir hechos del job E2E
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/ci-summary.mjs --mode facts --job "Pruebas end-to-end (Playwright)" --playwright tmp/ci-reports/e2e-report.json --out tmp/ci-facts/e2e.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ci-facts-e2e
+          path: tmp/ci-facts/e2e.json
           retention-days: 7

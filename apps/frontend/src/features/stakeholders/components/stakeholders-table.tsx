@@ -18,9 +18,10 @@ export interface StakeholdersTableProps {
   readonly items: readonly StakeholderDto[];
   readonly onEdit: (stakeholder: StakeholderDto) => void;
   readonly onVoid: (stakeholder: StakeholderDto) => void;
+  readonly onViewDetail?: (stakeholder: StakeholderDto) => void;
 }
 
-export function StakeholdersTable({ items, onEdit, onVoid }: StakeholdersTableProps) {
+export function StakeholdersTable({ items, onEdit, onVoid, onViewDetail }: StakeholdersTableProps) {
   return (
     <div className="rounded-lg border border-border bg-card text-card-foreground">
       <Table>
@@ -59,9 +60,20 @@ export function StakeholdersTable({ items, onEdit, onVoid }: StakeholdersTablePr
                     <StatusBadge status={item.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    {item.status === 'ACTIVE' ? (
-                      <Can permission="constituyente.editar">
-                        <div className="flex justify-end gap-2">
+                    <div className="flex items-center justify-end gap-2">
+                      {onViewDetail ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-label={`Ver ficha de ${item.fullName}`}
+                          onClick={() => onViewDetail(item)}
+                        >
+                          Ver ficha
+                        </Button>
+                      ) : null}
+                      {item.status === 'ACTIVE' ? (
+                        <Can permission="constituyente.editar">
                           <Button
                             type="button"
                             variant="outline"
@@ -78,11 +90,11 @@ export function StakeholdersTable({ items, onEdit, onVoid }: StakeholdersTablePr
                           >
                             Anular
                           </Button>
-                        </div>
-                      </Can>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Sin acciones</span>
-                    )}
+                        </Can>
+                      ) : onViewDetail ? null : (
+                        <span className="text-xs text-muted-foreground">Sin acciones</span>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
                 {item.status === 'VOIDED' && item.voidReason ? (

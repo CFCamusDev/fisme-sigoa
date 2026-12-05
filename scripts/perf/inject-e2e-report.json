@@ -1,0 +1,153 @@
+{
+  "mode": "inject-e2e",
+  "checkedAt": "2026-12-02T06:35:13.093Z",
+  "historyCommitsAnalyzed": 15,
+  "historyComparison": [
+    {
+      "commit": "28a4f475",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "36ee955b",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "eaf8ffea",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": ["apps/frontend/e2e/survey-builder.spec.ts"],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "a1f01656",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [
+        "apps/frontend/e2e/accessibility.spec.ts",
+        "apps/frontend/e2e/authorization.spec.ts",
+        "apps/frontend/e2e/catalog-editor.spec.ts",
+        "apps/frontend/e2e/contrast-catalog.spec.ts",
+        "apps/frontend/e2e/contrast-resolutions.spec.ts",
+        "apps/frontend/e2e/contrast-roles.spec.ts",
+        "apps/frontend/e2e/contrast-settings.spec.ts",
+        "apps/frontend/e2e/contrast-stakeholder-lists.spec.ts",
+        "apps/frontend/e2e/contrast-templates.spec.ts",
+        "apps/frontend/e2e/contrast-users.spec.ts",
+        "apps/frontend/e2e/contrast.spec.ts",
+        "apps/frontend/e2e/layout-shell.spec.ts",
+        "apps/frontend/e2e/session.spec.ts",
+        "apps/frontend/e2e/staging-corrections.spec.ts",
+        "apps/frontend/e2e/stakeholder-import.spec.ts",
+        "apps/frontend/e2e/stakeholder-lists.spec.ts",
+        "apps/frontend/e2e/users.spec.ts"
+      ],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "4a46308f",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [
+        "apps/frontend/e2e/catalog-editor.spec.ts",
+        "apps/frontend/e2e/staging-corrections.spec.ts",
+        "apps/frontend/e2e/stakeholder-lists.spec.ts"
+      ],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "f255a01b",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "86a8b4f9",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "da5f0fb5",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "0e309126",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "83f9de31",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "28660bab",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "33ff9a31",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "02818223",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "1ecbd5a5",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    },
+    {
+      "commit": "5be92053",
+      "e2eScope": "full",
+      "selectedCount": null,
+      "changedSpecs": [],
+      "uncoveredChangedSpecs": [],
+      "ok": true
+    }
+  ],
+  "samplesTested": 0,
+  "omissions": 0,
+  "ok": true,
+  "items": []
+}

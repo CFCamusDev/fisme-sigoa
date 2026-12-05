@@ -2,13 +2,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affected/audit.mjs';
 import { createContentReader } from '../ci/affected/content-reader.mjs';
 import { buildGraph, toPosixPath } from '../ci/affected/graph.mjs';
 import { classifyTestFile, loadRules } from '../ci/affected/rules.mjs';
-import { runSelection, selectAffected } from '../ci/affected/select.mjs';
+import { decideE2eScope, loadSpecMap, runSelection, selectAffected } from '../ci/affected/select.mjs';
 import { refineSharedEdges } from '../ci/affected/symbols.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -25,6 +26,9 @@ export function parseArgs(argv) {
     mode: 'diffs',
     count: 12,
     withIntegration: false,
+    resume: false,
+    historyOnly: false,
+    e2eTimeoutMs: 180_000,
     samplesPath: DEFAULT_SAMPLES_PATH,
     outPath: DEFAULT_REPORT_PATH,
   };
@@ -33,8 +37,8 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--mode') {
       const value = argv[i + 1];
-      if (value !== 'diffs' && value !== 'inject') {
-        throw new Error(`--mode debe ser 'diffs' o 'inject' (recibido: '${value ?? ''}').`);
+      if (value !== 'diffs' && value !== 'inject' && value !== 'inject-e2e') {
+        throw new Error(`--mode debe ser 'diffs', 'inject' o 'inject-e2e' (recibido: '${value ?? ''}').`);
       }
       result.mode = value;
       i += 1;
@@ -47,6 +51,17 @@ export function parseArgs(argv) {
       i += 1;
     } else if (arg === '--with-integration') {
       result.withIntegration = true;
+    } else if (arg === '--resume') {
+      result.resume = true;
+    } else if (arg === '--history-only') {
+      result.historyOnly = true;
+    } else if (arg === '--e2e-timeout') {
+      const value = argv[i + 1];
+      if (!value || !/^[0-9]+$/.test(value) || Number(value) < 1000) {
+        throw new Error(`--e2e-timeout debe ser >= 1000 ms (recibido: '${value ?? ''}').`);
+      }
+      result.e2eTimeoutMs = Number(value);
+      i += 1;
     } else if (arg === '--samples') {
       const value = argv[i + 1];
       if (!value || value.startsWith('--')) throw new Error('--samples requiere una ruta.');
@@ -85,7 +100,11 @@ export function checkDiffInvariants({ changedFiles, selectionResult, rules = loa
       const cat = classifyTestFile(file, rules);
       if (!cat) continue;
       if (cat === 'e2e') {
-        if (sel.e2e?.scope !== 'full') missingChangedTests.push(file);
+        if (sel.e2e?.scope === 'full') continue;
+        if (sel.e2e?.scope === 'files' && Array.isArray(sel.e2e.files) && sel.e2e.files.includes(file)) {
+          continue;
+        }
+        missingChangedTests.push(file);
       } else if (!selectedSet.has(file)) {
         missingChangedTests.push(file);
       }
@@ -741,9 +760,233 @@ async function runInjectMode(args) {
   };
 }
 
+/**
+ * Inyecta un fallo dentro del cuerpo de la primera función o componente exportado (para que el servidor
+ * arranque pero falle al ejecutar la ruta o pantalla afectada). Si no encuentra bloque, usa `injectThrowIntoSource`.
+ * @param {string} content
+ */
+export function injectRuntimeFault(content) {
+  const fnMatch = content.match(
+    /(export\s+(?:async\s+)?function\s+\w+[^{]*\{|export\s+const\s+\w+\s*=\s*(?:async\s*)?\([^)]*\)\s*(?::[^{=]+)?=>\s*\{|(?:async\s+)?function\s+\w+[^{]*\{)/,
+  );
+  if (fnMatch && typeof fnMatch.index === 'number') {
+    const idx = fnMatch.index + fnMatch[0].length;
+    return `${content.slice(0, idx)}\n  throw new Error('__SIGOA_HARNESS_E2E__');\n${content.slice(idx)}`;
+  }
+  return injectThrowIntoSource(content);
+}
+
+/**
+ * Extrae las rutas de specs E2E fallidos desde un informe JSON de Playwright.
+ * @param {string} jsonPath
+ */
+export function extractPlaywrightFailedSpecs(jsonPath) {
+  if (!fs.existsSync(jsonPath)) return [];
+  const report = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const failed = new Set();
+
+  function walkSuite(suite) {
+    for (const spec of suite?.specs ?? []) {
+      const hasFailure = (spec.tests ?? []).some(
+        (t) => t.status === 'unexpected' || (t.results ?? []).some((r) => r.status === 'failed' || r.status === 'timedOut'),
+      );
+      if (hasFailure && spec.file) {
+        const norm = toPosixPath(spec.file);
+        const rel = norm.startsWith('apps/frontend/e2e/') ? norm : `apps/frontend/e2e/${norm.replace(/^e2e\//, '')}`;
+        failed.add(rel);
+      }
+    }
+    for (const child of suite?.suites ?? []) {
+      walkSuite(child);
+    }
+  }
+
+  for (const suite of report?.suites ?? []) {
+    walkSuite(suite);
+  }
+  return Array.from(failed).sort();
+}
+
+/**
+ * Compara la selección E2E calculada para un commit histórico con los specs que ese commit modificó.
+ */
+export function compareCommitE2eSelection({ commit, changedFiles, specMap, rules = loadRules() }) {
+  const e2eScope = decideE2eScope(changedFiles, rules, null, specMap);
+  const changedSpecs = changedFiles
+    .map((f) => toPosixPath(f))
+    .filter((f) => /^apps\/frontend\/e2e\/[^/]+\.spec\.ts$/.test(f))
+    .sort();
+  const selectedSet = new Set(e2eScope.files ?? []);
+  const uncoveredChangedSpecs =
+    e2eScope.scope === 'files' ? changedSpecs.filter((s) => !selectedSet.has(s)) : [];
+
+  return {
+    commit: commit.slice(0, 8),
+    e2eScope: e2eScope.scope,
+    selectedCount: e2eScope.scope === 'files' ? (e2eScope.files?.length ?? 0) : null,
+    changedSpecs,
+    uncoveredChangedSpecs,
+    ok: uncoveredChangedSpecs.length === 0,
+  };
+}
+
+/**
+ * Compara los specs E2E que fallaron tras inyectar un fallo con la selección `decideE2eScope`.
+ */
+export function compareInjectE2eResult({ target, kind, sampleFile, failedSpecs, e2eScope }) {
+  const selectedSet = new Set(e2eScope?.files ?? []);
+  const missingSpecs =
+    e2eScope?.scope === 'full'
+      ? []
+      : (failedSpecs ?? []).filter((spec) => !selectedSet.has(toPosixPath(spec)));
+  const ok = (failedSpecs?.length ?? 0) > 0 && missingSpecs.length === 0;
+  return {
+    target,
+    kind,
+    sampleFile,
+    e2eScope: e2eScope?.scope ?? 'unknown',
+    selectedCount: e2eScope?.files?.length ?? 0,
+    failedSpecs,
+    missingSpecs,
+    ineffective: (failedSpecs?.length ?? 0) === 0,
+    ok,
+  };
+}
+
+function collectRecentFrontendHuCommits(limit = 15) {
+  try {
+    const out = execFileSync(
+      'git',
+      ['log', `-n`, String(limit), '--format=%H', '--grep=HU-', '--', 'apps/frontend/src/'],
+      { cwd: repoRoot, encoding: 'utf8' },
+    ).trim();
+    if (!out) return [];
+    return out.split(/\r?\n/).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+async function runInjectE2eMode(args) {
+  const rules = loadRules();
+  const specMap = loadSpecMap(repoRoot);
+  if (!specMap) {
+    throw new Error('No se encontró apps/frontend/e2e/spec-map.json');
+  }
+
+  const huCommits = collectRecentFrontendHuCommits(15);
+  const historyComparison = huCommits.map((sha) => {
+    const rawFiles = execFileSync(
+      'git',
+      ['diff-tree', '--no-commit-id', '--name-only', '-r', sha],
+      { cwd: repoRoot, encoding: 'utf8' },
+    ).trim();
+    const changedFiles = rawFiles ? rawFiles.split(/\r?\n/).filter(Boolean) : [];
+    return compareCommitE2eSelection({ commit: sha, changedFiles, specMap, rules });
+  });
+
+  if (args.historyOnly) {
+    return {
+      mode: 'inject-e2e',
+      checkedAt: new Date().toISOString(),
+      historyCommitsAnalyzed: historyComparison.length,
+      historyComparison,
+      samplesTested: 0,
+      omissions: 0,
+      ok: historyComparison.every((c) => c.ok),
+      items: [],
+    };
+  }
+
+  const status = execFileSync('git', ['status', '--porcelain'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  }).trim();
+  if (status !== '') {
+    throw new Error('El modo --mode inject-e2e requiere el árbol de trabajo limpio.');
+  }
+
+  const samplesConfig = JSON.parse(fs.readFileSync(args.samplesPath, 'utf8'));
+  const e2eSamples = samplesConfig.e2eSamples ?? [];
+  const tempDir = path.join(repoRoot, 'tmp', 'perf-affected');
+  fs.mkdirSync(tempDir, { recursive: true });
+
+  const previousItems =
+    args.resume && fs.existsSync(args.outPath)
+      ? (JSON.parse(fs.readFileSync(args.outPath, 'utf8')).items ?? [])
+      : [];
+  const doneKeys = new Set(previousItems.map((i) => `${i.target}:${i.kind}:${i.sampleFile}`));
+  const items = [...previousItems];
+
+  for (const sample of e2eSamples) {
+    const key = `${sample.target}:${sample.kind}:${sample.file}`;
+    if (doneKeys.has(key)) continue;
+
+    const absFile = path.resolve(repoRoot, sample.file);
+    const original = fs.readFileSync(absFile, 'utf8');
+    const jsonOut = path.join(tempDir, 'playwright-inject-e2e.json');
+    fs.rmSync(jsonOut, { force: true });
+
+    try {
+      fs.writeFileSync(absFile, injectRuntimeFault(original), 'utf8');
+      const e2eScope = decideE2eScope([sample.file], rules, null, specMap);
+      spawnSync(
+        'pnpm',
+        ['--filter', 'frontend', 'exec', 'playwright', 'test', '--reporter=json'],
+        {
+          cwd: repoRoot,
+          shell: os.type() === 'Windows_NT',
+          timeout: args.e2eTimeoutMs,
+          stdio: 'inherit',
+          env: {
+            ...process.env,
+            PLAYWRIGHT_JSON_OUTPUT_NAME: jsonOut,
+          },
+        },
+      );
+      const failedSpecs = extractPlaywrightFailedSpecs(jsonOut);
+      const comparison = compareInjectE2eResult({
+        target: sample.target,
+        kind: sample.kind,
+        sampleFile: sample.file,
+        failedSpecs,
+        e2eScope,
+      });
+      items.push(comparison);
+      fs.mkdirSync(path.dirname(args.outPath), { recursive: true });
+      fs.writeFileSync(
+        args.outPath,
+        `${JSON.stringify({ mode: 'inject-e2e', historyComparison, items }, null, 2)}\n`,
+        'utf8',
+      );
+    } finally {
+      restoreFileWithGit(sample.file, repoRoot);
+    }
+  }
+
+  const omissions = items.reduce((acc, item) => acc + (item.missingSpecs?.length ?? 0), 0);
+  return {
+    mode: 'inject-e2e',
+    checkedAt: new Date().toISOString(),
+    historyCommitsAnalyzed: historyComparison.length,
+    historyComparison,
+    samplesTested: items.length,
+    omissions,
+    ok: omissions === 0 && historyComparison.every((c) => c.ok),
+    items,
+  };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const report = args.mode === 'inject' ? await runInjectMode(args) : runDiffsMode(args);
+  let report;
+  if (args.mode === 'inject') {
+    report = await runInjectMode(args);
+  } else if (args.mode === 'inject-e2e') {
+    report = await runInjectE2eMode(args);
+  } else {
+    report = runDiffsMode(args);
+  }
 
   fs.mkdirSync(path.dirname(args.outPath), { recursive: true });
   fs.writeFileSync(args.outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');

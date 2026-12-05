@@ -1,0 +1,29 @@
+name: Playwright browsers with cache
+description: Instala Chromium de Playwright en el CI usando caché por versión exacta
+
+runs:
+  using: composite
+  steps:
+    - name: Obtener versión exacta de Playwright
+      id: pw-version
+      shell: bash
+      run: |
+        version=$(pnpm --filter frontend exec playwright --version | awk '{print $2}')
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Caché de navegadores de Playwright
+      id: cache-playwright
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+
+    - name: Instalar dependencias del sistema de Chromium (caché hit)
+      if: steps.cache-playwright.outputs.cache-hit == 'true'
+      shell: bash
+      run: pnpm --filter frontend exec playwright install-deps chromium
+
+    - name: Instalar Chromium y dependencias de Playwright (caché miss)
+      if: steps.cache-playwright.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm --filter frontend exec playwright install --with-deps chromium

@@ -3,6 +3,8 @@ import {
   editStakeholderRequestSchema,
   listStakeholdersQuerySchema,
   registerStakeholderRequestSchema,
+  stakeholderHistoryParamsSchema,
+  stakeholderHistoryQuerySchema,
   stakeholderIdParamsSchema,
   voidStakeholderRequestSchema,
 } from '@sigoa/shared';
@@ -61,6 +63,19 @@ export function createStakeholdersRouter(deps: StakeholdersRouterDependencies): 
     deps.requirePermission('constituyente.ver', 'GLOBAL'),
     validateRequest({ query: listStakeholdersQuerySchema }),
     deps.controller.listStakeholders,
+  );
+
+  // GET /stakeholders/:id/history (HU-024, T-024-03, CA1, RF-024, RS-002, RNF-008, RNF-009, RNF-012)
+  // Cadena obligatoria: authenticate -> requirePermission -> validateRequest -> controller
+  router.get(
+    '/:id/history',
+    deps.authenticate,
+    deps.requirePermission('constituyente.ver', 'GLOBAL'),
+    validateRequest({
+      params: stakeholderHistoryParamsSchema,
+      query: stakeholderHistoryQuerySchema,
+    }),
+    deps.controller.getStakeholderHistory,
   );
 
   return router;

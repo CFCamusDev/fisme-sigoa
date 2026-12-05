@@ -384,7 +384,12 @@ export function StakeholderListsPage() {
           </FormDialog>
 
           {members.length > 0 ? (
-            <StakeholderListMembersTable type={list.type} year={list.year} members={members} />
+            <StakeholderListMembersTable
+              listId={list.id}
+              type={list.type}
+              year={list.year}
+              members={members}
+            />
           ) : null}
         </div>
       ) : null}

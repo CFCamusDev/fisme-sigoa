@@ -1,6 +1,6 @@
-# Manual de usuario — FISME-SIGOA v0.2.0
+# Manual de usuario — FISME-SIGOA v0.3.0
 
-Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, resoluciones y generación de anexos en PDF. Los módulos de encuestas, actas y medición de AG llegan en versiones posteriores.
+Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, encuestas, actas, resoluciones y generación de anexos en PDF. La medición de AG llega en versiones posteriores.
 
 ## 1. Acceso
 
@@ -57,6 +57,27 @@ Menú **Procesos**. Permite crear ejecuciones de proceso, gestionar su cronogram
 
 - **Sesiones:** registra sesiones con constituyentes vinculadas a una ejecución de proceso y controla la lista de asistentes.
 - **Resoluciones:** registra resoluciones y adjunta el PDF firmado para formalizar la aprobación de catálogos u otros hitos.
+
+### Encuestas
+
+Desde **Sesiones**, abre una sesión y entra a su sección de encuestas:
+
+- **Construir:** crea la encuesta a partir de una plantilla oficial y ajusta secciones y preguntas mientras esté en _Borrador_.
+- **Publicar y cerrar:** al publicarla queda disponible para responder; al cerrarla ya no admite respuestas.
+- **Invitar:** envía invitaciones por correo con un enlace personal de un solo uso, o comparte el enlace y el código QR de la sesión. También puedes convocar a la sesión por correo.
+- **Responder:** quien recibe el enlace responde sin crear cuenta, a título personal o en representación de su institución.
+- **Seguir y analizar:** consulta el avance de participación y los resultados calculados de la encuesta.
+- **Evidencias:** registra las evidencias de la sesión (por ejemplo, fotografías). Una sesión cerrada se muestra en solo lectura.
+
+### Actas
+
+Desde **Sesiones**, abre una sesión y entra a su acta. Cada sesión genera su acta, que sigue estos estados: _Borrador_ → _En revisión_ → _Firmada_. Una acta en revisión puede quedar _Devuelta_ para su ajuste.
+
+1. **Editar:** mientras está en _Borrador_ puedes modificar su contenido.
+2. **Enviar a revisión:** el acta pasa a _En revisión_; quien la revisa puede devolverla con observaciones.
+3. **Firmar:** al firmarla se genera su PDF y el acta ya no se puede modificar.
+4. **Corregir:** un acta firmada no se edita; se corrige con un registro nuevo que referencia al anterior y conserva el original.
+5. **Descargar:** el PDF incluye las firmas y las evidencias fotográficas tal como estaban al firmar.
 
 ## 11. Anexos en PDF
 

@@ -1,7 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangle, CheckCircle2, Search, UserPlus, X } from 'lucide-react';
-import type { StakeholderDto, StakeholderListDto, StakeholderListMemberDto } from '@sigoa/shared';
+import {
+  STAKEHOLDER_DNI_PATTERN,
+  type StakeholderDto,
+  type StakeholderListDto,
+  type StakeholderListMemberDto,
+} from '@sigoa/shared';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { useReportBusy } from '@/components/common/form-busy-context';
@@ -24,6 +29,7 @@ import { useStakeholders } from '../hooks/use-stakeholders';
 import { STAKEHOLDER_KIND_LABELS, getStakeholderDocumentLabel } from '../lib/stakeholder-labels';
 import {
   getMissingListMemberFields,
+  getRepresentativeDniFieldError,
   getStakeholderListErrorMessage,
 } from '../lib/stakeholder-list-error-message';
 import {
@@ -54,6 +60,8 @@ export function StakeholderListMemberPicker({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [extraValue, setExtraValue] = useState('');
   const [extraError, setExtraError] = useState<string | null>(null);
+  const [representativeDniValue, setRepresentativeDniValue] = useState('');
+  const [representativeDniError, setRepresentativeDniError] = useState<string | null>(null);
   const [pendingStakeholderId, setPendingStakeholderId] = useState<string | null>(null);
   const [incompleteStakeholderId, setIncompleteStakeholderId] = useState<string | null>(null);
   const [missingFields, setMissingFields] = useState<string[]>([]);
@@ -91,7 +99,11 @@ export function StakeholderListMemberPicker({
     setPage(1);
   }
 
-  async function submitMember(stakeholder: StakeholderDto, extra?: string) {
+  async function submitMember(
+    stakeholder: StakeholderDto,
+    extra?: string,
+    representativeDni?: string,
+  ) {
     setIncompleteStakeholderId(null);
     setMissingFields([]);
     setActionError(null);
@@ -102,19 +114,28 @@ export function StakeholderListMemberPicker({
         listId: list.id,
         stakeholderId: stakeholder.id,
         ...(extraField?.key === 'activity' ? { activity: extra } : {}),
-        ...(extraField?.key === 'representative' ? { representative: extra } : {}),
+        ...(extraField?.key === 'representative'
+          ? { representative: extra, representativeDni }
+          : {}),
       });
       setExpandedId(null);
       setExtraValue('');
       setExtraError(null);
+      setRepresentativeDniValue('');
+      setRepresentativeDniError(null);
       onMemberAdded?.(added);
     } catch (error) {
-      const missing = getMissingListMemberFields(error);
-      if (missing.length > 0) {
-        setIncompleteStakeholderId(stakeholder.id);
-        setMissingFields(missing);
+      const dniFieldError = getRepresentativeDniFieldError(error);
+      if (dniFieldError) {
+        setRepresentativeDniError(dniFieldError);
       } else {
-        setActionError(getStakeholderListErrorMessage(error));
+        const missing = getMissingListMemberFields(error);
+        if (missing.length > 0) {
+          setIncompleteStakeholderId(stakeholder.id);
+          setMissingFields(missing);
+        } else {
+          setActionError(getStakeholderListErrorMessage(error));
+        }
       }
     } finally {
       setPendingStakeholderId(null);
@@ -130,6 +151,8 @@ export function StakeholderListMemberPicker({
       setExpandedId(stakeholder.id);
       setExtraValue('');
       setExtraError(null);
+      setRepresentativeDniValue('');
+      setRepresentativeDniError(null);
       return;
     }
 
@@ -139,12 +162,34 @@ export function StakeholderListMemberPicker({
   function handleExtraSubmit(event: React.FormEvent, stakeholder: StakeholderDto) {
     event.preventDefault();
     const trimmed = extraValue.trim();
+    const trimmedDni = representativeDniValue.trim();
+    let hasError = false;
+
     if (!trimmed) {
       setExtraError(`Ingresa el campo ${extraField?.label.toLowerCase()} para continuar.`);
+      hasError = true;
+    } else {
+      setExtraError(null);
+    }
+
+    if (extraField?.key === 'representative') {
+      if (!STAKEHOLDER_DNI_PATTERN.test(trimmedDni)) {
+        setRepresentativeDniError('Ingresa un DNI válido de 8 dígitos.');
+        hasError = true;
+      } else {
+        setRepresentativeDniError(null);
+      }
+    }
+
+    if (hasError) {
       return;
     }
-    setExtraError(null);
-    void submitMember(stakeholder, trimmed);
+
+    void submitMember(
+      stakeholder,
+      trimmed,
+      extraField?.key === 'representative' ? trimmedDni : undefined,
+    );
   }
 
   const bodyContent = (
@@ -300,9 +345,48 @@ export function StakeholderListMemberPicker({
                                   placeholder={extraField.placeholder}
                                 />
                                 {extraError ? (
-                                  <p className="text-xs text-destructive">{extraError}</p>
+                                  <p className="text-xs text-destructive" role="alert">
+                                    {extraError}
+                                  </p>
                                 ) : null}
                               </div>
+                              {extraField.key === 'representative' ? (
+                                <div className="min-w-48 flex-1 space-y-1.5">
+                                  <Label htmlFor={`picker-rep-dni-${item.id}`}>
+                                    DNI del representante legal
+                                  </Label>
+                                  <Input
+                                    id={`picker-rep-dni-${item.id}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={8}
+                                    autoComplete="off"
+                                    value={representativeDniValue}
+                                    onChange={(event) => {
+                                      setRepresentativeDniValue(event.target.value);
+                                      if (representativeDniError) {
+                                        setRepresentativeDniError(null);
+                                      }
+                                    }}
+                                    aria-invalid={representativeDniError ? true : undefined}
+                                    aria-describedby={
+                                      representativeDniError
+                                        ? `picker-rep-dni-error-${item.id}`
+                                        : undefined
+                                    }
+                                    placeholder="Ej. 70000001"
+                                  />
+                                  {representativeDniError ? (
+                                    <p
+                                      id={`picker-rep-dni-error-${item.id}`}
+                                      role="alert"
+                                      className="text-xs text-destructive"
+                                    >
+                                      {representativeDniError}
+                                    </p>
+                                  ) : null}
+                                </div>
+                              ) : null}
                               <div className="flex gap-2">
                                 <Button type="submit" size="sm" disabled={addMutation.isPending}>
                                   {isPending ? 'Agregando…' : 'Confirmar'}
@@ -316,6 +400,8 @@ export function StakeholderListMemberPicker({
                                     setExpandedId(null);
                                     setExtraValue('');
                                     setExtraError(null);
+                                    setRepresentativeDniValue('');
+                                    setRepresentativeDniError(null);
                                   }}
                                 >
                                   Cancelar

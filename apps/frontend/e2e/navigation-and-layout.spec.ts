@@ -10,10 +10,12 @@ test.describe('Navigation, layout accessibility and responsiveness', () => {
     await expect(page.getByRole('heading', { name: 'FISME-SIGOA' })).toBeVisible();
   });
 
-  test('public survey route shows the token from the url', async ({ page }) => {
+  test('public survey route renders without authentication and hides the token', async ({
+    page,
+  }) => {
     await page.goto('/encuesta/demo-token-123');
-    await expect(page.getByRole('heading', { name: /Encuesta institucional/i })).toBeVisible();
-    await expect(page.getByText(/demo-token-123/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Encuesta no disponible/i })).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('demo-token-123');
   });
 
   test('unknown route shows the Spanish not found page', async ({ page }) => {

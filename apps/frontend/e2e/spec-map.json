@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "specs": {
+    "accessibility.spec.ts": {
+      "features": ["authorization", "users"],
+      "routes": ["_app/roles/index", "_app/usuarios/index"],
+      "modules": ["authorization", "users"],
+      "transversal": true
+    },
+    "activation.spec.ts": {
+      "features": ["auth"],
+      "routes": ["_auth/activar.$token", "_auth/login", "_app/index"],
+      "modules": ["auth"],
+      "transversal": false
+    },
+    "authorization.spec.ts": {
+      "features": ["auth", "authorization", "users"],
+      "routes": ["_auth/login", "_app/usuarios/index", "_app/roles/index"],
+      "modules": ["auth", "authorization", "users"],
+      "transversal": true
+    },
+    "catalog-editor.spec.ts": {
+      "features": ["catalog"],
+      "routes": ["_app/catalogo/versiones", "_app/catalogo/versiones_.$versionId"],
+      "modules": ["catalog"],
+      "transversal": false
+    },
+    "contrast-catalog.spec.ts": {
+      "features": ["catalog"],
+      "routes": [
+        "_app/catalogo/versiones",
+        "_app/catalogo/versiones_.$versionId",
+        "_app/catalogo/historial"
+      ],
+      "modules": ["catalog"],
+      "transversal": false
+    },
+    "contrast-helper.spec.ts": {
+      "features": [],
+      "routes": [],
+      "modules": [],
+      "transversal": true
+    },
+    "contrast-resolutions.spec.ts": {
+      "features": ["resolutions", "catalog"],
+      "routes": ["_app/resoluciones"],
+      "modules": ["resolutions", "catalog"],
+      "transversal": false
+    },
+    "contrast-roles.spec.ts": {
+      "features": ["authorization"],
+      "routes": [
+        "_app/roles/index",
+        "_app/roles/nuevo",
+        "_app/roles/$roleId/editar",
+        "_app/roles/$roleId/permisos"
+      ],
+      "modules": ["authorization"],
+      "transversal": false
+    },
+    "contrast-settings.spec.ts": {
+      "features": ["parameters"],
+      "routes": [
+        "_app/configuracion/programa",
+        "_app/configuracion/semestres",
+        "_app/configuracion/parametros",
+        "_app/configuracion/escalas"
+      ],
+      "modules": ["parameters"],
+      "transversal": false
+    },
+    "contrast-stakeholder-lists.spec.ts": {
+      "features": ["stakeholders"],
+      "routes": ["_app/listas-constituyentes"],
+      "modules": ["stakeholders"],
+      "transversal": false
+    },
+    "contrast-templates.spec.ts": {
+      "features": ["templates"],
+      "routes": ["_app/plantillas", "_app/plantillas_.$templateId"],
+      "modules": ["templates"],
+      "transversal": false
+    },
+    "contrast-users.spec.ts": {
+      "features": ["users"],
+      "routes": ["_app/usuarios/index", "_app/usuarios/nuevo"],
+      "modules": ["users"],
+      "transversal": false
+    },
+    "contrast.spec.ts": {
+      "features": ["auth"],
+      "routes": ["_auth/login"],
+      "modules": ["auth"],
+      "transversal": true
+    },
+    "health.spec.ts": {
+      "features": ["health"],
+      "routes": ["_app/index"],
+      "modules": [],
+      "transversal": true
+    },
+    "layout-shell.spec.ts": {
+      "features": ["authorization", "users"],
+      "routes": ["_app", "_app/roles/index", "_app/usuarios/index"],
+      "modules": ["authorization", "users"],
+      "transversal": true
+    },
+    "login.spec.ts": {
+      "features": ["auth"],
+      "routes": ["__root", "_auth", "_auth/login", "_app/index"],
+      "modules": ["auth"],
+      "transversal": true
+    },
+    "minutes-evidence.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones", "_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
+    "minutes-sign.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
+    "navigation-and-layout.spec.ts": {
+      "features": ["auth", "surveys"],
+      "routes": ["__root", "_app", "_auth/login", "encuesta/$token"],
+      "modules": ["auth", "surveys"],
+      "transversal": true
+    },
+    "public-survey.spec.ts": {
+      "features": ["surveys"],
+      "routes": ["encuesta/$token", "encuesta/sesion/$token"],
+      "modules": ["surveys"],
+      "transversal": false
+    },
+    "recovery.spec.ts": {
+      "features": ["auth"],
+      "routes": ["_auth/recuperar-contrasena", "_auth/restablecer.$token", "_auth/login"],
+      "modules": ["auth"],
+      "transversal": false
+    },
+    "resolutions.spec.ts": {
+      "features": ["resolutions", "catalog"],
+      "routes": ["_app/resoluciones", "_app/catalogo/versiones"],
+      "modules": ["resolutions", "catalog"],
+      "transversal": false
+    },
+    "session.spec.ts": {
+      "features": ["auth"],
+      "routes": ["_auth/login", "_app/index"],
+      "modules": ["auth"],
+      "transversal": true
+    },
+    "session-read-only.spec.ts": {
+      "features": ["minutes", "sessions"],
+      "routes": ["_app/sesiones", "_app/sesiones_.$sessionId.acta"],
+      "modules": ["minutes", "sessions", "surveys", "quality-committee"],
+      "transversal": false
+    },
+    "staging-corrections.spec.ts": {
+      "features": ["processes", "sessions", "users"],
+      "routes": [
+        "_app/ejecuciones",
+        "_app/ejecuciones_.$executionId",
+        "_app/cronograma.$executionId",
+        "_app/sesiones",
+        "_app/usuarios/$userId/editar"
+      ],
+      "modules": ["processes", "sessions", "users", "catalog"],
+      "transversal": false
+    },
+    "stakeholder-import.spec.ts": {
+      "features": ["stakeholders"],
+      "routes": ["_app/listas-constituyentes"],
+      "modules": ["stakeholders"],
+      "transversal": false
+    },
+    "stakeholder-lists.spec.ts": {
+      "features": ["stakeholders"],
+      "routes": ["_app/listas-constituyentes"],
+      "modules": ["stakeholders"],
+      "transversal": false
+    },
+    "survey-builder.spec.ts": {
+      "features": ["surveys", "sessions"],
+      "routes": ["_app/sesiones_.$sessionId.encuestas"],
+      "modules": ["surveys", "sessions"],
+      "transversal": false
+    },
+    "users.spec.ts": {
+      "features": ["users", "auth"],
+      "routes": [
+        "_auth/login",
+        "_app/usuarios/index",
+        "_app/usuarios/nuevo",
+        "_app/usuarios/$userId/editar"
+      ],
+      "modules": ["users", "auth"],
+      "transversal": false
+    },
+    "worker-isolation.spec.ts": {
+      "features": ["auth"],
+      "routes": ["_auth/login"],
+      "modules": ["auth"],
+      "transversal": true
+    },
+    "session-link-institution.spec.ts": {
+      "features": ["surveys", "stakeholders"],
+      "routes": ["encuesta/sesion/$token", "_app/sesiones_.$sessionId.encuestas"],
+      "modules": ["surveys", "stakeholders"],
+      "transversal": false
+    }
+  },
+  "sinE2E": {
+    "features": {
+      "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
+      "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
+    },
+    "routes": {
+      "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
+      "_app/comite-calidad": "Ruta del Comité de Calidad cubierta por pruebas de integración y unitarias sin spec E2E dedicado aún.",
+      "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
+      "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
+    },
+    "modules": {
+      "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
+    }
+  }
+}

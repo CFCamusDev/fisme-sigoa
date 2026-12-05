@@ -107,4 +107,40 @@ describe('execution-board schemas', () => {
 
     expect(executionBoardResponseSchema.safeParse(invalidPending).success).toBe(false);
   });
+
+  it('accepts a surveys section with real data (HU-040)', () => {
+    const board = buildValidBoard();
+    board.surveys = {
+      available: true,
+      total: 3,
+      byStatus: { DRAFT: 1, PUBLISHED: 1, CLOSED: 1 },
+      responses: 7,
+      items: [
+        {
+          id: 'srv-1',
+          title: 'Encuesta empleadores',
+          status: 'CLOSED',
+          answered: 5,
+          minRequired: 3,
+          minimumReached: true,
+        },
+      ],
+    };
+
+    expect(executionBoardResponseSchema.safeParse(board).success).toBe(true);
+  });
+
+  it('rejects an available surveys section without counts or with unknown fields (HU-040)', () => {
+    const board = buildValidBoard();
+
+    expect(
+      executionBoardResponseSchema.safeParse({ ...board, surveys: { available: true } }).success,
+    ).toBe(false);
+    expect(
+      executionBoardResponseSchema.safeParse({
+        ...board,
+        surveys: { available: false, total: 1 },
+      }).success,
+    ).toBe(false);
+  });
 });

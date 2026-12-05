@@ -68,14 +68,17 @@ describe('StakeholderListMemberPicker (HU-022, T-022-28)', () => {
     });
     await user.click(addButton);
 
-    const repInput = screen.getByLabelText(/Representante legal/i);
+    const repInput = screen.getByLabelText(/^Representante legal$/i);
     await user.type(repInput, 'Carlos Mendoza');
+    const dniInput = screen.getByLabelText(/DNI del representante legal/i);
+    await user.type(dniInput, '70000001');
     await user.click(screen.getByRole('button', { name: /Confirmar/i }));
 
     await waitFor(() => expect(onMemberAdded).toHaveBeenCalledTimes(1));
     expect(capturedBody).toEqual({
       stakeholderId: INSTITUTION_STAKEHOLDER.id,
       representative: 'Carlos Mendoza',
+      representativeDni: '70000001',
     });
   });
 
@@ -185,5 +188,53 @@ describe('StakeholderListMemberPicker (HU-022, T-022-28)', () => {
       'href',
       '/constituyentes',
     );
+  });
+
+  it('shows server 409 representativeDni errors under the dni input instead of master registry alert', async () => {
+    const user = userEvent.setup();
+
+    server.use(
+      http.get('*/stakeholders', () =>
+        HttpResponse.json(makeListResponse([INSTITUTION_STAKEHOLDER])),
+      ),
+      http.post('*/stakeholder-lists/:id/members', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Este DNI ya está registrado para otro miembro de la lista.',
+              details: [
+                {
+                  path: 'representativeDni',
+                  message: 'Este DNI ya está registrado para otro miembro de la lista.',
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    renderWithProviders(
+      <StakeholderListMemberPicker list={{ ...EMPLOYER_LIST_DTO, members: [] }} />,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: /Agregar Tech Amazonas SAC a la lista/i }),
+    );
+    await user.type(screen.getByLabelText(/^Representante legal$/i), 'Carlos Mendoza');
+    await user.type(screen.getByLabelText(/^DNI del representante legal$/i), '70000001');
+    await user.click(screen.getByRole('button', { name: /Confirmar/i }));
+
+    const dniError = await screen.findByText(
+      /Este DNI ya está registrado para otro miembro de la lista/i,
+    );
+    expect(dniError).toBeInTheDocument();
+    expect(screen.getByLabelText(/DNI del representante legal/i)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(screen.queryByText(/Datos incompletos en el registro maestro/i)).not.toBeInTheDocument();
   });
 });

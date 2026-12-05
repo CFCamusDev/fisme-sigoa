@@ -128,7 +128,10 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(await screen.findByText('20/11/2026')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nueva sesión/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Asistentes' })).not.toBeInTheDocument();
+    // Con sesion.ver se consultan asistentes, convocatoria y evidencias, sin editar (HU-092).
+    expect(screen.getByRole('button', { name: 'Asistentes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Convocatoria' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Evidencias' })).toBeEnabled();
   });
 
   it('renders the title with the shared page header', async () => {
@@ -251,5 +254,27 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(await screen.findByText('20/11/2026')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Asistentes' })).toBeDisabled();
+  });
+
+  it('shows the surveys button for sessions when the user has encuesta.ver', async () => {
+    const user = userEvent.setup();
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(makeSessionsResponse([SAMPLE_SESSION_DTO])),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [
+        { code: 'sesion.ver', scope: 'GLOBAL' },
+        { code: 'encuesta.ver', scope: 'GLOBAL' },
+      ],
+    });
+
+    const surveysButton = await screen.findByRole('button', { name: 'Encuestas' });
+    expect(surveysButton).toBeEnabled();
+    await user.click(surveysButton);
   });
 });

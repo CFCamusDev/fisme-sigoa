@@ -76,6 +76,11 @@ export class ConfirmStakeholderImportUseCase {
         rows: rawRows,
         existingByDocument: indexStakeholdersByDocument(existingStakeholders),
         memberStakeholderIds: new Set(existingMembers.map((member) => member.stakeholderId)),
+        existingRepresentativeDnis: new Set(
+          existingMembers
+            .map((member) => member.representativeDni)
+            .filter((dni): dni is string => dni !== null),
+        ),
         idGenerator: this.idGenerator,
         actorId: command.actorId,
         now,

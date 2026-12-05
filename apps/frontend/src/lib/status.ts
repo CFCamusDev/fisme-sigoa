@@ -55,7 +55,9 @@ export const STATUS = {
   OBSOLETE: { label: 'Obsoleta', tone: 'neutral' },
 
   // Invitaciones y encuestas
+  PENDING: { label: 'Pendiente', tone: 'neutral' },
   SENT: { label: 'Enviada', tone: 'info' },
+  FAILED: { label: 'Fallida', tone: 'danger' },
   ANSWERED: { label: 'Respondida', tone: 'success' },
   EXPIRED: { label: 'Expirada', tone: 'warning' },
   REVOKED: { label: 'Revocada', tone: 'danger' },
@@ -81,6 +83,9 @@ export const STATUS = {
   // Logro de Atributos del Graduado frente a meta
   MET: { label: 'Logrado', tone: 'success' },
   NOT_MET: { label: 'No logrado', tone: 'danger' },
+
+  // Datos faltantes en registros migrados o previos
+  MISSING_DATA: { label: 'Datos faltantes', tone: 'warning' },
 } as const satisfies Record<string, StatusDescriptor>;
 
 export type StatusKey = keyof typeof STATUS;

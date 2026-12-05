@@ -70,6 +70,23 @@ export class PrismaSessionRepository implements SessionRepository {
     }
   }
 
+  async findById(id: string): Promise<Session | null> {
+    const db = this.dbProvider.get();
+    const row = await db.session.findUnique({ where: { id } });
+    if (!row) {
+      return null;
+    }
+    const links = await db.sessionExecution.findMany({
+      where: { sessionId: id },
+      select: { processExecutionId: true },
+      orderBy: { processExecutionId: 'asc' },
+    });
+    return mapPrismaSessionRowToDomain(
+      row,
+      links.map((link) => link.processExecutionId),
+    );
+  }
+
   async findByIdForUpdate(id: string): Promise<Session | null> {
     const db = this.dbProvider.get();
     const rows = await db.$queryRaw<PrismaSessionRow[]>`

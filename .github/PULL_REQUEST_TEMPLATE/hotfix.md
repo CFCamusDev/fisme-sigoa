@@ -10,13 +10,13 @@ DoD completa: docs/DEFINITION_OF_DONE.md (sección 4)
 
 ## 1. Incidente
 
-| Campo | Valor |
-|---|---|
-| Versión afectada | vX.Y.Z |
-| Versión del hotfix | vX.Y.Z+1 |
-| Detectado | dd/mm/aaaa hh:mm — por: |
-| Módulo | Mxx |
-| Severidad | Crítica (bloquea un proceso) / Alta (error en datos o seguridad) |
+| Campo              | Valor                                                            |
+| ------------------ | ---------------------------------------------------------------- |
+| Versión afectada   | vX.Y.Z                                                           |
+| Versión del hotfix | vX.Y.Z+1                                                         |
+| Detectado          | dd/mm/aaaa hh:mm — por:                                          |
+| Módulo             | Mxx                                                              |
+| Severidad          | Crítica (bloquea un proceso) / Alta (error en datos o seguridad) |
 
 **Qué falla y a quién afecta:**
 
@@ -37,8 +37,8 @@ DoD completa: docs/DEFINITION_OF_DONE.md (sección 4)
 
 ## 3. Obligatorio antes de desplegar
 
-- [ ] Prueba automatizada que **reproduce el error** (falla sin el fix y pasa con él)
-- [ ] CI en verde: lint, typecheck, pruebas, build, `npm audit`
+- [ ] Prueba automatizada que **reproduce el error** (falla sin el fix y pasa con él; repetida 3 veces en el CI)
+- [ ] CI en verde sobre `hotfix/X.Y.Z` (run #______ · sin pruebas _flaky_): rama/título, estáticas, unitarias, integración, aislamiento, build y `pnpm audit`
 - [ ] Backup de producción tomado — archivo: ______ (RNF-023)
 - [ ] Verificación de integridad de la auditoría: "Cadena íntegra" (RNF-015)
 - [ ] Plan de rollback: volver a vX.Y.Z con el backup indicado

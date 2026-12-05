@@ -139,4 +139,58 @@ describe('createE2ESeeder (HU-080, T-080-16)', () => {
     const buffer = Buffer.from(base64, 'base64');
     expect(buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(true);
   });
+
+  it('seeds a session linked to two open executions with published survey templates', async () => {
+    const s = getSeeder();
+    const seeded = await s.seedSurveySession();
+
+    const session = await prisma.session.findUniqueOrThrow({
+      where: { id: seeded.sessionId },
+      include: { executions: { include: { processExecution: true } } },
+    });
+
+    expect(session.executions).toHaveLength(2);
+    expect(session.executions.every((link) => link.processExecution.status === 'IN_PROGRESS')).toBe(
+      true,
+    );
+    expect(await prisma.templateVersion.count({ where: { status: 'PUBLISHED' } })).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('seeds a session ready for minutes generation', async () => {
+    const s = getSeeder();
+    const seeded = await s.seedMinutesSession();
+
+    const surveys = await prisma.survey.findMany({
+      where: { sessionId: seeded.sessionId },
+      include: { result: true },
+    });
+    expect(surveys).toHaveLength(1);
+    expect(surveys[0]?.status).toBe('CLOSED');
+    expect(surveys[0]?.result).not.toBeNull();
+    const committee = await prisma.qualityCommittee.findFirstOrThrow({
+      include: { members: true },
+    });
+    expect(committee.members.map((m) => m.position)).toEqual(['PRESIDENT']);
+    expect(
+      await prisma.templateVersion.count({
+        where: { status: 'PUBLISHED', template: { code: 'ACTA' } },
+      }),
+    ).toBe(1);
+  });
+
+  it('seeds a published public survey with invitations, session link, and Annex 3 list', async () => {
+    const s = getSeeder();
+    const seeded = await s.seedPublicSurvey();
+
+    expect(seeded.surveyId).toBeTruthy();
+    expect(await prisma.invitation.count({ where: { surveyId: seeded.surveyId } })).toBe(2);
+    expect(
+      await prisma.surveySessionLink.count({
+        where: { surveyId: seeded.surveyId, tokenHash: { not: null } },
+      }),
+    ).toBe(1);
+    expect(await prisma.stakeholderListMember.count()).toBe(3);
+  });
 });

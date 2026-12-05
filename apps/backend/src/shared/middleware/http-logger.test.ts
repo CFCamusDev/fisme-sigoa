@@ -4,6 +4,7 @@ import { Writable } from 'node:stream';
 import { createApp } from '../../app.js';
 import { createLogger } from '../logger/logger.js';
 import { createTestEnv } from '../../test/test-env.js';
+import { redactPublicTokens } from './http-logger.js';
 
 describe('http-logger middleware', () => {
   const baseEnv = createTestEnv({ LOG_LEVEL: 'info' });
@@ -71,5 +72,25 @@ describe('http-logger middleware', () => {
 
     expect(response.headers['x-request-id']).toBeDefined();
     expect(typeof response.headers['x-request-id']).toBe('string');
+  });
+
+  it('redacts public survey and session-survey tokens from request urls', async () => {
+    expect(redactPublicTokens('/public/surveys/tok-secret-123?foo=1')).toBe(
+      '/public/surveys/[REDACTED]?foo=1',
+    );
+    expect(redactPublicTokens('/public/session-surveys/tok-secret-456/responses')).toBe(
+      '/public/session-surveys/[REDACTED]/responses',
+    );
+    expect(redactPublicTokens('/surveys/123')).toBe('/surveys/123');
+
+    const { stream, logs } = createCaptureStream();
+    const logger = createLogger(baseEnv, stream);
+    const app = createApp({ logger, env: baseEnv });
+
+    await request(app).get('/public/surveys/secret-invitation-token-99999');
+
+    const logOutput = logs.join('\n');
+    expect(logOutput).not.toContain('secret-invitation-token-99999');
+    expect(logOutput).toContain('/public/surveys/[REDACTED]');
   });
 });

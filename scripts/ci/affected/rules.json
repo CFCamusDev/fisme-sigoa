@@ -78,7 +78,7 @@
       "apps/frontend/components.json",
       "apps/frontend/scripts/**"
     ],
-    "workflows": [".github/workflows/**"]
+    "workflows": [".github/workflows/**", ".github/actions/**"]
   },
   "referenceData": [
     "package.json",

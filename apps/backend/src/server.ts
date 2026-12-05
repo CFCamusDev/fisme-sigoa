@@ -1,6 +1,8 @@
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { loadEnvFileIfPresent } from './config/load-env-file.js';
+import { createInvitationExpiryJob } from './modules/surveys/index.js';
+import { createLogger } from './shared/logger/logger.js';
 import {
   getPrismaClient,
   PrismaUnitOfWork,
@@ -32,3 +34,14 @@ const app = createApp({
 export const server = app.listen(env.PORT, () => {
   // Punto de entrada del servidor backend
 });
+
+if (env.NODE_ENV !== 'test') {
+  const logger = createLogger(env);
+  const invitationExpiryJob = createInvitationExpiryJob({
+    unitOfWork,
+    auditLogger: auditServices.auditLogger,
+    dbProvider: unitOfWork,
+    logger,
+  });
+  invitationExpiryJob.start();
+}

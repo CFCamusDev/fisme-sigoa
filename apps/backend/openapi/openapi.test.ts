@@ -4,6 +4,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
+  publicSurveySchema,
+  submitInvitationResponseRequestSchema,
+  listSessionEvidencesResponseSchema,
+  addSessionEvidenceLinkBodySchema,
+  sessionEvidenceDtoSchema,
+  editMinutesBodySchema,
+  minutesDtoSchema,
+  surveyParticipationResponseSchema,
+  surveyResultsResponseSchema,
+  submitResponseResultSchema,
+  submitSessionResponseRequestSchema,
   activateAccountResponseSchema,
   apiErrorResponseSchema,
   executionBoardResponseSchema,
@@ -77,11 +88,18 @@ import {
   listStakeholdersResponseSchema,
   registerStakeholderRequestSchema,
   stakeholderDtoSchema,
+  stakeholderHistoryListSchema,
+  stakeholderHistoryMinutesSchema,
+  stakeholderHistoryResponseSchema,
+  stakeholderHistorySessionSchema,
+  stakeholderHistorySurveySchema,
+  stakeholderHistoryYearSchema,
   voidStakeholderRequestSchema,
   addStakeholderListMemberRequestSchema,
   copyStakeholderListRequestSchema,
   copyStakeholderListResponseSchema,
   createStakeholderListRequestSchema,
+  editListMemberRepresentativeRequestSchema,
   listStakeholderListsResponseSchema,
   stakeholderListDtoSchema,
   stakeholderListMemberDtoSchema,
@@ -107,6 +125,10 @@ import {
   processExecutionDtoSchema,
   registerSessionAttendeesRequestSchema,
   sessionAttendeesResponseSchema,
+  sessionConvocationDtoSchema,
+  sessionConvocationOverviewSchema,
+  convokeSessionRequestSchema,
+  retryConvocationRequestSchema,
   sessionDtoSchema,
   updateSessionRequestSchema,
   registerQualityCommitteeRequestSchema,
@@ -114,6 +136,16 @@ import {
   qualityCommitteeSchema,
   currentQualityCommitteeResponseSchema,
   qualityCommitteeListResponseSchema,
+  createSurveyRequestSchema,
+  updateSurveyQuestionRequestSchema,
+  reorderSurveyRequestSchema,
+  publishSurveyRequestSchema,
+  closeSurveyRequestSchema,
+  surveyDtoSchema,
+  sessionLinkResponseSchema,
+  setSessionLinkRequestSchema,
+  surveyQuestionDtoSchema,
+  listSessionSurveysResponseSchema,
 } from '@sigoa/shared';
 import { createAuthRouter } from '../src/modules/auth/infrastructure/http/auth.routes.js';
 import { createUsersRouter } from '../src/modules/users/infrastructure/http/users.routes.js';
@@ -2665,8 +2697,25 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           .success,
       ).toBe(true);
 
+      const historyOp = spec.paths['/stakeholders/{id}/history'].get;
+      expect(historyOp.operationId).toBe('getStakeholderHistory');
+      expect(historyOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(Object.keys(historyOp.responses).sort()).toEqual(['200', '400', '401', '403', '404']);
+      expect(historyOp.responses['200'].headers['Cache-Control'].example).toBe('no-store');
+      expect(
+        stakeholderHistoryResponseSchema.safeParse(
+          historyOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
       const pairs: [string, { shape: Record<string, unknown> }][] = [
         ['StakeholderDto', stakeholderDtoSchema],
+        ['StakeholderHistoryResponse', stakeholderHistoryResponseSchema],
+        ['StakeholderHistoryYear', stakeholderHistoryYearSchema],
+        ['StakeholderHistoryList', stakeholderHistoryListSchema],
+        ['StakeholderHistorySession', stakeholderHistorySessionSchema],
+        ['StakeholderHistorySurvey', stakeholderHistorySurveySchema],
+        ['StakeholderHistoryMinutes', stakeholderHistoryMinutesSchema],
         ['EditStakeholderRequest', editStakeholderRequestSchema],
         ['VoidStakeholderRequest', voidStakeholderRequestSchema],
         ['ListStakeholdersResponse', listStakeholdersResponseSchema],
@@ -2687,6 +2736,8 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(spec.paths['/stakeholders']?.delete).toBeUndefined();
       expect(spec.paths['/stakeholders/{id}']?.delete).toBeUndefined();
       expect(spec.paths['/stakeholders/{id}/void']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}/history']?.delete).toBeUndefined();
+      expect(spec.paths['/stakeholders/{id}/history']?.post).toBeUndefined();
     });
 
     it('has bidirectional parity between openapi spec and createStakeholdersRouter', () => {
@@ -2696,6 +2747,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           editStakeholder: vi.fn(),
           voidStakeholder: vi.fn(),
           listStakeholders: vi.fn(),
+          getStakeholderHistory: vi.fn(),
         } as unknown as StakeholdersController,
         authenticate: vi.fn(),
         requirePermission: vi.fn(() => vi.fn()),
@@ -2715,6 +2767,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       expect(routerEndpoints.sort()).toEqual([
         'get /stakeholders',
+        'get /stakeholders/{id}/history',
         'patch /stakeholders/{id}',
         'post /stakeholders',
         'post /stakeholders/{id}/void',
@@ -2747,6 +2800,12 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           method: 'post',
           id: 'addStakeholderListMember',
           codes: ['201', '400', '401', '403', '404', '409'],
+        },
+        {
+          path: '/stakeholder-lists/{id}/members/{memberId}/representative',
+          method: 'patch',
+          id: 'editListMemberRepresentative',
+          codes: ['200', '400', '401', '403', '404', '409'],
         },
         {
           path: '/stakeholder-lists/{id}/copy',
@@ -2783,6 +2842,14 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
 
+      const editRepOp =
+        spec.paths['/stakeholder-lists/{id}/members/{memberId}/representative'].patch;
+      expect(
+        editListMemberRepresentativeRequestSchema.safeParse(
+          editRepOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
       const copyOp = spec.paths['/stakeholder-lists/{id}/copy'].post;
       expect(
         copyStakeholderListRequestSchema.safeParse(
@@ -2795,6 +2862,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ['StakeholderListMemberDto', stakeholderListMemberDtoSchema],
         ['CreateStakeholderListRequest', createStakeholderListRequestSchema],
         ['AddStakeholderListMemberRequest', addStakeholderListMemberRequestSchema],
+        ['EditListMemberRepresentativeRequest', editListMemberRepresentativeRequestSchema],
         ['CopyStakeholderListRequest', copyStakeholderListRequestSchema],
         ['ListStakeholderListsResponse', listStakeholderListsResponseSchema],
         ['CopyStakeholderListResponse', copyStakeholderListResponseSchema],
@@ -2818,6 +2886,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         controller: {
           createStakeholderList: vi.fn(),
           addStakeholderListMember: vi.fn(),
+          editListMemberRepresentative: vi.fn(),
           copyStakeholderList: vi.fn(),
           listStakeholderLists: vi.fn(),
           previewStakeholderImport: vi.fn(),
@@ -2843,6 +2912,7 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(routerEndpoints.sort()).toEqual([
         'get /stakeholder-lists',
         'get /stakeholder-lists/excel-template',
+        'patch /stakeholder-lists/{id}/members/{memberId}/representative',
         'post /stakeholder-lists',
         'post /stakeholder-lists/{id}/copy',
         'post /stakeholder-lists/{id}/import/confirm',
@@ -3006,6 +3076,39 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       const getResponseExample = getOp.responses['200'].content['application/json'].example;
       expect(sessionAttendeesResponseSchema.safeParse(getResponseExample).success).toBe(true);
     });
+
+    it('session convocation endpoints validate their documented examples (HU-083, T-083-14)', () => {
+      const path = spec.paths['/sessions/{id}/convocations'];
+      const getOp = path?.get;
+      const postOp = path?.post;
+      const retryOp = spec.paths['/sessions/{id}/convocations/retry']?.post;
+      expect(getOp).toBeDefined();
+      expect(postOp).toBeDefined();
+      expect(retryOp).toBeDefined();
+      for (const op of [getOp, postOp, retryOp]) {
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+      expect(postOp.responses['409']).toBeDefined();
+      expect(retryOp.responses['409']).toBeDefined();
+
+      const getExample = getOp.responses['200'].content['application/json'].example;
+      expect(sessionConvocationOverviewSchema.safeParse(getExample).success).toBe(true);
+
+      const postBodyExample = postOp.requestBody.content['application/json'].example;
+      expect(convokeSessionRequestSchema.safeParse(postBodyExample).success).toBe(true);
+      const postExample = postOp.responses['201'].content['application/json'].example;
+      expect(sessionConvocationDtoSchema.safeParse(postExample).success).toBe(true);
+
+      const retryBodyExample = retryOp.requestBody.content['application/json'].example;
+      expect(retryConvocationRequestSchema.safeParse(retryBodyExample).success).toBe(true);
+      const retryExample = retryOp.responses['200'].content['application/json'].example;
+      expect(sessionConvocationDtoSchema.safeParse(retryExample).success).toBe(true);
+
+      expect(JSON.stringify(spec.paths['/sessions/{id}/convocations'])).not.toContain('recording');
+    });
   });
 
   describe('OpenAPI Specification for Schedule (HU-028, T-028-12, RF-028, RNF-032)', () => {
@@ -3076,6 +3179,8 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       const boardExample = boardOp.responses['200'].content['application/json'].example;
       expect(executionBoardResponseSchema.safeParse(boardExample).success).toBe(true);
+      expect(boardExample.surveys.available).toBe(true);
+      expect(spec.components.schemas.ExecutionBoardSurveysSection).toBeDefined();
     });
   });
 
@@ -3158,6 +3263,392 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         voidProcessExecutionResponseSchema.safeParse(
           voidOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for Surveys (HU-034, T-034-18, RF-034, RNF-032)', () => {
+    it('documents the survey endpoints with their schemas and error codes', () => {
+      const listOp = spec.paths['/sessions/{id}/surveys']?.get;
+      const createOp = spec.paths['/sessions/{id}/surveys']?.post;
+      const patchOp = spec.paths['/survey-questions/{id}']?.patch;
+      const putOrderOp = spec.paths['/surveys/{id}/order']?.put;
+      const postPublishOp = spec.paths['/surveys/{id}/publish']?.post;
+      const postCloseOp = spec.paths['/surveys/{id}/close']?.post;
+
+      expect(listOp).toBeDefined();
+      expect(createOp).toBeDefined();
+      expect(patchOp).toBeDefined();
+      expect(putOrderOp).toBeDefined();
+      expect(postPublishOp).toBeDefined();
+      expect(postCloseOp).toBeDefined();
+
+      for (const op of [listOp, createOp, patchOp, putOrderOp, postPublishOp, postCloseOp]) {
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        for (const code of ['400', '401', '403', '404', '409']) {
+          expect(op.responses[code]).toBeDefined();
+        }
+      }
+
+      expect(
+        listSessionSurveysResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        createSurveyRequestSchema.safeParse(
+          createOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(createOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      expect(
+        updateSurveyQuestionRequestSchema.safeParse(
+          patchOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyQuestionDtoSchema.safeParse(
+          patchOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        reorderSurveyRequestSchema.safeParse(
+          putOrderOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(putOrderOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      expect(
+        publishSurveyRequestSchema.safeParse(
+          postPublishOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(
+          postPublishOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(
+        closeSurveyRequestSchema.safeParse(
+          postCloseOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        surveyDtoSchema.safeParse(postCloseOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for the survey session link (HU-037, T-037-04, RF-037, RNF-032)', () => {
+    it('documents POST /surveys/{id}/session-link with schemas and error codes', () => {
+      const op = spec.paths['/surveys/{id}/session-link']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        setSessionLinkRequestSchema.safeParse(op.requestBody.content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        sessionLinkResponseSchema.safeParse(op.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+
+    it('documents the session evidence endpoints with binary bodies, schemas and error codes (HU-041)', () => {
+      const post = spec.paths['/sessions/{id}/evidences']?.post;
+      const list = spec.paths['/sessions/{id}/evidences']?.get;
+      const del = spec.paths['/evidences/{id}']?.delete;
+
+      for (const op of [post, list, del]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(post.responses[code]).toBeDefined();
+      }
+      expect(Object.keys(post.requestBody.content).sort()).toEqual([
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+      ]);
+      expect(
+        sessionEvidenceDtoSchema.safeParse(
+          post.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listSessionEvidencesResponseSchema.safeParse(
+          list.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(del.responses['204']).toBeDefined();
+      expect(del.responses['409']?.description).toContain(
+        'La evidencia forma parte de un acta en revisión o firmada',
+      );
+      expect(spec.components.schemas.SessionEvidence).toBeDefined();
+      expect(spec.components.schemas.SessionEvidence.properties.frozen).toBeDefined();
+      expect(spec.components.schemas.ListSessionEvidencesResponse).toBeDefined();
+    });
+
+    it('documents POST /sessions/{id}/evidences/links with its body, example and error codes (HU-041)', () => {
+      const op = spec.paths['/sessions/{id}/evidences/links']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        addSessionEvidenceLinkBodySchema.safeParse(
+          op.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      const created = sessionEvidenceDtoSchema.safeParse(
+        op.responses['201'].content['application/json'].example,
+      );
+      expect(created.success).toBe(true);
+      expect(created.success && created.data.kind).toBe('LINK');
+    });
+
+    it('documents POST and GET /sessions/{id}/minutes with their schema, example and error codes (HU-042)', () => {
+      const post = spec.paths['/sessions/{id}/minutes']?.post;
+      const get = spec.paths['/sessions/{id}/minutes']?.get;
+
+      expect(post).toBeDefined();
+      expect(get).toBeDefined();
+      expect(post.security).toEqual([{ bearerAuth: [] }]);
+      expect(get.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(post.responses[code]).toBeDefined();
+      }
+      for (const code of ['400', '401', '403', '404']) {
+        expect(get.responses[code]).toBeDefined();
+      }
+      const created = minutesDtoSchema.safeParse(
+        post.responses['201'].content['application/json'].example,
+      );
+      expect(created.success).toBe(true);
+      expect(created.success && created.data.status).toBe('DRAFT');
+      expect(
+        minutesDtoSchema.safeParse(get.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(spec.components.schemas.Minutes).toBeDefined();
+      expect(spec.components.schemas.MinutesContribution).toBeDefined();
+    });
+
+    it('documents PATCH /minutes/{id} with its request, example and error codes (HU-043)', () => {
+      const op = spec.paths['/minutes/{id}']?.patch;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        editMinutesBodySchema.safeParse(op.requestBody.content['application/json'].example).success,
+      ).toBe(true);
+      const edited = minutesDtoSchema.safeParse(
+        op.responses['200'].content['application/json'].example,
+      );
+      expect(edited.success).toBe(true);
+      expect(edited.success && edited.data.contributionTargets).toBeDefined();
+      expect(spec.components.schemas.EditMinutesRequest).toBeDefined();
+      expect(spec.components.schemas.EditMinutesRequest.additionalProperties).toBe(false);
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['updatedAt', 'contributionTargets']),
+      );
+    });
+
+    it('documents POST /minutes/{id}/review and POST /minutes/{id}/return (HU-044)', () => {
+      const reviewOp = spec.paths['/minutes/{id}/review']?.post;
+      const returnOp = spec.paths['/minutes/{id}/return']?.post;
+
+      expect(reviewOp).toBeDefined();
+      expect(returnOp).toBeDefined();
+      expect(reviewOp.security).toEqual([{ bearerAuth: [] }]);
+      expect(returnOp.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['200', '400', '401', '403', '404', '409']) {
+        expect(reviewOp.responses[code]).toBeDefined();
+        expect(returnOp.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.MinutesReviewSnapshot).toBeDefined();
+      expect(spec.components.schemas.MinutesReviewSnapshot.required).toEqual(
+        expect.arrayContaining(['frozenAt', 'signers', 'evidences', 'omittedEvidenceCount']),
+      );
+      expect(spec.components.schemas.MinutesReviewEvidence).toBeDefined();
+      expect(spec.components.schemas.MinutesReviewSigner).toBeDefined();
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['reviewSnapshot', 'returnComment']),
+      );
+    });
+
+    it('documents POST /minutes/{id}/sign with its binary body, signature schema and error codes (HU-045)', () => {
+      const op = spec.paths['/minutes/{id}/sign']?.post;
+
+      expect(op).toBeDefined();
+      expect(op.operationId).toBe('signMinutes');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.requestBody.content['application/pdf'].schema).toEqual({
+        type: 'string',
+        format: 'binary',
+        description: 'PDF firmado, máximo 10 MiB.',
+      });
+      expect(op.parameters.map((p: { name: string }) => p.name)).toEqual([
+        'id',
+        'expectedUpdatedAt',
+      ]);
+      for (const code of ['201', '400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.MinutesSignature.required).toEqual([
+        'signedAt',
+        'signedById',
+        'sha256',
+        'sizeBytes',
+      ]);
+      expect(spec.components.schemas.Minutes.required).toContain('signature');
+    });
+
+    it('documents POST /minutes/{id}/correct and GET /minutes/{id} with their schema and error codes (HU-046)', () => {
+      const correct = spec.paths['/minutes/{id}/correct']?.post;
+      const get = spec.paths['/minutes/{id}']?.get;
+
+      expect(correct).toBeDefined();
+      expect(get).toBeDefined();
+      expect(correct.operationId).toBe('correctMinutes');
+      expect(get.operationId).toBe('getMinutesById');
+      expect(correct.security).toEqual([{ bearerAuth: [] }]);
+      expect(get.security).toEqual([{ bearerAuth: [] }]);
+      expect(correct.requestBody.content['application/json'].schema).toMatchObject({
+        additionalProperties: false,
+        required: ['reason'],
+      });
+      for (const code of ['201', '400', '401', '403', '404', '409']) {
+        expect(correct.responses[code]).toBeDefined();
+      }
+      for (const code of ['200', '400', '401', '403', '404']) {
+        expect(get.responses[code]).toBeDefined();
+      }
+      expect(spec.components.schemas.Minutes.required).toEqual(
+        expect.arrayContaining(['correctionReason', 'replacedByMinutesId']),
+      );
+    });
+
+    it('documents GET /minutes/{id}/pdf with binary pdf response and error codes (HU-047)', () => {
+      const op = spec.paths['/minutes/{id}/pdf']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.operationId).toBe('downloadMinutesPdf');
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      expect(op.responses['200']?.content['application/pdf']?.schema).toMatchObject({
+        type: 'string',
+        format: 'binary',
+      });
+      for (const code of ['200', '400', '401', '403', '404', '409', '502', '503']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+    });
+
+    it('documents GET /surveys/{id}/participation with its schema, example and error codes (HU-039)', () => {
+      const op = spec.paths['/surveys/{id}/participation']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        surveyParticipationResponseSchema.safeParse(
+          op.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(spec.components.schemas.SurveyParticipationResponse).toBeDefined();
+    });
+
+    it('documents GET /surveys/{id}/results with its schema, example and error codes (HU-040)', () => {
+      const op = spec.paths['/surveys/{id}/results']?.get;
+
+      expect(op).toBeDefined();
+      expect(op.security).toEqual([{ bearerAuth: [] }]);
+      for (const code of ['400', '401', '403', '404', '409']) {
+        expect(op.responses[code]).toBeDefined();
+      }
+      expect(
+        surveyResultsResponseSchema.safeParse(
+          op.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(spec.components.schemas.SurveyResultsResponse).toBeDefined();
+      expect(spec.components.schemas.SurveyResultItem).toBeDefined();
+    });
+  });
+
+  describe('OpenAPI Specification for public survey responses (HU-038, T-038-15, RF-038, RNF-032)', () => {
+    it('documents all four public endpoints with security: [], Encuestas públicas tag, and valid examples', () => {
+      const getByToken = spec.paths['/public/surveys/{token}']?.get;
+      const postByToken = spec.paths['/public/surveys/{token}/responses']?.post;
+      const getBySession = spec.paths['/public/session-surveys/{token}']?.get;
+      const postBySession = spec.paths['/public/session-surveys/{token}/responses']?.post;
+
+      for (const op of [getByToken, postByToken, getBySession, postBySession]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([]);
+        expect(op.tags).toEqual(['Encuestas públicas']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['429']).toBeDefined();
+      }
+
+      expect(getByToken.responses['409']).toBeDefined();
+      expect(postByToken.responses['409']).toBeDefined();
+      expect(postBySession.responses['403']).toBeDefined();
+      expect(postBySession.responses['403'].description).toContain('D6');
+
+      expect(
+        publicSurveySchema.safeParse(
+          getByToken.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        publicSurveySchema.safeParse(
+          getBySession.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitInvitationResponseRequestSchema.safeParse(
+          postByToken.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitSessionResponseRequestSchema.safeParse(
+          postBySession.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitResponseResultSchema.safeParse(
+          postByToken.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitResponseResultSchema.safeParse(
+          postBySession.responses['201'].content['application/json'].example,
         ).success,
       ).toBe(true);
     });

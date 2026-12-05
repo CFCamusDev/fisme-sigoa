@@ -1,9 +1,11 @@
 import type { Express } from 'express';
+import { createSessionEvidenceFreezeChecker } from './session-evidence-freeze-adapter.js';
 import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
 import type { Env } from './config/env.js';
 import type { Logger } from './shared/logger/logger.js';
+import { createRateLimiter } from './shared/middleware/rate-limit.js';
 import { createFileStorage } from './shared/storage/create-file-storage.js';
 import type { FileStorage } from './shared/storage/file-storage.js';
 import {
@@ -45,6 +47,7 @@ import {
   createStakeholdersModule,
 } from './modules/stakeholders/index.js';
 import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
+import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -55,6 +58,12 @@ import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
+import { createMinutesModule } from './modules/minutes/index.js';
+import {
+  PrismaExecutionBoardSurveysReader,
+  PrismaSurveysClosedPreconditionProvider,
+  createSurveysModule,
+} from './modules/surveys/index.js';
 import { createUsersModule, EmailActivationSender } from './modules/users/index.js';
 import {
   LoginAttemptsParameterProvider,
@@ -124,12 +133,14 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     publicAppUrl,
   });
 
+  const parameterResolver = new ParameterResolver({
+    parameterReader: new PrismaParameterRepository(deps.dbProvider),
+    semesterReader: new PrismaSemesterRepository(deps.dbProvider),
+  });
+
   // LOGIN_INTENTOS (RF-011): `auth` consulta el parámetro vigente por el puerto de login.
   const maxFailedAttemptsProvider = new LoginAttemptsParameterProvider({
-    resolver: new ParameterResolver({
-      parameterReader: new PrismaParameterRepository(deps.dbProvider),
-      semesterReader: new PrismaSemesterRepository(deps.dbProvider),
-    }),
+    resolver: parameterResolver,
     fallbackMaxFailedAttempts: deps.env.AUTH_MAX_FAILED_ATTEMPTS,
     clock: deps.clock,
     logger: deps.logger,
@@ -259,6 +270,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       clock: deps.clock,
     }),
   );
+  const fileStorage = deps.fileStorage ?? createFileStorage(deps.env);
   app.use(
     '/resolutions',
     createResolutionsModule({
@@ -268,7 +280,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
-      fileStorage: deps.fileStorage ?? createFileStorage(deps.env),
+      fileStorage,
       resolutionApprovedSubscribers: [
         createCatalogActivationSubscriber({
           unitOfWork: deps.unitOfWork,
@@ -346,9 +358,11 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     }),
   );
   const boardSessionsReader = new PrismaExecutionBoardSessionsReader(deps.dbProvider);
+  const boardSurveysReader = new PrismaExecutionBoardSurveysReader(deps.dbProvider);
   const processPreconditionProviders = deps.processPreconditionProviders ?? [
     new PrismaSchedulePreconditionProvider(deps.dbProvider),
     new PrismaResolutionApprovedPreconditionProvider(deps.dbProvider),
+    new PrismaSurveysClosedPreconditionProvider(deps.dbProvider),
   ];
   const processesModule = createProcessesModule({
     unitOfWork: deps.unitOfWork,
@@ -358,6 +372,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
     boardSessionsReader,
+    boardSurveysReader,
     preconditionProviders: processPreconditionProviders,
     clock: deps.clock,
   });
@@ -373,10 +388,53 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     authenticate: authServices.authenticate,
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
+    freezeChecker: createSessionEvidenceFreezeChecker(deps.dbProvider),
+    emailSender,
+    logoUrlResolver,
+    fileStorage,
+    logger: deps.logger,
     clock: deps.clock,
   });
   app.use('/sessions', sessionsModule.sessions);
+  app.use('/sessions', sessionsModule.sessionEvidences);
+  app.use('/evidences', sessionsModule.evidences);
   app.use('/process-executions', sessionsModule.executionSessions);
+  const minutesPdfGenerator = createMinutesPdfGenerator(generateAnnexPdfUseCase);
+  const minutesModule = createMinutesModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    fileStorage,
+    pdfGenerator: minutesPdfGenerator,
+    logger: deps.logger,
+    clock: deps.clock,
+  });
+  app.use('/sessions', minutesModule.minutes);
+  app.use('/minutes', minutesModule.minutesById);
+  const surveysModule = createSurveysModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    minParticipationResolver: parameterResolver,
+    invitationTtlResolver: parameterResolver,
+    emailSender,
+    logoUrlResolver,
+    publicAppUrl,
+    publicRateLimiter: createRateLimiter('public', deps.env),
+    logger: deps.logger,
+    clock: deps.clock,
+  });
+  app.use('/sessions', surveysModule.sessionSurveys);
+  app.use('/survey-questions', surveysModule.surveyQuestions);
+  app.use('/surveys', surveysModule.surveys);
+  app.use('/invitations', surveysModule.invitations);
+  app.use('/public', surveysModule.publicSurveys);
   app.use(
     '/quality-committees',
     createQualityCommitteeModule({

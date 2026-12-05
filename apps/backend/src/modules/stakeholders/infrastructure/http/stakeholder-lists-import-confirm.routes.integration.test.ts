@@ -105,6 +105,7 @@ describe('POST /stakeholder-lists/:id/import/confirm (PostgreSQL real, HU-023, T
         'Nombre Ignorado',
         'Otro Sector',
         'Carlos Mendoza',
+        '70000001',
         'otro@example.test',
         '911111111',
         'Otro Cargo',
@@ -130,6 +131,7 @@ describe('POST /stakeholder-lists/:id/import/confirm (PostgreSQL real, HU-023, T
       where: { listId, stakeholderId: existingId },
     });
     expect(createdMember?.representative).toBe('Carlos Mendoza');
+    expect(createdMember?.representativeDni).toBe('70000001');
   }, 5_000);
 
   it('skips members already in the list', async () => {

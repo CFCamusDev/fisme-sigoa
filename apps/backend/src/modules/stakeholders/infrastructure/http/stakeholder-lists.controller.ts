@@ -5,6 +5,8 @@ import {
   type AddStakeholderListMemberRequest,
   type CopyStakeholderListRequest,
   type CreateStakeholderListRequest,
+  type EditListMemberRepresentativeParams,
+  type EditListMemberRepresentativeRequest,
   type ExportStakeholderListPdfParams,
   type ListStakeholderListsQuery,
   type StakeholderImportTemplateQuery,
@@ -16,6 +18,7 @@ import type { ConfirmStakeholderImportUseCase } from '../../application/confirm-
 import type { CopyStakeholderListToNewYearUseCase } from '../../application/copy-stakeholder-list-to-new-year.js';
 import type { CreateStakeholderListUseCase } from '../../application/create-stakeholder-list.js';
 import type { DownloadStakeholderImportTemplateUseCase } from '../../application/download-stakeholder-import-template.js';
+import type { EditListMemberRepresentativeUseCase } from '../../application/edit-list-member-representative.js';
 import type { ExportStakeholderListPdfUseCase } from '../../application/export-stakeholder-list-pdf.js';
 import type { ListStakeholderListsUseCase } from '../../application/list-stakeholder-lists.js';
 import type { PreviewStakeholderImportUseCase } from '../../application/preview-stakeholder-import.js';
@@ -24,6 +27,7 @@ import { resolveRequestActor } from '../../../../shared/middleware/resolve-reque
 export interface StakeholderListsControllerDependencies {
   readonly createStakeholderListUseCase: CreateStakeholderListUseCase;
   readonly addStakeholderListMemberUseCase: AddStakeholderListMemberUseCase;
+  readonly editListMemberRepresentativeUseCase: EditListMemberRepresentativeUseCase;
   readonly copyStakeholderListToNewYearUseCase: CopyStakeholderListToNewYearUseCase;
   readonly listStakeholderListsUseCase: ListStakeholderListsUseCase;
   readonly previewStakeholderImportUseCase: PreviewStakeholderImportUseCase;
@@ -36,6 +40,7 @@ export interface StakeholderListsControllerDependencies {
 export class StakeholderListsController {
   private readonly createStakeholderListUseCase: CreateStakeholderListUseCase;
   private readonly addStakeholderListMemberUseCase: AddStakeholderListMemberUseCase;
+  private readonly editListMemberRepresentativeUseCase: EditListMemberRepresentativeUseCase;
   private readonly copyStakeholderListToNewYearUseCase: CopyStakeholderListToNewYearUseCase;
   private readonly listStakeholderListsUseCase: ListStakeholderListsUseCase;
   private readonly previewStakeholderImportUseCase: PreviewStakeholderImportUseCase;
@@ -46,6 +51,7 @@ export class StakeholderListsController {
   constructor(deps: StakeholderListsControllerDependencies) {
     this.createStakeholderListUseCase = deps.createStakeholderListUseCase;
     this.addStakeholderListMemberUseCase = deps.addStakeholderListMemberUseCase;
+    this.editListMemberRepresentativeUseCase = deps.editListMemberRepresentativeUseCase;
     this.copyStakeholderListToNewYearUseCase = deps.copyStakeholderListToNewYearUseCase;
     this.listStakeholderListsUseCase = deps.listStakeholderListsUseCase;
     this.previewStakeholderImportUseCase = deps.previewStakeholderImportUseCase;
@@ -85,6 +91,28 @@ export class StakeholderListsController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  editListMemberRepresentative: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { id, memberId } = getValidated<unknown, EditListMemberRepresentativeParams>(
+        res,
+      ).params;
+      const body = req.body as EditListMemberRepresentativeRequest;
+
+      const response = await this.editListMemberRepresentativeUseCase.execute({
+        ...body,
+        listId: id,
+        memberId,
+        actorId,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }

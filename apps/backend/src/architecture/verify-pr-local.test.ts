@@ -34,6 +34,7 @@ const {
   buildScopedTypecheckCommand,
   parseRepeatMax,
   selectRepeatableTests,
+  reportFileFor,
 } = verifyPr;
 
 describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
@@ -637,6 +638,154 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       expect(res.valid).toBe(true);
       expect(res.errors).toEqual([]);
     });
+
+    it('accepts a clean local report for the current HEAD', () => {
+      const localReport = createValidReport({
+        mode: 'local',
+        scope: {
+          mode: 'affected',
+          selectedFiles: 4,
+          totalFiles: 120,
+          allReason: null,
+        },
+      });
+      const res = verifyReportStatus(
+        localReport,
+        { ...validContext, changedFiles: ['apps/backend/src/modules/surveys/a.ts'] },
+        { requireMode: 'local', requireScope: true },
+      );
+      expect(res.valid).toBe(true);
+      expect(res.errors).toEqual([]);
+    });
+
+    it('rejects local with another SHA, a dirty tree, failed, omitted or another mode', () => {
+      const baseLocal = createValidReport({
+        mode: 'local',
+        scope: { mode: 'affected', selectedFiles: 2, totalFiles: 100, allReason: null },
+      });
+      const ctx = { ...validContext, changedFiles: [] };
+
+      expect(
+        verifyReportStatus({ ...baseLocal, headSha: 'other' }, ctx, { requireMode: 'local' }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus(baseLocal, { ...ctx, isTreeClean: false }, { requireMode: 'local' })
+          .valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus({ ...baseLocal, overallStatus: 'failed' }, ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus({ ...baseLocal, overallStatus: 'omitted' }, ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+      expect(
+        verifyReportStatus(createValidReport({ mode: 'standard' }), ctx, {
+          requireMode: 'local',
+        }).valid,
+      ).toBe(false);
+    });
+
+    it('rejects a local report older than 24 hours or without scope', () => {
+      const oldLocal = createValidReport({
+        mode: 'local',
+        completedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+        scope: { mode: 'affected', selectedFiles: 1, totalFiles: 100, allReason: null },
+      });
+      expect(
+        verifyReportStatus(
+          oldLocal,
+          { ...validContext, changedFiles: [] },
+          {
+            requireMode: 'local',
+          },
+        ).valid,
+      ).toBe(false);
+
+      const noScopeLocal = createValidReport({ mode: 'local', scope: undefined });
+      const resNoScope = verifyReportStatus(noScopeLocal, validContext, { requireMode: 'local' });
+      expect(resNoScope.valid).toBe(false);
+      expect(resNoScope.errors.some((e: string) => /scope/i.test(e))).toBe(true);
+    });
+
+    it('accepts a gate report', () => {
+      const gateReport = createValidReport({
+        mode: 'gate',
+        overallStatus: 'omitted',
+      });
+      const res = verifyReportStatus(gateReport, validContext, { requireMode: 'gate' });
+      expect(res.valid).toBe(true);
+      expect(res.errors).toEqual([]);
+    });
+
+    it('keeps quick, standard and full unchanged', () => {
+      const localReport = createValidReport({
+        mode: 'local',
+        scope: { mode: 'all', selectedFiles: 100, totalFiles: 100, allReason: 'global' },
+      });
+      const gateReport = createValidReport({ mode: 'gate' });
+
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'quick' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'standard' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(localReport, validContext, { requireMode: 'full' }).valid).toBe(
+        false,
+      );
+      expect(verifyReportStatus(gateReport, validContext, { requireMode: 'quick' }).valid).toBe(
+        false,
+      );
+    });
+
+    it('rejects an unknown level', () => {
+      const report = createValidReport();
+      const res = verifyReportStatus(report, validContext, {
+        requireMode: 'invalid-level',
+      });
+      expect(res.valid).toBe(false);
+      expect(res.errors[0]).toMatch(/quick.*standard.*full.*local.*gate/);
+    });
+  });
+
+  describe('reportFileFor (T-036-29)', () => {
+    it('writes the gate report to its own file', () => {
+      expect(reportFileFor('gate')).toBe('gate-report.json');
+    });
+
+    it('keeps last-report.json for the other modes', () => {
+      for (const mode of ['quick', 'standard', 'full', 'local', '']) {
+        expect(reportFileFor(mode)).toBe('last-report.json');
+      }
+    });
+
+    it('a gate run does not overwrite the local report', () => {
+      const tmpDir = fs.mkdtempSync(path.join(process.cwd(), 'tmp-report-file-'));
+      try {
+        const localPath = path.join(tmpDir, reportFileFor('local'));
+        const gatePath = path.join(tmpDir, reportFileFor('gate'));
+        const localPayload = JSON.stringify({ mode: 'local', headSha: 'abc1234' });
+        const gatePayload = JSON.stringify({ mode: 'gate', headSha: 'abc1234' });
+
+        fs.writeFileSync(localPath, localPayload, 'utf-8');
+        fs.writeFileSync(gatePath, gatePayload, 'utf-8');
+
+        expect(JSON.parse(fs.readFileSync(localPath, 'utf-8'))).toEqual({
+          mode: 'local',
+          headSha: 'abc1234',
+        });
+        expect(JSON.parse(fs.readFileSync(gatePath, 'utf-8'))).toEqual({
+          mode: 'gate',
+          headSha: 'abc1234',
+        });
+      } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      }
+    });
   });
 
   describe('shortcuts, pre-push hook and workflow drift guard (T-002-22 / G4)', () => {
@@ -688,8 +837,8 @@ describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
       expect(content).toMatch(/refs\/heads\/main\|refs\/heads\/develop/);
       expect(content).toMatch(/Empujón directo denegado/);
 
-      // Invoca verify:pr:quick para ramas de trabajo
-      expect(content).toMatch(/pnpm verify:pr:quick/);
+      // Invoca verify:gate para ramas de trabajo (HU-088)
+      expect(content).toMatch(/pnpm verify:gate/);
       expect(content).toMatch(/node_modules/);
     });
   });
@@ -2131,6 +2280,269 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       expect(allRepeats[0].fileList).toBeDefined();
       expect(allRepeats[1].fileList).toBeDefined();
       expect(allRepeats[2].fileList).toBeDefined();
+    });
+  });
+
+  describe('postgres-test probe and fsync reporting (T-088-03)', () => {
+    it('suggests starting postgres-test when the server does not answer', async () => {
+      const status = verifyPr.evaluateTestPostgresStatus({
+        reachable: false,
+        error: 'ECONNREFUSED',
+      });
+      expect(status.reachable).toBe(false);
+      expect(status.fsync).toBe('unknown');
+      expect(status.warning).toContain('docker compose --profile test up -d postgres-test');
+
+      const probed = await verifyPr.probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5434/sigoa_test' },
+        {
+          openClient: async () => {
+            throw new Error('connect ECONNREFUSED 127.0.0.1:5434');
+          },
+        },
+      );
+      expect(probed.reachable).toBe(false);
+      expect(probed.warning).toContain('docker compose --profile test up -d postgres-test');
+    });
+
+    it('warns without failing when fsync is on', async () => {
+      const probed = await verifyPr.probeTestPostgres(
+        { TEST_DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/sigoa_test' },
+        {
+          openClient: async () => ({
+            query: async () => ({ rows: [{ fsync: 'on' }] }),
+            end: async () => {},
+          }),
+        },
+      );
+
+      expect(probed.reachable).toBe(true);
+      expect(probed.fsync).toBe('on');
+      expect(probed.warning).toContain('fsync=on');
+      expect(probed.warning).toContain('postgres-test');
+    });
+
+    it('records fsync in the report', () => {
+      const report = createReportJson({
+        branch: 'feature/HU-088-pruebas-rapidas',
+        headSha: 'abc1234',
+        baseSha: 'def5678',
+        mode: 'standard',
+        testDatabase: { reachable: true, fsync: 'off' },
+        checks: [],
+      });
+
+      expect(report.testDatabase).toEqual({ reachable: true, fsync: 'off' });
+      expect(formatReportTable(report)).toContain('Base de pruebas: fsync=off');
+    });
+  });
+
+  describe('clean environment cache flags (T-088-06)', () => {
+    it('clean environment disables tool caches', () => {
+      const env = buildCleanEnvironment('postgresql://test:test@localhost:5434/sigoa_test', {
+        PATH: '/usr/bin',
+      });
+      expect(env.CI).toBe('true');
+      expect(env.SIGOA_NO_CACHE).toBe('1');
+    });
+  });
+
+  describe('gate mode (T-088-09)', () => {
+    it('plans the gate mode with conventions, public safety, lint and types', () => {
+      const plan = buildExecutionPlan('gate');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toEqual([
+        'branch-name',
+        'commit-messages',
+        'forbidden-files',
+        'public-safety',
+        'branch-sync',
+        'e2e-map',
+        'format',
+        'lint',
+        'typecheck',
+      ]);
+      expect(ids).not.toContain('audit');
+      expect(ids).not.toContain('integration-tests');
+      expect(ids).not.toContain('e2e');
+    });
+  });
+
+  describe('local mode (T-088-12)', () => {
+    it('plans local mode without repeat, images, coverage or clean copy', () => {
+      const plan = buildExecutionPlan('local');
+      const ids = plan.map((step: { id: string }) => step.id);
+
+      expect(ids).toContain('unit-tests');
+      expect(ids).toContain('integration-tests');
+      expect(ids).toContain('e2e');
+      expect(ids).toContain('lint');
+      expect(ids).toContain('typecheck');
+      expect(ids).not.toContain('test-coverage');
+      expect(ids).not.toContain('compose-config');
+      expect(ids).not.toContain('compose-hardening');
+      expect(ids).not.toContain('docker-smoke');
+      expect(ids).not.toContain('fresh-deploy');
+      expect(ids).not.toContain('audit');
+    });
+
+    it('reports time per group against the local budget', () => {
+      const parsed = verifyPr.parsePerfBudget(
+        JSON.stringify({
+          groups: { convenciones: 10, estaticas: 150, integracion: 240, cobertura: 240, e2e: 150 },
+          total: { quick: 90, standard: 420, full: 480 },
+          local: {
+            groups: { convenciones: 5, estaticas: 30, integracion: 45, cobertura: 20, e2e: 60 },
+            total: { local: 180 },
+          },
+        }),
+      );
+
+      const timings = verifyPr.computeTimings(
+        [
+          { parallelGroup: 'estaticas', durationMs: 40_000 },
+          { parallelGroup: 'integracion', durationMs: 30_000 },
+        ],
+        parsed.budget,
+        { mode: 'local', scopeMode: 'affected', totalDurationMs: 70_000 },
+      );
+
+      expect(timings.totalBudgetMs).toBe(180_000);
+      expect(timings.exceededTotal).toBe(false);
+      expect(timings.groups).toEqual([
+        { id: 'integracion', durationMs: 30_000, budgetMs: 45_000, exceededBudget: false },
+        { id: 'estaticas', durationMs: 40_000, budgetMs: 30_000, exceededBudget: true },
+      ]);
+      expect(timings.warnings[0]).toContain("'estaticas'");
+    });
+
+    it('selects related e2e files only', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          reason: 'Spec modificada',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'full',
+              reason: 'Cambios que afectan E2E: apps/frontend/e2e/users.spec.ts',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/e2e/users.spec.ts'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe('pnpm --filter frontend test:e2e e2e/users.spec.ts');
+    });
+
+    it('uses sel.e2e.files when scope is files and formats E2E report summary', () => {
+      const plan = buildExecutionPlan('local');
+      const scoped = verifyPr.applyScopeToPlan(
+        plan,
+        {
+          mode: 'affected',
+          selection: {
+            backendUnit: [],
+            backendIntegration: [],
+            frontend: [],
+            shared: [],
+            e2e: {
+              scope: 'files',
+              files: [
+                'apps/frontend/e2e/login.spec.ts',
+                'apps/frontend/e2e/survey-builder.spec.ts',
+              ],
+              reason: '2 de 26 specs (asociación spec–feature)',
+            },
+          },
+        },
+        {
+          mode: 'local',
+          changedFiles: ['apps/frontend/src/features/surveys/components/SurveyEditor.tsx'],
+        },
+      );
+
+      const e2eStep = scoped.find((step: { id: string }) => step.id === 'e2e');
+      expect(e2eStep?.skippedByScope).toBeFalsy();
+      expect(e2eStep?.scopedCommand).toBe(
+        'pnpm --filter frontend test:e2e e2e/login.spec.ts e2e/survey-builder.spec.ts',
+      );
+      expect(e2eStep?.scopeReason).toBe('E2E: 2 de 26 specs (asociación spec–feature)');
+
+      const formatted = verifyPr.formatReportTable({
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'abc1234',
+        overallStatus: 'ok',
+        checks: [],
+        scope: {
+          mode: 'affected',
+          selected: 2,
+          total: 10,
+          reason: 'Selección calculada para 1 archivo(s) cambiado(s)',
+          e2e: {
+            scope: 'files',
+            reason: '2 de 26 specs (asociación spec–feature)',
+          },
+        },
+      });
+      expect(formatted).toContain('E2E: 2 de 26 specs (asociación spec–feature)');
+    });
+
+    it('accepts valid combined local evidence and rejects non-fix diffs in verifyReportStatus', () => {
+      const combinedReport = {
+        mode: 'local',
+        branch: 'feature/HU-090-test',
+        headSha: 'bbb2222',
+        completedAt: new Date().toISOString(),
+        cleanWorkingTree: true,
+        overallStatus: 'ok',
+        combined: true,
+        round: 2,
+        scope: {
+          mode: 'all',
+          reason: 'test',
+        },
+        base: {
+          headSha: 'aaa1111',
+          completedAt: new Date().toISOString(),
+          failedChecks: ['unit-tests'],
+          failedFiles: [],
+          causes: 1,
+        },
+        rerun: {
+          headSha: 'bbb2222',
+          executed: ['unit-tests'],
+          reason: 'Repetición dirigida',
+          fixCommits: ['fix(ci): resolve issue'],
+        },
+        checks: [],
+      };
+
+      const okStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['fix(ci): resolve issue'] },
+      );
+      expect(okStatus.valid).toBe(true);
+
+      const badStatus = verifyPr.verifyReportStatus(
+        combinedReport,
+        { currentHeadSha: 'bbb2222', currentBranch: 'feature/HU-090-test', isTreeClean: true },
+        { requireMode: 'local', fixCommits: ['feat(ci): not a fix'] },
+      );
+      expect(badStatus.valid).toBe(false);
     });
   });
 });

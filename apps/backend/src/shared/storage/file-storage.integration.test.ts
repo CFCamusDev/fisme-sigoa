@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeSha256 } from './file-hash.js';
-import type { FileStorage, StoredFileInfo, UploadFileInput } from './file-storage.js';
+import {
+  FileStorageMaxBytesExceededError,
+  type FileStorage,
+  type StoredFileInfo,
+  type UploadFileInput,
+} from './file-storage.js';
 import { InMemoryFileStorage } from './in-memory-file-storage.js';
 
 /**
@@ -62,6 +67,26 @@ export function describeFileStorageContract(
       await expect(storage.delete(uploaded.publicId)).resolves.toBeUndefined();
       // Eliminar nuevamente no debe arrojar error (idempotencia)
       await expect(storage.delete(uploaded.publicId)).resolves.toBeUndefined();
+    });
+
+    it('downloads uploaded bytes, returns null when missing and rejects over maxBytes', async () => {
+      const storage = await factory();
+      const content = Buffer.from('contenido-descargable');
+      const uploaded = await storage.upload({
+        content,
+        originalName: 'foto.png',
+        mimeType: 'image/png',
+      });
+
+      const downloaded = await storage.download(uploaded.publicId, { maxBytes: content.length });
+      expect(downloaded).toEqual(content);
+
+      await expect(
+        storage.download('no-existe-este-archivo', { maxBytes: 1024 }),
+      ).resolves.toBeNull();
+      await expect(
+        storage.download(uploaded.publicId, { maxBytes: content.length - 1 }),
+      ).rejects.toThrow(FileStorageMaxBytesExceededError);
     });
 
     it('allows an application use-case to depend solely on FileStorage interface (CA2)', async () => {

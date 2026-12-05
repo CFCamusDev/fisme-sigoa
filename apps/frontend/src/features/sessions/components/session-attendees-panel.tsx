@@ -9,6 +9,7 @@ import { useReportBusy } from '@/components/common/form-busy-context';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SheetBody, SheetFooter } from '@/components/ui/sheet';
+import { usePermission } from '@/hooks/use-permission';
 import { useRegisterSessionAttendees } from '../hooks/use-register-session-attendees';
 import { useSessionAttendees } from '../hooks/use-session-attendees';
 import { getSessionErrorMessage } from '../lib/session-error-message';
@@ -40,6 +41,8 @@ export function SessionAttendeesPanel({
 }: SessionAttendeesPanelProps) {
   const attendeesQuery = useSessionAttendees(session.id);
   const registerMutation = useRegisterSessionAttendees();
+  // Con `sesion.ver` sin `sesion.editar` la lista se consulta sin poder guardar (HU-092, CA1).
+  const { allowed: canEdit } = usePermission('sesion.editar', 'GLOBAL');
   const [draft, setDraft] = useState<Map<string, string> | null>(null);
 
   useReportBusy(registerMutation.isPending);
@@ -140,23 +143,33 @@ export function SessionAttendeesPanel({
         items={rosterItems}
         selected={selected}
         stakeholderType={session.stakeholderType}
-        disabled={registerMutation.isPending}
+        disabled={!canEdit || registerMutation.isPending}
         onToggle={handleToggle}
         onPositionChange={handlePositionChange}
       />
 
-      <p className="text-sm text-muted-foreground">
-        ¿La persona no aparece? Agrégala primero a la lista del Anexo 3 en{' '}
-        <a href="/listas-constituyentes" className="text-primary underline underline-offset-2">
-          Listas de constituyentes
-        </a>
-        .
-      </p>
+      {canEdit ? (
+        <p className="text-sm text-muted-foreground">
+          ¿La persona no aparece? Agrégala primero a la lista del Anexo 3 en{' '}
+          <a href="/listas-constituyentes" className="text-primary underline underline-offset-2">
+            Listas de constituyentes
+          </a>
+          .
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Solo lectura: no tienes permiso para registrar asistentes.
+        </p>
+      )}
     </div>
   );
 
   const canSave =
-    !attendeesQuery.isLoading && !attendeesQuery.isError && !hasNoList && rosterItems.length > 0;
+    canEdit &&
+    !attendeesQuery.isLoading &&
+    !attendeesQuery.isError &&
+    !hasNoList &&
+    rosterItems.length > 0;
 
   if (inPanel) {
     return (

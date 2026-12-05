@@ -1,4 +1,8 @@
 export * from './attendee-repository.js';
+export * from './convocation-actor-reader.js';
+export * from './convocation-mailer.js';
+export * from './session-convocation-recipient-reader.js';
+export * from './session-convocation-repository.js';
 export * from './session-execution-repository.js';
 export * from './session-list-member-reader.js';
 export * from './session-permission-checker.js';
@@ -6,3 +10,7 @@ export * from './session-process-execution-reader.js';
 export * from './session-reader.js';
 export * from './session-repository.js';
 export * from './session-stakeholder-list-reader.js';
+export * from './session-evidence-freeze-checker.js';
+export * from './session-evidence-repository.js';
+export * from './session-evidence-storage.js';
+export * from './session-document-status-reader.js';

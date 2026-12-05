@@ -37,6 +37,11 @@ describe('resolveWorkerCount (T-078-07, D6)', () => {
     expect(resolveWorkerCount({ CI: 'true' }, 16)).toBe(1);
     expect(resolveWorkerCount({ CI: 'true', TEST_DB_WORKERS: '2' }, 16)).toBe(2);
   });
+
+  it('uses the measured default worker count locally and one in the CI (T-088-10)', () => {
+    expect(resolveWorkerCount({}, 12)).toBe(4);
+    expect(resolveWorkerCount({ CI: 'true' }, 12)).toBe(1);
+  });
 });
 
 describe('worker database names (T-078-07, D4)', () => {

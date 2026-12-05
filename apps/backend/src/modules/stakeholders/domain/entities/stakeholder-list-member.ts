@@ -1,6 +1,7 @@
 import type { Stakeholder } from './stakeholder.js';
 import type { StakeholderList } from './stakeholder-list.js';
 import { IneligibleListMemberError } from '../errors/ineligible-list-member-error.js';
+import { maskRepresentativeDni } from '../policies/representative-dni.js';
 import {
   buildStakeholderListMemberSnapshot,
   type StakeholderListMemberDetails,
@@ -15,6 +16,7 @@ export interface StakeholderListMemberProperties {
   readonly ruc: string | null;
   readonly sector: string | null;
   readonly representative: string | null;
+  readonly representativeDni: string | null;
   readonly activity: string | null;
   readonly email: string | null;
   readonly mobile: string | null;
@@ -43,6 +45,7 @@ export type StakeholderListMemberAuditSnapshot = {
   readonly ruc: string | null;
   readonly sector: string | null;
   readonly representative: string | null;
+  readonly representativeDniMasked: string | null;
   readonly activity: string | null;
   readonly hasEmail: boolean;
   readonly hasMobile: boolean;
@@ -112,6 +115,21 @@ export class StakeholderListMember {
     return this.props.representative;
   }
 
+  public get representativeDni(): string | null {
+    return this.props.representativeDni;
+  }
+
+  public withRepresentative(input: {
+    readonly representative: string;
+    readonly representativeDni: string;
+  }): StakeholderListMember {
+    return new StakeholderListMember({
+      ...this.props,
+      representative: input.representative,
+      representativeDni: input.representativeDni,
+    });
+  }
+
   public get activity(): string | null {
     return this.props.activity;
   }
@@ -153,6 +171,7 @@ export class StakeholderListMember {
       ruc: this.props.ruc,
       sector: this.props.sector,
       representative: this.props.representative,
+      representativeDniMasked: maskRepresentativeDni(this.props.representativeDni),
       activity: this.props.activity,
       hasEmail: this.props.email !== null,
       hasMobile: this.props.mobile !== null,

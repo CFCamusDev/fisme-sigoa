@@ -5,6 +5,11 @@ export type {
   ExecutionBoardSessionsReader,
   ExecutionBoardSessionsSummary,
 } from './execution-board-sessions-reader.js';
+export type {
+  ExecutionBoardSurveyItem,
+  ExecutionBoardSurveysReader,
+  ExecutionBoardSurveysSummary,
+} from './execution-board-surveys-reader.js';
 export type { ExecutionPreconditionProvider } from './execution-precondition-provider.js';
 export type {
   ProcessCatalogVersionReader,

@@ -104,6 +104,7 @@ describe('Stakeholder list Annex 3 PDF (Chromium real, HU-026, T-026-08)', () =>
             ruc: '20123456789',
             sector: 'Tecnología',
             representative: `Representante ${i}`,
+            representativeDni: null,
             activity: `Actividad ${i}`,
             email: `persona${i}@ejemplo.test`,
             mobile: '999000111',

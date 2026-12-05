@@ -15,6 +15,7 @@ import {
   BoardPendingSection,
   BoardScheduleSection,
   BoardSessionsSection,
+  BoardSurveysSection,
   BoardUnavailableSectionCard,
 } from './execution-board-sections';
 import { ExecutionClosureActions } from './execution-closure-actions';
@@ -109,12 +110,7 @@ export function ExecutionBoardPage({ executionId }: ExecutionBoardPageProps) {
           </TabsContent>
 
           <TabsContent value="encuestas">
-            <BoardUnavailableSectionCard
-              id="board-surveys-heading"
-              title="Encuestas"
-              reason="Disponible cuando se implemente el módulo de encuestas de constituyentes."
-              data={query.data.surveys}
-            />
+            <BoardSurveysSection surveys={query.data.surveys} />
           </TabsContent>
 
           <TabsContent value="actas">

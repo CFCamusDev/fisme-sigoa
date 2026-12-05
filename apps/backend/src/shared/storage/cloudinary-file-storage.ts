@@ -1,7 +1,14 @@
 import crypto from 'node:crypto';
 import { AppError } from '../errors/app-error.js';
 import { computeSha256 } from './file-hash.js';
-import type { FileStorage, StoredFileInfo, UploadFileInput } from './file-storage.js';
+import {
+  FileStorageMaxBytesExceededError,
+  FileStorageUnavailableError,
+  type DownloadFileOptions,
+  type FileStorage,
+  type StoredFileInfo,
+  type UploadFileInput,
+} from './file-storage.js';
 
 export interface CloudinaryUploadOptions {
   public_id: string;
@@ -39,6 +46,8 @@ export interface CloudinaryFileStorageOptions {
   urlTtlSeconds?: number;
   folder?: string;
   now?: () => number;
+  fetchFn?: typeof fetch;
+  downloadTimeoutMs?: number;
 }
 
 function resolveExtension(mimeType: string): string {
@@ -63,12 +72,16 @@ export class CloudinaryFileStorage implements FileStorage {
   private readonly urlTtlSeconds: number;
   private readonly defaultFolder?: string;
   private readonly now: () => number;
+  private readonly fetchFn: typeof fetch;
+  private readonly downloadTimeoutMs: number;
 
   constructor(options: CloudinaryFileStorageOptions) {
     this.client = options.client;
     this.urlTtlSeconds = options.urlTtlSeconds ?? 300;
     this.defaultFolder = options.folder;
     this.now = options.now ?? (() => Math.floor(Date.now() / 1000));
+    this.fetchFn = options.fetchFn ?? fetch;
+    this.downloadTimeoutMs = options.downloadTimeoutMs ?? 8_000;
   }
 
   async upload(input: UploadFileInput): Promise<StoredFileInfo> {
@@ -119,6 +132,74 @@ export class CloudinaryFileStorage implements FileStorage {
         500,
       );
     }
+  }
+
+  async download(publicId: string, options: DownloadFileOptions): Promise<Buffer | null> {
+    const url = this.getUrl(publicId);
+    const timeoutMs = options.timeoutMs ?? this.downloadTimeoutMs;
+
+    let response: Response;
+    try {
+      response = await this.fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
+    } catch {
+      throw new FileStorageUnavailableError();
+    }
+
+    if (response.status === 404) {
+      return null;
+    }
+    if (!response.ok) {
+      throw new FileStorageUnavailableError();
+    }
+
+    const headerLength = response.headers?.get('content-length');
+    if (headerLength !== null && headerLength !== undefined) {
+      const parsedLength = Number(headerLength);
+      if (Number.isFinite(parsedLength) && parsedLength > options.maxBytes) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new FileStorageMaxBytesExceededError(options.maxBytes);
+      }
+    }
+
+    if (!response.body) {
+      let buffer: Buffer;
+      try {
+        buffer = Buffer.from(await response.arrayBuffer());
+      } catch {
+        throw new FileStorageUnavailableError();
+      }
+      if (buffer.byteLength > options.maxBytes) {
+        throw new FileStorageMaxBytesExceededError(options.maxBytes);
+      }
+      return buffer;
+    }
+
+    const reader = response.body.getReader();
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        const chunk = Buffer.from(value);
+        totalBytes += chunk.byteLength;
+        if (totalBytes > options.maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new FileStorageMaxBytesExceededError(options.maxBytes);
+        }
+        chunks.push(chunk);
+      }
+    } catch (error) {
+      if (error instanceof FileStorageMaxBytesExceededError) {
+        throw error;
+      }
+      throw new FileStorageUnavailableError();
+    }
+
+    return Buffer.concat(chunks, totalBytes);
   }
 
   async delete(publicId: string): Promise<void> {

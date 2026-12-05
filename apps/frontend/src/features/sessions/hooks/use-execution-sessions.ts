@@ -16,6 +16,8 @@ export function useExecutionSessions(
     queryFn: () => getExecutionSessions(executionId!, params),
     enabled: Boolean(executionId),
     staleTime: 30_000,
+    // Los estados de encuesta y acta cambian en otras pantallas: se revalidan al volver (HU-092).
+    refetchOnMount: 'always',
     retry: false,
   });
 }

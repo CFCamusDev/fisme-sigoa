@@ -67,6 +67,7 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
     const response = await addMemberPost(listId, member.token).send({
       stakeholderId,
       representative: '  Carlos Mendoza  ',
+      representativeDni: '70000001',
     });
 
     expect(response.status).toBe(201);
@@ -78,6 +79,7 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
     expect(dto.ruc).toBe('20123456789');
     expect(dto.sector).toBe('Tecnologia');
     expect(dto.representative).toBe('Carlos Mendoza');
+    expect(dto.missingRepresentativeDni).toBe(false);
     expect(dto.email).toBe('contacto@techamazonas.example.test');
     expect(dto.mobile).toBe('987654321');
     expect(dto.position).toBe('Gerente General');
@@ -136,6 +138,7 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
     const response = await addMemberPost(listId, member.token).send({
       stakeholderId: personId,
       representative: 'Juan Perez',
+      representativeDni: '70000002',
     });
 
     expect(response.status).toBe(400);
@@ -273,5 +276,74 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
     });
 
     expect(response.status).toBe(403);
+  }, 5_000);
+
+  it('validates representativeDni on POST (400 missing/invalid/non-employer, 409 duplicate with path)', async () => {
+    const employerListId = await createStakeholderListRow(prisma, { type: 'EMPLOYER', year: 2027 });
+    const teacherListId = await createStakeholderListRow(prisma, { type: 'TEACHER', year: 2027 });
+    const emp1 = await createStakeholderRow(prisma, {
+      kind: 'INSTITUTION',
+      ruc: '20123456781',
+      sector: 'Tecnologia',
+      position: 'Gerente',
+      email: 'emp1@empresa.example.test',
+      mobile: '987654321',
+    });
+    const emp2 = await createStakeholderRow(prisma, {
+      kind: 'INSTITUTION',
+      ruc: '20123456782',
+      sector: 'Tecnologia',
+      position: 'Gerente',
+      email: 'emp2@empresa.example.test',
+      mobile: '987654322',
+    });
+    const teacherId = await createStakeholderRow(prisma, {
+      kind: 'PERSON',
+      dni: '45678912',
+      email: 'docente@untrm.example.test',
+      mobile: '987654321',
+    });
+    const member = await createActor(['COMMITTEE_MEMBER']);
+
+    // Empleador sin representativeDni -> 400 con details.path = representativeDni
+    const missingDni = await addMemberPost(employerListId, member.token).send({
+      stakeholderId: emp1,
+      representative: 'Carlos Mendoza',
+    });
+    expect(missingDni.status).toBe(400);
+    expect(missingDni.body.error.details?.[0]?.path).toBe('representativeDni');
+
+    // Formato inválido -> 400
+    for (const badDni of ['1234567', '123456789', '7000000A']) {
+      const invalidFormat = await addMemberPost(employerListId, member.token).send({
+        stakeholderId: emp1,
+        representative: 'Carlos Mendoza',
+        representativeDni: badDni,
+      });
+      expect(invalidFormat.status).toBe(400);
+    }
+
+    // Lista no Empleadores con representativeDni -> 400
+    const nonEmployerWithDni = await addMemberPost(teacherListId, member.token).send({
+      stakeholderId: teacherId,
+      representativeDni: '70000001',
+    });
+    expect(nonEmployerWithDni.status).toBe(400);
+
+    // Alta válida y luego duplicado -> 409 con details.path = representativeDni
+    const validRes = await addMemberPost(employerListId, member.token).send({
+      stakeholderId: emp1,
+      representative: 'Carlos Mendoza',
+      representativeDni: '70000001',
+    });
+    expect(validRes.status).toBe(201);
+
+    const dupRes = await addMemberPost(employerListId, member.token).send({
+      stakeholderId: emp2,
+      representative: 'María Paredes',
+      representativeDni: '70000001',
+    });
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.error.details?.[0]?.path).toBe('representativeDni');
   }, 5_000);
 });
