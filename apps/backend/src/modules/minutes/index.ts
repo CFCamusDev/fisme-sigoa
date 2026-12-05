@@ -7,6 +7,7 @@ import { CorrectMinutesUseCase } from './application/correct-minutes.js';
 import { DownloadMinutesPdfUseCase } from './application/download-minutes-pdf.js';
 import { EditMinutesUseCase } from './application/edit-minutes.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
+import { CommitteeMinutesSubmitBlockersResolver } from './application/submit-blockers-resolver.js';
 import { GetMinutesByIdUseCase } from './application/get-minutes-by-id.js';
 import { GetSessionMinutesUseCase } from './application/get-session-minutes.js';
 import { ReturnMinutesToDraftUseCase } from './application/return-minutes-to-draft.js';
@@ -74,12 +75,14 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
   const templateReader = new PrismaMinutesTemplateReader(deps.dbProvider);
   const catalogReader = new PrismaMinutesCatalogReader(deps.dbProvider);
   const committeeReader = new PrismaMinutesCommitteeReader(deps.dbProvider);
+  const submitBlockersResolver = new CommitteeMinutesSubmitBlockersResolver(committeeReader);
   const minutesRepository = new PrismaMinutesRepository(deps.dbProvider);
   const contributionRepository = new PrismaMinutesContributionRepository(deps.dbProvider);
   const minutesEvidenceRepository = new PrismaMinutesEvidenceRepository(deps.dbProvider);
   const sessionEvidenceReader = new PrismaSessionEvidenceReader(deps.dbProvider, deps.fileStorage);
 
   const generateMinutesUseCase = new GenerateMinutesUseCase({
+    submitBlockersResolver,
     sourceReader,
     templateReader,
     catalogReader,
@@ -91,6 +94,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     clock: deps.clock,
   });
   const getSessionMinutesUseCase = new GetSessionMinutesUseCase({
+    submitBlockersResolver,
     minutesRepository,
     contributionRepository,
     templateReader,
@@ -98,6 +102,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     permissionChecker: deps.permissionChecker,
   });
   const editMinutesUseCase = new EditMinutesUseCase({
+    submitBlockersResolver,
     minutesRepository,
     contributionRepository,
     sourceReader,
@@ -122,6 +127,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     clock: deps.clock,
   });
   const returnMinutesToDraftUseCase = new ReturnMinutesToDraftUseCase({
+    submitBlockersResolver,
     minutesRepository,
     contributionRepository,
     minutesEvidenceRepository,
@@ -145,6 +151,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     clock: deps.clock,
   });
   const correctMinutesUseCase = new CorrectMinutesUseCase({
+    submitBlockersResolver,
     minutesRepository,
     contributionRepository,
     sourceReader,
@@ -156,6 +163,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     clock: deps.clock,
   });
   const getMinutesByIdUseCase = new GetMinutesByIdUseCase({
+    submitBlockersResolver,
     minutesRepository,
     contributionRepository,
     templateReader,

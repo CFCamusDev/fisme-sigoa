@@ -111,6 +111,7 @@ function setup(
   templateReader.findVersionSummary.mockResolvedValue(TEMPLATE);
 
   const useCase = new ReturnMinutesToDraftUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     minutesRepository,
     contributionRepository,
     minutesEvidenceRepository,

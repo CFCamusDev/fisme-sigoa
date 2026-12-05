@@ -53,6 +53,7 @@ function setup() {
   ]);
   const permissionChecker = mock<MinutesPermissionChecker>();
   const useCase = new GetSessionMinutesUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     minutesRepository,
     contributionRepository,
     templateReader,

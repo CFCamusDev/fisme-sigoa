@@ -8,6 +8,7 @@ import type {
   MinutesTemplateReader,
 } from '../domain/ports/index.js';
 import { buildMinutesDto } from './minutes-dto.js';
+import type { MinutesSubmitBlockersResolver } from './submit-blockers-resolver.js';
 
 export interface GetMinutesByIdDependencies {
   readonly minutesRepository: MinutesRepository;
@@ -15,6 +16,7 @@ export interface GetMinutesByIdDependencies {
   readonly templateReader: MinutesTemplateReader;
   readonly catalogReader: MinutesCatalogReader;
   readonly permissionChecker: MinutesPermissionChecker;
+  readonly submitBlockersResolver: MinutesSubmitBlockersResolver;
 }
 
 export interface GetMinutesByIdQuery {
@@ -53,6 +55,7 @@ export class GetMinutesByIdUseCase {
       minutes.status === 'DRAFT'
         ? await this.deps.catalogReader.listTargets(minutes.programId)
         : [];
-    return buildMinutesDto(minutes, contributions, template, targets);
+    const submitBlockers = await this.deps.submitBlockersResolver.resolve(minutes);
+    return buildMinutesDto(minutes, contributions, template, targets, submitBlockers);
   }
 }

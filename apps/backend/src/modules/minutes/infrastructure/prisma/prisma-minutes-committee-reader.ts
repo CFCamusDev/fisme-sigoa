@@ -15,6 +15,17 @@ function toUtcDateOnly(date: Date): Date {
 export class PrismaMinutesCommitteeReader implements MinutesCommitteeReader {
   constructor(private readonly dbProvider: DbProvider) {}
 
+  async findInForceForSession(
+    programId: string,
+    sessionId: string,
+  ): Promise<MinutesCommitteeInForce | null> {
+    const session = await this.dbProvider.get().session.findUnique({
+      where: { id: sessionId },
+      select: { sessionDate: true },
+    });
+    return session ? this.findInForce(programId, session.sessionDate) : null;
+  }
+
   async findInForce(programId: string, sessionDate: Date): Promise<MinutesCommitteeInForce | null> {
     const dateOnly = toUtcDateOnly(sessionDate);
     const row = await this.dbProvider.get().qualityCommittee.findFirst({

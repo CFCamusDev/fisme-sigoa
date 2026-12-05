@@ -105,6 +105,7 @@ function setup(
   ]);
   let counter = 0;
   const useCase = new EditMinutesUseCase({
+    submitBlockersResolver: { resolve: async () => [] },
     minutesRepository,
     contributionRepository,
     sourceReader,
