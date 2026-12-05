@@ -6,6 +6,7 @@ export * from './void-stakeholder';
 export * from './get-stakeholder-lists';
 export * from './create-stakeholder-list';
 export * from './add-stakeholder-list-member';
+export * from './edit-list-member-representative';
 export * from './copy-stakeholder-list';
 export * from './download-stakeholder-import-template';
 export * from './download-stakeholder-list-pdf';
