@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ const MISSING_DNI_MEMBER = {
 
 describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
   it('flags missing representative dni and shows Completar DNI only with permission', () => {
-    const { rerender } = renderWithProviders(
+    renderWithProviders(
       <StakeholderListMembersTable
         listId="list-emp-2027"
         type="EMPLOYER"
@@ -22,6 +22,7 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         members={[MISSING_DNI_MEMBER]}
       />,
       {
+        withRouter: false,
         permissions: [
           { code: 'constituyente.ver', scope: 'GLOBAL' },
           { code: 'constituyente.editar', scope: 'GLOBAL' },
@@ -34,13 +35,16 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
       screen.getByRole('button', { name: /Completar DNI de Tech Amazonas SAC/i }),
     ).toBeInTheDocument();
 
-    rerender(
+    cleanup();
+
+    renderWithProviders(
       <StakeholderListMembersTable
         listId="list-emp-2027"
         type="EMPLOYER"
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
+      { withRouter: false, permissions: [{ code: 'constituyente.ver', scope: 'GLOBAL' }] },
     );
     expect(screen.getByText('Falta DNI del representante')).toBeInTheDocument();
     expect(
@@ -75,15 +79,15 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
-      { permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
+      { withRouter: false, permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
     );
 
     await user.click(screen.getByRole('button', { name: /Completar DNI de Tech Amazonas SAC/i }));
-    const nameInput = screen.getByLabelText(/Representante legal/i);
+    const nameInput = screen.getByLabelText(/^Representante legal$/i);
     expect(nameInput).toHaveValue('Carlos Mendoza');
     await user.clear(nameInput);
     await user.type(nameInput, 'María Paredes');
-    await user.type(screen.getByLabelText(/DNI del representante legal/i), '70000078');
+    await user.type(screen.getByLabelText(/^DNI del representante legal$/i), '70000078');
 
     const saveButton = screen.getByRole('button', { name: /Guardar/i });
     await user.click(saveButton);
@@ -124,11 +128,11 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         year={2027}
         members={[MISSING_DNI_MEMBER]}
       />,
-      { permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
+      { withRouter: false, permissions: [{ code: 'constituyente.editar', scope: 'GLOBAL' }] },
     );
 
     await user.click(screen.getByRole('button', { name: /Completar DNI de Tech Amazonas SAC/i }));
-    await user.type(screen.getByLabelText(/DNI del representante legal/i), '70000001');
+    await user.type(screen.getByLabelText(/^DNI del representante legal$/i), '70000001');
     await user.click(screen.getByRole('button', { name: /Guardar/i }));
 
     expect(

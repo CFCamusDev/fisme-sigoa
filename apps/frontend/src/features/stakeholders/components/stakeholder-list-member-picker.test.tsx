@@ -68,7 +68,7 @@ describe('StakeholderListMemberPicker (HU-022, T-022-28)', () => {
     });
     await user.click(addButton);
 
-    const repInput = screen.getByLabelText(/Representante legal/i);
+    const repInput = screen.getByLabelText(/^Representante legal$/i);
     await user.type(repInput, 'Carlos Mendoza');
     const dniInput = screen.getByLabelText(/DNI del representante legal/i);
     await user.type(dniInput, '70000001');
@@ -223,8 +223,8 @@ describe('StakeholderListMemberPicker (HU-022, T-022-28)', () => {
     await user.click(
       await screen.findByRole('button', { name: /Agregar Tech Amazonas SAC a la lista/i }),
     );
-    await user.type(screen.getByLabelText(/Representante legal/i), 'Carlos Mendoza');
-    await user.type(screen.getByLabelText(/DNI del representante legal/i), '70000001');
+    await user.type(screen.getByLabelText(/^Representante legal$/i), 'Carlos Mendoza');
+    await user.type(screen.getByLabelText(/^DNI del representante legal$/i), '70000001');
     await user.click(screen.getByRole('button', { name: /Confirmar/i }));
 
     const dniError = await screen.findByText(
