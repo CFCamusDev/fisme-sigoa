@@ -14901,7 +14901,6 @@
                 "example": {
                   "title": "Encuesta de validación OE 2026",
                   "access": {
-                    "type": "object",
                     "via": "INVITATION",
                     "requiresRespondentData": false,
                     "representsInstitution": false
@@ -15046,7 +15045,6 @@
                 "example": {
                   "title": "Encuesta de validación OE 2026",
                   "access": {
-                    "type": "object",
                     "via": "SESSION_LINK",
                     "requiresRespondentData": true,
                     "representsInstitution": false
