@@ -377,7 +377,7 @@ describe('RespondBySessionLinkUseCase (HU-038, T-038-24)', () => {
       declarationAccepted: true,
       submittedAt: NOW,
     } as SurveyResponse);
-    invitationRepository.findBySurveyAndMember.mockResolvedValue(null);
+    invitationRepository.markAnsweredByMember.mockResolvedValue(null);
 
     const result = await useCase.execute({
       token: 'link-1',
@@ -390,7 +390,7 @@ describe('RespondBySessionLinkUseCase (HU-038, T-038-24)', () => {
       answers: [{ questionId: 'q-oe1', scaleLevelId: 'lvl-4' }],
     });
 
-    expect(result.submittedAt).toBe(NOW.toISOString());
+    expect(result).toEqual({ submitted: true });
     expect(surveyRespondentReader.findByDni).toHaveBeenCalledWith('survey-1', '70000001');
     expect(surveyResponseRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
