@@ -1,6 +1,6 @@
 {
   "name": "fisme-sigoa",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Sistema Integrado de Gestion de Objetivos Educacionales y Atributos del Graduado (EPIS UNTRM)",
   "packageManager": "pnpm@10.8.0",
