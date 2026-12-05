@@ -89,7 +89,7 @@ function EditRepresentativeForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {submitError ? (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="danger" role="alert">
           <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       ) : null}
