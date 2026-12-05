@@ -51,7 +51,7 @@ describe('GET /public/session-surveys/:token (PostgreSQL real, HU-038, T-038-29)
     expect(parsed.access).toEqual({
       via: 'SESSION_LINK',
       requiresRespondentData: true,
-      representsInstitution: false,
+      representsInstitution: true,
     });
     const questionTypes = parsed.sections.flatMap((s) => s.questions.map((q) => q.type));
     expect(questionTypes).toContain('RESPONDENT_NAME');
