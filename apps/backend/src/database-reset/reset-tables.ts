@@ -51,6 +51,7 @@ export const RESET_TABLES = [
   'minutes_sequences',
   'minutes_contributions',
   'minutes',
+  'study_plans',
 ] as const;
 
 const REGISTERED_TABLES = new Set<string>([
