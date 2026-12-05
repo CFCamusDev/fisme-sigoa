@@ -1,5 +1,5 @@
 import { returnMinutesToDraftBodySchema, type MinutesDto } from '@sigoa/shared';
-import { RotateCcw, Send } from 'lucide-react';
+import { RotateCcw, Send, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Can } from '@/components/common/can';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { usePermission } from '@/hooks/use-permission';
 import { readableApiMessage } from '@/lib/validation-errors';
 import { useReturnMinutesToDraft } from '../hooks/use-return-minutes-to-draft';
 import { useSubmitMinutesForReview } from '../hooks/use-submit-minutes-for-review';
@@ -61,6 +62,11 @@ export function MinutesReviewActions({ minutes, disabled = false }: MinutesRevie
   const wasDialogOpen = useRef(false);
   const commentId = useId();
   const commentErrorId = useId();
+  const committeeNoticeId = useId();
+  const { allowed: canViewCommittee } = usePermission('comite.ver', 'GLOBAL');
+  // El servidor calcula el motivo con la misma regla que valida el envío (HU-092, RF-044, RS-034).
+  const committeeMissing =
+    minutes.status === 'DRAFT' && minutes.submitBlockers.includes('COMMITTEE_MISSING');
 
   useEffect(() => {
     if (wasDialogOpen.current && !returnOpen) {
@@ -134,8 +140,9 @@ export function MinutesReviewActions({ minutes, disabled = false }: MinutesRevie
           <Can permission="acta.enviar_revision" scope="GLOBAL">
             <Button
               type="button"
-              disabled={disabled || submitMutation.isPending}
+              disabled={disabled || submitMutation.isPending || committeeMissing}
               aria-busy={submitMutation.isPending}
+              aria-describedby={committeeMissing ? committeeNoticeId : undefined}
               onClick={handleSubmitForReview}
             >
               <Send className="size-4" aria-hidden="true" />
@@ -160,6 +167,24 @@ export function MinutesReviewActions({ minutes, disabled = false }: MinutesRevie
           </Can>
         )}
       </div>
+
+      {committeeMissing && (
+        <Can permission="acta.enviar_revision" scope="GLOBAL">
+          <Alert variant="warning" id={committeeNoticeId}>
+            <TriangleAlert className="size-4" aria-hidden="true" />
+            <AlertDescription>
+              No hay un Comité de Calidad vigente en la fecha de la sesión.{' '}
+              {canViewCommittee ? (
+                <a href="/comite-calidad" className="font-medium underline underline-offset-2">
+                  Ir a Comité de Calidad
+                </a>
+              ) : (
+                'Pide a quien administra el Comité de Calidad que lo registre.'
+              )}
+            </AlertDescription>
+          </Alert>
+        </Can>
+      )}
 
       {actionError && (
         <Alert variant="danger" role="alert">
