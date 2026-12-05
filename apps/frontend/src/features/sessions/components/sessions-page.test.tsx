@@ -128,7 +128,10 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(await screen.findByText('20/11/2026')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Nueva sesión/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Asistentes' })).not.toBeInTheDocument();
+    // Con sesion.ver se consultan asistentes, convocatoria y evidencias, sin editar (HU-092).
+    expect(screen.getByRole('button', { name: 'Asistentes' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Convocatoria' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Evidencias' })).toBeEnabled();
   });
 
   it('renders the title with the shared page header', async () => {

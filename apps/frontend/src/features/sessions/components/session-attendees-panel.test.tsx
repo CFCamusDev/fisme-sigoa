@@ -7,6 +7,9 @@ import { renderWithProviders } from '@/test/render';
 import { SAMPLE_SESSION_DTO, makeSessionAttendeesResponse } from '../test/sessions-fixtures';
 import { SessionAttendeesPanel } from './session-attendees-panel';
 
+const EDITOR = [{ code: 'sesion.editar', scope: 'GLOBAL' as const }];
+const VIEWER = [{ code: 'sesion.ver', scope: 'GLOBAL' as const }];
+
 describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
   it('marks attendees and saves their position', async () => {
     const user = userEvent.setup();
@@ -52,6 +55,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
     const onSaved = vi.fn();
     renderWithProviders(
       <SessionAttendeesPanel session={SAMPLE_SESSION_DTO} onSaved={onSaved} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     const luisCheckbox = await screen.findByRole('checkbox', { name: /Luis Torres/i });
@@ -85,6 +89,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
 
     renderWithProviders(
       <SessionAttendeesPanel session={SAMPLE_SESSION_DTO} onSaved={vi.fn()} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     expect(await screen.findByText(/Agrégala primero a la lista del Anexo 3/i)).toBeInTheDocument();
@@ -105,6 +110,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
 
     renderWithProviders(
       <SessionAttendeesPanel session={sessionWithoutList} onSaved={vi.fn()} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     expect(await screen.findByText(/Esta sesión no tiene lista del Anexo 3/i)).toBeInTheDocument();
@@ -120,6 +126,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
 
     renderWithProviders(
       <SessionAttendeesPanel session={SAMPLE_SESSION_DTO} onSaved={vi.fn()} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     expect(await screen.findByText('Cargando asistentes…')).toBeInTheDocument();
@@ -158,6 +165,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
 
     renderWithProviders(
       <SessionAttendeesPanel session={SAMPLE_SESSION_DTO} onSaved={vi.fn()} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     const saveButton = await screen.findByRole('button', { name: 'Guardar asistentes' });
@@ -186,6 +194,7 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
     const onSaved = vi.fn();
     renderWithProviders(
       <SessionAttendeesPanel session={SAMPLE_SESSION_DTO} onSaved={onSaved} onCancel={vi.fn()} />,
+      { permissions: EDITOR },
     );
 
     const saveButton = await screen.findByRole('button', { name: 'Guardar asistentes' });
@@ -193,5 +202,30 @@ describe('SessionAttendeesPanel (HU-033, T-033-14)', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     expect(putCalls).toBe(1);
+  });
+
+  it('renders read only without save controls for a viewer (HU-092, CA1)', async () => {
+    server.use(
+      http.get('*/sessions/sess-1/attendees', () =>
+        HttpResponse.json(makeSessionAttendeesResponse(), { status: 200 }),
+      ),
+    );
+
+    renderWithProviders(
+      <SessionAttendeesPanel
+        session={SAMPLE_SESSION_DTO}
+        inPanel
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+      { permissions: VIEWER },
+    );
+
+    const checkbox = await screen.findByRole('checkbox', { name: /Ana Pérez/i });
+    expect(checkbox).toBeDisabled();
+    expect(screen.getByText(/Solo lectura/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar asistentes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeEnabled();
   });
 });
