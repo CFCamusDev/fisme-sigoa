@@ -281,8 +281,22 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
   it('validates representativeDni on POST (400 missing/invalid/non-employer, 409 duplicate with path)', async () => {
     const employerListId = await createStakeholderListRow(prisma, { type: 'EMPLOYER', year: 2027 });
     const teacherListId = await createStakeholderListRow(prisma, { type: 'TEACHER', year: 2027 });
-    const emp1 = await createStakeholderRow(prisma, { kind: 'INSTITUTION', ruc: '20123456781' });
-    const emp2 = await createStakeholderRow(prisma, { kind: 'INSTITUTION', ruc: '20123456782' });
+    const emp1 = await createStakeholderRow(prisma, {
+      kind: 'INSTITUTION',
+      ruc: '20123456781',
+      sector: 'Tecnologia',
+      position: 'Gerente',
+      email: 'emp1@empresa.example.test',
+      mobile: '987654321',
+    });
+    const emp2 = await createStakeholderRow(prisma, {
+      kind: 'INSTITUTION',
+      ruc: '20123456782',
+      sector: 'Tecnologia',
+      position: 'Gerente',
+      email: 'emp2@empresa.example.test',
+      mobile: '987654322',
+    });
     const teacherId = await createStakeholderRow(prisma, {
       kind: 'PERSON',
       dni: '45678912',

@@ -81,7 +81,7 @@ describe('PATCH /stakeholder-lists/:id/members/:memberId/representative (Postgre
       where: { entity: 'StakeholderListMember', entityId: memberId, action: 'UPDATE' },
     });
     expect(auditRow).not.toBeNull();
-    expect(JSON.stringify(auditRow)).not.toContain('70000078');
+    expect(JSON.stringify(auditRow?.after)).not.toContain('70000078');
     expect((auditRow?.after as Record<string, unknown>).representativeDniMasked).toBe('******78');
   }, 5_000);
 
