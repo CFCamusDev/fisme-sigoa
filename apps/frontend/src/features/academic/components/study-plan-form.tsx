@@ -53,7 +53,7 @@ export function StudyPlanForm({
       className="space-y-4"
     >
       {serverError && (
-        <Alert variant="destructive">
+        <Alert variant="danger">
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}

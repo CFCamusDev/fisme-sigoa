@@ -74,8 +74,8 @@ export function StudyPlansPage() {
           <Can permission="academico.editar">
             <Button
               type="button"
-              onClick={() => {
-                remember();
+              onClick={(event) => {
+                remember(event.currentTarget);
                 setRegisterError(null);
                 setCreateOpen(true);
               }}
@@ -92,11 +92,11 @@ export function StudyPlansPage() {
       </div>
 
       {plansQuery.isLoading ? (
-        <LoadingState label="Cargando planes de estudio…" />
+        <LoadingState message="Cargando planes de estudio…" />
       ) : plansQuery.isError ? (
         <ErrorState
           title="No pudimos cargar los planes de estudio"
-          description={getStudyPlanErrorMessage(plansQuery.error)}
+          message={getStudyPlanErrorMessage(plansQuery.error)}
           onRetry={() => {
             void plansQuery.refetch();
           }}
@@ -109,8 +109,8 @@ export function StudyPlansPage() {
             <Can permission="academico.editar">
               <Button
                 type="button"
-                onClick={() => {
-                  remember();
+                onClick={(event) => {
+                  remember(event.currentTarget);
                   setRegisterError(null);
                   setCreateOpen(true);
                 }}
@@ -128,7 +128,9 @@ export function StudyPlansPage() {
             isPromotingId={markCurrentMutation.isPending ? (pendingTarget?.id ?? null) : null}
             onPageChange={setPage}
             onRequestMarkCurrent={(plan) => {
-              remember();
+              remember(
+                document.activeElement instanceof HTMLElement ? document.activeElement : null,
+              );
               setPromoteError(null);
               setPendingTarget(plan);
             }}
