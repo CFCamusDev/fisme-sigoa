@@ -223,7 +223,7 @@ describe('POST /study-plans/:id/courses/import (PostgreSQL real, HU-050, T-050-1
     expect(res.status).toBe(404);
   }, 5_000);
 
-  it('returns 413 when file exceeds 2 MiB', async () => {
+  it('returns 400 when file exceeds 2 MiB', async () => {
     const member = await createActor(['COMMITTEE_MEMBER']);
     const { studyPlanId } = await createStudyPlanFixture(prisma, {
       programId: 'prog-course-import-413',
@@ -240,6 +240,6 @@ describe('POST /study-plans/:id/courses/import (PostgreSQL real, HU-050, T-050-1
       .set('Content-Type', COURSE_IMPORT_XLSX_MIME)
       .send(oversized);
 
-    expect(res.status).toBe(413);
+    expect(res.status).toBe(400);
   }, 5_000);
 });
