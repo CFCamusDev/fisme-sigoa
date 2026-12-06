@@ -179,4 +179,25 @@ describe('PrismaCourseRepository (integration)', () => {
       }),
     ).rejects.toThrow();
   }, 5_000);
+
+  it('finds a course by id and returns null when missing', async () => {
+    const { studyPlanId } = await createStudyPlanFixture(prisma, {
+      programId: 'prog-course-repo-find',
+    });
+    const created = await repository.create({
+      studyPlanId,
+      cycle: 3,
+      code: 'SI-305',
+      name: 'Ingenieria de Software',
+      credits: 4,
+      actorId: 'a',
+      now: new Date('2026-06-01T12:00:00.000Z'),
+    });
+
+    const found = await repository.findById(created.id);
+    expect(found?.id).toBe(created.id);
+    expect(found?.code).toBe('SI-305');
+
+    expect(await repository.findById('missing-course-id')).toBeNull();
+  }, 5_000);
 });
