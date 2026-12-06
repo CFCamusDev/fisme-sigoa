@@ -34,7 +34,11 @@ describe('ImportEnrollmentUseCase concurrency (PostgreSQL real)', () => {
 
   it('creates exactly one student per code under simultaneous imports', async () => {
     const offering1 = await createCourseOfferingFixture(prisma, { group: 'A' });
-    const offering2 = await createCourseOfferingFixture(prisma, { group: 'B' });
+    const offering2 = await createCourseOfferingFixture(prisma, {
+      courseId: offering1.courseId,
+      semesterId: offering1.semesterId,
+      group: 'B',
+    });
 
     const useCase = new ImportEnrollmentUseCase({
       courseOfferingRepository: new PrismaCourseOfferingRepository(uow),
