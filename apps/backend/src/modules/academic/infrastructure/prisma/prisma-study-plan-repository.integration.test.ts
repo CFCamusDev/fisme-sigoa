@@ -240,4 +240,24 @@ describe('PrismaStudyPlanRepository (integration)', () => {
 
     expect(found).toBeNull();
   }, 5_000);
+
+  it('finds a plan by id without locking', async () => {
+    const { studyPlanId } = await createStudyPlanFixture(prisma, {
+      programId: 'prog-repo-find-by-id',
+      curriculumNumber: 4,
+      version: 1,
+      status: 'CURRENT',
+    });
+
+    const found = await repository.findById(studyPlanId);
+
+    expect(found?.id).toBe(studyPlanId);
+    expect(found?.curriculumNumber).toBe(4);
+  }, 5_000);
+
+  it('returns null for an unknown id', async () => {
+    const found = await repository.findById('non-existent-id');
+
+    expect(found).toBeNull();
+  }, 5_000);
 });

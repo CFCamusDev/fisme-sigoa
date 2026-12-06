@@ -42,6 +42,14 @@ export class PrismaStudyPlanRepository implements StudyPlanRepository {
     return rows.map(mapPrismaStudyPlanRowToDomain);
   }
 
+  async findById(id: string): Promise<StudyPlan | null> {
+    const row = await this.dbProvider.get().studyPlan.findUnique({
+      where: { id },
+    });
+
+    return row ? mapPrismaStudyPlanRowToDomain(row) : null;
+  }
+
   async findByIdForUpdate(id: string): Promise<StudyPlan | null> {
     const rows = await this.dbProvider.get().$queryRaw<PrismaStudyPlanRow[]>`
       SELECT
