@@ -133,6 +133,7 @@ describe('CourseOfferingsPage', () => {
     await user.click(openBtn);
 
     const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('option', { name: /SI-301/i });
     await user.selectOptions(within(dialog).getByLabelText('Curso'), 'course-1');
 
     const submitBtn = within(dialog).getByRole('button', { name: 'Abrir curso' });
