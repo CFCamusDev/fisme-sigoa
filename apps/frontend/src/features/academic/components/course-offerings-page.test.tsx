@@ -64,14 +64,11 @@ function setupDefaultHandlers() {
         items: [
           {
             id: 'course-1',
-            studyPlanId: 'sp-1',
             cycle: 6,
             code: 'SI-301',
             name: 'Gobierno de TI',
             credits: 4,
-            createdBy: 'actor-1',
             createdAt: '2026-01-01T00:00:00.000Z',
-            updatedAt: '2026-01-01T00:00:00.000Z',
           },
         ],
         total: 1,
