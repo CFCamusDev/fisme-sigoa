@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   COURSE_OFFERING_GROUP_MAX,
@@ -13,15 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-
-const UNASSIGNED_TEACHER_VALUE = '__none__';
+import { Select } from '@/components/ui/select';
 
 export interface OpenCourseOfferingFormProps {
   readonly semesterId: string;
@@ -54,7 +46,6 @@ export function OpenCourseOfferingForm({
   const groupHelpId = useId();
 
   const {
-    control,
     register,
     handleSubmit,
     setValue,
@@ -111,33 +102,21 @@ export function OpenCourseOfferingForm({
 
       <div className="space-y-2">
         <Label htmlFor={courseFieldId}>Curso</Label>
-        <Controller
-          control={control}
-          name="courseId"
-          render={({ field }) => (
-            <Select
-              value={field.value}
-              onValueChange={field.onChange}
-              disabled={isSubmitting || !hasCurrentStudyPlan || courses.length === 0}
-            >
-              <SelectTrigger
-                id={courseFieldId}
-                aria-invalid={errors.courseId ? 'true' : undefined}
-                aria-describedby={errors.courseId ? courseErrorId : undefined}
-                className={errors.courseId ? 'border-2 border-destructive' : undefined}
-              >
-                <SelectValue placeholder="Selecciona un curso del plan vigente" />
-              </SelectTrigger>
-              <SelectContent>
-                {courses.map((course) => (
-                  <SelectItem key={course.id} value={course.id}>
-                    {`${course.code} — ${course.name} (Ciclo ${course.cycle})`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
+        <Select
+          id={courseFieldId}
+          aria-invalid={errors.courseId ? 'true' : undefined}
+          aria-describedby={errors.courseId ? courseErrorId : undefined}
+          className={errors.courseId ? 'border-2 border-destructive' : undefined}
+          disabled={isSubmitting || !hasCurrentStudyPlan || courses.length === 0}
+          {...register('courseId')}
+        >
+          <option value="">Selecciona un curso del plan vigente</option>
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {`${course.code} — ${course.name} (Ciclo ${course.cycle})`}
+            </option>
+          ))}
+        </Select>
         {errors.courseId && (
           <p id={courseErrorId} className="flex items-center gap-1.5 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -179,31 +158,20 @@ export function OpenCourseOfferingForm({
 
       <div className="space-y-2">
         <Label htmlFor={teacherFieldId}>Docente (opcional)</Label>
-        <Controller
-          control={control}
-          name="teacherId"
-          render={({ field }) => (
-            <Select
-              value={field.value ?? UNASSIGNED_TEACHER_VALUE}
-              onValueChange={(value) =>
-                field.onChange(value === UNASSIGNED_TEACHER_VALUE ? null : value)
-              }
-              disabled={isSubmitting}
-            >
-              <SelectTrigger id={teacherFieldId}>
-                <SelectValue placeholder="Sin docente por ahora" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNASSIGNED_TEACHER_VALUE}>Sin docente por ahora</SelectItem>
-                {teachers.map((teacher) => (
-                  <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.fullName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
+        <Select
+          id={teacherFieldId}
+          disabled={isSubmitting}
+          {...register('teacherId', {
+            setValueAs: (value: string) => (value.trim().length > 0 ? value : null),
+          })}
+        >
+          <option value="">Sin docente por ahora</option>
+          {teachers.map((teacher) => (
+            <option key={teacher.id} value={teacher.id}>
+              {teacher.fullName}
+            </option>
+          ))}
+        </Select>
       </div>
 
       <div className="flex justify-end gap-2 pt-2">

@@ -10,13 +10,7 @@ import { Can } from '@/components/common/can';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
 import { useSemesters } from '@/features/parameters';
 import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
@@ -152,22 +146,18 @@ export function CourseOfferingsPage() {
             <div className="w-full max-w-xs space-y-2">
               <Label htmlFor={semesterSelectId}>Semestre</Label>
               <Select
+                id={semesterSelectId}
                 value={activeSemesterId}
-                onValueChange={(value) => {
-                  setSelectedSemesterId(value);
+                onChange={(event) => {
+                  setSelectedSemesterId(event.target.value);
                   setPage(1);
                 }}
               >
-                <SelectTrigger id={semesterSelectId}>
-                  <SelectValue placeholder="Selecciona un semestre" />
-                </SelectTrigger>
-                <SelectContent>
-                  {semesters.map((semester) => (
-                    <SelectItem key={semester.id} value={semester.id}>
-                      {semester.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                {semesters.map((semester) => (
+                  <option key={semester.id} value={semester.id}>
+                    {semester.code}
+                  </option>
+                ))}
               </Select>
             </div>
           </div>

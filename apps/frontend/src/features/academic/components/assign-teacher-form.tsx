@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   assignTeacherRequestSchema,
@@ -11,13 +11,7 @@ import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
 
 export interface AssignTeacherFormProps {
   readonly offering: CourseOfferingDto;
@@ -40,7 +34,7 @@ export function AssignTeacherForm({
   const teacherErrorId = useId();
 
   const {
-    control,
+    register,
     handleSubmit,
     formState: { errors },
   } = useForm<AssignTeacherRequest>({
@@ -75,33 +69,21 @@ export function AssignTeacherForm({
 
       <div className="space-y-2">
         <Label htmlFor={teacherFieldId}>Docente</Label>
-        <Controller
-          control={control}
-          name="teacherId"
-          render={({ field }) => (
-            <Select
-              value={field.value}
-              onValueChange={field.onChange}
-              disabled={isSubmitting || teachers.length === 0}
-            >
-              <SelectTrigger
-                id={teacherFieldId}
-                aria-invalid={errors.teacherId ? 'true' : undefined}
-                aria-describedby={errors.teacherId ? teacherErrorId : undefined}
-                className={errors.teacherId ? 'border-2 border-destructive' : undefined}
-              >
-                <SelectValue placeholder="Selecciona un docente activo" />
-              </SelectTrigger>
-              <SelectContent>
-                {teachers.map((teacher) => (
-                  <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.fullName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
+        <Select
+          id={teacherFieldId}
+          aria-invalid={errors.teacherId ? 'true' : undefined}
+          aria-describedby={errors.teacherId ? teacherErrorId : undefined}
+          className={errors.teacherId ? 'border-2 border-destructive' : undefined}
+          disabled={isSubmitting || teachers.length === 0}
+          {...register('teacherId')}
+        >
+          <option value="">Selecciona un docente activo</option>
+          {teachers.map((teacher) => (
+            <option key={teacher.id} value={teacher.id}>
+              {teacher.fullName}
+            </option>
+          ))}
+        </Select>
         {errors.teacherId && (
           <p id={teacherErrorId} className="flex items-center gap-1.5 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
