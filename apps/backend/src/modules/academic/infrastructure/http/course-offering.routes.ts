@@ -1,4 +1,5 @@
 import {
+  assignableTeacherListQuerySchema,
   assignTeacherRequestSchema,
   courseOfferingListQuerySchema,
   courseOfferingParamsSchema,
@@ -21,6 +22,17 @@ export interface CourseOfferingRouterDependencies {
 
 export function createCourseOfferingsRouter(deps: CourseOfferingRouterDependencies): Router {
   const router = Router();
+
+  // GET /course-offerings/teachers (HU-051, INC-2, RF-051, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/teachers',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      query: assignableTeacherListQuerySchema,
+    }),
+    deps.controller.listAssignableTeachers,
+  );
 
   // GET /course-offerings (HU-051, INC-1, RF-051, RS-002, RNF-008, RNF-009)
   router.get(

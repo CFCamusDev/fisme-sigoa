@@ -1,4 +1,5 @@
 import type {
+  AssignableTeacherListQuery,
   AssignTeacherRequest,
   CourseOfferingListQuery,
   CourseOfferingParams,
@@ -9,6 +10,7 @@ import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { AssignCourseOfferingTeacherUseCase } from '../../application/assign-course-offering-teacher.js';
+import type { ListAssignableTeachersUseCase } from '../../application/list-assignable-teachers.js';
 import type { ListCourseOfferingsUseCase } from '../../application/list-course-offerings.js';
 import type { ListMyCoursesUseCase } from '../../application/list-my-courses.js';
 import type { OpenCourseOfferingUseCase } from '../../application/open-course-offering.js';
@@ -18,6 +20,7 @@ export interface CourseOfferingControllerDependencies {
   readonly assignCourseOfferingTeacherUseCase: AssignCourseOfferingTeacherUseCase;
   readonly listMyCoursesUseCase: ListMyCoursesUseCase;
   readonly listCourseOfferingsUseCase: ListCourseOfferingsUseCase;
+  readonly listAssignableTeachersUseCase: ListAssignableTeachersUseCase;
 }
 
 /** Controlador HTTP para cursos del semestre y «Mis cursos» (HU-051, RF-051). */
@@ -26,12 +29,14 @@ export class CourseOfferingController {
   private readonly assignCourseOfferingTeacherUseCase: AssignCourseOfferingTeacherUseCase;
   private readonly listMyCoursesUseCase: ListMyCoursesUseCase;
   private readonly listCourseOfferingsUseCase: ListCourseOfferingsUseCase;
+  private readonly listAssignableTeachersUseCase: ListAssignableTeachersUseCase;
 
   constructor(deps: CourseOfferingControllerDependencies) {
     this.openCourseOfferingUseCase = deps.openCourseOfferingUseCase;
     this.assignCourseOfferingTeacherUseCase = deps.assignCourseOfferingTeacherUseCase;
     this.listMyCoursesUseCase = deps.listMyCoursesUseCase;
     this.listCourseOfferingsUseCase = deps.listCourseOfferingsUseCase;
+    this.listAssignableTeachersUseCase = deps.listAssignableTeachersUseCase;
   }
 
   openCourseOffering: RequestHandler = async (req, res, next) => {
@@ -95,6 +100,23 @@ export class CourseOfferingController {
       const response = await this.listCourseOfferingsUseCase.execute({
         actorId,
         semesterId: query.semesterId,
+        page: query.page,
+        pageSize: query.pageSize,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listAssignableTeachers: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { query } = getValidated<unknown, unknown, AssignableTeacherListQuery>(res);
+
+      const response = await this.listAssignableTeachersUseCase.execute({
+        actorId,
         page: query.page,
         pageSize: query.pageSize,
       });

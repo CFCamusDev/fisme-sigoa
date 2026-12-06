@@ -5,6 +5,7 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { AssignCourseOfferingTeacherUseCase } from './application/assign-course-offering-teacher.js';
 import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
+import { ListAssignableTeachersUseCase } from './application/list-assignable-teachers.js';
 import { ListCourseOfferingsUseCase } from './application/list-course-offerings.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListMyCoursesUseCase } from './application/list-my-courses.js';
@@ -197,11 +198,17 @@ export function createCourseOfferingModule(
     permissionChecker: deps.permissionChecker,
   });
 
+  const listAssignableTeachersUseCase = new ListAssignableTeachersUseCase({
+    teacherDirectory,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new CourseOfferingController({
     openCourseOfferingUseCase,
     assignCourseOfferingTeacherUseCase,
     listMyCoursesUseCase,
     listCourseOfferingsUseCase,
+    listAssignableTeachersUseCase,
   });
 
   return {
