@@ -1,6 +1,7 @@
 import {
   assignTeacherRequestSchema,
   courseOfferingParamsSchema,
+  myCoursesQuerySchema,
   openCourseOfferingRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -46,6 +47,19 @@ export function createCourseOfferingsRouter(deps: CourseOfferingRouterDependenci
   return router;
 }
 
-export function createMyCoursesRouter(_deps: CourseOfferingRouterDependencies): Router {
-  return Router();
+export function createMyCoursesRouter(deps: CourseOfferingRouterDependencies): Router {
+  const router = Router();
+
+  // GET /my-courses (HU-051, T-051-09, RF-051, RS-011, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('academico.ver', 'OWN'),
+    validateRequest({
+      query: myCoursesQuerySchema,
+    }),
+    deps.controller.listMyCourses,
+  );
+
+  return router;
 }

@@ -6,6 +6,7 @@ import { AssignCourseOfferingTeacherUseCase } from './application/assign-course-
 import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
+import { ListMyCoursesUseCase } from './application/list-my-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
 import { OpenCourseOfferingUseCase } from './application/open-course-offering.js';
@@ -184,9 +185,15 @@ export function createCourseOfferingModule(
     clock: deps.clock,
   });
 
+  const listMyCoursesUseCase = new ListMyCoursesUseCase({
+    courseOfferingRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new CourseOfferingController({
     openCourseOfferingUseCase,
     assignCourseOfferingTeacherUseCase,
+    listMyCoursesUseCase,
   });
 
   return {

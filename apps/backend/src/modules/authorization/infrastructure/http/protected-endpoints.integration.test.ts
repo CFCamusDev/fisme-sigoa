@@ -853,6 +853,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'academico.editar',
     sampleBody: { teacherId: 'usr-1' },
   },
+  {
+    method: 'get',
+    openApiPath: '/my-courses',
+    requestPath: '/my-courses',
+    requiredPermission: 'academico.ver',
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {
