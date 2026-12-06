@@ -175,13 +175,16 @@ describe('POST /study-plans/:id/courses (PostgreSQL real, HU-050, T-050-16)', ()
   }, 5_000);
 
   it('returns 403 without academico.editar', async () => {
+    const unauthorized = await createActor([]);
+
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'post',
       path: '/study-plans/sp-1/courses',
-      permissionCode: 'academico.editar',
+      authHeader: `Bearer ${unauthorized.token}`,
+      actorId: unauthorized.userId,
+      expectedPermission: 'academico.editar',
       body: { cycle: 1, code: 'SI-101', name: 'Algoritmos', credits: 4 },
     });
   }, 5_000);

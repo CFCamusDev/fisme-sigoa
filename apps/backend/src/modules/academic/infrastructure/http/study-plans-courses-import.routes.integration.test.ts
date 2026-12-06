@@ -195,13 +195,16 @@ describe('POST /study-plans/:id/courses/import (PostgreSQL real, HU-050, T-050-1
   }, 5_000);
 
   it('returns 403 without academico.importar', async () => {
+    const unauthorized = await createActor([]);
+
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'post',
       path: '/study-plans/sp-1/courses/import?mode=preview',
-      permissionCode: 'academico.importar',
+      authHeader: `Bearer ${unauthorized.token}`,
+      actorId: unauthorized.userId,
+      expectedPermission: 'academico.importar',
     });
   }, 5_000);
 

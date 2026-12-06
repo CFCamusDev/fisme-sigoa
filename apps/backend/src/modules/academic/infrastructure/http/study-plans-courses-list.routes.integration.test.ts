@@ -124,13 +124,16 @@ describe('GET /study-plans/:id/courses (PostgreSQL real, HU-050, INC-1)', () => 
   }, 5_000);
 
   it('returns 403 without academico.ver', async () => {
+    const unauthorized = await createActor([]);
+
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'get',
       path: '/study-plans/sp-1/courses',
-      permissionCode: 'academico.ver',
+      authHeader: `Bearer ${unauthorized.token}`,
+      actorId: unauthorized.userId,
+      expectedPermission: 'academico.ver',
     });
   }, 5_000);
 

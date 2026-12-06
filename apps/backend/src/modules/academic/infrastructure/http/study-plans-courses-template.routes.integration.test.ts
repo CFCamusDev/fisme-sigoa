@@ -68,13 +68,20 @@ describe('GET /study-plans/courses/excel-template (PostgreSQL real, HU-050, INC-
   }, 5_000);
 
   it('returns 403 without academico.importar', async () => {
+    const unauthorized = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: [],
+    });
+
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'get',
       path: '/study-plans/courses/excel-template',
-      permissionCode: 'academico.importar',
+      authHeader: `Bearer ${unauthorized.token}`,
+      actorId: unauthorized.userId,
+      expectedPermission: 'academico.importar',
     });
   }, 5_000);
 });
