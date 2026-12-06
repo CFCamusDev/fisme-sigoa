@@ -4,13 +4,17 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
+import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
+import { CourseController } from './infrastructure/http/course.controller.js';
+import { createCourseRouter } from './infrastructure/http/course.routes.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
 import {
   createStudyPlanRouter,
   type AcademicRoutePermissionScope,
 } from './infrastructure/http/study-plan.routes.js';
+import { PrismaCourseRepository } from './infrastructure/prisma/prisma-course-repository.js';
 import { PrismaStudyPlanProgramResolver } from './infrastructure/prisma/prisma-study-plan-program-resolver.js';
 import { PrismaStudyPlanRepository } from './infrastructure/prisma/prisma-study-plan-repository.js';
 
@@ -33,6 +37,7 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
   }
 
   const studyPlanRepository = new PrismaStudyPlanRepository(deps.dbProvider);
+  const courseRepository = new PrismaCourseRepository(deps.dbProvider);
   const programResolver = new PrismaStudyPlanProgramResolver(deps.dbProvider);
 
   const registerStudyPlanUseCase = new RegisterStudyPlanUseCase({
@@ -59,24 +64,57 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     permissionChecker: deps.permissionChecker,
   });
 
+  const registerCourseUseCase = new RegisterCourseUseCase({
+    studyPlanRepository,
+    courseRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new StudyPlanController({
     registerStudyPlanUseCase,
     markStudyPlanCurrentUseCase,
     listStudyPlansUseCase,
   });
 
-  return createStudyPlanRouter({
-    controller,
-    authenticate: deps.authenticate,
-    requirePermission: deps.requirePermission,
+  const courseController = new CourseController({
+    registerCourseUseCase,
   });
+
+  const router = Router();
+  router.use(
+    createStudyPlanRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  );
+  router.use(
+    createCourseRouter({
+      controller: courseController,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  );
+
+  return router;
 }
 
+export * from './domain/entities/course.js';
 export * from './domain/entities/study-plan-status.js';
 export * from './domain/entities/study-plan.js';
+export * from './domain/policies/analyze-course-import.js';
+export * from './domain/policies/course-code.js';
 export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
+export * from './application/course-dto.js';
+export * from './application/import-courses.js';
+export * from './application/import-courses.types.js';
+export * from './application/register-course.js';
+export * from './application/register-course.types.js';
 export * from './application/study-plan-dto.js';
 export * from './application/list-study-plans.js';
 export * from './application/list-study-plans.types.js';
@@ -84,5 +122,7 @@ export * from './application/register-study-plan.js';
 export * from './application/register-study-plan.types.js';
 export * from './application/mark-study-plan-current.js';
 export * from './application/mark-study-plan-current.types.js';
+export * from './infrastructure/http/course.controller.js';
+export * from './infrastructure/http/course.routes.js';
 export * from './infrastructure/http/study-plan.controller.js';
 export * from './infrastructure/http/study-plan.routes.js';

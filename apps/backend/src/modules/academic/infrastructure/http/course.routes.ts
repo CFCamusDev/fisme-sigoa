@@ -1,0 +1,32 @@
+import { courseStudyPlanParamsSchema, registerCourseRequestSchema } from '@sigoa/shared';
+import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { CourseController } from './course.controller.js';
+import type { AcademicRoutePermissionScope } from './study-plan.routes.js';
+
+export interface CourseRouterDependencies {
+  readonly controller: CourseController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: AcademicRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createCourseRouter(deps: CourseRouterDependencies): Router {
+  const router = Router();
+
+  // POST /study-plans/:id/courses (HU-050, T-050-07, RF-050, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/courses',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      params: courseStudyPlanParamsSchema,
+      body: registerCourseRequestSchema,
+    }),
+    deps.controller.registerCourse,
+  );
+
+  return router;
+}
