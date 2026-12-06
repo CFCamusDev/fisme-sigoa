@@ -18,6 +18,7 @@ import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyen
 import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
+import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
@@ -91,6 +92,11 @@ const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
 const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
   id: '/listas-constituyentes',
   path: '/listas-constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMisCursosRoute = AppMisCursosRouteImport.update({
+  id: '/mis-cursos',
+  path: '/mis-cursos',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
@@ -307,6 +314,7 @@ export interface FileRoutesByTo {
   '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/_app/cursos-semestre': typeof AppCursosSemestreRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/_app/mis-cursos': typeof AppMisCursosRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
@@ -392,6 +401,7 @@ export interface FileRouteTypes {
     | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/mis-cursos'
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
@@ -432,6 +442,7 @@ export interface FileRouteTypes {
     | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/mis-cursos'
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/_app/cursos-semestre'
     | '/_app/ejecuciones'
     | '/_app/listas-constituyentes'
+    | '/_app/mis-cursos'
     | '/_app/planes-estudio'
     | '/_app/plantillas'
     | '/_app/resoluciones'
@@ -577,6 +589,13 @@ declare module '@tanstack/react-router' {
       path: '/listas-constituyentes'
       fullPath: '/listas-constituyentes'
       preLoaderRoute: typeof AppListasConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mis-cursos': {
+      id: '/_app/mis-cursos'
+      path: '/mis-cursos'
+      fullPath: '/mis-cursos'
+      preLoaderRoute: typeof AppMisCursosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/planes-estudio': {
@@ -806,6 +825,7 @@ interface AppRouteChildren {
   AppCursosSemestreRoute: typeof AppCursosSemestreRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
+  AppMisCursosRoute: typeof AppMisCursosRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
@@ -841,6 +861,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCursosSemestreRoute: AppCursosSemestreRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
+  AppMisCursosRoute: AppMisCursosRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
