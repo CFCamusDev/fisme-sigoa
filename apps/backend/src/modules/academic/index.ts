@@ -153,6 +153,8 @@ export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
 export * from './application/list-courses.js';
 export * from './application/list-courses.types.js';
+export * from './application/list-my-courses.js';
+export * from './application/list-my-courses.types.js';
 export * from './application/open-course-offering.js';
 export * from './application/open-course-offering.types.js';
 export * from './application/register-course.js';
