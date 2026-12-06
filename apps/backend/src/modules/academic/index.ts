@@ -2,12 +2,14 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
+import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
 import { CourseController } from './infrastructure/http/course.controller.js';
 import { createCourseRouter } from './infrastructure/http/course.routes.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
@@ -80,6 +82,18 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     permissionChecker: deps.permissionChecker,
   });
 
+  const courseFileReader = new ExcelJsCourseImportFileReader();
+
+  const importCoursesUseCase = new ImportCoursesUseCase({
+    studyPlanRepository,
+    courseRepository,
+    fileReader: courseFileReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new StudyPlanController({
     registerStudyPlanUseCase,
     markStudyPlanCurrentUseCase,
@@ -89,6 +103,7 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
   const courseController = new CourseController({
     registerCourseUseCase,
     listCoursesUseCase,
+    importCoursesUseCase,
   });
 
   const router = Router();

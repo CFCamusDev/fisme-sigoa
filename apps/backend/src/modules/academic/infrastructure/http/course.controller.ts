@@ -1,23 +1,32 @@
-import type { CourseListQuery, CourseStudyPlanParams, RegisterCourseRequest } from '@sigoa/shared';
+import type {
+  CourseImportQuery,
+  CourseListQuery,
+  CourseStudyPlanParams,
+  RegisterCourseRequest,
+} from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { ImportCoursesUseCase } from '../../application/import-courses.js';
 import type { ListCoursesUseCase } from '../../application/list-courses.js';
 import type { RegisterCourseUseCase } from '../../application/register-course.js';
 
 export interface CourseControllerDependencies {
   readonly registerCourseUseCase: RegisterCourseUseCase;
   readonly listCoursesUseCase: ListCoursesUseCase;
+  readonly importCoursesUseCase: ImportCoursesUseCase;
 }
 
 /** Controlador HTTP para cursos de un plan de estudios (HU-050, RF-050). */
 export class CourseController {
   private readonly registerCourseUseCase: RegisterCourseUseCase;
   private readonly listCoursesUseCase: ListCoursesUseCase;
+  private readonly importCoursesUseCase: ImportCoursesUseCase;
 
   constructor(deps: CourseControllerDependencies) {
     this.registerCourseUseCase = deps.registerCourseUseCase;
     this.listCoursesUseCase = deps.listCoursesUseCase;
+    this.importCoursesUseCase = deps.importCoursesUseCase;
   }
 
   listCourses: RequestHandler = async (req, res, next) => {
@@ -51,6 +60,28 @@ export class CourseController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  importCourses: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params, query } = getValidated<unknown, CourseStudyPlanParams, CourseImportQuery>(
+        res,
+      );
+
+      const response = await this.importCoursesUseCase.execute({
+        studyPlanId: params.id,
+        mode: query.mode,
+        buffer: req.body as Buffer,
+        actorId,
+        ip,
+      });
+
+      const statusCode = query.mode === 'confirm' ? 201 : 200;
+      res.setHeader('Cache-Control', 'no-store').status(statusCode).json(response);
     } catch (error) {
       next(error);
     }

@@ -1,11 +1,15 @@
 import {
+  COURSE_IMPORT_MAX_FILE_BYTES,
+  COURSE_IMPORT_XLSX_MIME,
+  courseImportQuerySchema,
   courseListQuerySchema,
   courseStudyPlanParamsSchema,
   registerCourseRequestSchema,
 } from '@sigoa/shared';
-import { Router, type RequestHandler } from 'express';
+import express, { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { CourseController } from './course.controller.js';
+import { requireExcelBody } from './require-excel-body.js';
 import type { AcademicRoutePermissionScope } from './study-plan.routes.js';
 
 export interface CourseRouterDependencies {
@@ -42,6 +46,23 @@ export function createCourseRouter(deps: CourseRouterDependencies): Router {
       body: registerCourseRequestSchema,
     }),
     deps.controller.registerCourse,
+  );
+
+  // POST /study-plans/:id/courses/import?mode=preview|confirm (HU-050, T-050-08, RF-050, RS-074)
+  router.post(
+    '/:id/courses/import',
+    deps.authenticate,
+    deps.requirePermission('academico.importar', 'GLOBAL'),
+    express.raw({
+      type: COURSE_IMPORT_XLSX_MIME,
+      limit: COURSE_IMPORT_MAX_FILE_BYTES,
+    }),
+    requireExcelBody,
+    validateRequest({
+      params: courseStudyPlanParamsSchema,
+      query: courseImportQuerySchema,
+    }),
+    deps.controller.importCourses,
   );
 
   return router;
