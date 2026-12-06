@@ -97,7 +97,7 @@ export class PrismaCourseRepository implements CourseRepository {
       return rows.map(mapPrismaCourseRowToDomain);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new CourseCodeAlreadyExistsError(inputs[0].code);
+        throw new CourseCodeAlreadyExistsError(inputs[0]?.code ?? '');
       }
       throw error;
     }
