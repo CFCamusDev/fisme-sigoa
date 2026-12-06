@@ -105,8 +105,8 @@ export function CourseOfferingsPage() {
             <Button
               type="button"
               disabled={!activeSemesterId}
-              onClick={() => {
-                remember();
+              onClick={(event) => {
+                remember(event.currentTarget);
                 setOpenError(null);
                 setOpenDialog(true);
               }}
@@ -125,7 +125,7 @@ export function CourseOfferingsPage() {
       )}
 
       {semestersQuery.isPending ? (
-        <LoadingState label="Cargando semestres..." />
+        <LoadingState message="Cargando semestres..." />
       ) : semestersQuery.isError ? (
         <ErrorState
           title="No se pudieron cargar los semestres"
@@ -136,7 +136,7 @@ export function CourseOfferingsPage() {
         />
       ) : semesters.length === 0 ? (
         <EmptyState
-          icon={BookOpen}
+          icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
           title="Aún no hay semestres registrados"
           description="Registra primero un semestre en Configuración para poder abrir cursos."
         />
@@ -163,7 +163,7 @@ export function CourseOfferingsPage() {
           </div>
 
           {offeringsQuery.isPending ? (
-            <LoadingState label="Cargando cursos abiertos..." />
+            <LoadingState message="Cargando cursos abiertos..." />
           ) : offeringsQuery.isError ? (
             <ErrorState
               title="No se pudieron cargar los cursos del semestre"
@@ -174,7 +174,7 @@ export function CourseOfferingsPage() {
             />
           ) : offeringsQuery.data.items.length === 0 ? (
             <EmptyState
-              icon={BookOpen}
+              icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
               title="Aún no hay cursos abiertos en este semestre"
               description="Abre un curso del plan de estudios vigente para empezar a asignar docentes."
             />
@@ -184,7 +184,9 @@ export function CourseOfferingsPage() {
               semesterCode={activeSemester?.code}
               onPageChange={setPage}
               onAssignTeacher={(offering) => {
-                remember();
+                remember(
+                  document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                );
                 setAssignError(null);
                 setAssignTarget(offering);
               }}

@@ -19,7 +19,7 @@ export function MyCoursesPage() {
       />
 
       {myCoursesQuery.isPending ? (
-        <LoadingState label="Cargando tus cursos..." />
+        <LoadingState message="Cargando tus cursos..." />
       ) : myCoursesQuery.isError ? (
         <ErrorState
           title="No se pudieron cargar tus cursos"
@@ -30,7 +30,7 @@ export function MyCoursesPage() {
         />
       ) : myCoursesQuery.data.items.length === 0 ? (
         <EmptyState
-          icon={BookOpen}
+          icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
           title="Aún no tienes cursos asignados"
           description="Cuando te asignen un curso en el semestre aparecerá aquí."
         />
