@@ -1,0 +1,35 @@
+import { openCourseOfferingRequestSchema } from '@sigoa/shared';
+import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { CourseOfferingController } from './course-offering.controller.js';
+import type { AcademicRoutePermissionScope } from './study-plan.routes.js';
+
+export interface CourseOfferingRouterDependencies {
+  readonly controller: CourseOfferingController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: AcademicRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createCourseOfferingsRouter(deps: CourseOfferingRouterDependencies): Router {
+  const router = Router();
+
+  // POST /course-offerings (HU-051, T-051-07, RF-051, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      body: openCourseOfferingRequestSchema,
+    }),
+    deps.controller.openCourseOffering,
+  );
+
+  return router;
+}
+
+export function createMyCoursesRouter(_deps: CourseOfferingRouterDependencies): Router {
+  return Router();
+}

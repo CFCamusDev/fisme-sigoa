@@ -7,11 +7,17 @@ import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
+import { OpenCourseOfferingUseCase } from './application/open-course-offering.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
 import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
 import { ExcelJsCourseImportTemplateBuilder } from './infrastructure/excel/exceljs-course-import-template-builder.js';
+import { CourseOfferingController } from './infrastructure/http/course-offering.controller.js';
+import {
+  createCourseOfferingsRouter,
+  createMyCoursesRouter,
+} from './infrastructure/http/course-offering.routes.js';
 import { CourseController } from './infrastructure/http/course.controller.js';
 import { createCourseRouter } from './infrastructure/http/course.routes.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
@@ -19,9 +25,12 @@ import {
   createStudyPlanRouter,
   type AcademicRoutePermissionScope,
 } from './infrastructure/http/study-plan.routes.js';
+import { PrismaCourseOfferingRepository } from './infrastructure/prisma/prisma-course-offering-repository.js';
 import { PrismaCourseRepository } from './infrastructure/prisma/prisma-course-repository.js';
+import { PrismaSemesterReader } from './infrastructure/prisma/prisma-semester-reader.js';
 import { PrismaStudyPlanProgramResolver } from './infrastructure/prisma/prisma-study-plan-program-resolver.js';
 import { PrismaStudyPlanRepository } from './infrastructure/prisma/prisma-study-plan-repository.js';
+import { PrismaTeacherDirectory } from './infrastructure/prisma/prisma-teacher-directory.js';
 
 export interface AcademicModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -134,6 +143,55 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
   return router;
 }
 
+export interface CourseOfferingModuleRouters {
+  readonly courseOfferingsRouter: Router;
+  readonly myCoursesRouter: Router;
+}
+
+export function createCourseOfferingModule(
+  deps?: AcademicModuleDependencies,
+): CourseOfferingModuleRouters {
+  if (!deps) {
+    return {
+      courseOfferingsRouter: Router(),
+      myCoursesRouter: Router(),
+    };
+  }
+
+  const courseRepository = new PrismaCourseRepository(deps.dbProvider);
+  const semesterReader = new PrismaSemesterReader(deps.dbProvider);
+  const teacherDirectory = new PrismaTeacherDirectory(deps.dbProvider);
+  const courseOfferingRepository = new PrismaCourseOfferingRepository(deps.dbProvider);
+
+  const openCourseOfferingUseCase = new OpenCourseOfferingUseCase({
+    courseRepository,
+    semesterReader,
+    teacherDirectory,
+    courseOfferingRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
+  const controller = new CourseOfferingController({
+    openCourseOfferingUseCase,
+  });
+
+  return {
+    courseOfferingsRouter: createCourseOfferingsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    myCoursesRouter: createMyCoursesRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  };
+}
+
 export * from './domain/entities/course-offering.js';
 export * from './domain/entities/course.js';
 export * from './domain/entities/study-plan-status.js';
@@ -166,6 +224,8 @@ export * from './application/register-study-plan.js';
 export * from './application/register-study-plan.types.js';
 export * from './application/mark-study-plan-current.js';
 export * from './application/mark-study-plan-current.types.js';
+export * from './infrastructure/http/course-offering.controller.js';
+export * from './infrastructure/http/course-offering.routes.js';
 export * from './infrastructure/http/course.controller.js';
 export * from './infrastructure/http/course.routes.js';
 export * from './infrastructure/http/study-plan.controller.js';
