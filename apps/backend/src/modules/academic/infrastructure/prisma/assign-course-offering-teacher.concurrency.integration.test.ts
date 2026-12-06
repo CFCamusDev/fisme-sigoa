@@ -7,6 +7,8 @@ import {
   createCourseOfferingFixture,
   createTeacherFixture,
 } from '../../../../test/factories/course-offerings.js';
+import { createCourseFixture } from '../../../../test/factories/courses.js';
+import { createSemesterFixture } from '../../../../test/factories/semesters.js';
 import { AssignCourseOfferingTeacherUseCase } from '../../application/assign-course-offering-teacher.js';
 import type { StudyPlanPermissionChecker } from '../../domain/ports/study-plan-permission-checker.js';
 import { PrismaCourseOfferingRepository } from './prisma-course-offering-repository.js';
@@ -31,6 +33,8 @@ describe('AssignCourseOfferingTeacherUseCase concurrency (PostgreSQL real)', () 
   it('chains the audit before and after under simultaneous reassignments', async () => {
     const teacherA = await createTeacherFixture(prisma, { names: 'Docente A' });
     const teacherB = await createTeacherFixture(prisma, { names: 'Docente B' });
+    const { courseId } = await createCourseFixture(prisma);
+    const { semesterId } = await createSemesterFixture(prisma);
 
     const useCase = new AssignCourseOfferingTeacherUseCase({
       courseOfferingRepository: new PrismaCourseOfferingRepository(uow),
@@ -42,6 +46,8 @@ describe('AssignCourseOfferingTeacherUseCase concurrency (PostgreSQL real)', () 
 
     for (let round = 0; round < 3; round += 1) {
       const { courseOfferingId } = await createCourseOfferingFixture(prisma, {
+        courseId,
+        semesterId,
         group: `R${round + 1}`,
         teacherId: null,
       });
@@ -73,7 +79,7 @@ describe('AssignCourseOfferingTeacherUseCase concurrency (PostgreSQL real)', () 
           entity: 'CourseOffering',
           entityId: courseOfferingId,
         },
-        orderBy: [{ timestamp: 'asc' }, { id: 'asc' }],
+        orderBy: [{ sequence: 'asc' }],
         select: { before: true, after: true },
       });
 
