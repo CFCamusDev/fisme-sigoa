@@ -1,7 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders } from '@/test/render';
 import { OpenCourseOfferingForm } from './open-course-offering-form';
 
 const COURSES = [
@@ -25,7 +24,7 @@ describe('OpenCourseOfferingForm', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
-    renderWithProviders(
+    render(
       <OpenCourseOfferingForm
         semesterId="sem-1"
         courses={COURSES}
@@ -52,7 +51,7 @@ describe('OpenCourseOfferingForm', () => {
   });
 
   it('shows warning when there is no current study plan', () => {
-    renderWithProviders(
+    render(
       <OpenCourseOfferingForm
         semesterId="sem-1"
         courses={[]}

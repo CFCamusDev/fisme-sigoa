@@ -1,7 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithProviders } from '@/test/render';
 import { AssignTeacherForm } from './assign-teacher-form';
 
 const OFFERING = {
@@ -29,7 +28,7 @@ describe('AssignTeacherForm', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
 
-    renderWithProviders(
+    render(
       <AssignTeacherForm
         offering={OFFERING}
         teachers={TEACHERS}
