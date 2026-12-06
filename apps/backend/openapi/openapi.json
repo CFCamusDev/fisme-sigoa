@@ -15815,6 +15815,455 @@
           }
         }
       }
+    },
+    "/course-offerings": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar cursos abiertos de un semestre",
+        "description": "Lista de forma paginada los cursos abiertos en un semestre específico, ordenados por código de curso y grupo (HU-051, INC-1, RF-051).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "semesterId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de cursos del semestre.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourseOfferingListResponse" },
+                "example": {
+                  "items": [
+                    {
+                      "id": "off_cuid_01",
+                      "course": {
+                        "id": "course_cuid_01",
+                        "code": "SI-301",
+                        "name": "Gobierno de TI",
+                        "cycle": 6,
+                        "credits": 4
+                      },
+                      "semester": { "id": "sem_cuid_01", "code": "2026-II" },
+                      "group": "A",
+                      "teacher": { "id": "usr_cuid_01", "fullName": "Ana Torres" },
+                      "updatedAt": "2026-08-01T10:00:00.000Z"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.ver con alcance GLOBAL.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Abrir un curso en el semestre",
+        "description": "Abre un curso del plan en un semestre específico con grupo normalizado y docente opcional en una sola transacción auditada (HU-051, RF-051, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpenCourseOfferingRequest" },
+              "example": {
+                "courseId": "course_cuid_01",
+                "semesterId": "sem_cuid_01",
+                "group": "A",
+                "teacherId": "usr_cuid_01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Curso del semestre abierto correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourseOffering" },
+                "example": {
+                  "id": "off_cuid_01",
+                  "course": {
+                    "id": "course_cuid_01",
+                    "code": "SI-301",
+                    "name": "Gobierno de TI",
+                    "cycle": 6,
+                    "credits": 4
+                  },
+                  "semester": { "id": "sem_cuid_01", "code": "2026-II" },
+                  "group": "A",
+                  "teacher": { "id": "usr_cuid_01", "fullName": "Ana Torres" },
+                  "updatedAt": "2026-08-01T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso o semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe una apertura para ese curso, semestre y grupo.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "422": {
+            "description": "El usuario seleccionado no es un docente activo.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/course-offerings/{id}/teacher": {
+      "patch": {
+        "tags": ["Academic"],
+        "summary": "Asignar o reasignar docente a un curso del semestre",
+        "description": "Asigna o reasigna el docente responsable de un curso abierto bajo bloqueo de fila y auditoría de estado anterior y nuevo (HU-051, RF-051, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AssignTeacherRequest" },
+              "example": {
+                "teacherId": "usr_cuid_01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Docente asignado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourseOffering" },
+                "example": {
+                  "id": "off_cuid_01",
+                  "course": {
+                    "id": "course_cuid_01",
+                    "code": "SI-301",
+                    "name": "Gobierno de TI",
+                    "cycle": 6,
+                    "credits": 4
+                  },
+                  "semester": { "id": "sem_cuid_01", "code": "2026-II" },
+                  "group": "A",
+                  "teacher": { "id": "usr_cuid_01", "fullName": "Ana Torres" },
+                  "updatedAt": "2026-08-01T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros o cuerpo inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso del semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "422": {
+            "description": "El usuario seleccionado no es un docente activo.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/course-offerings/teachers": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar docentes asignables",
+        "description": "Lista los usuarios activos con rol TEACHER para asignación de cursos, exponiendo únicamente id y fullName (HU-051, INC-2, Ley N° 29733).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de docentes asignables.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AssignableTeacherListResponse" },
+                "example": {
+                  "items": [{ "id": "usr_cuid_01", "fullName": "Ana Torres" }],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/my-courses": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar cursos asignados al actor autenticado",
+        "description": "Lista los cursos del semestre asignados al docente autenticado (alcance PROPIO, RS-011), sin parámetro de usuario para prevenir IDOR (HU-051, RF-051).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "semesterId",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de cursos del docente autenticado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourseOfferingListResponse" },
+                "example": {
+                  "items": [
+                    {
+                      "id": "off_cuid_01",
+                      "course": {
+                        "id": "course_cuid_01",
+                        "code": "SI-301",
+                        "name": "Gobierno de TI",
+                        "cycle": 6,
+                        "credits": 4
+                      },
+                      "semester": { "id": "sem_cuid_01", "code": "2026-II" },
+                      "group": "A",
+                      "teacher": { "id": "usr_cuid_01", "fullName": "Ana Torres" },
+                      "updatedAt": "2026-08-01T10:00:00.000Z"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.ver.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21576,6 +22025,103 @@
           "validCount": { "type": "integer", "minimum": 0 },
           "invalidCount": { "type": "integer", "minimum": 0 },
           "importedCount": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "OpenCourseOfferingRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["courseId", "semesterId"],
+        "properties": {
+          "courseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "semesterId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10,
+            "pattern": "^[A-Za-z0-9]+$"
+          },
+          "teacherId": { "type": ["string", "null"], "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "AssignTeacherRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["teacherId"],
+        "properties": {
+          "teacherId": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "AssignableTeacher": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "fullName"],
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" }
+        }
+      },
+      "AssignableTeacherListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "total", "page", "pageSize"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AssignableTeacher" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "CourseOfferingCourseSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code", "name", "cycle", "credits"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "cycle": { "type": "integer" },
+          "credits": { "type": "integer" }
+        }
+      },
+      "CourseOfferingSemesterSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" }
+        }
+      },
+      "CourseOffering": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "course", "semester", "group", "teacher", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "course": { "$ref": "#/components/schemas/CourseOfferingCourseSummary" },
+          "semester": { "$ref": "#/components/schemas/CourseOfferingSemesterSummary" },
+          "group": { "type": "string" },
+          "teacher": {
+            "oneOf": [{ "$ref": "#/components/schemas/AssignableTeacher" }, { "type": "null" }]
+          },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CourseOfferingListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "total", "page", "pageSize"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CourseOffering" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1 }
         }
       }
     },
