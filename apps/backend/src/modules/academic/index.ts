@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
@@ -73,6 +74,12 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     clock: deps.clock,
   });
 
+  const listCoursesUseCase = new ListCoursesUseCase({
+    studyPlanRepository,
+    courseRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new StudyPlanController({
     registerStudyPlanUseCase,
     markStudyPlanCurrentUseCase,
@@ -81,6 +88,7 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
 
   const courseController = new CourseController({
     registerCourseUseCase,
+    listCoursesUseCase,
   });
 
   const router = Router();
@@ -113,6 +121,8 @@ export * from './domain/ports/index.js';
 export * from './application/course-dto.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
+export * from './application/list-courses.js';
+export * from './application/list-courses.types.js';
 export * from './application/register-course.js';
 export * from './application/register-course.types.js';
 export * from './application/study-plan-dto.js';

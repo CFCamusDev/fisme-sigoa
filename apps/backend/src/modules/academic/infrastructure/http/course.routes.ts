@@ -1,4 +1,8 @@
-import { courseStudyPlanParamsSchema, registerCourseRequestSchema } from '@sigoa/shared';
+import {
+  courseListQuerySchema,
+  courseStudyPlanParamsSchema,
+  registerCourseRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { CourseController } from './course.controller.js';
@@ -15,6 +19,18 @@ export interface CourseRouterDependencies {
 
 export function createCourseRouter(deps: CourseRouterDependencies): Router {
   const router = Router();
+
+  // GET /study-plans/:id/courses (HU-050, INC-1, RF-050, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/courses',
+    deps.authenticate,
+    deps.requirePermission('academico.ver', 'GLOBAL'),
+    validateRequest({
+      params: courseStudyPlanParamsSchema,
+      query: courseListQuerySchema,
+    }),
+    deps.controller.listCourses,
+  );
 
   // POST /study-plans/:id/courses (HU-050, T-050-07, RF-050, RS-002, RS-020, RNF-008, RNF-009)
   router.post(
