@@ -141,7 +141,9 @@ describe('course API client', () => {
     const byteLength =
       result.blob instanceof Blob
         ? result.blob.size
-        : (result.blob as unknown as Uint8Array).byteLength;
+        : typeof result.blob === 'string'
+          ? (result.blob as string).length
+          : (result.blob as unknown as Uint8Array).byteLength;
     expect(byteLength).toBe(4);
   });
 });
