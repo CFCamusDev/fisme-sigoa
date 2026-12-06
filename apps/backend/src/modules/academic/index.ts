@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
@@ -10,6 +11,7 @@ import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
 import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
+import { ExcelJsCourseImportTemplateBuilder } from './infrastructure/excel/exceljs-course-import-template-builder.js';
 import { CourseController } from './infrastructure/http/course.controller.js';
 import { createCourseRouter } from './infrastructure/http/course.routes.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
@@ -83,6 +85,7 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
   });
 
   const courseFileReader = new ExcelJsCourseImportFileReader();
+  const courseTemplateBuilder = new ExcelJsCourseImportTemplateBuilder();
 
   const importCoursesUseCase = new ImportCoursesUseCase({
     studyPlanRepository,
@@ -92,6 +95,11 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
     clock: deps.clock,
+  });
+
+  const downloadCourseImportTemplateUseCase = new DownloadCourseImportTemplateUseCase({
+    templateBuilder: courseTemplateBuilder,
+    permissionChecker: deps.permissionChecker,
   });
 
   const controller = new StudyPlanController({
@@ -104,6 +112,7 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
     registerCourseUseCase,
     listCoursesUseCase,
     importCoursesUseCase,
+    downloadCourseImportTemplateUseCase,
   });
 
   const router = Router();
@@ -134,6 +143,7 @@ export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
 export * from './application/course-dto.js';
+export * from './application/download-course-import-template.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
 export * from './application/list-courses.js';

@@ -7,6 +7,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { DownloadCourseImportTemplateUseCase } from '../../application/download-course-import-template.js';
 import type { ImportCoursesUseCase } from '../../application/import-courses.js';
 import type { ListCoursesUseCase } from '../../application/list-courses.js';
 import type { RegisterCourseUseCase } from '../../application/register-course.js';
@@ -15,6 +16,7 @@ export interface CourseControllerDependencies {
   readonly registerCourseUseCase: RegisterCourseUseCase;
   readonly listCoursesUseCase: ListCoursesUseCase;
   readonly importCoursesUseCase: ImportCoursesUseCase;
+  readonly downloadCourseImportTemplateUseCase: DownloadCourseImportTemplateUseCase;
 }
 
 /** Controlador HTTP para cursos de un plan de estudios (HU-050, RF-050). */
@@ -22,11 +24,13 @@ export class CourseController {
   private readonly registerCourseUseCase: RegisterCourseUseCase;
   private readonly listCoursesUseCase: ListCoursesUseCase;
   private readonly importCoursesUseCase: ImportCoursesUseCase;
+  private readonly downloadCourseImportTemplateUseCase: DownloadCourseImportTemplateUseCase;
 
   constructor(deps: CourseControllerDependencies) {
     this.registerCourseUseCase = deps.registerCourseUseCase;
     this.listCoursesUseCase = deps.listCoursesUseCase;
     this.importCoursesUseCase = deps.importCoursesUseCase;
+    this.downloadCourseImportTemplateUseCase = deps.downloadCourseImportTemplateUseCase;
   }
 
   listCourses: RequestHandler = async (req, res, next) => {
@@ -82,6 +86,23 @@ export class CourseController {
 
       const statusCode = query.mode === 'confirm' ? 201 : 200;
       res.setHeader('Cache-Control', 'no-store').status(statusCode).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  downloadImportTemplate: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+
+      const result = await this.downloadCourseImportTemplateUseCase.execute({ actorId });
+
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .setHeader('Content-Type', result.mimeType)
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .status(200)
+        .send(result.buffer);
     } catch (error) {
       next(error);
     }

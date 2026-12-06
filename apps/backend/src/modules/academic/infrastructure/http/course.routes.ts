@@ -24,6 +24,14 @@ export interface CourseRouterDependencies {
 export function createCourseRouter(deps: CourseRouterDependencies): Router {
   const router = Router();
 
+  // GET /study-plans/courses/excel-template (HU-050, INC-2, RS-074)
+  router.get(
+    '/courses/excel-template',
+    deps.authenticate,
+    deps.requirePermission('academico.importar', 'GLOBAL'),
+    deps.controller.downloadImportTemplate,
+  );
+
   // GET /study-plans/:id/courses (HU-050, INC-1, RF-050, RS-002, RNF-008, RNF-009)
   router.get(
     '/:id/courses',
