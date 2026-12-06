@@ -1361,9 +1361,29 @@ model StudyPlan {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+  program Program  @relation(fields: [programId], references: [id], onDelete: Restrict)
+  courses Course[]
 
   @@unique([programId, curriculumNumber, version])
   @@index([programId, status])
   @@map("study_plans")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  studyPlanId String
+  cycle       Int
+  code        String
+  name        String
+  credits     Int
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  studyPlan StudyPlan @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+
+  @@unique([studyPlanId, code])
+  @@index([studyPlanId, cycle])
+  @@map("courses")
 }
