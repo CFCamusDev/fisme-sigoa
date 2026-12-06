@@ -203,7 +203,7 @@ describe('POST /study-plans/:id/courses/import (PostgreSQL real, HU-050, T-050-1
       method: 'post',
       path: '/study-plans/sp-1/courses/import?mode=preview',
       authHeader: `Bearer ${unauthorized.token}`,
-      actorId: unauthorized.userId,
+      actorId: unauthorized.user.id,
       expectedPermission: 'academico.importar',
     });
   }, 5_000);

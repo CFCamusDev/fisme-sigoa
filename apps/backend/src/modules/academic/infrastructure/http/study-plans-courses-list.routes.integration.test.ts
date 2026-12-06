@@ -132,7 +132,7 @@ describe('GET /study-plans/:id/courses (PostgreSQL real, HU-050, INC-1)', () => 
       method: 'get',
       path: '/study-plans/sp-1/courses',
       authHeader: `Bearer ${unauthorized.token}`,
-      actorId: unauthorized.userId,
+      actorId: unauthorized.user.id,
       expectedPermission: 'academico.ver',
     });
   }, 5_000);

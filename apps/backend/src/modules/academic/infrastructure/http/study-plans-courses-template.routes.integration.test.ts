@@ -80,7 +80,7 @@ describe('GET /study-plans/courses/excel-template (PostgreSQL real, HU-050, INC-
       method: 'get',
       path: '/study-plans/courses/excel-template',
       authHeader: `Bearer ${unauthorized.token}`,
-      actorId: unauthorized.userId,
+      actorId: unauthorized.user.id,
       expectedPermission: 'academico.importar',
     });
   }, 5_000);

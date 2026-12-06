@@ -183,7 +183,7 @@ describe('POST /study-plans/:id/courses (PostgreSQL real, HU-050, T-050-16)', ()
       method: 'post',
       path: '/study-plans/sp-1/courses',
       authHeader: `Bearer ${unauthorized.token}`,
-      actorId: unauthorized.userId,
+      actorId: unauthorized.user.id,
       expectedPermission: 'academico.editar',
       body: { cycle: 1, code: 'SI-101', name: 'Algoritmos', credits: 4 },
     });
