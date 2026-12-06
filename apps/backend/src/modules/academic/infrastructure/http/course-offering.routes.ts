@@ -1,4 +1,8 @@
-import { openCourseOfferingRequestSchema } from '@sigoa/shared';
+import {
+  assignTeacherRequestSchema,
+  courseOfferingParamsSchema,
+  openCourseOfferingRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { CourseOfferingController } from './course-offering.controller.js';
@@ -25,6 +29,18 @@ export function createCourseOfferingsRouter(deps: CourseOfferingRouterDependenci
       body: openCourseOfferingRequestSchema,
     }),
     deps.controller.openCourseOffering,
+  );
+
+  // PATCH /course-offerings/:id/teacher (HU-051, T-051-08, RF-051, RS-002, RS-020, RNF-008, RNF-009)
+  router.patch(
+    '/:id/teacher',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      params: courseOfferingParamsSchema,
+      body: assignTeacherRequestSchema,
+    }),
+    deps.controller.assignTeacher,
   );
 
   return router;

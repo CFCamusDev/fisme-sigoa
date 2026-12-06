@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { AssignCourseOfferingTeacherUseCase } from './application/assign-course-offering-teacher.js';
 import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
@@ -174,8 +175,18 @@ export function createCourseOfferingModule(
     clock: deps.clock,
   });
 
+  const assignCourseOfferingTeacherUseCase = new AssignCourseOfferingTeacherUseCase({
+    courseOfferingRepository,
+    teacherDirectory,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+
   const controller = new CourseOfferingController({
     openCourseOfferingUseCase,
+    assignCourseOfferingTeacherUseCase,
   });
 
   return {
