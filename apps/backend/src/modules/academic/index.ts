@@ -144,6 +144,8 @@ export * from './domain/policies/offering-group.js';
 export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
+export * from './application/assign-course-offering-teacher.js';
+export * from './application/assign-course-offering-teacher.types.js';
 export * from './application/course-dto.js';
 export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
