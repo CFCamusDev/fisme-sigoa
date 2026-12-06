@@ -134,20 +134,25 @@ export function createAcademicModule(deps?: AcademicModuleDependencies): Router 
   return router;
 }
 
+export * from './domain/entities/course-offering.js';
 export * from './domain/entities/course.js';
 export * from './domain/entities/study-plan-status.js';
 export * from './domain/entities/study-plan.js';
 export * from './domain/policies/analyze-course-import.js';
 export * from './domain/policies/course-code.js';
+export * from './domain/policies/offering-group.js';
 export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
 export * from './application/course-dto.js';
+export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
 export * from './application/list-courses.js';
 export * from './application/list-courses.types.js';
+export * from './application/open-course-offering.js';
+export * from './application/open-course-offering.types.js';
 export * from './application/register-course.js';
 export * from './application/register-course.types.js';
 export * from './application/study-plan-dto.js';
