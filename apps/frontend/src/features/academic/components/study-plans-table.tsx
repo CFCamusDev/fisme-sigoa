@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import type { StudyPlanDto, StudyPlanListResponse } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -50,11 +51,9 @@ export function StudyPlansTable({
               <th scope="col" className="py-2 pr-4 font-medium">
                 Registrado
               </th>
-              <Can permission="academico.editar">
-                <th scope="col" className="py-2 text-right font-medium">
-                  Acciones
-                </th>
-              </Can>
+              <th scope="col" className="py-2 text-right font-medium">
+                Acciones
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -68,24 +67,35 @@ export function StudyPlansTable({
                   <StatusBadge status={plan.status} />
                 </td>
                 <td className="py-3 pr-4 text-muted-foreground">{formatDate(plan.createdAt)}</td>
-                <Can permission="academico.editar">
-                  <td className="py-3 text-right">
-                    {plan.status === 'HISTORICAL' ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={isPromotingId === plan.id}
-                        aria-label={`Marcar como vigente el currículo ${plan.curriculumNumber} versión ${plan.version}`}
-                        onClick={() => onRequestMarkCurrent(plan)}
+                <td className="py-3 text-right">
+                  <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <Link
+                        to="/planes-estudio/$planId/cursos"
+                        params={{ planId: plan.id }}
+                        aria-label={`Ver cursos del currículo ${plan.curriculumNumber} versión ${plan.version}`}
                       >
-                        {isPromotingId === plan.id ? 'Marcando…' : 'Marcar como vigente'}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Vigente actual</span>
-                    )}
-                  </td>
-                </Can>
+                        Ver cursos
+                      </Link>
+                    </Button>
+                    <Can permission="academico.editar">
+                      {plan.status === 'HISTORICAL' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isPromotingId === plan.id}
+                          aria-label={`Marcar como vigente el currículo ${plan.curriculumNumber} versión ${plan.version}`}
+                          onClick={() => onRequestMarkCurrent(plan)}
+                        >
+                          {isPromotingId === plan.id ? 'Marcando…' : 'Marcar como vigente'}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Vigente actual</span>
+                      )}
+                    </Can>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
