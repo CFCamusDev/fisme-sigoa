@@ -1,5 +1,6 @@
 import {
   assignTeacherRequestSchema,
+  courseOfferingListQuerySchema,
   courseOfferingParamsSchema,
   myCoursesQuerySchema,
   openCourseOfferingRequestSchema,
@@ -20,6 +21,17 @@ export interface CourseOfferingRouterDependencies {
 
 export function createCourseOfferingsRouter(deps: CourseOfferingRouterDependencies): Router {
   const router = Router();
+
+  // GET /course-offerings (HU-051, INC-1, RF-051, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('academico.ver', 'GLOBAL'),
+    validateRequest({
+      query: courseOfferingListQuerySchema,
+    }),
+    deps.controller.listCourseOfferings,
+  );
 
   // POST /course-offerings (HU-051, T-051-07, RF-051, RS-002, RS-020, RNF-008, RNF-009)
   router.post(

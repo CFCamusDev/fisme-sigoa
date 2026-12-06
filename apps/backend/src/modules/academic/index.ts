@@ -5,6 +5,7 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { AssignCourseOfferingTeacherUseCase } from './application/assign-course-offering-teacher.js';
 import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
+import { ListCourseOfferingsUseCase } from './application/list-course-offerings.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
 import { ListMyCoursesUseCase } from './application/list-my-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
@@ -190,10 +191,17 @@ export function createCourseOfferingModule(
     permissionChecker: deps.permissionChecker,
   });
 
+  const listCourseOfferingsUseCase = new ListCourseOfferingsUseCase({
+    courseOfferingRepository,
+    semesterReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new CourseOfferingController({
     openCourseOfferingUseCase,
     assignCourseOfferingTeacherUseCase,
     listMyCoursesUseCase,
+    listCourseOfferingsUseCase,
   });
 
   return {
@@ -227,6 +235,10 @@ export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
+export * from './application/list-assignable-teachers.js';
+export * from './application/list-assignable-teachers.types.js';
+export * from './application/list-course-offerings.js';
+export * from './application/list-course-offerings.types.js';
 export * from './application/list-courses.js';
 export * from './application/list-courses.types.js';
 export * from './application/list-my-courses.js';
