@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
   BookMarked,
+  BookOpen,
   Building2,
   CalendarClock,
   CalendarRange,
@@ -191,6 +192,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/cursos-semestre',
         icon: CalendarRange,
         permission: 'academico.ver',
+      },
+      {
+        title: 'Mis cursos',
+        href: '/mis-cursos',
+        icon: BookOpen,
+        permission: 'academico.ver',
+        scope: 'OWN',
       },
     ],
   },

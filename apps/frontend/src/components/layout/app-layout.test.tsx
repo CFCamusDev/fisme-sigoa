@@ -572,9 +572,10 @@ describe('AppLayout Component', () => {
 
     expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Cursos del semestre/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mis cursos/i })).toHaveAttribute('href', '/mis-cursos');
   });
 
-  it('renders the Cursos del semestre link with academico.ver GLOBAL', async () => {
+  it('renders the Cursos del semestre and Mis cursos links with academico.ver GLOBAL', async () => {
     renderWithProviders(
       <AppLayout>
         <p>Dashboard</p>
@@ -582,8 +583,9 @@ describe('AppLayout Component', () => {
       { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
     );
 
-    const link = await screen.findByRole('link', { name: /Cursos del semestre/i });
-    expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute('href', '/cursos-semestre');
+    const offeringsLink = await screen.findByRole('link', { name: /Cursos del semestre/i });
+    expect(offeringsLink).toBeInTheDocument();
+    expect(offeringsLink).toHaveAttribute('href', '/cursos-semestre');
+    expect(screen.getByRole('link', { name: /Mis cursos/i })).toHaveAttribute('href', '/mis-cursos');
   });
 });
