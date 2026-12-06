@@ -49,7 +49,7 @@ export function OpenCourseOfferingForm({
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitting: formSubmitting },
   } = useForm<OpenCourseOfferingRequest>({
     resolver: zodResolver(openCourseOfferingRequestSchema),
     defaultValues: {
@@ -60,8 +60,11 @@ export function OpenCourseOfferingForm({
     },
   });
 
+  const busy = isSubmitting || formSubmitting;
+
   const groupField = register('group', {
-    setValueAs: (value: string) => {
+    setValueAs: (value: unknown) => {
+      if (typeof value !== 'string') return undefined;
       const trimmed = value.trim();
       return trimmed.length > 0 ? trimmed.toUpperCase() : undefined;
     },
@@ -71,6 +74,7 @@ export function OpenCourseOfferingForm({
     <form
       noValidate
       onSubmit={handleSubmit(async (data) => {
+        if (busy) return;
         await onSubmit({
           courseId: data.courseId,
           semesterId,
@@ -107,7 +111,7 @@ export function OpenCourseOfferingForm({
           aria-invalid={errors.courseId ? 'true' : undefined}
           aria-describedby={errors.courseId ? courseErrorId : undefined}
           className={errors.courseId ? 'border-2 border-destructive' : undefined}
-          disabled={isSubmitting || !hasCurrentStudyPlan || courses.length === 0}
+          disabled={busy || !hasCurrentStudyPlan || courses.length === 0}
           {...register('courseId')}
         >
           <option value="">Selecciona un curso del plan vigente</option>
@@ -135,7 +139,7 @@ export function OpenCourseOfferingForm({
           aria-invalid={errors.group ? 'true' : undefined}
           aria-describedby={errors.group ? `${groupHelpId} ${groupErrorId}` : groupHelpId}
           className={errors.group ? 'border-2 border-destructive' : undefined}
-          disabled={isSubmitting}
+          disabled={busy}
           {...groupField}
           onChange={(event) => {
             groupField.onChange(event);
@@ -160,9 +164,10 @@ export function OpenCourseOfferingForm({
         <Label htmlFor={teacherFieldId}>Docente (opcional)</Label>
         <Select
           id={teacherFieldId}
-          disabled={isSubmitting}
+          disabled={busy}
           {...register('teacherId', {
-            setValueAs: (value: string) => (value.trim().length > 0 ? value : null),
+            setValueAs: (value: unknown) =>
+              typeof value === 'string' && value.trim().length > 0 ? value : null,
           })}
         >
           <option value="">Sin docente por ahora</option>
@@ -175,14 +180,11 @@ export function OpenCourseOfferingForm({
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
-        <Button
-          type="submit"
-          disabled={isSubmitting || !hasCurrentStudyPlan || courses.length === 0}
-        >
-          {isSubmitting ? 'Abriendo…' : 'Abrir curso'}
+        <Button type="submit" disabled={busy || !hasCurrentStudyPlan || courses.length === 0}>
+          {busy ? 'Abriendo…' : 'Abrir curso'}
         </Button>
       </div>
     </form>

@@ -36,7 +36,7 @@ export function AssignTeacherForm({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting: formSubmitting },
   } = useForm<AssignTeacherRequest>({
     resolver: zodResolver(assignTeacherRequestSchema),
     defaultValues: {
@@ -44,10 +44,13 @@ export function AssignTeacherForm({
     },
   });
 
+  const busy = isSubmitting || formSubmitting;
+
   return (
     <form
       noValidate
       onSubmit={handleSubmit(async (data) => {
+        if (busy) return;
         await onSubmit(data);
       })}
       className="space-y-4"
@@ -74,7 +77,7 @@ export function AssignTeacherForm({
           aria-invalid={errors.teacherId ? 'true' : undefined}
           aria-describedby={errors.teacherId ? teacherErrorId : undefined}
           className={errors.teacherId ? 'border-2 border-destructive' : undefined}
-          disabled={isSubmitting || teachers.length === 0}
+          disabled={busy || teachers.length === 0}
           {...register('teacherId')}
         >
           <option value="">Selecciona un docente activo</option>
@@ -93,11 +96,11 @@ export function AssignTeacherForm({
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={isSubmitting || teachers.length === 0}>
-          {isSubmitting ? 'Guardando…' : 'Guardar asignación'}
+        <Button type="submit" disabled={busy || teachers.length === 0}>
+          {busy ? 'Guardando…' : 'Guardar asignación'}
         </Button>
       </div>
     </form>
