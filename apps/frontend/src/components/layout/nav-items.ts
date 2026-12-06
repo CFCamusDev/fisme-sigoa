@@ -1,3 +1,4 @@
+import type { PermissionScope } from '@sigoa/shared';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
@@ -24,6 +25,7 @@ export interface NavItem {
   readonly href: string;
   readonly icon?: LucideIcon;
   readonly permission?: string;
+  readonly scope?: PermissionScope;
   readonly activeMatch?: readonly string[];
 }
 
@@ -182,6 +184,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         title: 'Planes de estudio',
         href: '/planes-estudio',
         icon: GraduationCap,
+        permission: 'academico.ver',
+      },
+      {
+        title: 'Cursos del semestre',
+        href: '/cursos-semestre',
+        icon: CalendarRange,
         permission: 'academico.ver',
       },
     ],

@@ -571,5 +571,19 @@ describe('AppLayout Component', () => {
     );
 
     expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Cursos del semestre/i })).not.toBeInTheDocument();
+  });
+
+  it('renders the Cursos del semestre link with academico.ver GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: /Cursos del semestre/i });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute('href', '/cursos-semestre');
   });
 });

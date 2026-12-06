@@ -15,6 +15,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
+import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
@@ -75,6 +76,11 @@ const AppComiteCalidadRoute = AppComiteCalidadRouteImport.update({
 const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
   id: '/constituyentes',
   path: '/constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCursosSemestreRoute = AppCursosSemestreRouteImport.update({
+  id: '/cursos-semestre',
+  path: '/cursos-semestre',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/_app/anexos': typeof AppAnexosRoute
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
+  '/_app/cursos-semestre': typeof AppCursosSemestreRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
@@ -380,6 +389,7 @@ export interface FileRouteTypes {
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
     | '/planes-estudio'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
     | '/planes-estudio'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/_app/anexos'
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
+    | '/_app/cursos-semestre'
     | '/_app/ejecuciones'
     | '/_app/listas-constituyentes'
     | '/_app/planes-estudio'
@@ -544,6 +556,13 @@ declare module '@tanstack/react-router' {
       path: '/constituyentes'
       fullPath: '/constituyentes'
       preLoaderRoute: typeof AppConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cursos-semestre': {
+      id: '/_app/cursos-semestre'
+      path: '/cursos-semestre'
+      fullPath: '/cursos-semestre'
+      preLoaderRoute: typeof AppCursosSemestreRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ejecuciones': {
@@ -784,6 +803,7 @@ interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
+  AppCursosSemestreRoute: typeof AppCursosSemestreRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
@@ -818,6 +838,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnexosRoute: AppAnexosRoute,
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
+  AppCursosSemestreRoute: AppCursosSemestreRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
