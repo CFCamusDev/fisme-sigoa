@@ -191,6 +191,7 @@ model User {
   activationTokens ActivationToken[]
   userPermissions  UserPermission[]
   committeeMembers CommitteeMember[]
+  courseOfferings  CourseOffering[]
 
   // Auditoría técnica de autoría
   createdBy String?
@@ -378,6 +379,7 @@ model Semester {
 
   parameters        Parameter[]
   processExecutions ProcessExecution[]
+  courseOfferings   CourseOffering[]
 
   @@index([startDate])
   @@map("semesters")
@@ -1381,9 +1383,31 @@ model Course {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  studyPlan StudyPlan @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  studyPlan       StudyPlan        @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  courseOfferings CourseOffering[]
 
   @@unique([studyPlanId, code])
   @@index([studyPlanId, cycle])
   @@map("courses")
+}
+
+model CourseOffering {
+  id         String   @id @default(cuid())
+  courseId   String
+  semesterId String
+  group      String
+  teacherId  String?
+  createdBy  String
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, semesterId, group])
+  @@index([semesterId])
+  @@index([teacherId, semesterId])
+  @@map("course_offerings")
 }
