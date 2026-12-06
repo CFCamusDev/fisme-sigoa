@@ -87,6 +87,27 @@ describe('resolveNavGroups', () => {
     ]);
     expect(result[1]?.items.map((item) => item.href)).toEqual(['/usuarios', '/roles']);
   });
+
+  it('forwards optional scope to isAllowed when filtering items', () => {
+    const scopedGroups: readonly TestGroup[] = [
+      {
+        id: 'academico',
+        title: 'Académico',
+        items: [
+          { href: '/planes-estudio', permission: 'academico.ver' },
+          { href: '/mis-cursos', permission: 'academico.ver', scope: 'OWN' },
+        ],
+      },
+    ];
+
+    const result = resolveNavGroups(scopedGroups, {
+      isLoading: false,
+      isAllowed: (perm, scope) => perm === 'academico.ver' && scope === 'OWN',
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.items.map((item) => item.href)).toEqual(['/mis-cursos']);
+  });
 });
 
 describe('isNavItemActive', () => {

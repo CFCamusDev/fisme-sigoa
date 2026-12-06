@@ -23,6 +23,6 @@ export function useNavGroups(
   return resolveNavGroups(groups, {
     isLoading,
     isError,
-    isAllowed: (code) => isPermissionGranted(query.data?.permissions, code),
+    isAllowed: (code, scope) => isPermissionGranted(query.data?.permissions, code, scope),
   });
 }

@@ -4,6 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
+  assignableTeacherListResponseSchema,
+  assignTeacherRequestSchema,
+  courseOfferingListResponseSchema,
+  courseOfferingSchema,
+  myCoursesResponseSchema,
+  openCourseOfferingRequestSchema,
   publicSurveySchema,
   registerStudyPlanRequestSchema,
   studyPlanListResponseSchema,
@@ -3699,6 +3705,74 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(spec.components.schemas.RegisterStudyPlanRequest).toBeDefined();
       expect(spec.components.schemas.StudyPlan).toBeDefined();
       expect(spec.components.schemas.StudyPlanListResponse).toBeDefined();
+    });
+  });
+
+  describe('OpenAPI Specification for course offerings (HU-051, T-051-10, RF-051, RNF-032)', () => {
+    it('documents the five course offering and my-courses endpoints with valid schemas', () => {
+      const openOp = spec.paths['/course-offerings']?.post;
+      const listOp = spec.paths['/course-offerings']?.get;
+      const assignOp = spec.paths['/course-offerings/{id}/teacher']?.patch;
+      const teachersOp = spec.paths['/course-offerings/teachers']?.get;
+      const myCoursesOp = spec.paths['/my-courses']?.get;
+
+      for (const op of [openOp, listOp, assignOp, teachersOp, myCoursesOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      expect(openOp.responses['404']).toBeDefined();
+      expect(openOp.responses['409']).toBeDefined();
+      expect(openOp.responses['422']).toBeDefined();
+      expect(assignOp.responses['404']).toBeDefined();
+      expect(assignOp.responses['422']).toBeDefined();
+      expect(listOp.responses['404']).toBeDefined();
+
+      expect(
+        openCourseOfferingRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingSchema.safeParse(openOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        assignTeacherRequestSchema.safeParse(
+          assignOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingSchema.safeParse(
+          assignOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        assignableTeacherListResponseSchema.safeParse(
+          teachersOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        myCoursesResponseSchema.safeParse(
+          myCoursesOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(spec.components.schemas.OpenCourseOfferingRequest).toBeDefined();
+      expect(spec.components.schemas.AssignTeacherRequest).toBeDefined();
+      expect(spec.components.schemas.AssignableTeacher).toBeDefined();
+      expect(spec.components.schemas.AssignableTeacherListResponse).toBeDefined();
+      expect(spec.components.schemas.CourseOffering).toBeDefined();
+      expect(spec.components.schemas.CourseOfferingListResponse).toBeDefined();
     });
   });
 });

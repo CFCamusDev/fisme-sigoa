@@ -15,8 +15,10 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
+import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
+import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
@@ -77,6 +79,11 @@ const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
   path: '/constituyentes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCursosSemestreRoute = AppCursosSemestreRouteImport.update({
+  id: '/cursos-semestre',
+  path: '/cursos-semestre',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
   id: '/ejecuciones',
   path: '/ejecuciones',
@@ -85,6 +92,11 @@ const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
 const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
   id: '/listas-constituyentes',
   path: '/listas-constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMisCursosRoute = AppMisCursosRouteImport.update({
+  id: '/mis-cursos',
+  path: '/mis-cursos',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
@@ -258,8 +270,10 @@ export interface FileRoutesByFullPath {
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
@@ -297,8 +311,10 @@ export interface FileRoutesByTo {
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
@@ -338,8 +354,10 @@ export interface FileRoutesById {
   '/_app/anexos': typeof AppAnexosRoute
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
+  '/_app/cursos-semestre': typeof AppCursosSemestreRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/_app/mis-cursos': typeof AppMisCursosRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
@@ -380,8 +398,10 @@ export interface FileRouteTypes {
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/mis-cursos'
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
@@ -419,8 +439,10 @@ export interface FileRouteTypes {
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/mis-cursos'
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
@@ -459,8 +481,10 @@ export interface FileRouteTypes {
     | '/_app/anexos'
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
+    | '/_app/cursos-semestre'
     | '/_app/ejecuciones'
     | '/_app/listas-constituyentes'
+    | '/_app/mis-cursos'
     | '/_app/planes-estudio'
     | '/_app/plantillas'
     | '/_app/resoluciones'
@@ -546,6 +570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConstituyentesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/cursos-semestre': {
+      id: '/_app/cursos-semestre'
+      path: '/cursos-semestre'
+      fullPath: '/cursos-semestre'
+      preLoaderRoute: typeof AppCursosSemestreRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ejecuciones': {
       id: '/_app/ejecuciones'
       path: '/ejecuciones'
@@ -558,6 +589,13 @@ declare module '@tanstack/react-router' {
       path: '/listas-constituyentes'
       fullPath: '/listas-constituyentes'
       preLoaderRoute: typeof AppListasConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mis-cursos': {
+      id: '/_app/mis-cursos'
+      path: '/mis-cursos'
+      fullPath: '/mis-cursos'
+      preLoaderRoute: typeof AppMisCursosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/planes-estudio': {
@@ -784,8 +822,10 @@ interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
+  AppCursosSemestreRoute: typeof AppCursosSemestreRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
+  AppMisCursosRoute: typeof AppMisCursosRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
@@ -818,8 +858,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnexosRoute: AppAnexosRoute,
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
+  AppCursosSemestreRoute: AppCursosSemestreRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
+  AppMisCursosRoute: AppMisCursosRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,

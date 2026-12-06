@@ -16,6 +16,14 @@ function isUniqueViolation(error: unknown): boolean {
 export class PrismaCourseRepository implements CourseRepository {
   constructor(private readonly dbProvider: DbProvider) {}
 
+  async findById(id: string): Promise<Course | null> {
+    const row = await this.dbProvider.get().course.findUnique({
+      where: { id },
+    });
+
+    return row ? mapPrismaCourseRowToDomain(row) : null;
+  }
+
   async listByPlan(studyPlanId: string): Promise<readonly Course[]> {
     const rows = await this.dbProvider.get().course.findMany({
       where: { studyPlanId },

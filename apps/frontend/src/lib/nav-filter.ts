@@ -1,6 +1,9 @@
+import type { PermissionScope } from '@sigoa/shared';
+
 export interface NavFilterItem {
   readonly href: string;
   readonly permission?: string;
+  readonly scope?: PermissionScope;
   readonly activeMatch?: readonly string[];
 }
 
@@ -21,7 +24,7 @@ export interface ResolvedNavGroup<
 export interface ResolveNavGroupsOptions {
   readonly isLoading: boolean;
   readonly isError?: boolean;
-  readonly isAllowed: (permission: string) => boolean;
+  readonly isAllowed: (permission: string, scope?: PermissionScope) => boolean;
 }
 
 function isPathMatch(pathname: string, prefix: string): boolean {
@@ -72,7 +75,9 @@ export function resolveNavGroups<
       continue;
     }
 
-    const permitted = group.items.filter((item) => !item.permission || isAllowed(item.permission));
+    const permitted = group.items.filter(
+      (item) => !item.permission || isAllowed(item.permission, item.scope),
+    );
     if (permitted.length > 0) {
       resolved.push({ group, items: permitted, isLoading: false });
     }

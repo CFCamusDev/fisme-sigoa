@@ -1,7 +1,9 @@
+import type { PermissionScope } from '@sigoa/shared';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
   BookMarked,
+  BookOpen,
   Building2,
   CalendarClock,
   CalendarRange,
@@ -24,6 +26,7 @@ export interface NavItem {
   readonly href: string;
   readonly icon?: LucideIcon;
   readonly permission?: string;
+  readonly scope?: PermissionScope;
   readonly activeMatch?: readonly string[];
 }
 
@@ -183,6 +186,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/planes-estudio',
         icon: GraduationCap,
         permission: 'academico.ver',
+      },
+      {
+        title: 'Cursos del semestre',
+        href: '/cursos-semestre',
+        icon: CalendarRange,
+        permission: 'academico.ver',
+      },
+      {
+        title: 'Mis cursos',
+        href: '/mis-cursos',
+        icon: BookOpen,
+        permission: 'academico.ver',
+        scope: 'OWN',
       },
     ],
   },

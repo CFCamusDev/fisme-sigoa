@@ -23,6 +23,7 @@ export interface CreateCourseInput {
 }
 
 export interface CourseRepository {
+  findById(id: string): Promise<Course | null>;
   listByPlan(studyPlanId: string): Promise<readonly Course[]>;
   listPage(input: ListCoursesPageInput): Promise<ListCoursesPageResult>;
   create(input: CreateCourseInput): Promise<Course>;

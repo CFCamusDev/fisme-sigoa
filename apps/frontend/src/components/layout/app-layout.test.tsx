@@ -552,7 +552,7 @@ describe('AppLayout Component', () => {
     expect(studyPlansLink).toHaveAttribute('href', '/planes-estudio');
   });
 
-  it('hides it without permission or with own scope only', () => {
+  it('hides it without permission or with own scope only', async () => {
     const first = renderWithProviders(
       <AppLayout>
         <p>Dashboard</p>
@@ -570,6 +570,26 @@ describe('AppLayout Component', () => {
       { permissions: [{ code: 'academico.ver', scope: 'OWN' }] },
     );
 
+    const myCoursesLink = await screen.findByRole('link', { name: /Mis cursos/i });
+    expect(myCoursesLink).toHaveAttribute('href', '/mis-cursos');
     expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Cursos del semestre/i })).not.toBeInTheDocument();
+  });
+
+  it('renders the Cursos del semestre and Mis cursos links with academico.ver GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
+    );
+
+    const offeringsLink = await screen.findByRole('link', { name: /Cursos del semestre/i });
+    expect(offeringsLink).toBeInTheDocument();
+    expect(offeringsLink).toHaveAttribute('href', '/cursos-semestre');
+    expect(screen.getByRole('link', { name: /Mis cursos/i })).toHaveAttribute(
+      'href',
+      '/mis-cursos',
+    );
   });
 });
