@@ -357,6 +357,7 @@ model Program {
   qualityCommittees QualityCommittee[]
   minutes           Minutes[]
   minutesSequences  MinutesSequence[]
+  studyPlans        StudyPlan[]
 
   @@map("programs")
 }
@@ -1334,4 +1335,35 @@ model MinutesEvidence {
   @@unique([minutesId, order])
   @@index([evidenceId])
   @@map("minutes_evidences")
+}
+
+// ==============================================================================
+// MÓDULO ACADÉMICO (HU-049)
+// ==============================================================================
+
+enum StudyPlanStatus {
+  CURRENT
+  HISTORICAL
+}
+
+/// Plan de estudios versionado por programa (HU-049, RF-049).
+/// Nota: la unicidad de un solo plan vigente (`status = 'CURRENT'`) por programa
+/// se garantiza mediante un índice único parcial en PostgreSQL (`study_plans_program_current_key`)
+/// que Prisma no expresa en schema.prisma.
+model StudyPlan {
+  id               String          @id @default(cuid())
+  programId        String
+  curriculumNumber Int
+  version          Int
+  status           StudyPlanStatus
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@unique([programId, curriculumNumber, version])
+  @@index([programId, status])
+  @@map("study_plans")
 }

@@ -215,6 +215,7 @@
   },
   "sinE2E": {
     "features": {
+      "academic": "Feature academic de planes de estudio cubierto por pruebas de componente, hooks y revisión en navegador; el backlog de HU-049 no pide E2E.",
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
@@ -222,9 +223,11 @@
       "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
       "_app/comite-calidad": "Ruta del Comité de Calidad cubierta por pruebas de integración y unitarias sin spec E2E dedicado aún.",
       "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
-      "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
+      "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E.",
+      "_app/planes-estudio": "Ruta de planes de estudio cubierta por prueba de componente y de ruta; el backlog de HU-049 no pide E2E."
     },
     "modules": {
+      "academic": "Módulo academic cubierto por pruebas Supertest de sus tres endpoints y concurrencia; el backlog de HU-049 no pide E2E.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }

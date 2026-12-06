@@ -17,6 +17,7 @@ import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calid
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
+import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
 import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
@@ -83,6 +84,11 @@ const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
 const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
   id: '/listas-constituyentes',
   path: '/listas-constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
+  id: '/planes-estudio',
+  path: '/planes-estudio',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlantillasRoute = AppPlantillasRouteImport.update({
@@ -247,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/constituyentes': typeof AppConstituyentesRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/sesiones': typeof AppSesionesRoute
@@ -284,6 +291,7 @@ export interface FileRoutesByTo {
   '/constituyentes': typeof AppConstituyentesRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/sesiones': typeof AppSesionesRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/_app/constituyentes': typeof AppConstituyentesRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/_app/planes-estudio': typeof AppPlanesEstudioRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
   '/_app/sesiones': typeof AppSesionesRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/constituyentes'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
     | '/sesiones'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/constituyentes'
     | '/ejecuciones'
     | '/listas-constituyentes'
+    | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
     | '/sesiones'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/_app/constituyentes'
     | '/_app/ejecuciones'
     | '/_app/listas-constituyentes'
+    | '/_app/planes-estudio'
     | '/_app/plantillas'
     | '/_app/resoluciones'
     | '/_app/sesiones'
@@ -533,6 +545,13 @@ declare module '@tanstack/react-router' {
       path: '/listas-constituyentes'
       fullPath: '/listas-constituyentes'
       preLoaderRoute: typeof AppListasConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-estudio': {
+      id: '/_app/planes-estudio'
+      path: '/planes-estudio'
+      fullPath: '/planes-estudio'
+      preLoaderRoute: typeof AppPlanesEstudioRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas': {
@@ -747,6 +766,7 @@ interface AppRouteChildren {
   AppConstituyentesRoute: typeof AppConstituyentesRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
+  AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
   AppSesionesRoute: typeof AppSesionesRoute
@@ -779,6 +799,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConstituyentesRoute: AppConstituyentesRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
+  AppPlanesEstudioRoute: AppPlanesEstudioRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
   AppSesionesRoute: AppSesionesRoute,

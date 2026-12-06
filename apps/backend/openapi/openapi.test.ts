@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
   publicSurveySchema,
+  registerStudyPlanRequestSchema,
+  studyPlanListResponseSchema,
+  studyPlanSchema,
   submitInvitationResponseRequestSchema,
   listSessionEvidencesResponseSchema,
   addSessionEvidenceLinkBodySchema,
@@ -3651,6 +3654,51 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           postBySession.responses['201'].content['application/json'].example,
         ).success,
       ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for study plans (HU-049, T-049-11, RF-049, RNF-032)', () => {
+    it('documents POST /study-plans, GET /study-plans and POST /study-plans/{id}/current with valid schemas', () => {
+      const registerOp = spec.paths['/study-plans']?.post;
+      const listOp = spec.paths['/study-plans']?.get;
+      const markCurrentOp = spec.paths['/study-plans/{id}/current']?.post;
+
+      for (const op of [registerOp, listOp, markCurrentOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      expect(registerOp.responses['409']).toBeDefined();
+      expect(markCurrentOp.responses['404']).toBeDefined();
+
+      expect(
+        registerStudyPlanRequestSchema.safeParse(
+          registerOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        studyPlanSchema.safeParse(registerOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        studyPlanListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        studyPlanSchema.safeParse(
+          markCurrentOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(spec.components.schemas.StudyPlanStatus).toBeDefined();
+      expect(spec.components.schemas.RegisterStudyPlanRequest).toBeDefined();
+      expect(spec.components.schemas.StudyPlan).toBeDefined();
+      expect(spec.components.schemas.StudyPlanListResponse).toBeDefined();
     });
   });
 });
