@@ -118,12 +118,15 @@ describe('GET /course-offerings (PostgreSQL real, HU-051, INC-1)', () => {
   }, 5_000);
 
   it('returns 403 to a teacher with only own scope and without permission', async () => {
+    const actorWithoutPerm = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'get',
       path: '/course-offerings?semesterId=sem-1',
+      authHeader: actorWithoutPerm.authHeader,
+      actorId: actorWithoutPerm.user.id,
+      expectedPermission: 'academico.ver',
     });
 
     const teacher = await createActor(['TEACHER']);

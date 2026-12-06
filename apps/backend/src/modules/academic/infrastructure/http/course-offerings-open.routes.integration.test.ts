@@ -116,12 +116,15 @@ describe('POST /course-offerings (PostgreSQL real, HU-051, T-051-18)', () => {
   }, 5_000);
 
   it('returns 403 when lacking academico.editar including TEACHER with own scope', async () => {
+    const actorWithoutPerm = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'post',
       path: '/course-offerings',
+      authHeader: actorWithoutPerm.authHeader,
+      actorId: actorWithoutPerm.user.id,
+      expectedPermission: 'academico.editar',
       body: { courseId: 'c-1', semesterId: 's-1' },
     });
 

@@ -83,12 +83,15 @@ describe('GET /course-offerings/teachers (PostgreSQL real, HU-051, INC-2)', () =
   }, 5_000);
 
   it('returns 403 without academico.editar including TEACHER and EPIS_DIRECTOR', async () => {
+    const actorWithoutPerm = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'get',
       path: '/course-offerings/teachers',
+      authHeader: actorWithoutPerm.authHeader,
+      actorId: actorWithoutPerm.user.id,
+      expectedPermission: 'academico.editar',
     });
 
     const teacher = await createActor(['TEACHER']);
