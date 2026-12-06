@@ -138,6 +138,10 @@ describe('course API client', () => {
 
     const result = await downloadCourseImportTemplate();
     expect(result.fileName).toBe('plantilla-cursos-v2.xlsx');
-    expect(result.blob.size).toBe(4);
+    const byteLength =
+      result.blob instanceof Blob
+        ? result.blob.size
+        : (result.blob as unknown as Uint8Array).byteLength;
+    expect(byteLength).toBe(4);
   });
 });
