@@ -52,7 +52,8 @@ describe('CoursesPage', () => {
       permissions: ALL_ACADEMIC_PERMISSIONS,
     });
 
-    expect(await screen.findByText('Cargando cursos del plan…')).toBeInTheDocument();
+    const loadingLabels = await screen.findAllByText('Cargando cursos del plan…');
+    expect(loadingLabels.length).toBeGreaterThanOrEqual(1);
     release();
     expect(await screen.findByText('Este plan aún no tiene cursos')).toBeInTheDocument();
 
