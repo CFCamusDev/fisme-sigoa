@@ -32,6 +32,7 @@ export interface SetStudyPlanStatusInput {
 export interface StudyPlanRepository {
   lockProgram(programId: string): Promise<void>;
   listByProgram(programId: string): Promise<readonly StudyPlan[]>;
+  findById(id: string): Promise<StudyPlan | null>;
   findByIdForUpdate(id: string): Promise<StudyPlan | null>;
   findCurrent(programId: string): Promise<StudyPlan | null>;
   listPage(input: ListStudyPlansPageInput): Promise<ListStudyPlansPageResult>;

@@ -37,3 +37,4 @@ export * from './survey-results.js';
 export * from './minutes.js';
 export * from './minutes-evidence.js';
 export * from './study-plans.js';
+export * from './courses.js';

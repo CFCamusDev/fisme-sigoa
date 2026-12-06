@@ -15460,6 +15460,361 @@
           }
         }
       }
+    },
+    "/study-plans/{id}/courses": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar cursos de un plan de estudios",
+        "description": "Devuelve una página de cursos pertenecientes al plan de estudios, ordenados por ciclo y código ascendentes (HU-050, INC-1, RF-050).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de cursos del plan.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.ver.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Registrar un curso en el plan de estudios",
+        "description": "Registra un curso validando unicidad de código dentro del plan y auditando la operación en la misma transacción (HU-050, RF-050, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterCourseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Curso registrado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos del curso inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un curso con el mismo código en el plan.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/study-plans/{id}/courses/import": {
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Previsualizar o confirmar importación Excel de cursos",
+        "description": "Procesa un archivo .xlsx con columnas Ciclo, Código, Nombre y Créditos. En mode=preview analiza sin persistir; en mode=confirm revalida bajo bloqueo del plan e importa las filas válidas (HU-050, RF-050, RS-074).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["preview", "confirm"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Archivo Excel (.xlsx) de hasta 2 MiB y máximo 500 filas.",
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vista previa generada correctamente (mode=preview).",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCoursesResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Cursos válidos importados correctamente (mode=confirm).",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCoursesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Modo inválido, archivo inválido, encabezados incompatibles o sin filas válidas al confirmar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.importar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "413": {
+            "description": "Archivo mayor a 2 MiB.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/study-plans/courses/excel-template": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Descargar plantilla Excel para importar cursos",
+        "description": "Genera y descarga la plantilla .xlsx con las columnas Ciclo, Código, Nombre y Créditos e instrucciones (HU-050, INC-2, RS-074).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plantilla Excel generada correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              },
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "example": "attachment; filename=\"plantilla-cursos.xlsx\""
+              }
+            },
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.importar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21145,6 +21500,82 @@
           "page": { "type": "integer", "minimum": 1 },
           "pageSize": { "type": "integer", "minimum": 1, "maximum": 50 },
           "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "RegisterCourseRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cycle", "code", "name", "credits"],
+        "properties": {
+          "cycle": { "type": "integer", "minimum": 1, "maximum": 12 },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$"
+          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "credits": { "type": "integer", "minimum": 1, "maximum": 30 }
+        }
+      },
+      "Course": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "cycle", "code", "name", "credits", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "cycle": { "type": "integer", "minimum": 1, "maximum": 12 },
+          "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "credits": { "type": "integer", "minimum": 1, "maximum": 30 },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CourseListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page", "pageSize", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Course" }
+          },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "CourseImportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rowNumber", "status", "cycle", "code", "name", "credits", "errors"],
+        "properties": {
+          "rowNumber": { "type": "integer", "minimum": 2 },
+          "status": { "type": "string", "enum": ["VALID", "INVALID"] },
+          "cycle": { "type": ["integer", "null"] },
+          "code": { "type": ["string", "null"] },
+          "name": { "type": ["string", "null"] },
+          "credits": { "type": ["integer", "null"] },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "ImportCoursesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mode", "rows", "validCount", "invalidCount", "importedCount"],
+        "properties": {
+          "mode": { "type": "string", "enum": ["preview", "confirm"] },
+          "rows": {
+            "type": "array",
+            "maxItems": 500,
+            "items": { "$ref": "#/components/schemas/CourseImportRow" }
+          },
+          "validCount": { "type": "integer", "minimum": 0 },
+          "invalidCount": { "type": "integer", "minimum": 0 },
+          "importedCount": { "type": "integer", "minimum": 0 }
         }
       }
     },
