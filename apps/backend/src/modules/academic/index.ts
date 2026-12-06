@@ -12,11 +12,13 @@ import { ListMyCoursesUseCase } from './application/list-my-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
 import { OpenCourseOfferingUseCase } from './application/open-course-offering.js';
+import { ImportEnrollmentUseCase } from './application/import-enrollment.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
 import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
 import { ExcelJsCourseImportTemplateBuilder } from './infrastructure/excel/exceljs-course-import-template-builder.js';
+import { ExcelJsEnrollmentImportFileReader } from './infrastructure/excel/exceljs-enrollment-import-file-reader.js';
 import { CourseOfferingController } from './infrastructure/http/course-offering.controller.js';
 import {
   createCourseOfferingsRouter,
@@ -31,7 +33,9 @@ import {
 } from './infrastructure/http/study-plan.routes.js';
 import { PrismaCourseOfferingRepository } from './infrastructure/prisma/prisma-course-offering-repository.js';
 import { PrismaCourseRepository } from './infrastructure/prisma/prisma-course-repository.js';
+import { PrismaEnrollmentRepository } from './infrastructure/prisma/prisma-enrollment-repository.js';
 import { PrismaSemesterReader } from './infrastructure/prisma/prisma-semester-reader.js';
+import { PrismaStudentRepository } from './infrastructure/prisma/prisma-student-repository.js';
 import { PrismaStudyPlanProgramResolver } from './infrastructure/prisma/prisma-study-plan-program-resolver.js';
 import { PrismaStudyPlanRepository } from './infrastructure/prisma/prisma-study-plan-repository.js';
 import { PrismaTeacherDirectory } from './infrastructure/prisma/prisma-teacher-directory.js';
@@ -225,13 +229,38 @@ export function createCourseOfferingModule(
   };
 }
 
+export function createImportEnrollmentUseCase(
+  deps: AcademicModuleDependencies,
+): ImportEnrollmentUseCase {
+  const courseOfferingRepository = new PrismaCourseOfferingRepository(deps.dbProvider);
+  const studentRepository = new PrismaStudentRepository(deps.dbProvider);
+  const enrollmentRepository = new PrismaEnrollmentRepository(deps.dbProvider);
+  const fileReader = new ExcelJsEnrollmentImportFileReader();
+
+  return new ImportEnrollmentUseCase({
+    courseOfferingRepository,
+    studentRepository,
+    enrollmentRepository,
+    fileReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+}
+
 export * from './domain/entities/course-offering.js';
 export * from './domain/entities/course.js';
+export * from './domain/entities/enrollment.js';
+export * from './domain/entities/student.js';
 export * from './domain/entities/study-plan-status.js';
 export * from './domain/entities/study-plan.js';
 export * from './domain/policies/analyze-course-import.js';
+export * from './domain/policies/analyze-enrollment-import.js';
 export * from './domain/policies/course-code.js';
+export * from './domain/policies/enrollment-status.js';
 export * from './domain/policies/offering-group.js';
+export * from './domain/policies/student-code.js';
 export * from './domain/policies/study-plan-currency.js';
 export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
@@ -240,8 +269,11 @@ export * from './application/assign-course-offering-teacher.types.js';
 export * from './application/course-dto.js';
 export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
+export * from './application/enrollment-dto.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
+export * from './application/import-enrollment.js';
+export * from './application/import-enrollment.types.js';
 export * from './application/list-assignable-teachers.js';
 export * from './application/list-assignable-teachers.types.js';
 export * from './application/list-course-offerings.js';
