@@ -16,6 +16,7 @@ import { OpenCourseOfferingUseCase } from './application/open-course-offering.js
 import { ChangeEnrollmentStatusUseCase } from './application/change-enrollment-status.js';
 import { ImportEnrollmentUseCase } from './application/import-enrollment.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
+import { RegisterEnrollmentUseCase } from './application/register-enrollment.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
 import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permission-checker.js';
 import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
@@ -284,16 +285,27 @@ export function createEnrollmentModule(deps?: AcademicModuleDependencies): Enrol
   }
 
   const courseOfferingRepository = new PrismaCourseOfferingRepository(deps.dbProvider);
+  const studentRepository = new PrismaStudentRepository(deps.dbProvider);
   const enrollmentRepository = new PrismaEnrollmentRepository(deps.dbProvider);
   const listEnrollmentsUseCase = new ListEnrollmentsUseCase({
     courseOfferingRepository,
     enrollmentRepository,
     permissionChecker: deps.permissionChecker,
   });
+  const registerEnrollmentUseCase = new RegisterEnrollmentUseCase({
+    courseOfferingRepository,
+    studentRepository,
+    enrollmentRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
   const importEnrollmentUseCase = createImportEnrollmentUseCase(deps);
 
   const controller = new EnrollmentController({
     listEnrollmentsUseCase,
+    registerEnrollmentUseCase,
     importEnrollmentUseCase,
   });
 

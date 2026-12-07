@@ -4,6 +4,7 @@ import {
   enrollmentImportQuerySchema,
   enrollmentListQuerySchema,
   enrollmentOfferingParamsSchema,
+  registerEnrollmentRequestSchema,
 } from '@sigoa/shared';
 import express, { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -33,6 +34,18 @@ export function createCourseOfferingEnrollmentsRouter(deps: EnrollmentRouterDepe
       query: enrollmentListQuerySchema,
     }),
     deps.controller.listEnrollments,
+  );
+
+  // POST /course-offerings/:id/enrollments (HU-052, INC-2, RF-052, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/enrollments',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      params: enrollmentOfferingParamsSchema,
+      body: registerEnrollmentRequestSchema,
+    }),
+    deps.controller.registerEnrollment,
   );
 
   // POST /course-offerings/:id/enrollments/import?mode=preview|confirm (HU-052, T-052-09, RF-052, RS-074)

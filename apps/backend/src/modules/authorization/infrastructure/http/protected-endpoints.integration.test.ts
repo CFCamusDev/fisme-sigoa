@@ -879,6 +879,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/course-offerings/{id}/enrollments',
+    requestPath: '/course-offerings/off-1/enrollments',
+    requiredPermission: 'academico.editar',
+    sampleBody: { code: 'TST-0001', fullName: 'Estudiante 1 Prueba' },
+  },
+  {
+    method: 'post',
     openApiPath: '/course-offerings/{id}/enrollments/import',
     requestPath: '/course-offerings/off-1/enrollments/import?mode=preview',
     requiredPermission: 'academico.importar',
