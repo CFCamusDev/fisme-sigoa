@@ -5,6 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
   alignmentMatrixViewSchema,
+  approvePlanAssessmentRequestSchema,
+  approvePlanAssessmentResponseSchema,
+  getPlanAssessmentResponseSchema,
+  openPlanAssessmentRequestSchema,
+  openPlanAssessmentResponseSchema,
+  savePlanAssessmentItemsRequestSchema,
+  savePlanAssessmentItemsResponseSchema,
   assignableTeacherListResponseSchema,
   markAlignmentCellsRequestSchema,
   markAlignmentCellsResponseSchema,
@@ -3917,6 +3924,60 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
       expect(pdfOp.responses['200'].content['application/pdf']).toBeDefined();
+    });
+
+    it('documents HU-054 plan assessment endpoints under Measurement', () => {
+      const getOp = spec.paths['/plan-assessments']?.get;
+      const openOp = spec.paths['/plan-assessments']?.post;
+      const saveOp = spec.paths['/plan-assessments/{id}/items']?.put;
+      const approveOp = spec.paths['/plan-assessments/{id}/approve']?.post;
+
+      for (const op of [getOp, openOp, saveOp, approveOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Measurement']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+
+      expect(
+        getPlanAssessmentResponseSchema.safeParse(
+          getOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openPlanAssessmentRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openPlanAssessmentResponseSchema.safeParse(
+          openOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        savePlanAssessmentItemsRequestSchema.safeParse(
+          saveOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        savePlanAssessmentItemsResponseSchema.safeParse(
+          saveOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        approvePlanAssessmentRequestSchema.safeParse(
+          approveOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        approvePlanAssessmentResponseSchema.safeParse(
+          approveOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 });
