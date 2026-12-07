@@ -1,6 +1,6 @@
+import { alignmentMatrixViewSchema, type AlignmentMatrixViewDto } from '@sigoa/shared';
 import type { AlignmentMark } from '../domain/entities/alignment-mark.js';
 import type { AlignmentMatrix } from '../domain/entities/alignment-matrix.js';
-import type { AlignmentStudyPlanStatus } from '../domain/policies/assert-study-plan-editable.js';
 import type {
   AlignmentAttributeInfo,
   AlignmentCatalogVersionInfo,
@@ -8,40 +8,7 @@ import type {
   AlignmentStudyPlanInfo,
 } from '../domain/ports/alignment-source-reader.js';
 
-export interface AlignmentMatrixViewDto {
-  readonly studyPlan: {
-    readonly id: string;
-    readonly curriculumNumber: number;
-    readonly version: number;
-    readonly status: AlignmentStudyPlanStatus;
-  };
-  readonly catalogVersion: {
-    readonly id: string;
-    readonly number: number;
-  };
-  readonly matrix: {
-    readonly id: string;
-    readonly markScale: readonly string[];
-  } | null;
-  readonly attributes: readonly {
-    readonly id: string;
-    readonly code: string;
-    readonly name: string;
-    readonly order: number;
-  }[];
-  readonly courses: readonly {
-    readonly id: string;
-    readonly cycle: number;
-    readonly code: string;
-    readonly name: string;
-    readonly credits: number;
-  }[];
-  readonly marks: readonly {
-    readonly courseId: string;
-    readonly attributeId: string;
-    readonly mark: string;
-  }[];
-}
+export type { AlignmentMatrixViewDto };
 
 export function buildAlignmentMatrixViewDto(params: {
   readonly studyPlan: AlignmentStudyPlanInfo;
@@ -51,7 +18,7 @@ export function buildAlignmentMatrixViewDto(params: {
   readonly courses: readonly AlignmentCourseInfo[];
   readonly marks: readonly AlignmentMark[];
 }): AlignmentMatrixViewDto {
-  return {
+  return alignmentMatrixViewSchema.parse({
     studyPlan: {
       id: params.studyPlan.id,
       curriculumNumber: params.studyPlan.curriculumNumber,
@@ -86,5 +53,5 @@ export function buildAlignmentMatrixViewDto(params: {
       attributeId: mark.attributeId,
       mark: mark.mark,
     })),
-  };
+  });
 }
