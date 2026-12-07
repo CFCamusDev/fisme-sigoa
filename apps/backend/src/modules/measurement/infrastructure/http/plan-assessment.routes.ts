@@ -1,4 +1,5 @@
 import {
+  approvePlanAssessmentRequestSchema,
   getPlanAssessmentQuerySchema,
   openPlanAssessmentRequestSchema,
   planAssessmentParamsSchema,
@@ -49,6 +50,18 @@ export function createPlanAssessmentRouter(deps: PlanAssessmentRouterDependencie
       body: savePlanAssessmentItemsRequestSchema,
     }),
     deps.controller.savePlanAssessmentItems,
+  );
+
+  // POST /plan-assessments/:id/approve (HU-054, T-054-11, RF-054, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/approve',
+    deps.authenticate,
+    deps.requirePermission('plan_assessment.aprobar', 'GLOBAL'),
+    validateRequest({
+      params: planAssessmentParamsSchema,
+      body: approvePlanAssessmentRequestSchema,
+    }),
+    deps.controller.approvePlanAssessment,
   );
 
   return router;

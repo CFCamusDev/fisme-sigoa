@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
@@ -157,10 +158,21 @@ export function createPlanAssessmentModule(deps?: PlanAssessmentModuleDependenci
     auditLogger: deps.auditLogger,
   });
 
+  const approvePlanAssessmentUseCase = new ApprovePlanAssessmentUseCase({
+    planRepository,
+    itemRepository,
+    sourceReader,
+    defaultsReader: deps.defaultsReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const controller = new PlanAssessmentController({
     getPlanAssessmentUseCase,
     openPlanAssessmentUseCase,
     savePlanAssessmentItemsUseCase,
+    approvePlanAssessmentUseCase,
   });
 
   return createPlanAssessmentRouter({
