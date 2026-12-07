@@ -43,7 +43,6 @@ export async function createPlanAssessmentExecutionFixture(
 
   let programId = options.programId ?? `pa-program-${suffix}`;
   let catalogVersionId = options.catalogVersionId;
-  let attributeIds: string[];
 
   if (!catalogVersionId) {
     const catalog = await createCatalogFixture(prisma, { programId });
@@ -52,15 +51,14 @@ export async function createPlanAssessmentExecutionFixture(
       throw new Error('La fábrica de catálogo no creó una versión vigente.');
     }
     catalogVersionId = catalog.currentVersionId;
-    attributeIds = [...catalog.attributeIds];
-  } else {
-    const attrs = await prisma.graduateAttribute.findMany({
-      where: { versionId: catalogVersionId },
-      orderBy: { order: 'asc' },
-      select: { id: true },
-    });
-    attributeIds = attrs.map((attr) => attr.id);
   }
+
+  const attrs = await prisma.graduateAttribute.findMany({
+    where: { versionId: catalogVersionId },
+    orderBy: { order: 'asc' },
+    select: { id: true },
+  });
+  const attributeIds = attrs.map((attr) => attr.id);
 
   let semesterId = options.semesterId;
   let semesterCode: string;
