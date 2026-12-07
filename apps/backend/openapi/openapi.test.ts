@@ -6,10 +6,15 @@ import {
   activateAccountRequestSchema,
   assignableTeacherListResponseSchema,
   assignTeacherRequestSchema,
+  changeEnrollmentStatusRequestSchema,
   courseOfferingListResponseSchema,
   courseOfferingSchema,
+  enrollmentListResponseSchema,
+  enrollmentSchema,
+  importEnrollmentResponseSchema,
   myCoursesResponseSchema,
   openCourseOfferingRequestSchema,
+  registerEnrollmentRequestSchema,
   publicSurveySchema,
   registerStudyPlanRequestSchema,
   studyPlanListResponseSchema,
@@ -3773,6 +3778,82 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(spec.components.schemas.AssignableTeacherListResponse).toBeDefined();
       expect(spec.components.schemas.CourseOffering).toBeDefined();
       expect(spec.components.schemas.CourseOfferingListResponse).toBeDefined();
+    });
+  });
+
+  describe('OpenAPI Specification for enrollments (HU-052, T-052-11, RF-052, RNF-032)', () => {
+    it('documents the five enrollment endpoints with valid schemas and without personal data in responses', () => {
+      const templateOp = spec.paths['/course-offerings/enrollments/excel-template']?.get;
+      const listOp = spec.paths['/course-offerings/{id}/enrollments']?.get;
+      const registerOp = spec.paths['/course-offerings/{id}/enrollments']?.post;
+      const importOp = spec.paths['/course-offerings/{id}/enrollments/import']?.post;
+      const statusOp = spec.paths['/enrollments/{id}/status']?.patch;
+
+      for (const op of [templateOp, listOp, registerOp, importOp, statusOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      for (const op of [listOp, registerOp, importOp, statusOp]) {
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      expect(registerOp.responses['409']).toBeDefined();
+      expect(importOp.responses['422']).toBeDefined();
+
+      expect(
+        enrollmentListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerEnrollmentRequestSchema.safeParse(
+          registerOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        enrollmentSchema.safeParse(registerOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        importEnrollmentResponseSchema.safeParse(
+          importOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        importEnrollmentResponseSchema.safeParse(
+          importOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        changeEnrollmentStatusRequestSchema.safeParse(
+          statusOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        enrollmentSchema.safeParse(statusOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      const responseSchemas = [
+        spec.components.schemas.EnrollmentStudentSummary,
+        spec.components.schemas.Enrollment,
+        spec.components.schemas.EnrollmentList,
+        spec.components.schemas.EnrollmentImportRow,
+        spec.components.schemas.ImportEnrollmentResponse,
+      ];
+      for (const schema of responseSchemas) {
+        expect(schema).toBeDefined();
+        expect(schema.properties?.dni).toBeUndefined();
+        expect(schema.properties?.email).toBeUndefined();
+      }
+
+      expect(spec.components.schemas.RegisterEnrollmentRequest).toBeDefined();
+      expect(spec.components.schemas.ChangeEnrollmentStatusRequest).toBeDefined();
     });
   });
 });

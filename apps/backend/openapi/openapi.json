@@ -16264,6 +16264,472 @@
           }
         }
       }
+    },
+    "/course-offerings/enrollments/excel-template": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Descargar plantilla Excel de matrícula",
+        "description": "Genera y descarga la plantilla .xlsx con encabezados Código, Apellidos y nombres, DNI y Correo para importar matrícula (HU-052, INC-3, RS-074).",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Archivo .xlsx de plantilla de matrícula.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.importar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/course-offerings/{id}/enrollments": {
+      "get": {
+        "tags": ["Academic"],
+        "summary": "Listar estudiantes matriculados en un curso del semestre",
+        "description": "Lista de forma paginada los estudiantes matriculados en un curso del semestre junto con la cabecera del curso, sin exponer DNI ni correo (HU-052, INC-1, RF-052, Ley N° 29733).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de matrícula del curso del semestre.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EnrollmentList" },
+                "example": {
+                  "offering": {
+                    "id": "off_cuid_01",
+                    "course": {
+                      "id": "course_cuid_01",
+                      "code": "SI-301",
+                      "name": "Gobierno de TI",
+                      "cycle": 6,
+                      "credits": 4
+                    },
+                    "semester": { "id": "sem_cuid_01", "code": "2026-II" },
+                    "group": "A",
+                    "teacher": null,
+                    "updatedAt": "2026-08-01T10:00:00.000Z"
+                  },
+                  "items": [
+                    {
+                      "id": "enr_cuid_01",
+                      "courseOfferingId": "off_cuid_01",
+                      "student": {
+                        "id": "stu_cuid_01",
+                        "code": "TST-0001",
+                        "fullName": "Estudiante 1 Prueba"
+                      },
+                      "status": "ACTIVE",
+                      "suggestedNotEvaluatedReason": null,
+                      "updatedAt": "2026-08-01T10:00:00.000Z"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.ver.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso del semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Registrar estudiante y matrícula en un curso del semestre",
+        "description": "Registra individualmente a un estudiante en un curso del semestre, reutilizándolo por código si ya existe sin sobrescribir sus datos (HU-052, INC-2, RF-052).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterEnrollmentRequest" },
+              "example": {
+                "code": "TST-0001",
+                "fullName": "Estudiante 1 Prueba",
+                "dni": "10000001",
+                "email": "estudiante1@example.test"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Matrícula registrada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Enrollment" },
+                "example": {
+                  "id": "enr_cuid_01",
+                  "courseOfferingId": "off_cuid_01",
+                  "student": {
+                    "id": "stu_cuid_01",
+                    "code": "TST-0001",
+                    "fullName": "Estudiante 1 Prueba"
+                  },
+                  "status": "ACTIVE",
+                  "suggestedNotEvaluatedReason": null,
+                  "updatedAt": "2026-08-01T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso del semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Estudiante ya matriculado o DNI asociado a otro estudiante.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/course-offerings/{id}/enrollments/import": {
+      "post": {
+        "tags": ["Academic"],
+        "summary": "Previsualizar o confirmar importación Excel de matrícula",
+        "description": "Procesa un archivo .xlsx con columnas Código, Apellidos y nombres, DNI y Correo. En mode=preview analiza sin escribir; en mode=confirm revalida bajo bloqueo del curso, crea estudiantes nuevos y reutiliza los existentes por código (HU-052, T-052-09, RF-052, RS-074).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["preview", "confirm"] }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": { "type": "string", "format": "binary" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vista previa de importación de matrícula.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ImportEnrollmentResponse" },
+                "example": {
+                  "mode": "preview",
+                  "rows": [
+                    {
+                      "rowNumber": 2,
+                      "code": "TST-0001",
+                      "fullName": "Estudiante 1 Prueba",
+                      "status": "VALID",
+                      "studentOrigin": "NEW",
+                      "errors": []
+                    }
+                  ],
+                  "validCount": 1,
+                  "invalidCount": 0,
+                  "importedCount": 0,
+                  "createdStudentsCount": 1,
+                  "reusedStudentsCount": 0
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Confirmación de importación de matrícula.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ImportEnrollmentResponse" },
+                "example": {
+                  "mode": "confirm",
+                  "rows": [
+                    {
+                      "rowNumber": 2,
+                      "code": "TST-0001",
+                      "fullName": "Estudiante 1 Prueba",
+                      "status": "VALID",
+                      "studentOrigin": "NEW",
+                      "errors": []
+                    }
+                  ],
+                  "validCount": 1,
+                  "invalidCount": 0,
+                  "importedCount": 1,
+                  "createdStudentsCount": 1,
+                  "reusedStudentsCount": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo inválido o parámetros incorrectos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.importar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Curso del semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "422": {
+            "description": "No hay filas válidas para importar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/enrollments/{id}/status": {
+      "patch": {
+        "tags": ["Academic"],
+        "summary": "Cambiar estado de matrícula (ACTIVE / DISABLED)",
+        "description": "Actualiza el estado de matrícula de un estudiante de forma idempotente y expone el motivo sugerido de no evaluación (HU-052, T-052-10, CA2, RF-052, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangeEnrollmentStatusRequest" },
+              "example": { "status": "DISABLED" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estado de matrícula actualizado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": { "type": "string" },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Enrollment" },
+                "example": {
+                  "id": "enr_cuid_01",
+                  "courseOfferingId": "off_cuid_01",
+                  "student": {
+                    "id": "stu_cuid_01",
+                    "code": "TST-0001",
+                    "fullName": "Estudiante 1 Prueba"
+                  },
+                  "status": "DISABLED",
+                  "suggestedNotEvaluatedReason": "DISABLED",
+                  "updatedAt": "2026-08-02T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso academico.editar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Matrícula no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiErrorResponse" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -22122,6 +22588,117 @@
           "total": { "type": "integer", "minimum": 0 },
           "page": { "type": "integer", "minimum": 1 },
           "pageSize": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "EnrollmentStudentSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code", "fullName"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "fullName": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      },
+      "Enrollment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "courseOfferingId",
+          "student",
+          "status",
+          "suggestedNotEvaluatedReason",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "courseOfferingId": { "type": "string" },
+          "student": { "$ref": "#/components/schemas/EnrollmentStudentSummary" },
+          "status": { "type": "string", "enum": ["ACTIVE", "DISABLED"] },
+          "suggestedNotEvaluatedReason": {
+            "type": ["string", "null"],
+            "enum": ["DISABLED", null]
+          },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "EnrollmentList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["offering", "items", "total", "page", "pageSize"],
+        "properties": {
+          "offering": { "$ref": "#/components/schemas/CourseOffering" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Enrollment" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "EnrollmentImportRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rowNumber", "code", "fullName", "status", "studentOrigin", "errors"],
+        "properties": {
+          "rowNumber": { "type": "integer", "minimum": 2 },
+          "code": { "type": ["string", "null"] },
+          "fullName": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["VALID", "INVALID"] },
+          "studentOrigin": {
+            "type": ["string", "null"],
+            "enum": ["NEW", "REUSED", null]
+          },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "ImportEnrollmentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "rows",
+          "validCount",
+          "invalidCount",
+          "importedCount",
+          "createdStudentsCount",
+          "reusedStudentsCount"
+        ],
+        "properties": {
+          "mode": { "type": "string", "enum": ["preview", "confirm"] },
+          "rows": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EnrollmentImportRow" }
+          },
+          "validCount": { "type": "integer", "minimum": 0 },
+          "invalidCount": { "type": "integer", "minimum": 0 },
+          "importedCount": { "type": "integer", "minimum": 0 },
+          "createdStudentsCount": { "type": "integer", "minimum": 0 },
+          "reusedStudentsCount": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "RegisterEnrollmentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "fullName"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "fullName": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "dni": { "type": ["string", "null"], "pattern": "^\\d{8}$" },
+          "email": { "type": ["string", "null"], "format": "email", "maxLength": 254 }
+        }
+      },
+      "ChangeEnrollmentStatusRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["ACTIVE", "DISABLED"] }
         }
       }
     },
