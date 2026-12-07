@@ -65,7 +65,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     });
 
     const created = await request(app)
-      .post('/api/v1/alignment-matrices')
+      .post('/alignment-matrices')
       .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId });
 
@@ -75,7 +75,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(createdDto.view.matrix?.markScale).toEqual(['X']);
 
     const reopened = await request(app)
-      .post('/api/v1/alignment-matrices')
+      .post('/alignment-matrices')
       .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId, markScale: ['I', 'R'] });
 
@@ -85,13 +85,13 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(reopenedDto.view.matrix?.markScale).toEqual(['X']);
 
     const badBody = await request(app)
-      .post('/api/v1/alignment-matrices')
+      .post('/alignment-matrices')
       .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId, extra: true });
     expect(badBody.status).toBe(400);
 
     const forbidden = await request(app)
-      .post('/api/v1/alignment-matrices')
+      .post('/alignment-matrices')
       .set('Authorization', `Bearer ${teacher.token}`)
       .send({ studyPlanId: plan.studyPlanId });
     expect(forbidden.status).toBe(403);
@@ -103,7 +103,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
       status: 'HISTORICAL',
     });
     const historicalRes = await request(app)
-      .post('/api/v1/alignment-matrices')
+      .post('/alignment-matrices')
       .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: historicalPlan.studyPlanId });
     expect(historicalRes.status).toBe(409);
@@ -126,7 +126,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     });
 
     const applied = await request(app)
-      .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
+      .put(`/alignment-matrices/${fixture.matrixId}/marks`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'R' }],
@@ -140,7 +140,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     ]);
 
     const cleared = await request(app)
-      .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
+      .put(`/alignment-matrices/${fixture.matrixId}/marks`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: null }],
@@ -149,7 +149,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(markAlignmentCellsResponseSchema.parse(cleared.body).changed).toBe(1);
 
     const noOp = await request(app)
-      .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
+      .put(`/alignment-matrices/${fixture.matrixId}/marks`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: null }],
@@ -158,7 +158,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(markAlignmentCellsResponseSchema.parse(noOp.body).changed).toBe(0);
 
     const tooLongMark = await request(app)
-      .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
+      .put(`/alignment-matrices/${fixture.matrixId}/marks`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'M'.repeat(21) }],
@@ -166,7 +166,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(tooLongMark.status).toBe(400);
 
     const forbidden = await request(app)
-      .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
+      .put(`/alignment-matrices/${fixture.matrixId}/marks`)
       .set('Authorization', `Bearer ${teacher.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'I' }],
@@ -174,7 +174,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(forbidden.status).toBe(403);
 
     const missing = await request(app)
-      .put('/api/v1/alignment-matrices/missing-matrix/marks')
+      .put('/alignment-matrices/missing-matrix/marks')
       .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'I' }],
@@ -205,7 +205,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     });
 
     const updated = await request(app)
-      .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
+      .patch(`/alignment-matrices/${fixture.matrixId}/mark-scale`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['I', 'R', 'D'] });
 
@@ -215,19 +215,19 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     expect(updatedDto.view.matrix?.markScale).toEqual(['I', 'R', 'D']);
 
     const conflict = await request(app)
-      .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
+      .patch(`/alignment-matrices/${fixture.matrixId}/mark-scale`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['I', 'D'] });
     expect(conflict.status).toBe(409);
 
     const sevenLabels = await request(app)
-      .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
+      .patch(`/alignment-matrices/${fixture.matrixId}/mark-scale`)
       .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['1', '2', '3', '4', '5', '6', '7'] });
     expect(sevenLabels.status).toBe(400);
 
     const forbidden = await request(app)
-      .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
+      .patch(`/alignment-matrices/${fixture.matrixId}/mark-scale`)
       .set('Authorization', `Bearer ${teacher.token}`)
       .send({ markScale: ['I', 'R', 'D'] });
     expect(forbidden.status).toBe(403);

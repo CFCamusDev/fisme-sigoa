@@ -72,7 +72,7 @@ describe('POST /alignment-matrices concurrency (PostgreSQL real)', () => {
         (async () => {
           await gate.ready;
           return request(app)
-            .post('/api/v1/alignment-matrices')
+            .post('/alignment-matrices')
             .set('Authorization', `Bearer ${member.token}`)
             .send({ studyPlanId: plan.studyPlanId });
         })(),

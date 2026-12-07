@@ -15,7 +15,13 @@ import { seedAuthorizationFast } from '../../../../test/factories/authorization-
 import { createCourseFixture } from '../../../../test/factories/courses.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
-import { ANNEX_TEMPLATES_5_TO_8 } from '../../../templates/infrastructure/prisma/seed/annexes-5-8.js';
+
+const FO08_HTML = [
+  '<!DOCTYPE html><html lang="es"><body>',
+  '<table><thead><tr><th>Código</th><th data-repeat="attributes">{{attributes.code}}</th></tr></thead>',
+  '<tbody><tr data-repeat="courses"><td>{{courses.code}}</td><td data-repeat="attributes">{{courses.mark}}</td></tr></tbody></table>',
+  '</body></html>',
+].join('\n');
 
 describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
   const { getPrisma } = useTestDatabase();
@@ -64,11 +70,10 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
     createAuthenticatedActor({ prisma, jwtSecret: env.AUTH_JWT_SECRET, roles });
 
   async function seedPublishedFo08() {
-    const fo08 = ANNEX_TEMPLATES_5_TO_8.find((template) => template.code === 'FO-08')!;
     const created = await prisma.template.create({
       data: {
-        code: fo08.code,
-        name: fo08.name,
+        code: 'FO-08',
+        name: 'Anexo 8. Matriz de alineamiento',
         type: 'ANNEX',
         createdBy: 'SEED',
       },
@@ -78,7 +83,7 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
         templateId: created.id,
         number: 1,
         status: 'PUBLISHED',
-        content: fo08.content,
+        content: FO08_HTML,
         createdBy: 'SEED',
         publishedBy: 'SEED',
         publishedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -110,7 +115,7 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
     });
 
     const response = await request(app)
-      .get(`/api/v1/alignment-matrices/${fixture.matrixId}/pdf`)
+      .get(`/alignment-matrices/${fixture.matrixId}/pdf`)
       .set('Authorization', `Bearer ${member.token}`);
 
     expect(response.status).toBe(200);
@@ -137,30 +142,30 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
     });
 
     const response = await request(app)
-      .get(`/api/v1/alignment-matrices/${fixture.matrixId}/pdf`)
+      .get(`/alignment-matrices/${fixture.matrixId}/pdf`)
       .set('Authorization', `Bearer ${member.token}`);
 
     expect(response.status).toBe(409);
   }, 5_000);
 
   it('returns 400 on invalid id, 404 when missing, 401 unauthenticated and 403 without matriz.ver', async () => {
-    const unauth = await request(app).get('/api/v1/alignment-matrices/matrix-1/pdf');
+    const unauth = await request(app).get('/alignment-matrices/matrix-1/pdf');
     expect(unauth.status).toBe(401);
 
     const student = await createActor(['STUDENT']);
     const forbidden = await request(app)
-      .get('/api/v1/alignment-matrices/matrix-1/pdf')
+      .get('/alignment-matrices/matrix-1/pdf')
       .set('Authorization', `Bearer ${student.token}`);
     expect(forbidden.status).toBe(403);
 
     const member = await createActor(['COMMITTEE_MEMBER']);
     const invalid = await request(app)
-      .get(`/api/v1/alignment-matrices/${'a'.repeat(65)}/pdf`)
+      .get(`/alignment-matrices/${'a'.repeat(65)}/pdf`)
       .set('Authorization', `Bearer ${member.token}`);
     expect(invalid.status).toBe(400);
 
     const missing = await request(app)
-      .get('/api/v1/alignment-matrices/missing-matrix/pdf')
+      .get('/alignment-matrices/missing-matrix/pdf')
       .set('Authorization', `Bearer ${member.token}`);
     expect(missing.status).toBe(404);
   }, 5_000);

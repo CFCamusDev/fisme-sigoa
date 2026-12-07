@@ -76,7 +76,7 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
     });
 
     const response = await request(app)
-      .get(`/api/v1/alignment-matrices/${fixture.studyPlanId}`)
+      .get(`/alignment-matrices/${fixture.studyPlanId}`)
       .set('Authorization', `Bearer ${teacher.token}`);
 
     expect(response.status).toBe(200);
@@ -98,7 +98,7 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
     });
 
     const response = await request(app)
-      .get(`/api/v1/alignment-matrices/${plan.studyPlanId}`)
+      .get(`/alignment-matrices/${plan.studyPlanId}`)
       .set('Authorization', `Bearer ${member.token}`);
 
     expect(response.status).toBe(200);
@@ -111,23 +111,23 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
     const member = await createActor(['COMMITTEE_MEMBER']);
 
     const invalid = await request(app)
-      .get(`/api/v1/alignment-matrices/${'a'.repeat(65)}`)
+      .get(`/alignment-matrices/${'a'.repeat(65)}`)
       .set('Authorization', `Bearer ${member.token}`);
     expect(invalid.status).toBe(400);
 
     const missing = await request(app)
-      .get('/api/v1/alignment-matrices/non-existent-plan')
+      .get('/alignment-matrices/non-existent-plan')
       .set('Authorization', `Bearer ${member.token}`);
     expect(missing.status).toBe(404);
   }, 5_000);
 
   it('returns 401 without token and 403 with ACCESS_DENIED audit when lacking matriz.ver', async () => {
-    const unauth = await request(app).get('/api/v1/alignment-matrices/plan-1');
+    const unauth = await request(app).get('/alignment-matrices/plan-1');
     expect(unauth.status).toBe(401);
 
     const student = await createActor(['STUDENT']);
     const forbidden = await request(app)
-      .get('/api/v1/alignment-matrices/plan-1')
+      .get('/alignment-matrices/plan-1')
       .set('Authorization', `Bearer ${student.token}`);
 
     expect(forbidden.status).toBe(403);
