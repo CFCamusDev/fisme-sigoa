@@ -16730,6 +16730,424 @@
           }
         }
       }
+    },
+    "/alignment-matrices/{studyPlanId}": {
+      "get": {
+        "tags": ["Measurement"],
+        "summary": "Consultar matriz de alineamiento por plan de estudios",
+        "description": "Devuelve los cursos del plan, los atributos de la versión de catálogo y la matriz con sus marcas si ya fue abierta (HU-053, T-053-11, INC-2, CA1, RF-053).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "studyPlanId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vista de la matriz de alineamiento.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AlignmentMatrixView" },
+                "example": {
+                  "studyPlan": {
+                    "id": "sp-1",
+                    "curriculumNumber": 4,
+                    "version": 1,
+                    "status": "CURRENT"
+                  },
+                  "catalogVersion": { "id": "cat-1", "number": 1 },
+                  "matrix": { "id": "mat-1", "markScale": ["X"] },
+                  "attributes": [
+                    { "id": "attr-1", "code": "AG-C01", "name": "Atributo 1", "order": 1 }
+                  ],
+                  "courses": [
+                    {
+                      "id": "cur-1",
+                      "cycle": 1,
+                      "code": "SI-101",
+                      "name": "Algoritmos",
+                      "credits": 4
+                    }
+                  ],
+                  "marks": [{ "courseId": "cur-1", "attributeId": "attr-1", "mark": "X" }]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso matriz.ver.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Sin versión de catálogo vigente aprobada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/alignment-matrices": {
+      "post": {
+        "tags": ["Measurement"],
+        "summary": "Abrir matriz de alineamiento de un plan vigente",
+        "description": "Crea de forma idempotente la matriz de alineamiento del plan vigente contra el catálogo aprobado vigente (HU-053, T-053-12, INC-4, RF-053, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpenAlignmentMatrixRequest" },
+              "example": { "studyPlanId": "sp-1", "markScale": ["X"] }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La matriz ya existía y se devuelve sin cambios.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OpenAlignmentMatrixResponse" },
+                "example": {
+                  "created": false,
+                  "view": {
+                    "studyPlan": {
+                      "id": "sp-1",
+                      "curriculumNumber": 4,
+                      "version": 1,
+                      "status": "CURRENT"
+                    },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "matrix": { "id": "mat-1", "markScale": ["X"] },
+                    "attributes": [],
+                    "courses": [],
+                    "marks": []
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Matriz creada.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OpenAlignmentMatrixResponse" },
+                "example": {
+                  "created": true,
+                  "view": {
+                    "studyPlan": {
+                      "id": "sp-1",
+                      "curriculumNumber": 4,
+                      "version": 1,
+                      "status": "CURRENT"
+                    },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "matrix": { "id": "mat-1", "markScale": ["X"] },
+                    "attributes": [],
+                    "courses": [],
+                    "marks": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso matriz.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Plan de estudios no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Plan histórico o sin catálogo vigente.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/alignment-matrices/{id}/marks": {
+      "put": {
+        "tags": ["Measurement"],
+        "summary": "Marcar o vaciar celdas de la matriz de alineamiento",
+        "description": "Aplica un lote idempotente de cambios sobre celdas de la matriz con bloqueo de fila y auditoría (HU-053, T-053-12, CA2, RF-053, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MarkAlignmentCellsRequest" },
+              "example": {
+                "changes": [{ "courseId": "cur-1", "attributeId": "attr-1", "mark": "X" }]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cambios aplicados.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MarkAlignmentCellsResponse" },
+                "example": {
+                  "changed": 1,
+                  "view": {
+                    "studyPlan": {
+                      "id": "sp-1",
+                      "curriculumNumber": 4,
+                      "version": 1,
+                      "status": "CURRENT"
+                    },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "matrix": { "id": "mat-1", "markScale": ["X"] },
+                    "attributes": [],
+                    "courses": [],
+                    "marks": [{ "courseId": "cur-1", "attributeId": "attr-1", "mark": "X" }]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lote inválido o marca fuera de escala.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso matriz.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Matriz no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Plan de estudios histórico.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/alignment-matrices/{id}/mark-scale": {
+      "patch": {
+        "tags": ["Measurement"],
+        "summary": "Actualizar escala de marcas de la matriz",
+        "description": "Actualiza las etiquetas permitidas de la matriz siempre que cubran todas las marcas actualmente en uso (HU-053, T-053-12, INC-5, RN-080, RS-020).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateAlignmentMarkScaleRequest" },
+              "example": { "markScale": ["I", "R", "D"] }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Escala actualizada.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UpdateAlignmentMarkScaleResponse" },
+                "example": {
+                  "changed": 1,
+                  "view": {
+                    "studyPlan": {
+                      "id": "sp-1",
+                      "curriculumNumber": 4,
+                      "version": 1,
+                      "status": "CURRENT"
+                    },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "matrix": { "id": "mat-1", "markScale": ["I", "R", "D"] },
+                    "attributes": [],
+                    "courses": [],
+                    "marks": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Escala inválida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso matriz.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Matriz no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Plan histórico o etiqueta en uso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/alignment-matrices/{id}/pdf": {
+      "get": {
+        "tags": ["Measurement"],
+        "summary": "Exportar matriz de alineamiento en PDF (Anexo 8)",
+        "description": "Genera el PDF del Anexo 8 usando la versión publicada de FO-08 y audita la descarga (HU-053, T-053-13, CA3, RN-004).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Documento PDF del Anexo 8.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" },
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "example": "attachment; filename=\"anexo-8-plan-4-v1.pdf\""
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso matriz.ver o documento.descargar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Matriz no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Plantilla FO-08 sin versión publicada o descarga en curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -22699,6 +23117,164 @@
         "required": ["status"],
         "properties": {
           "status": { "type": "string", "enum": ["ACTIVE", "DISABLED"] }
+        }
+      },
+      "OpenAlignmentMatrixRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["studyPlanId"],
+        "properties": {
+          "studyPlanId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "markScale": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": { "type": "string", "minLength": 1, "maxLength": 20 }
+          }
+        }
+      },
+      "MarkAlignmentCellsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["changes"],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["courseId", "attributeId", "mark"],
+              "properties": {
+                "courseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "attributeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+                "mark": { "type": ["string", "null"], "minLength": 1, "maxLength": 20 }
+              }
+            }
+          }
+        }
+      },
+      "UpdateAlignmentMarkScaleRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["markScale"],
+        "properties": {
+          "markScale": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": { "type": "string", "minLength": 1, "maxLength": 20 }
+          }
+        }
+      },
+      "AlignmentMatrixView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["studyPlan", "catalogVersion", "matrix", "attributes", "courses", "marks"],
+        "properties": {
+          "studyPlan": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "curriculumNumber", "version", "status"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "curriculumNumber": { "type": "integer", "minimum": 1 },
+              "version": { "type": "integer", "minimum": 1 },
+              "status": { "type": "string", "enum": ["CURRENT", "HISTORICAL"] }
+            }
+          },
+          "catalogVersion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "number"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "number": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "matrix": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["id", "markScale"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "markScale": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "name", "order"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "code": { "type": "string", "minLength": 1 },
+                "name": { "type": "string", "minLength": 1 },
+                "order": { "type": "integer", "minimum": 1 }
+              }
+            }
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "cycle", "code", "name", "credits"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "cycle": { "type": "integer", "minimum": 1 },
+                "code": { "type": "string", "minLength": 1 },
+                "name": { "type": "string", "minLength": 1 },
+                "credits": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["courseId", "attributeId", "mark"],
+              "properties": {
+                "courseId": { "type": "string", "minLength": 1 },
+                "attributeId": { "type": "string", "minLength": 1 },
+                "mark": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      },
+      "OpenAlignmentMatrixResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "created"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/AlignmentMatrixView" },
+          "created": { "type": "boolean" }
+        }
+      },
+      "MarkAlignmentCellsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "changed"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/AlignmentMatrixView" },
+          "changed": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "UpdateAlignmentMarkScaleResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "changed"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/AlignmentMatrixView" },
+          "changed": { "type": "integer", "minimum": 0 }
         }
       }
     },

@@ -903,6 +903,40 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'academico.editar',
     sampleBody: { status: 'DISABLED' },
   },
+  // HU-053: Matriz de alineamiento (Anexo 8)
+  {
+    method: 'get',
+    openApiPath: '/alignment-matrices/{studyPlanId}',
+    requestPath: '/alignment-matrices/sp-1',
+    requiredPermission: 'matriz.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/alignment-matrices',
+    requestPath: '/alignment-matrices',
+    requiredPermission: 'matriz.editar',
+    sampleBody: { studyPlanId: 'sp-1', markScale: ['X'] },
+  },
+  {
+    method: 'put',
+    openApiPath: '/alignment-matrices/{id}/marks',
+    requestPath: '/alignment-matrices/mat-1/marks',
+    requiredPermission: 'matriz.editar',
+    sampleBody: { changes: [{ courseId: 'cur-1', attributeId: 'attr-1', mark: 'X' }] },
+  },
+  {
+    method: 'patch',
+    openApiPath: '/alignment-matrices/{id}/mark-scale',
+    requestPath: '/alignment-matrices/mat-1/mark-scale',
+    requiredPermission: 'matriz.editar',
+    sampleBody: { markScale: ['I', 'R', 'D'] },
+  },
+  {
+    method: 'get',
+    openApiPath: '/alignment-matrices/{id}/pdf',
+    requestPath: '/alignment-matrices/mat-1/pdf',
+    requiredPermission: 'matriz.ver',
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

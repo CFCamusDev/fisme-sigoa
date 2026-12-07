@@ -4,7 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
+  alignmentMatrixViewSchema,
   assignableTeacherListResponseSchema,
+  markAlignmentCellsRequestSchema,
+  markAlignmentCellsResponseSchema,
+  openAlignmentMatrixRequestSchema,
+  openAlignmentMatrixResponseSchema,
+  updateAlignmentMarkScaleRequestSchema,
+  updateAlignmentMarkScaleResponseSchema,
   assignTeacherRequestSchema,
   changeEnrollmentStatusRequestSchema,
   courseOfferingListResponseSchema,
@@ -3854,6 +3861,62 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
 
       expect(spec.components.schemas.RegisterEnrollmentRequest).toBeDefined();
       expect(spec.components.schemas.ChangeEnrollmentStatusRequest).toBeDefined();
+    });
+
+    it('documents HU-053 alignment matrix endpoints under Measurement', () => {
+      const getOp = spec.paths['/alignment-matrices/{studyPlanId}']?.get;
+      const openOp = spec.paths['/alignment-matrices']?.post;
+      const markOp = spec.paths['/alignment-matrices/{id}/marks']?.put;
+      const scaleOp = spec.paths['/alignment-matrices/{id}/mark-scale']?.patch;
+      const pdfOp = spec.paths['/alignment-matrices/{id}/pdf']?.get;
+
+      for (const op of [getOp, openOp, markOp, scaleOp, pdfOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Measurement']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+
+      expect(
+        alignmentMatrixViewSchema.safeParse(
+          getOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openAlignmentMatrixRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openAlignmentMatrixResponseSchema.safeParse(
+          openOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        markAlignmentCellsRequestSchema.safeParse(
+          markOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        markAlignmentCellsResponseSchema.safeParse(
+          markOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        updateAlignmentMarkScaleRequestSchema.safeParse(
+          scaleOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        updateAlignmentMarkScaleResponseSchema.safeParse(
+          scaleOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(pdfOp.responses['200'].content['application/pdf']).toBeDefined();
     });
   });
 });
