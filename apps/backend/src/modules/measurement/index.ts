@@ -4,6 +4,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { MarkAlignmentCellsUseCase } from './application/mark-alignment-cells.js';
+import { OpenAlignmentMatrixUseCase } from './application/open-alignment-matrix.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
 import {
@@ -51,9 +52,19 @@ export function createMeasurementModule(deps?: MeasurementModuleDependencies): R
     auditLogger: deps.auditLogger,
   });
 
+  const openAlignmentMatrixUseCase = new OpenAlignmentMatrixUseCase({
+    matrixRepository,
+    markRepository,
+    sourceReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const controller = new AlignmentMatrixController({
     getAlignmentMatrixUseCase,
     markAlignmentCellsUseCase,
+    openAlignmentMatrixUseCase,
   });
 
   return createAlignmentMatrixRouter({
