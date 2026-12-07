@@ -120,7 +120,7 @@ describe('POST /plan-assessments/:id/approve endpoint (PostgreSQL real, HU-054)'
     expect(approved.status).toBe(200);
     const parsed = approvePlanAssessmentResponseSchema.parse(approved.body);
     expect(parsed.view.plan?.status).toBe('APPROVED');
-    expect(parsed.view.plan?.approvedBy).toBe(president.userId);
+    expect(parsed.view.plan?.approvedBy).toBe(president.user.id);
     expect(parsed.view.plan?.approvedAt).not.toBeNull();
 
     const second = await request(app)
