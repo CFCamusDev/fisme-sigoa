@@ -63,8 +63,11 @@ export async function createPlanAssessmentExecutionFixture(
   let semesterId = options.semesterId;
   let semesterCode: string;
   if (!semesterId) {
+    const baseYear = 2000 + suffix;
     const semester = await createSemesterFixture(prisma, {
       code: `2026-PA-${suffix}`,
+      startDate: new Date(Date.UTC(baseYear, 7, 1)),
+      endDate: new Date(Date.UTC(baseYear, 11, 15)),
     });
     semesterId = semester.semesterId;
     semesterCode = semester.code;
