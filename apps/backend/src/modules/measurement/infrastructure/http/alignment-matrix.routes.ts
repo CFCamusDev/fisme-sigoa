@@ -3,6 +3,7 @@ import {
   alignmentStudyPlanParamsSchema,
   markAlignmentCellsRequestSchema,
   openAlignmentMatrixRequestSchema,
+  updateAlignmentMarkScaleRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -50,6 +51,18 @@ export function createAlignmentMatrixRouter(deps: AlignmentMatrixRouterDependenc
       body: markAlignmentCellsRequestSchema,
     }),
     deps.controller.markAlignmentCells,
+  );
+
+  // PATCH /alignment-matrices/:id/mark-scale (HU-053, T-053-12, INC-5, RF-053, RN-080, RNF-008, RNF-009)
+  router.patch(
+    '/:id/mark-scale',
+    deps.authenticate,
+    deps.requirePermission('matriz.editar', 'GLOBAL'),
+    validateRequest({
+      params: alignmentMatrixParamsSchema,
+      body: updateAlignmentMarkScaleRequestSchema,
+    }),
+    deps.controller.updateAlignmentMarkScale,
   );
 
   return router;

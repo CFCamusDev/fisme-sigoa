@@ -5,6 +5,7 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { MarkAlignmentCellsUseCase } from './application/mark-alignment-cells.js';
 import { OpenAlignmentMatrixUseCase } from './application/open-alignment-matrix.js';
+import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
 import {
@@ -61,10 +62,20 @@ export function createMeasurementModule(deps?: MeasurementModuleDependencies): R
     auditLogger: deps.auditLogger,
   });
 
+  const updateAlignmentMarkScaleUseCase = new UpdateAlignmentMarkScaleUseCase({
+    matrixRepository,
+    markRepository,
+    sourceReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const controller = new AlignmentMatrixController({
     getAlignmentMatrixUseCase,
     markAlignmentCellsUseCase,
     openAlignmentMatrixUseCase,
+    updateAlignmentMarkScaleUseCase,
   });
 
   return createAlignmentMatrixRouter({
