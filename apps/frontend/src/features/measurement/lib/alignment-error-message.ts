@@ -1,0 +1,21 @@
+import { isApiError } from '@/lib/api-error';
+
+export function getAlignmentErrorMessage(error: unknown, fallback: string): string {
+  if (!isApiError(error)) {
+    return fallback;
+  }
+
+  if (error.status === 400 || error.status === 404 || error.status === 409) {
+    return error.message;
+  }
+
+  if (error.status === 403) {
+    return 'No tienes permiso para realizar esta acción sobre la matriz de alineamiento.';
+  }
+
+  if (error.status >= 500) {
+    return 'Ocurrió un error inesperado en el servidor. Inténtalo nuevamente.';
+  }
+
+  return error.message || fallback;
+}
