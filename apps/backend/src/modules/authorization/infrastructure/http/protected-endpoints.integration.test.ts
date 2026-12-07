@@ -938,6 +938,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'matriz.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/plan-assessments',
+    requestPath: '/plan-assessments?executionId=exec-1',
+    requiredPermission: 'plan_assessment.ver',
+  },
+  {
     method: 'put',
     openApiPath: '/plan-assessments/{id}/items',
     requestPath: '/plan-assessments/pa-1/items',

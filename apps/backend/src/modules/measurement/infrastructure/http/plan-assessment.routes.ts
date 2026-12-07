@@ -1,4 +1,8 @@
-import { planAssessmentParamsSchema, savePlanAssessmentItemsRequestSchema } from '@sigoa/shared';
+import {
+  getPlanAssessmentQuerySchema,
+  planAssessmentParamsSchema,
+  savePlanAssessmentItemsRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
@@ -15,6 +19,15 @@ export interface PlanAssessmentRouterDependencies {
 
 export function createPlanAssessmentRouter(deps: PlanAssessmentRouterDependencies): Router {
   const router = Router();
+
+  // GET /plan-assessments?executionId= (HU-054, T-054-10, INC-4, RF-054, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('plan_assessment.ver', 'GLOBAL'),
+    validateRequest({ query: getPlanAssessmentQuerySchema }),
+    deps.controller.getPlanAssessment,
+  );
 
   // PUT /plan-assessments/:id/items (HU-054, T-054-10, RF-054, RS-002, RS-020, RNF-008, RNF-009)
   router.put(
