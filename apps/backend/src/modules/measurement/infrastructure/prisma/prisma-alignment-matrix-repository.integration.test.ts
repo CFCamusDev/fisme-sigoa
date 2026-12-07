@@ -28,7 +28,7 @@ describe('PrismaAlignmentMatrixRepository', () => {
 
     const results = await Promise.all(
       Array.from({ length: 4 }, (_, index) =>
-        unitOfWork.runInTransaction(() =>
+        unitOfWork.run(() =>
           repository.createIfAbsent({
             studyPlanId: plan.studyPlanId,
             catalogVersionId,
@@ -63,7 +63,7 @@ describe('PrismaAlignmentMatrixRepository', () => {
       actorId: 'actor-1',
     });
 
-    const updated = await unitOfWork.runInTransaction(async () => {
+    const updated = await unitOfWork.run(async () => {
       const locked = await repository.findByIdForUpdate(matrix.id);
       expect(locked?.id).toBe(matrix.id);
       expect(locked?.markScale.toLabels()).toEqual(['X']);

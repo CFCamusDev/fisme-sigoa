@@ -30,7 +30,7 @@ describe('PrismaAlignmentMarkRepository', () => {
       orderBy: [{ order: 'asc' }],
     });
 
-    await unitOfWork.runInTransaction(() =>
+    await unitOfWork.run(() =>
       repository.applyChanges({
         matrixId: matrix.matrixId,
         toSet: [
@@ -52,7 +52,7 @@ describe('PrismaAlignmentMarkRepository', () => {
       }),
     );
 
-    await unitOfWork.runInTransaction(() =>
+    await unitOfWork.run(() =>
       repository.applyChanges({
         matrixId: matrix.matrixId,
         toSet: [
@@ -98,7 +98,7 @@ describe('PrismaAlignmentMarkRepository', () => {
       orderBy: [{ id: 'asc' }],
     });
 
-    await unitOfWork.runInTransaction(() =>
+    await unitOfWork.run(() =>
       repository.applyChanges({
         matrixId: matrix.matrixId,
         toSet: [
