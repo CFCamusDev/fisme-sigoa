@@ -494,17 +494,25 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   const planAssessmentDefaultsReader: PlanAssessmentDefaultsReader = {
     async resolve(semesterCode) {
       try {
-        const resolved = await parameterResolver.resolveAll(semesterCode);
+        const [directWeight, indirectWeight, target] = await Promise.all([
+          parameterResolver.resolve('PESO_DIRECTA', semesterCode),
+          parameterResolver.resolve('PESO_INDIRECTA', semesterCode),
+          parameterResolver.resolve('META_AG', semesterCode),
+        ]);
         return {
-          directWeight: resolved.PESO_DIRECTA,
-          indirectWeight: resolved.PESO_INDIRECTA,
-          target: resolved.META_AG,
+          directWeight,
+          indirectWeight,
+          target,
         };
       } catch (error) {
-        if (error instanceof AppError) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
           throw error;
         }
-        throw new ConflictError('No se pudieron resolver los parámetros del Plan Assessment.');
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron resolver los parámetros del Plan Assessment.',
+        );
       }
     },
   };
