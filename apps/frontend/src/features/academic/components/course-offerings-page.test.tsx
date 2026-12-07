@@ -188,4 +188,23 @@ describe('CourseOfferingsPage', () => {
     release();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('shows a link to view enrolled students per course offering row', async () => {
+    setupDefaultHandlers();
+    server.use(
+      http.get('*/course-offerings', () =>
+        HttpResponse.json({
+          items: [OFFERING_UNASSIGNED],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<CourseOfferingsPage />, { permissions: VIEW_ONLY_PERMISSIONS });
+
+    const link = await screen.findByRole('link', { name: /Ver matriculados/i });
+    expect(link).toHaveAttribute('href', `/cursos-semestre/${OFFERING_UNASSIGNED.id}/matricula`);
+  });
 });

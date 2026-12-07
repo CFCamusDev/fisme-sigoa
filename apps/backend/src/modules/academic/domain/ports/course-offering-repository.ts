@@ -38,6 +38,7 @@ export interface ListCourseOfferingsResult {
 
 export interface CourseOfferingRepository {
   create(input: CreateCourseOfferingInput): Promise<CourseOfferingView>;
+  findById(id: string): Promise<CourseOfferingView | null>;
   findByIdForUpdate(id: string): Promise<CourseOfferingView | null>;
   assignTeacher(input: AssignCourseOfferingTeacherInput): Promise<CourseOfferingView>;
   listMine(input: ListMyCoursesInput): Promise<ListCourseOfferingsResult>;

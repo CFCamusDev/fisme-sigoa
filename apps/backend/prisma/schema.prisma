@@ -1406,8 +1406,49 @@ model CourseOffering {
   semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
 
+  enrollments Enrollment[]
+
   @@unique([courseId, semesterId, group])
   @@index([semesterId])
   @@index([teacherId, semesterId])
   @@map("course_offerings")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  DISABLED
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  fullName  String
+  dni       String?  @unique
+  email     String?
+  createdBy String
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrollments Enrollment[]
+
+  @@map("students")
+}
+
+model Enrollment {
+  id               String           @id @default(cuid())
+  courseOfferingId String
+  studentId        String
+  status           EnrollmentStatus @default(ACTIVE)
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  student        Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([courseOfferingId, studentId])
+  @@index([studentId])
+  @@map("enrollments")
 }

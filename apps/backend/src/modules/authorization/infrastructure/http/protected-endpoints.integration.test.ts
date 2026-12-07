@@ -871,6 +871,38 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requestPath: '/course-offerings/teachers',
     requiredPermission: 'academico.editar',
   },
+  {
+    method: 'get',
+    openApiPath: '/course-offerings/enrollments/excel-template',
+    requestPath: '/course-offerings/enrollments/excel-template',
+    requiredPermission: 'academico.importar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/course-offerings/{id}/enrollments',
+    requestPath: '/course-offerings/off-1/enrollments',
+    requiredPermission: 'academico.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/course-offerings/{id}/enrollments',
+    requestPath: '/course-offerings/off-1/enrollments',
+    requiredPermission: 'academico.editar',
+    sampleBody: { code: 'TST-0001', fullName: 'Estudiante 1 Prueba' },
+  },
+  {
+    method: 'post',
+    openApiPath: '/course-offerings/{id}/enrollments/import',
+    requestPath: '/course-offerings/off-1/enrollments/import?mode=preview',
+    requiredPermission: 'academico.importar',
+  },
+  {
+    method: 'patch',
+    openApiPath: '/enrollments/{id}/status',
+    requestPath: '/enrollments/enr-1/status',
+    requiredPermission: 'academico.editar',
+    sampleBody: { status: 'DISABLED' },
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

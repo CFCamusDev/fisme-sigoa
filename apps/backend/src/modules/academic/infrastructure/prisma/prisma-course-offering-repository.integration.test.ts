@@ -127,6 +127,11 @@ describe('PrismaCourseOfferingRepository (integration)', () => {
 
     const missing = await uow.run(() => repository.findByIdForUpdate('non-existent'));
     expect(missing).toBeNull();
+    expect(await repository.findById('non-existent')).toBeNull();
+
+    const foundById = await repository.findById(created.id);
+    expect(foundById?.id).toBe(created.id);
+    expect(foundById?.group).toBe('A');
 
     const updated = await uow.run(async () => {
       const locked = await repository.findByIdForUpdate(created.id);
