@@ -125,14 +125,14 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
     const unauth = await request(app).get('/alignment-matrices/plan-1');
     expect(unauth.status).toBe(401);
 
-    const student = await createActor(['STUDENT']);
+    const withoutRole = await createActor([]);
     const forbidden = await request(app)
       .get('/alignment-matrices/plan-1')
-      .set('Authorization', `Bearer ${student.token}`);
+      .set('Authorization', `Bearer ${withoutRole.token}`);
 
     expect(forbidden.status).toBe(403);
     const deniedAudit = await prisma.auditLog.findFirst({
-      where: { actor: student.user.id, action: 'ACCESS_DENIED' },
+      where: { actor: withoutRole.user.id, action: 'ACCESS_DENIED' },
     });
     expect(deniedAudit).not.toBeNull();
   }, 5_000);

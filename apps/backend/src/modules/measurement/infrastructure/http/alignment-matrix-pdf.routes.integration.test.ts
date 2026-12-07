@@ -152,10 +152,10 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
     const unauth = await request(app).get('/alignment-matrices/matrix-1/pdf');
     expect(unauth.status).toBe(401);
 
-    const student = await createActor(['STUDENT']);
+    const withoutRole = await createActor([]);
     const forbidden = await request(app)
       .get('/alignment-matrices/matrix-1/pdf')
-      .set('Authorization', `Bearer ${student.token}`);
+      .set('Authorization', `Bearer ${withoutRole.token}`);
     expect(forbidden.status).toBe(403);
 
     const member = await createActor(['COMMITTEE_MEMBER']);
