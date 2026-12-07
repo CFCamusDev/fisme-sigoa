@@ -1,8 +1,8 @@
-import { UserCheck, UserPlus, UserX } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import type { CourseOfferingDto, CourseOfferingListResponse } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
 import { Button } from '@/components/ui/button';
-import { usePermission } from '@/hooks/use-permission';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es-PE');
 
@@ -19,7 +19,6 @@ export function CourseOfferingsTable({
   onPageChange,
   onAssignTeacher,
 }: CourseOfferingsTableProps) {
-  const { allowed: canEdit } = usePermission('academico.editar');
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
 
   return (
@@ -54,11 +53,9 @@ export function CourseOfferingsTable({
               <th scope="col" className="py-2 pr-4 font-medium">
                 Docente asignado
               </th>
-              {canEdit && (
-                <th scope="col" className="py-2 text-right font-medium">
-                  Acción
-                </th>
-              )}
+              <th scope="col" className="py-2 text-right font-medium">
+                Acción
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -89,8 +86,17 @@ export function CourseOfferingsTable({
                     </span>
                   )}
                 </td>
-                {canEdit && (
-                  <td className="py-3 text-right">
+                <td className="py-3 text-right">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button asChild type="button" variant="outline" size="sm">
+                      <Link
+                        to="/cursos-semestre/$offeringId/matricula"
+                        params={{ offeringId: offering.id }}
+                      >
+                        <Users className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Ver matriculados
+                      </Link>
+                    </Button>
                     <Can permission="academico.editar">
                       <Button
                         type="button"
@@ -102,8 +108,8 @@ export function CourseOfferingsTable({
                         {offering.teacher ? 'Cambiar docente' : 'Asignar docente'}
                       </Button>
                     </Can>
-                  </td>
-                )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

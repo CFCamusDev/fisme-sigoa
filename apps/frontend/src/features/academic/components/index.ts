@@ -7,6 +7,8 @@ export * from './course-offerings-table';
 export * from './courses-page';
 export * from './courses-table';
 export * from './current-study-plan-card';
+export * from './enrollments-page';
+export * from './enrollments-table';
 export * from './my-courses-page';
 export * from './my-courses-table';
 export * from './open-course-offering-form';

@@ -44,6 +44,7 @@ import { Route as AuthActivarTokenRouteImport } from './routes/_auth/activar.$to
 import { Route as AuthRestablecerTokenRouteImport } from './routes/_auth/restablecer.$token'
 import { Route as EncuestaSesionTokenRouteImport } from './routes/encuesta/sesion/$token'
 import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
+import { Route as AppCursosSemestreOfferingIdMatriculaRouteImport } from './routes/_app/cursos-semestre_.$offeringId.matricula'
 import { Route as AppPlanesEstudioPlanIdCursosRouteImport } from './routes/_app/planes-estudio_.$planId.cursos'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
@@ -231,6 +232,12 @@ const AppCatalogoVersionesVersionIdRoute =
     path: '/catalogo/versiones/$versionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppCursosSemestreOfferingIdMatriculaRoute =
+  AppCursosSemestreOfferingIdMatriculaRouteImport.update({
+    id: '/cursos-semestre_/$offeringId/matricula',
+    path: '/cursos-semestre/$offeringId/matricula',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPlanesEstudioPlanIdCursosRoute =
   AppPlanesEstudioPlanIdCursosRouteImport.update({
     id: '/planes-estudio_/$planId/cursos',
@@ -299,6 +306,7 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof AppRolesIndexRoute
   '/usuarios/': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/cursos-semestre/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
   '/planes-estudio/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
@@ -340,6 +348,7 @@ export interface FileRoutesByTo {
   '/roles': typeof AppRolesIndexRoute
   '/usuarios': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/cursos-semestre/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
   '/planes-estudio/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
@@ -384,6 +393,7 @@ export interface FileRoutesById {
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/usuarios/': typeof AppUsuariosIndexRoute
   '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/_app/cursos-semestre_/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
   '/_app/planes-estudio_/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
   '/_app/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/_app/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
@@ -427,6 +437,7 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/usuarios/'
     | '/catalogo/versiones/$versionId'
+    | '/cursos-semestre/$offeringId/matricula'
     | '/planes-estudio/$planId/cursos'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
@@ -468,6 +479,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/usuarios'
     | '/catalogo/versiones/$versionId'
+    | '/cursos-semestre/$offeringId/matricula'
     | '/planes-estudio/$planId/cursos'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
@@ -511,6 +523,7 @@ export interface FileRouteTypes {
     | '/_app/roles/'
     | '/_app/usuarios/'
     | '/_app/catalogo/versiones_/$versionId'
+    | '/_app/cursos-semestre_/$offeringId/matricula'
     | '/_app/planes-estudio_/$planId/cursos'
     | '/_app/roles/$roleId/editar'
     | '/_app/roles/$roleId/permisos'
@@ -773,6 +786,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCatalogoVersionesVersionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/cursos-semestre_/$offeringId/matricula': {
+      id: '/_app/cursos-semestre_/$offeringId/matricula'
+      path: '/cursos-semestre/$offeringId/matricula'
+      fullPath: '/cursos-semestre/$offeringId/matricula'
+      preLoaderRoute: typeof AppCursosSemestreOfferingIdMatriculaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/planes-estudio_/$planId/cursos': {
       id: '/_app/planes-estudio_/$planId/cursos'
       path: '/planes-estudio/$planId/cursos'
@@ -846,6 +866,7 @@ interface AppRouteChildren {
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppUsuariosIndexRoute: typeof AppUsuariosIndexRoute
   AppCatalogoVersionesVersionIdRoute: typeof AppCatalogoVersionesVersionIdRoute
+  AppCursosSemestreOfferingIdMatriculaRoute: typeof AppCursosSemestreOfferingIdMatriculaRoute
   AppPlanesEstudioPlanIdCursosRoute: typeof AppPlanesEstudioPlanIdCursosRoute
   AppRolesRoleIdEditarRoute: typeof AppRolesRoleIdEditarRoute
   AppRolesRoleIdPermisosRoute: typeof AppRolesRoleIdPermisosRoute
@@ -882,6 +903,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppUsuariosIndexRoute: AppUsuariosIndexRoute,
   AppCatalogoVersionesVersionIdRoute: AppCatalogoVersionesVersionIdRoute,
+  AppCursosSemestreOfferingIdMatriculaRoute:
+    AppCursosSemestreOfferingIdMatriculaRoute,
   AppPlanesEstudioPlanIdCursosRoute: AppPlanesEstudioPlanIdCursosRoute,
   AppRolesRoleIdEditarRoute: AppRolesRoleIdEditarRoute,
   AppRolesRoleIdPermisosRoute: AppRolesRoleIdPermisosRoute,
