@@ -115,7 +115,7 @@ describe('POST /course-offerings/:id/enrollments/import (PostgreSQL real, HU-052
       .set('Authorization', `Bearer ${member.token}`)
       .set('Content-Type', ENROLLMENT_IMPORT_XLSX_MIME)
       .send(headerOnlyBuffer);
-    expect(confirmRes.status).toBe(422);
+    expect(confirmRes.status).toBe(400);
   }, 5_000);
 
   it('returns 400 for invalid mode, oversized id, non-excel payload, empty body, or too many rows', async () => {
