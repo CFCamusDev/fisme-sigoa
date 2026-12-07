@@ -23,7 +23,10 @@ describe('FO-08 alignment matrix template rendering', () => {
       ],
     });
 
-    const rendered = renderTemplateHtml(fo08!.content, data);
+    const rendered = renderTemplateHtml(fo08!.content, {
+      ...data,
+      scalars: { ...data.scalars, 'logo.url': 'https://example.test/logo.png' },
+    });
 
     expect(rendered).toContain('<th>AG-C01</th><th>AG-C02</th>');
     expect(rendered).toContain('<td>SI-101</td><td>Algoritmos</td><td>4</td><td></td><td>X</td>');
