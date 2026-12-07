@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { PlanAssessmentItem } from '../../domain/entities/plan-assessment-item.js';
 import type {
@@ -45,54 +46,70 @@ export class PrismaPlanAssessmentItemRepository implements PlanAssessmentItemRep
       });
     }
 
+    const now = new Date();
+
     for (const item of input.toUpsert) {
-      await db.planAssessmentItem.upsert({
-        where: {
-          planId_attributeId_measurementType: {
-            planId: input.planId,
-            attributeId: input.attributeId,
-            measurementType: item.measurementType,
-          },
-        },
-        create: {
-          planId: input.planId,
-          attributeId: input.attributeId,
-          measurementType: item.measurementType,
-          focus: item.focus,
-          weight: item.weight,
-          method: item.method,
-          evidence: item.evidence,
-          responsible: item.responsible,
-          frequency: item.frequency,
-          target: item.target,
-          createdBy: input.actorId,
-          updatedBy: null,
-          courses:
-            item.courseIds.length > 0
-              ? {
-                  create: item.courseIds.map((courseId) => ({ courseId })),
-                }
-              : undefined,
-        },
-        update: {
-          focus: item.focus,
-          weight: item.weight,
-          method: item.method,
-          evidence: item.evidence,
-          responsible: item.responsible,
-          frequency: item.frequency,
-          target: item.target,
-          updatedBy: input.actorId,
-          courses: {
-            deleteMany: {},
-            ...(item.courseIds.length > 0
-              ? {
-                  create: item.courseIds.map((courseId) => ({ courseId })),
-                }
-              : {}),
-          },
-        },
+      const candidateId = randomUUID();
+      const upsertedRows = await db.$queryRaw<{ id: string }[]>`
+        INSERT INTO "plan_assessment_items" (
+          "id",
+          "planId",
+          "attributeId",
+          "measurementType",
+          "focus",
+          "weight",
+          "method",
+          "evidence",
+          "responsible",
+          "frequency",
+          "target",
+          "createdBy",
+          "updatedBy",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          ${candidateId},
+          ${input.planId},
+          ${input.attributeId},
+          ${item.measurementType}::"MeasurementType",
+          ${item.focus},
+          ${item.weight},
+          ${item.method},
+          ${item.evidence},
+          ${item.responsible},
+          ${item.frequency},
+          ${item.target},
+          ${input.actorId},
+          ${null},
+          ${now},
+          ${now}
+        )
+        ON CONFLICT ("planId", "attributeId", "measurementType")
+        DO UPDATE SET
+          "focus" = EXCLUDED."focus",
+          "weight" = EXCLUDED."weight",
+          "method" = EXCLUDED."method",
+          "evidence" = EXCLUDED."evidence",
+          "responsible" = EXCLUDED."responsible",
+          "frequency" = EXCLUDED."frequency",
+          "target" = EXCLUDED."target",
+          "updatedBy" = ${input.actorId},
+          "updatedAt" = ${now}
+        RETURNING "id"
+      `;
+
+      const itemId = upsertedRows[0]!.id;
+
+      await db.planAssessmentItemCourse.deleteMany({
+        where: { itemId },
       });
+
+      if (item.courseIds.length > 0) {
+        await db.planAssessmentItemCourse.createMany({
+          data: item.courseIds.map((courseId) => ({ itemId, courseId })),
+        });
+      }
     }
   }
 }
