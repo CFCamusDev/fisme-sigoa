@@ -162,6 +162,13 @@ describe('enrollment API client', () => {
 
     const result = await downloadEnrollmentImportTemplate();
     expect(result.fileName).toBe('plantilla-matricula.xlsx');
-    expect(result.blob.size).toBeGreaterThan(0);
+    const rawBlob: unknown = result.blob;
+    const byteSize =
+      typeof rawBlob === 'string'
+        ? rawBlob.length
+        : rawBlob instanceof Blob
+          ? rawBlob.size
+          : (rawBlob as { byteLength?: number }).byteLength;
+    expect(byteSize).toBeGreaterThan(0);
   });
 });
