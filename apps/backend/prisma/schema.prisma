@@ -380,6 +380,7 @@ model Semester {
   parameters        Parameter[]
   processExecutions ProcessExecution[]
   courseOfferings   CourseOffering[]
+  planAssessments   PlanAssessment[]
 
   @@index([startDate])
   @@map("semesters")
@@ -478,6 +479,7 @@ model CatalogVersion {
   processExecutions ProcessExecution[]
   surveySections    SurveySection[]
   alignmentMatrices AlignmentMatrix[]
+  planAssessments   PlanAssessment[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -769,6 +771,7 @@ model ProcessExecution {
   sessionLinks       SessionExecution[]
   scheduleActivities ScheduleActivity[]
   surveySections     SurveySection[]
+  planAssessment     PlanAssessment?
 
   @@index([type, year])
   @@index([status])
@@ -1499,4 +1502,41 @@ model AlignmentMark {
   @@index([courseId])
   @@index([attributeId])
   @@map("alignment_marks")
+}
+
+// ==============================================================================
+// MEDICIÓN DIRECTA: PLAN ASSESSMENT (HU-054, RF-054, RN-079, RN-086)
+// ==============================================================================
+
+enum PlanAssessmentStatus {
+  DRAFT
+  APPROVED
+  CLOSED
+}
+
+enum MeasurementType {
+  DIRECT
+  INDIRECT
+}
+
+model PlanAssessment {
+  id               String               @id @default(cuid())
+  executionId      String               @unique
+  semesterId       String
+  catalogVersionId String
+  status           PlanAssessmentStatus @default(DRAFT)
+  approvedBy       String?
+  approvedAt       DateTime?
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  execution      ProcessExecution @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  semester       Semester         @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion   @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@index([semesterId])
+  @@index([catalogVersionId])
+  @@map("plan_assessments")
 }
