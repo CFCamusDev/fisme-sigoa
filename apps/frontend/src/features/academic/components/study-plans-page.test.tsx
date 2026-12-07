@@ -408,7 +408,7 @@ describe('StudyPlansPage', () => {
     );
 
     renderWithProviders(<StudyPlansPage />, {
-      permissions: [...VIEW_ONLY_PERMISSIONS, { permission: 'matriz.ver', scope: 'GLOBAL' }],
+      permissions: [...VIEW_ONLY_PERMISSIONS, { code: 'matriz.ver', scope: 'GLOBAL' }],
     });
 
     const matrixLink = await screen.findByRole('link', {

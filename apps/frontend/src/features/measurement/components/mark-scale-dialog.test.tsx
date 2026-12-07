@@ -20,7 +20,7 @@ describe('MarkScaleDialog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /Agregar etiqueta/i }));
+    await user.click(await screen.findByRole('button', { name: /Agregar etiqueta/i }));
     const secondInput = screen.getByLabelText('Etiqueta 2');
     await user.type(secondInput, 'R');
 
@@ -49,7 +49,7 @@ describe('MarkScaleDialog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /Quitar etiqueta 2/i }));
+    await user.click(await screen.findByRole('button', { name: /Quitar etiqueta 2/i }));
     await user.click(screen.getByRole('button', { name: /Guardar escala/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -70,7 +70,7 @@ describe('MarkScaleDialog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /Agregar etiqueta/i }));
+    await user.click(await screen.findByRole('button', { name: /Agregar etiqueta/i }));
     await user.type(screen.getByLabelText('Etiqueta 2'), 'introduce');
     await user.click(screen.getByRole('button', { name: /Guardar escala/i }));
 

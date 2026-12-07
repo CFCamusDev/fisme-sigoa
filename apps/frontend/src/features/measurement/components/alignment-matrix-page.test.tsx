@@ -6,11 +6,11 @@ import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { AlignmentMatrixPage } from './alignment-matrix-page';
 
-const VIEW_PERMISSIONS = [{ permission: 'matriz.ver', scope: 'GLOBAL' as const }];
+const VIEW_PERMISSIONS = [{ code: 'matriz.ver', scope: 'GLOBAL' as const }];
 const EDIT_PERMISSIONS = [
-  { permission: 'matriz.ver', scope: 'GLOBAL' as const },
-  { permission: 'matriz.editar', scope: 'GLOBAL' as const },
-  { permission: 'documento.descargar', scope: 'GLOBAL' as const },
+  { code: 'matriz.ver', scope: 'GLOBAL' as const },
+  { code: 'matriz.editar', scope: 'GLOBAL' as const },
+  { code: 'documento.descargar', scope: 'GLOBAL' as const },
 ];
 
 function createView(overrides?: {
@@ -171,7 +171,7 @@ describe('AlignmentMatrixPage', () => {
       name: /Curso SI-101 Algoritmos, AG-C01: sin marcar/i,
     });
 
-    const firstClick = user.click(cell);
+    await user.click(cell);
     await waitFor(() => expect(cell).toBeDisabled());
     expect(cell).toHaveAttribute('aria-busy', 'true');
 
@@ -179,7 +179,6 @@ describe('AlignmentMatrixPage', () => {
     expect(putCalls).toBe(1);
 
     release();
-    await firstClick;
     await waitFor(() => expect(cell).toBeEnabled());
   });
 
@@ -205,13 +204,12 @@ describe('AlignmentMatrixPage', () => {
     });
 
     const createButton = await screen.findByRole('button', { name: /Crear matriz/i });
-    const firstClick = user.click(createButton);
+    await user.click(createButton);
     await waitFor(() => expect(createButton).toBeDisabled());
     await user.click(createButton);
     expect(postCalls).toBe(1);
 
     release();
-    await firstClick;
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /Crear matriz/i })).not.toBeInTheDocument(),
     );
@@ -277,7 +275,7 @@ describe('AlignmentMatrixPage', () => {
     });
 
     const pdfButton = await screen.findByRole('button', { name: /Descargar PDF/i });
-    const firstClick = user.click(pdfButton);
+    await user.click(pdfButton);
 
     await waitFor(() => expect(pdfButton).toBeDisabled());
     expect(pdfButton).toHaveTextContent('Generando PDF…');
@@ -285,8 +283,6 @@ describe('AlignmentMatrixPage', () => {
     expect(pdfCalls).toBe(1);
 
     release();
-    await firstClick;
-
     await waitFor(() => expect(pdfButton).toBeEnabled());
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
 
