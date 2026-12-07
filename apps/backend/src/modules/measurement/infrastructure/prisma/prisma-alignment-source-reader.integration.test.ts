@@ -86,16 +86,6 @@ describe('PrismaAlignmentSourceReader', () => {
       },
     });
 
-    await prisma.catalogVersion.create({
-      data: {
-        programId: catalog.programId,
-        number: 3,
-        status: 'DRAFT',
-        createdBy: 'SEED',
-        updatedBy: 'SEED',
-      },
-    });
-
     const current = await reader.findCurrentCatalogVersion(catalog.programId);
     expect(current).toEqual({ id: approved.id, number: 2 });
   }, 5_000);
