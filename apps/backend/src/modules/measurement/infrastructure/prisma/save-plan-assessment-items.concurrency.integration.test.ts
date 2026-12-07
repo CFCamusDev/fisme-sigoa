@@ -100,7 +100,7 @@ describe('SavePlanAssessmentItemsUseCase concurrency (PostgreSQL real)', () => {
             items: [
               {
                 measurementType: 'DIRECT',
-                focus: `Enfoque directo ${index}`,
+                focus: 'Enfoque directo compartido',
                 weight: 70,
                 method: 'Rúbrica',
                 courseIds: [course.courseId],
@@ -111,7 +111,7 @@ describe('SavePlanAssessmentItemsUseCase concurrency (PostgreSQL real)', () => {
               },
               {
                 measurementType: 'INDIRECT',
-                focus: `Enfoque indirecto ${index}`,
+                focus: 'Enfoque indirecto compartido',
                 weight: 30,
                 method: 'Encuesta',
                 courseIds: [],
@@ -131,6 +131,8 @@ describe('SavePlanAssessmentItemsUseCase concurrency (PostgreSQL real)', () => {
       const results = await Promise.all(tasks);
       const changedCount = results.filter((result) => result.changed).length;
 
+      expect(changedCount).toBe(2);
+
       const items = await itemRepository.listByPlan(fixture.planId);
       const attr1Items = items.filter((item) => item.attributeId === attr1);
       const attr2Items = items.filter((item) => item.attributeId === attr2);
@@ -141,7 +143,7 @@ describe('SavePlanAssessmentItemsUseCase concurrency (PostgreSQL real)', () => {
       const auditCount = await prisma.auditLog.count({
         where: { entity: 'PlanAssessment', entityId: fixture.planId, action: 'UPDATE' },
       });
-      expect(auditCount).toBe(changedCount);
+      expect(auditCount).toBe(2);
     }
   }, 5_000);
 });
