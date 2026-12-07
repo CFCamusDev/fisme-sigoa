@@ -160,12 +160,12 @@ export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
       )}
 
       {actionError && (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="danger" role="alert">
           <AlertDescription>{actionError}</AlertDescription>
         </Alert>
       )}
 
-      {enrollmentsQuery.isPending && <LoadingState label="Cargando estudiantes matriculados…" />}
+      {enrollmentsQuery.isPending && <LoadingState message="Cargando estudiantes matriculados…" />}
 
       {enrollmentsQuery.isError && (
         <ErrorState
