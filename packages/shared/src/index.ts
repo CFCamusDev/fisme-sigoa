@@ -40,3 +40,4 @@ export * from './study-plans.js';
 export * from './courses.js';
 export * from './course-offerings.js';
 export * from './enrollments.js';
+export * from './alignment-matrices.js';
