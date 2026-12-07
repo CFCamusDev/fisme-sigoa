@@ -518,6 +518,7 @@ model GraduateAttribute {
 
   version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
   surveyQuestions SurveyQuestion[]
+  alignmentMarks  AlignmentMark[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -1387,6 +1388,7 @@ model Course {
 
   studyPlan       StudyPlan        @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
   courseOfferings CourseOffering[]
+  alignmentMarks  AlignmentMark[]
 
   @@unique([studyPlanId, code])
   @@index([studyPlanId, cycle])
@@ -1471,8 +1473,30 @@ model AlignmentMatrix {
 
   studyPlan      StudyPlan      @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
   catalogVersion CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  marks          AlignmentMark[]
 
   @@unique([studyPlanId, catalogVersionId])
   @@index([catalogVersionId])
   @@map("alignment_matrices")
+}
+
+model AlignmentMark {
+  id          String   @id @default(cuid())
+  matrixId    String
+  courseId    String
+  attributeId String
+  mark        String
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  matrix    AlignmentMatrix   @relation(fields: [matrixId], references: [id], onDelete: Restrict)
+  course    Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+
+  @@unique([matrixId, courseId, attributeId])
+  @@index([courseId])
+  @@index([attributeId])
+  @@map("alignment_marks")
 }
