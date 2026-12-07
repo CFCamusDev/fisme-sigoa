@@ -47,6 +47,15 @@ export class PrismaCourseOfferingRepository implements CourseOfferingRepository 
     }
   }
 
+  async findById(id: string): Promise<CourseOfferingView | null> {
+    const row = await this.dbProvider.get().courseOffering.findUnique({
+      where: { id },
+      include: COURSE_OFFERING_INCLUDE,
+    });
+
+    return row ? mapPrismaCourseOfferingRowToView(row) : null;
+  }
+
   async findByIdForUpdate(id: string): Promise<CourseOfferingView | null> {
     const db = this.dbProvider.get();
     const locked = await db.$queryRaw<{ id: string }[]>`
