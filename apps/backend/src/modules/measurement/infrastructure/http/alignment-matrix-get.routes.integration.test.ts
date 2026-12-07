@@ -77,7 +77,7 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
 
     const response = await request(app)
       .get(`/api/v1/alignment-matrices/${fixture.studyPlanId}`)
-      .set('Authorization', `Bearer ${teacher.accessToken}`);
+      .set('Authorization', `Bearer ${teacher.token}`);
 
     expect(response.status).toBe(200);
     const parsed = alignmentMatrixViewSchema.parse(response.body);
@@ -99,7 +99,7 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
 
     const response = await request(app)
       .get(`/api/v1/alignment-matrices/${plan.studyPlanId}`)
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
 
     expect(response.status).toBe(200);
     const parsed = alignmentMatrixViewSchema.parse(response.body);
@@ -112,12 +112,12 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
 
     const invalid = await request(app)
       .get(`/api/v1/alignment-matrices/${'a'.repeat(65)}`)
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
     expect(invalid.status).toBe(400);
 
     const missing = await request(app)
       .get('/api/v1/alignment-matrices/non-existent-plan')
-      .set('Authorization', `Bearer ${member.accessToken}`);
+      .set('Authorization', `Bearer ${member.token}`);
     expect(missing.status).toBe(404);
   }, 5_000);
 
@@ -128,11 +128,11 @@ describe('GET /alignment-matrices/:studyPlanId (PostgreSQL real, HU-053)', () =>
     const student = await createActor(['STUDENT']);
     const forbidden = await request(app)
       .get('/api/v1/alignment-matrices/plan-1')
-      .set('Authorization', `Bearer ${student.accessToken}`);
+      .set('Authorization', `Bearer ${student.token}`);
 
     expect(forbidden.status).toBe(403);
     const deniedAudit = await prisma.auditLog.findFirst({
-      where: { actor: student.userId, action: 'ACCESS_DENIED' },
+      where: { actor: student.user.id, action: 'ACCESS_DENIED' },
     });
     expect(deniedAudit).not.toBeNull();
   }, 5_000);

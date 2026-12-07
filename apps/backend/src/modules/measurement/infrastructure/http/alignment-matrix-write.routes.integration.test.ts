@@ -66,7 +66,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const created = await request(app)
       .post('/api/v1/alignment-matrices')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId });
 
     expect(created.status).toBe(201);
@@ -76,7 +76,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const reopened = await request(app)
       .post('/api/v1/alignment-matrices')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId, markScale: ['I', 'R'] });
 
     expect(reopened.status).toBe(200);
@@ -86,13 +86,13 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const badBody = await request(app)
       .post('/api/v1/alignment-matrices')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: plan.studyPlanId, extra: true });
     expect(badBody.status).toBe(400);
 
     const forbidden = await request(app)
       .post('/api/v1/alignment-matrices')
-      .set('Authorization', `Bearer ${teacher.accessToken}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
       .send({ studyPlanId: plan.studyPlanId });
     expect(forbidden.status).toBe(403);
 
@@ -104,7 +104,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
     });
     const historicalRes = await request(app)
       .post('/api/v1/alignment-matrices')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ studyPlanId: historicalPlan.studyPlanId });
     expect(historicalRes.status).toBe(409);
   }, 5_000);
@@ -127,7 +127,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const applied = await request(app)
       .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'R' }],
       });
@@ -141,7 +141,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const cleared = await request(app)
       .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: null }],
       });
@@ -150,7 +150,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const noOp = await request(app)
       .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: null }],
       });
@@ -159,7 +159,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const tooLongMark = await request(app)
       .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'M'.repeat(21) }],
       });
@@ -167,7 +167,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const forbidden = await request(app)
       .put(`/api/v1/alignment-matrices/${fixture.matrixId}/marks`)
-      .set('Authorization', `Bearer ${teacher.accessToken}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'I' }],
       });
@@ -175,7 +175,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const missing = await request(app)
       .put('/api/v1/alignment-matrices/missing-matrix/marks')
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({
         changes: [{ courseId: course.courseId, attributeId: attr.id, mark: 'I' }],
       });
@@ -206,7 +206,7 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const updated = await request(app)
       .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['I', 'R', 'D'] });
 
     expect(updated.status).toBe(200);
@@ -216,19 +216,19 @@ describe('Alignment matrix write endpoints (PostgreSQL real, HU-053)', () => {
 
     const conflict = await request(app)
       .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['I', 'D'] });
     expect(conflict.status).toBe(409);
 
     const sevenLabels = await request(app)
       .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
-      .set('Authorization', `Bearer ${member.accessToken}`)
+      .set('Authorization', `Bearer ${member.token}`)
       .send({ markScale: ['1', '2', '3', '4', '5', '6', '7'] });
     expect(sevenLabels.status).toBe(400);
 
     const forbidden = await request(app)
       .patch(`/api/v1/alignment-matrices/${fixture.matrixId}/mark-scale`)
-      .set('Authorization', `Bearer ${teacher.accessToken}`)
+      .set('Authorization', `Bearer ${teacher.token}`)
       .send({ markScale: ['I', 'R', 'D'] });
     expect(forbidden.status).toBe(403);
   }, 5_000);
