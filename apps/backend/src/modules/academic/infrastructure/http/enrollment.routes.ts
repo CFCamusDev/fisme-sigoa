@@ -24,6 +24,14 @@ export interface EnrollmentRouterDependencies {
 export function createCourseOfferingEnrollmentsRouter(deps: EnrollmentRouterDependencies): Router {
   const router = Router();
 
+  // GET /course-offerings/enrollments/excel-template (HU-052, INC-3, RS-074)
+  router.get(
+    '/enrollments/excel-template',
+    deps.authenticate,
+    deps.requirePermission('academico.importar', 'GLOBAL'),
+    deps.controller.downloadImportTemplate,
+  );
+
   // GET /course-offerings/:id/enrollments (HU-052, INC-1, RF-052, RS-002, RNF-008, RNF-009)
   router.get(
     '/:id/enrollments',

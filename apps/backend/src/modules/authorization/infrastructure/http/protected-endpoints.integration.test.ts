@@ -873,6 +873,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'get',
+    openApiPath: '/course-offerings/enrollments/excel-template',
+    requestPath: '/course-offerings/enrollments/excel-template',
+    requiredPermission: 'academico.importar',
+  },
+  {
+    method: 'get',
     openApiPath: '/course-offerings/{id}/enrollments',
     requestPath: '/course-offerings/off-1/enrollments',
     requiredPermission: 'academico.ver',

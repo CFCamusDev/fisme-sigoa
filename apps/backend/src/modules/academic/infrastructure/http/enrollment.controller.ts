@@ -7,6 +7,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { DownloadEnrollmentImportTemplateUseCase } from '../../application/download-enrollment-import-template.js';
 import type { ImportEnrollmentUseCase } from '../../application/import-enrollment.js';
 import type { ListEnrollmentsUseCase } from '../../application/list-enrollments.js';
 import type { RegisterEnrollmentUseCase } from '../../application/register-enrollment.js';
@@ -15,6 +16,7 @@ export interface EnrollmentControllerDependencies {
   readonly listEnrollmentsUseCase: ListEnrollmentsUseCase;
   readonly registerEnrollmentUseCase: RegisterEnrollmentUseCase;
   readonly importEnrollmentUseCase: ImportEnrollmentUseCase;
+  readonly downloadImportTemplateUseCase: DownloadEnrollmentImportTemplateUseCase;
 }
 
 /** Controlador HTTP para estudiantes y matrícula por curso del semestre (HU-052, RF-052). */
@@ -22,11 +24,13 @@ export class EnrollmentController {
   private readonly listEnrollmentsUseCase: ListEnrollmentsUseCase;
   private readonly registerEnrollmentUseCase: RegisterEnrollmentUseCase;
   private readonly importEnrollmentUseCase: ImportEnrollmentUseCase;
+  private readonly downloadImportTemplateUseCase: DownloadEnrollmentImportTemplateUseCase;
 
   constructor(deps: EnrollmentControllerDependencies) {
     this.listEnrollmentsUseCase = deps.listEnrollmentsUseCase;
     this.registerEnrollmentUseCase = deps.registerEnrollmentUseCase;
     this.importEnrollmentUseCase = deps.importEnrollmentUseCase;
+    this.downloadImportTemplateUseCase = deps.downloadImportTemplateUseCase;
   }
 
   listEnrollments: RequestHandler = async (req, res, next) => {
@@ -90,6 +94,23 @@ export class EnrollmentController {
 
       const statusCode = query.mode === 'confirm' ? 201 : 200;
       res.setHeader('Cache-Control', 'no-store').status(statusCode).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  downloadImportTemplate: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+
+      const result = await this.downloadImportTemplateUseCase.execute({ actorId });
+
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .setHeader('Content-Type', result.mimeType)
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .status(200)
+        .send(result.buffer);
     } catch (error) {
       next(error);
     }

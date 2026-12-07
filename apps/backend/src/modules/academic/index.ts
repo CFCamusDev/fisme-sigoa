@@ -4,6 +4,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { AssignCourseOfferingTeacherUseCase } from './application/assign-course-offering-teacher.js';
 import { DownloadCourseImportTemplateUseCase } from './application/download-course-import-template.js';
+import { DownloadEnrollmentImportTemplateUseCase } from './application/download-enrollment-import-template.js';
 import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListAssignableTeachersUseCase } from './application/list-assignable-teachers.js';
 import { ListCourseOfferingsUseCase } from './application/list-course-offerings.js';
@@ -22,6 +23,7 @@ import type { StudyPlanPermissionChecker } from './domain/ports/study-plan-permi
 import { ExcelJsCourseImportFileReader } from './infrastructure/excel/exceljs-course-import-file-reader.js';
 import { ExcelJsCourseImportTemplateBuilder } from './infrastructure/excel/exceljs-course-import-template-builder.js';
 import { ExcelJsEnrollmentImportFileReader } from './infrastructure/excel/exceljs-enrollment-import-file-reader.js';
+import { ExcelJsEnrollmentImportTemplateBuilder } from './infrastructure/excel/exceljs-enrollment-import-template-builder.js';
 import { CourseOfferingController } from './infrastructure/http/course-offering.controller.js';
 import {
   createCourseOfferingsRouter,
@@ -302,11 +304,17 @@ export function createEnrollmentModule(deps?: AcademicModuleDependencies): Enrol
     clock: deps.clock,
   });
   const importEnrollmentUseCase = createImportEnrollmentUseCase(deps);
+  const enrollmentTemplateBuilder = new ExcelJsEnrollmentImportTemplateBuilder();
+  const downloadImportTemplateUseCase = new DownloadEnrollmentImportTemplateUseCase({
+    templateBuilder: enrollmentTemplateBuilder,
+    permissionChecker: deps.permissionChecker,
+  });
 
   const controller = new EnrollmentController({
     listEnrollmentsUseCase,
     registerEnrollmentUseCase,
     importEnrollmentUseCase,
+    downloadImportTemplateUseCase,
   });
 
   return {
@@ -345,6 +353,7 @@ export * from './application/change-enrollment-status.types.js';
 export * from './application/course-dto.js';
 export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
+export * from './application/download-enrollment-import-template.js';
 export * from './application/enrollment-dto.js';
 export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
