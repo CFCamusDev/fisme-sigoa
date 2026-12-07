@@ -62,7 +62,7 @@ describe('EnrollmentsPage', () => {
       permissions: VIEW_ONLY_PERMISSIONS,
     });
 
-    expect(screen.getByText('Cargando estudiantes matriculados…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando estudiantes matriculados…')).toBeInTheDocument();
     release();
 
     await screen.findByText(/problema del servidor/i);
