@@ -60,29 +60,22 @@ export async function createPlanAssessmentExecutionFixture(
   });
   const attributeIds = attrs.map((attr) => attr.id);
 
-  let semesterId = options.semesterId;
-  let semesterCode: string;
-  if (!semesterId) {
+  const processType = options.type ?? 'P622';
+  let semesterId: string | null = options.semesterId ?? null;
+  if (!semesterId && processType === 'P622') {
     const baseYear = 2000 + suffix;
     const semester = await createSemesterFixture(prisma, {
-      code: `2026-PA-${suffix}`,
+      code: `${baseYear}-I`,
       startDate: new Date(Date.UTC(baseYear, 7, 1)),
       endDate: new Date(Date.UTC(baseYear, 11, 15)),
     });
     semesterId = semester.semesterId;
-    semesterCode = semester.code;
-  } else {
-    const existingSemester = await prisma.semester.findUnique({
-      where: { id: semesterId },
-      select: { code: true },
-    });
-    semesterCode = existingSemester?.code ?? '';
   }
 
   const execution = await prisma.processExecution.create({
     data: {
       programId,
-      type: options.type ?? 'P622',
+      type: processType,
       name: options.name ?? `Medición directa ${suffix}`,
       year: options.year ?? 2026,
       semesterId,
@@ -96,8 +89,8 @@ export async function createPlanAssessmentExecutionFixture(
     programId,
     catalogVersionId,
     attributeIds,
-    semesterId,
-    semesterCode,
+    semesterId: semesterId ?? '',
+    semesterCode: '',
     executionId: execution.id,
   };
 }
