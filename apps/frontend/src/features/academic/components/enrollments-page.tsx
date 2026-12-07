@@ -10,6 +10,7 @@ import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { saveBlobFile } from '@/lib/blob-download';
 import { useChangeEnrollmentStatus, useEnrollmentImport, useEnrollments } from '../hooks';
 import { getEnrollmentErrorMessage } from '../lib/enrollment-error-message';
+import { EnrollmentImportDialog } from './enrollment-import-dialog';
 import { EnrollmentsTable } from './enrollments-table';
 
 const PAGE_SIZE = 20;
@@ -20,12 +21,12 @@ export interface EnrollmentsPageProps {
 
 export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
   const [page, setPage] = useState(1);
-  const [, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [, setRegisterOpen] = useState(false);
   const [pendingEnrollmentId, setPendingEnrollmentId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const { remember } = useRestoreFocus();
+  const { remember, restore } = useRestoreFocus();
 
   const enrollmentsQuery = useEnrollments({
     courseOfferingId: offeringId,
@@ -164,6 +165,17 @@ export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
           onChangeStatus={handleChangeStatus}
         />
       )}
+
+      <EnrollmentImportDialog
+        courseOfferingId={offeringId}
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={(count) => {
+          setPage(1);
+          setStatusMessage(`Se importaron ${count} estudiante(s) correctamente.`);
+        }}
+        onRestoreFocus={restore}
+      />
     </div>
   );
 }
