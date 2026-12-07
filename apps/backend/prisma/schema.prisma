@@ -1612,12 +1612,27 @@ model Instrument {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
-  courseOffering   CourseOffering? @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  sourceInstrument Instrument?     @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
-  copies           Instrument[]    @relation("InstrumentCopies")
+  courseOffering   CourseOffering?       @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  sourceInstrument Instrument?           @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
+  copies           Instrument[]          @relation("InstrumentCopies")
+  criteria         InstrumentCriterion[]
 
   @@unique([courseOfferingId, title, version])
   @@index([courseOfferingId, type])
   @@index([sourceInstrumentId])
   @@map("instruments")
+}
+
+model InstrumentCriterion {
+  id           String   @id @default(cuid())
+  instrumentId String
+  order        Int
+  description  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@unique([instrumentId, order])
+  @@map("instrument_criteria")
 }
