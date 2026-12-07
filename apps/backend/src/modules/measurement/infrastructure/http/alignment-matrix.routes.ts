@@ -1,4 +1,8 @@
-import { alignmentStudyPlanParamsSchema } from '@sigoa/shared';
+import {
+  alignmentMatrixParamsSchema,
+  alignmentStudyPlanParamsSchema,
+  markAlignmentCellsRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { AlignmentMatrixController } from './alignment-matrix.controller.js';
@@ -24,6 +28,18 @@ export function createAlignmentMatrixRouter(deps: AlignmentMatrixRouterDependenc
     deps.requirePermission('matriz.ver', 'GLOBAL'),
     validateRequest({ params: alignmentStudyPlanParamsSchema }),
     deps.controller.getAlignmentMatrix,
+  );
+
+  // PUT /alignment-matrices/:id/marks (HU-053, T-053-12, RF-053, RS-002, RS-020, RNF-008, RNF-009)
+  router.put(
+    '/:id/marks',
+    deps.authenticate,
+    deps.requirePermission('matriz.editar', 'GLOBAL'),
+    validateRequest({
+      params: alignmentMatrixParamsSchema,
+      body: markAlignmentCellsRequestSchema,
+    }),
+    deps.controller.markAlignmentCells,
   );
 
   return router;
