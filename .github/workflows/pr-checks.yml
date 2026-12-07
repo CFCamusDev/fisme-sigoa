@@ -111,7 +111,7 @@ jobs:
       - name: Restaurar caché de aprobado
         id: pass
         if: steps.pass_key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .sigoa-pass/estaticas
           key: ${{ steps.pass_key.outputs.key }}
@@ -157,7 +157,7 @@ jobs:
       - name: Guardar caché de aprobado
         if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .sigoa-pass/estaticas
           key: ${{ steps.pass_key.outputs.key }}
@@ -180,7 +180,7 @@ jobs:
       - name: Restaurar caché de aprobado
         id: pass
         if: steps.pass_key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .sigoa-pass/unitarias
           key: ${{ steps.pass_key.outputs.key }}
@@ -222,7 +222,7 @@ jobs:
       - name: Guardar caché de aprobado
         if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .sigoa-pass/unitarias
           key: ${{ steps.pass_key.outputs.key }}
@@ -265,7 +265,7 @@ jobs:
       - name: Restaurar caché de aprobado
         id: pass
         if: steps.pass_key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .sigoa-pass/integracion-${{ matrix.shard }}
@@ -314,7 +314,7 @@ jobs:
       - name: Guardar caché de aprobado
         if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .sigoa-pass/integracion-${{ matrix.shard }}
@@ -542,7 +542,7 @@ jobs:
       - name: Restaurar caché de aprobado
         id: pass
         if: steps.pass_key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .sigoa-pass/seguridad
           key: ${{ steps.pass_key.outputs.key }}
@@ -567,7 +567,7 @@ jobs:
       - name: Guardar caché de aprobado
         if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .sigoa-pass/seguridad
           key: ${{ steps.pass_key.outputs.key }}
@@ -653,7 +653,7 @@ jobs:
       - name: Restaurar caché de aprobado
         id: pass
         if: steps.pass_key.outputs.enabled == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             .sigoa-pass/e2e-shards-${{ matrix.shard }}
@@ -697,7 +697,7 @@ jobs:
       - name: Guardar caché de aprobado
         if: success() && steps.pass_key.outputs.enabled == 'true' && steps.pass.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             .sigoa-pass/e2e-shards-${{ matrix.shard }}
