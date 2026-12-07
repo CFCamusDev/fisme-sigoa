@@ -1631,8 +1631,26 @@ model InstrumentCriterion {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  instrument Instrument       @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  levels     CriterionLevel[]
 
   @@unique([instrumentId, order])
   @@map("instrument_criteria")
+}
+
+model CriterionLevel {
+  id          String   @id @default(cuid())
+  criterionId String
+  order       Int
+  label       String
+  descriptor  String   @default("")
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@unique([criterionId, order])
+  @@unique([criterionId, label])
+  @@map("criterion_levels")
 }
