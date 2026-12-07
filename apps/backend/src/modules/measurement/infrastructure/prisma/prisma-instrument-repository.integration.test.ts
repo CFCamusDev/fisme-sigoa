@@ -100,8 +100,12 @@ describe('PrismaInstrumentRepository (PostgreSQL real, HU-055, T-055-25)', () =>
   });
 
   it('finds the highest version by course and title', async () => {
-    const offering = await createCourseOfferingFixture(prisma);
-    const otherOffering = await createCourseOfferingFixture(prisma);
+    const offering = await createCourseOfferingFixture(prisma, { group: 'A' });
+    const otherOffering = await createCourseOfferingFixture(prisma, {
+      courseId: offering.courseId,
+      semesterId: offering.semesterId,
+      group: 'B',
+    });
 
     expect(
       await repository.findMaxVersion({
