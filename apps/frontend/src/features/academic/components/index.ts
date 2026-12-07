@@ -14,6 +14,7 @@ export * from './enrollments-table';
 export * from './my-courses-page';
 export * from './my-courses-table';
 export * from './open-course-offering-form';
+export * from './register-enrollment-form';
 export * from './study-plan-form';
 export * from './study-plans-page';
 export * from './study-plans-table';

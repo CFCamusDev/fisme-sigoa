@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, Download, Upload, UserPlus } from 'lucide-react';
-import type { EnrollmentDto, EnrollmentStatusDto } from '@sigoa/shared';
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/common';
+import type { EnrollmentDto, EnrollmentStatusDto, RegisterEnrollmentRequest } from '@sigoa/shared';
+import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader } from '@/components/common';
 import { Can } from '@/components/common/can';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { saveBlobFile } from '@/lib/blob-download';
-import { useChangeEnrollmentStatus, useEnrollmentImport, useEnrollments } from '../hooks';
+import {
+  useChangeEnrollmentStatus,
+  useEnrollmentImport,
+  useEnrollments,
+  useRegisterEnrollment,
+} from '../hooks';
 import { getEnrollmentErrorMessage } from '../lib/enrollment-error-message';
 import { EnrollmentImportDialog } from './enrollment-import-dialog';
 import { EnrollmentsTable } from './enrollments-table';
+import { RegisterEnrollmentForm } from './register-enrollment-form';
 
 const PAGE_SIZE = 20;
 
@@ -22,7 +28,8 @@ export interface EnrollmentsPageProps {
 export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
   const [page, setPage] = useState(1);
   const [importOpen, setImportOpen] = useState(false);
-  const [, setRegisterOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
   const [pendingEnrollmentId, setPendingEnrollmentId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -33,6 +40,7 @@ export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
     page,
     pageSize: PAGE_SIZE,
   });
+  const registerMutation = useRegisterEnrollment();
   const changeStatusMutation = useChangeEnrollmentStatus();
   const { downloadTemplate } = useEnrollmentImport();
 
@@ -43,6 +51,22 @@ export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
   const pageDescription = offering
     ? `Semestre ${offering.semester.code}${offering.teacher ? ` · Docente: ${offering.teacher.fullName}` : ' · Sin docente asignado'}.`
     : 'Gestiona los estudiantes matriculados, la importación desde Excel y el estado de matrícula del curso.';
+
+  async function handleRegisterSubmit(payload: RegisterEnrollmentRequest) {
+    setRegisterError(null);
+    setStatusMessage(null);
+    try {
+      const created = await registerMutation.mutateAsync({
+        courseOfferingId: offeringId,
+        data: payload,
+      });
+      setPage(1);
+      setStatusMessage(`${created.student.fullName} fue matriculado correctamente.`);
+      setRegisterOpen(false);
+    } catch (error) {
+      setRegisterError(getEnrollmentErrorMessage(error));
+    }
+  }
 
   async function handleDownloadTemplate() {
     setActionError(null);
@@ -176,6 +200,29 @@ export function EnrollmentsPage({ offeringId }: EnrollmentsPageProps) {
         }}
         onRestoreFocus={restore}
       />
+
+      <FormDialog
+        open={registerOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && registerMutation.isPending) {
+            return;
+          }
+          setRegisterOpen(nextOpen);
+          if (!nextOpen) {
+            setRegisterError(null);
+          }
+        }}
+        title="Registrar estudiante"
+        description="Registra un estudiante en este curso. Si el código ya existe, se reutilizan sus datos."
+        onRestoreFocus={restore}
+      >
+        <RegisterEnrollmentForm
+          isSubmitting={registerMutation.isPending}
+          serverError={registerError}
+          onCancel={() => setRegisterOpen(false)}
+          onSubmit={handleRegisterSubmit}
+        />
+      </FormDialog>
     </div>
   );
 }
