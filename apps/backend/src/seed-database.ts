@@ -6,6 +6,7 @@ import { seedAuthorization } from './modules/authorization/infrastructure/prisma
 import { seedCatalogVersionDefaults } from './modules/catalog/infrastructure/prisma/seed/catalog-version-seed.js';
 import { seedProgram } from './modules/parameters/infrastructure/prisma/seed/program-seed.js';
 import { seedTemplateDefaults } from './modules/templates/infrastructure/prisma/seed/template-seed.js';
+import { seedInstrumentExamples } from './modules/measurement/infrastructure/prisma/seed/seed-instrument-examples.js';
 import { seedParameterDefaults } from './modules/parameters/infrastructure/prisma/seed/parameter-seed.js';
 import { seedResponseScaleDefaults } from './modules/parameters/infrastructure/prisma/seed/response-scale-seed.js';
 import type { PrismaClient } from './shared/prisma/generated/client.js';
@@ -70,6 +71,12 @@ export async function runDatabaseSeed(options: RunDatabaseSeedOptions): Promise<
       id: 'templates-v1',
       run: async (tx) => {
         await seedTemplateDefaults(tx);
+      },
+    },
+    {
+      id: 'measurement-instrument-examples',
+      run: async (tx) => {
+        await seedInstrumentExamples(tx);
       },
     },
     {
