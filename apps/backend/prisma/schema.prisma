@@ -380,6 +380,7 @@ model Semester {
   parameters        Parameter[]
   processExecutions ProcessExecution[]
   courseOfferings   CourseOffering[]
+  planAssessments   PlanAssessment[]
 
   @@index([startDate])
   @@map("semesters")
@@ -478,6 +479,7 @@ model CatalogVersion {
   processExecutions ProcessExecution[]
   surveySections    SurveySection[]
   alignmentMatrices AlignmentMatrix[]
+  planAssessments   PlanAssessment[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -516,9 +518,10 @@ model GraduateAttribute {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
-  surveyQuestions SurveyQuestion[]
-  alignmentMarks  AlignmentMark[]
+  version             CatalogVersion       @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions     SurveyQuestion[]
+  alignmentMarks      AlignmentMark[]
+  planAssessmentItems PlanAssessmentItem[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -769,6 +772,7 @@ model ProcessExecution {
   sessionLinks       SessionExecution[]
   scheduleActivities ScheduleActivity[]
   surveySections     SurveySection[]
+  planAssessment     PlanAssessment?
 
   @@index([type, year])
   @@index([status])
@@ -1386,9 +1390,10 @@ model Course {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  studyPlan       StudyPlan        @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
-  courseOfferings CourseOffering[]
-  alignmentMarks  AlignmentMark[]
+  studyPlan                 StudyPlan                  @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  courseOfferings           CourseOffering[]
+  alignmentMarks            AlignmentMark[]
+  planAssessmentItemCourses PlanAssessmentItemCourse[]
 
   @@unique([studyPlanId, code])
   @@index([studyPlanId, cycle])
@@ -1499,4 +1504,80 @@ model AlignmentMark {
   @@index([courseId])
   @@index([attributeId])
   @@map("alignment_marks")
+}
+
+// ==============================================================================
+// MEDICIÓN DIRECTA: PLAN ASSESSMENT (HU-054, RF-054, RN-079, RN-086)
+// ==============================================================================
+
+enum PlanAssessmentStatus {
+  DRAFT
+  APPROVED
+  CLOSED
+}
+
+enum MeasurementType {
+  DIRECT
+  INDIRECT
+}
+
+model PlanAssessment {
+  id               String               @id @default(cuid())
+  executionId      String               @unique
+  semesterId       String
+  catalogVersionId String
+  status           PlanAssessmentStatus @default(DRAFT)
+  approvedBy       String?
+  approvedAt       DateTime?
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  execution      ProcessExecution     @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  semester       Semester             @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion       @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  items          PlanAssessmentItem[]
+
+  @@index([semesterId])
+  @@index([catalogVersionId])
+  @@map("plan_assessments")
+}
+
+model PlanAssessmentItem {
+  id              String          @id @default(cuid())
+  planId          String
+  attributeId     String
+  measurementType MeasurementType
+  focus           String
+  weight          Int
+  method          String
+  evidence        String
+  responsible     String
+  frequency       String
+  target          Int
+  createdBy       String
+  updatedBy       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  plan      PlanAssessment             @relation(fields: [planId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute          @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  courses   PlanAssessmentItemCourse[]
+
+  @@unique([planId, attributeId, measurementType])
+  @@index([attributeId])
+  @@map("plan_assessment_items")
+}
+
+model PlanAssessmentItemCourse {
+  itemId   String
+  courseId String
+
+  item   PlanAssessmentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  course Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@id([itemId, courseId])
+  @@index([courseId])
+  @@map("plan_assessment_item_courses")
 }

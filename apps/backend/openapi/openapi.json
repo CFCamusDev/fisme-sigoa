@@ -17148,6 +17148,374 @@
           }
         }
       }
+    },
+    "/plan-assessments": {
+      "get": {
+        "tags": ["Measurement"],
+        "summary": "Consultar Plan Assessment por ejecución P622",
+        "description": "Devuelve la vista del Plan Assessment de una ejecución P622, con plan null si aún no se ha abierto (HU-054, T-054-10, INC-4).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "executionId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vista del Plan Assessment.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GetPlanAssessmentResponse" },
+                "example": {
+                  "view": {
+                    "execution": {
+                      "id": "exec-1",
+                      "name": "Medición directa 2026-II",
+                      "status": "IN_PROGRESS"
+                    },
+                    "semester": { "id": "sem-1", "code": "2026-II" },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "plan": null,
+                    "defaults": { "directWeight": 70, "indirectWeight": 30, "target": 70 },
+                    "attributes": [
+                      {
+                        "id": "ag-1",
+                        "code": "AG-C01",
+                        "name": "Resolución de problemas",
+                        "order": 1,
+                        "weightSum": 0
+                      }
+                    ],
+                    "items": [],
+                    "alignedCourses": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Consulta inválida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_assessment.ver.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Ejecución no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "La ejecución no es P622 o no tiene semestre asociado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Measurement"],
+        "summary": "Abrir Plan Assessment en borrador",
+        "description": "Crea de forma idempotente el Plan Assessment en estado DRAFT para una ejecución P622 (HU-054, T-054-10, INC-5).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpenPlanAssessmentRequest" },
+              "example": { "executionId": "exec-1" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan Assessment ya existente.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OpenPlanAssessmentResponse" }
+              }
+            }
+          },
+          "201": {
+            "description": "Plan Assessment abierto en borrador.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OpenPlanAssessmentResponse" },
+                "example": {
+                  "created": true,
+                  "view": {
+                    "execution": {
+                      "id": "exec-1",
+                      "name": "Medición directa 2026-II",
+                      "status": "IN_PROGRESS"
+                    },
+                    "semester": { "id": "sem-1", "code": "2026-II" },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "plan": {
+                      "id": "pa-1",
+                      "status": "DRAFT",
+                      "approvedAt": null,
+                      "approvedBy": null
+                    },
+                    "defaults": { "directWeight": 70, "indirectWeight": 30, "target": 70 },
+                    "attributes": [],
+                    "items": [],
+                    "alignedCourses": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_assessment.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Ejecución no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Ejecución cerrada/anulada o no es P622.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/plan-assessments/{id}/items": {
+      "put": {
+        "tags": ["Measurement"],
+        "summary": "Guardar filas de medición de un AG en el Plan Assessment",
+        "description": "Reemplaza de forma idempotente las filas directa e indirecta de un AG mientras el plan está en borrador (HU-054, T-054-10).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SavePlanAssessmentItemsRequest" },
+              "example": {
+                "attributeId": "ag-1",
+                "items": [
+                  {
+                    "measurementType": "DIRECT",
+                    "focus": "Evaluación sumativa",
+                    "weight": 70,
+                    "method": "Rúbrica analítica",
+                    "courseIds": ["course-1"],
+                    "evidence": "Informe final",
+                    "responsible": "Docente del curso",
+                    "frequency": "Semestral",
+                    "target": 70
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Filas guardadas.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SavePlanAssessmentItemsResponse" },
+                "example": {
+                  "changed": true,
+                  "view": {
+                    "execution": {
+                      "id": "exec-1",
+                      "name": "Medición directa 2026-II",
+                      "status": "IN_PROGRESS"
+                    },
+                    "semester": { "id": "sem-1", "code": "2026-II" },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "plan": {
+                      "id": "pa-1",
+                      "status": "DRAFT",
+                      "approvedAt": null,
+                      "approvedBy": null
+                    },
+                    "defaults": { "directWeight": 70, "indirectWeight": 30, "target": 70 },
+                    "attributes": [],
+                    "items": [],
+                    "alignedCourses": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_assessment.editar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Plan Assessment no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El plan no está en borrador o la ejecución está congelada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/plan-assessments/{id}/approve": {
+      "post": {
+        "tags": ["Measurement"],
+        "summary": "Aprobar el Plan Assessment",
+        "description": "Valida que cada AG tenga filas directa e indirecta con meta y suma de pesos igual a 100 % y aprueba el plan (HU-054, T-054-11).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovePlanAssessmentRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan Assessment aprobado.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovePlanAssessmentResponse" },
+                "example": {
+                  "view": {
+                    "execution": {
+                      "id": "exec-1",
+                      "name": "Medición directa 2026-II",
+                      "status": "IN_PROGRESS"
+                    },
+                    "semester": { "id": "sem-1", "code": "2026-II" },
+                    "catalogVersion": { "id": "cat-1", "number": 1 },
+                    "plan": {
+                      "id": "pa-1",
+                      "status": "APPROVED",
+                      "approvedAt": "2026-08-15T10:00:00.000Z",
+                      "approvedBy": "user-1"
+                    },
+                    "defaults": { "directWeight": 70, "indirectWeight": 30, "target": 70 },
+                    "attributes": [],
+                    "items": [],
+                    "alignedCourses": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador o cuerpo inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_assessment.aprobar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Plan Assessment no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Plan no listo para aprobar, ya aprobado o ejecución congelada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23275,6 +23643,181 @@
         "properties": {
           "view": { "$ref": "#/components/schemas/AlignmentMatrixView" },
           "changed": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "OpenPlanAssessmentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["executionId"],
+        "properties": {
+          "executionId": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "SavePlanAssessmentItemsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attributeId", "items"],
+        "properties": {
+          "attributeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "measurementType",
+                "focus",
+                "method",
+                "courseIds",
+                "evidence",
+                "responsible",
+                "frequency"
+              ],
+              "properties": {
+                "measurementType": { "type": "string", "enum": ["DIRECT", "INDIRECT"] },
+                "focus": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "weight": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+                "method": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "courseIds": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+                },
+                "evidence": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "responsible": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "frequency": { "type": "string", "minLength": 1, "maxLength": 500 },
+                "target": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+              }
+            }
+          }
+        }
+      },
+      "ApprovePlanAssessmentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "PlanAssessmentView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "execution",
+          "semester",
+          "catalogVersion",
+          "plan",
+          "defaults",
+          "attributes",
+          "items",
+          "alignedCourses"
+        ],
+        "properties": {
+          "execution": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "status"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "status": { "type": "string" }
+            }
+          },
+          "semester": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "code"],
+            "properties": {
+              "id": { "type": "string" },
+              "code": { "type": "string" }
+            }
+          },
+          "catalogVersion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "number"],
+            "properties": {
+              "id": { "type": "string" },
+              "number": { "type": "integer" }
+            }
+          },
+          "plan": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["id", "status", "approvedAt", "approvedBy"],
+            "properties": {
+              "id": { "type": "string" },
+              "status": { "type": "string", "enum": ["DRAFT", "APPROVED", "CLOSED"] },
+              "approvedAt": { "type": ["string", "null"] },
+              "approvedBy": { "type": ["string", "null"] }
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["directWeight", "indirectWeight", "target"],
+            "properties": {
+              "directWeight": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "indirectWeight": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "target": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "name", "order", "weightSum"],
+              "properties": {
+                "id": { "type": "string" },
+                "code": { "type": "string" },
+                "name": { "type": "string" },
+                "order": { "type": "integer" },
+                "weightSum": { "type": "integer" }
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "type": "object" }
+          },
+          "alignedCourses": {
+            "type": "array",
+            "items": { "type": "object" }
+          }
+        }
+      },
+      "GetPlanAssessmentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/PlanAssessmentView" }
+        }
+      },
+      "OpenPlanAssessmentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "created"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/PlanAssessmentView" },
+          "created": { "type": "boolean" }
+        }
+      },
+      "SavePlanAssessmentItemsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "changed"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/PlanAssessmentView" },
+          "changed": { "type": "boolean" }
+        }
+      },
+      "ApprovePlanAssessmentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view"],
+        "properties": {
+          "view": { "$ref": "#/components/schemas/PlanAssessmentView" }
         }
       }
     },

@@ -2,21 +2,32 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
+import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
 import { MarkAlignmentCellsUseCase } from './application/mark-alignment-cells.js';
 import { OpenAlignmentMatrixUseCase } from './application/open-alignment-matrix.js';
+import { OpenPlanAssessmentUseCase } from './application/open-plan-assessment.js';
+import { SavePlanAssessmentItemsUseCase } from './application/save-plan-assessment-items.js';
 import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
 import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
+import type { PlanAssessmentDefaultsReader } from './domain/ports/plan-assessment-defaults-reader.js';
+import type { PlanAssessmentPermissionChecker } from './domain/ports/plan-assessment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
 import {
   createAlignmentMatrixRouter,
   type MeasurementRoutePermissionScope,
 } from './infrastructure/http/alignment-matrix.routes.js';
+import { PlanAssessmentController } from './infrastructure/http/plan-assessment.controller.js';
+import { createPlanAssessmentRouter } from './infrastructure/http/plan-assessment.routes.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
 import { PrismaAlignmentSourceReader } from './infrastructure/prisma/prisma-alignment-source-reader.js';
+import { PrismaPlanAssessmentItemRepository } from './infrastructure/prisma/prisma-plan-assessment-item-repository.js';
+import { PrismaPlanAssessmentRepository } from './infrastructure/prisma/prisma-plan-assessment-repository.js';
+import { PrismaPlanAssessmentSourceReader } from './infrastructure/prisma/prisma-plan-assessment-source-reader.js';
 
 export interface MeasurementModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -91,6 +102,80 @@ export function createMeasurementModule(deps?: MeasurementModuleDependencies): R
   });
 
   return createAlignmentMatrixRouter({
+    controller,
+    authenticate: deps.authenticate,
+    requirePermission: deps.requirePermission,
+  });
+}
+
+export interface PlanAssessmentModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: PlanAssessmentPermissionChecker;
+  readonly defaultsReader: PlanAssessmentDefaultsReader;
+}
+
+export function createPlanAssessmentModule(deps?: PlanAssessmentModuleDependencies): Router {
+  if (!deps) {
+    return Router();
+  }
+
+  const planRepository = new PrismaPlanAssessmentRepository(deps.dbProvider);
+  const itemRepository = new PrismaPlanAssessmentItemRepository(deps.dbProvider);
+  const sourceReader = new PrismaPlanAssessmentSourceReader(deps.dbProvider);
+
+  const getPlanAssessmentUseCase = new GetPlanAssessmentUseCase({
+    planRepository,
+    itemRepository,
+    sourceReader,
+    defaultsReader: deps.defaultsReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
+  const openPlanAssessmentUseCase = new OpenPlanAssessmentUseCase({
+    planRepository,
+    itemRepository,
+    sourceReader,
+    defaultsReader: deps.defaultsReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const savePlanAssessmentItemsUseCase = new SavePlanAssessmentItemsUseCase({
+    planRepository,
+    itemRepository,
+    sourceReader,
+    defaultsReader: deps.defaultsReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const approvePlanAssessmentUseCase = new ApprovePlanAssessmentUseCase({
+    planRepository,
+    itemRepository,
+    sourceReader,
+    defaultsReader: deps.defaultsReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const controller = new PlanAssessmentController({
+    getPlanAssessmentUseCase,
+    openPlanAssessmentUseCase,
+    savePlanAssessmentItemsUseCase,
+    approvePlanAssessmentUseCase,
+  });
+
+  return createPlanAssessmentRouter({
     controller,
     authenticate: deps.authenticate,
     requirePermission: deps.requirePermission,

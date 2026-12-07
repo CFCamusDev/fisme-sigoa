@@ -11,6 +11,7 @@ import { ExecutionBoardPage } from './execution-board-page';
 const BOARD_PERMS = [
   { code: 'ejecucion.ver', scope: 'GLOBAL' as const },
   { code: 'cronograma.ver', scope: 'GLOBAL' as const },
+  { code: 'plan_assessment.ver', scope: 'GLOBAL' as const },
 ];
 
 function buildBoardResponse(
@@ -457,5 +458,31 @@ describe('ExecutionBoardPage (HU-031, T-031-09)', () => {
     await user.click(screen.getByRole('tab', { name: 'Resumen' }));
 
     expect(boardCalls).toBe(1);
+  });
+
+  it('shows the plan assessment link only for P622 with permission and hides it for other types', async () => {
+    const p622Board = buildBoardResponse({
+      execution: {
+        ...buildBoardResponse().execution,
+        type: 'P622',
+      },
+    });
+    server.use(http.get('*/process-executions/exec-1/board', () => HttpResponse.json(p622Board)));
+
+    const { unmount } = renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, {
+      permissions: BOARD_PERMS,
+    });
+    const link = await screen.findByRole('link', { name: 'Plan Assessment' });
+    expect(link).toHaveAttribute('href', '/plan-assessment/exec-1');
+    unmount();
+
+    server.use(
+      http.get('*/process-executions/exec-1/board', () => HttpResponse.json(buildBoardResponse())),
+    );
+    renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, {
+      permissions: BOARD_PERMS,
+    });
+    expect(await screen.findByRole('tab', { name: 'Resumen' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Plan Assessment' })).not.toBeInTheDocument();
   });
 });

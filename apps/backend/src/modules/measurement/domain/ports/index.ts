@@ -3,3 +3,8 @@ export * from './alignment-matrix-repository.js';
 export * from './alignment-mark-repository.js';
 export * from './alignment-permission-checker.js';
 export * from './alignment-source-reader.js';
+export * from './plan-assessment-defaults-reader.js';
+export * from './plan-assessment-item-repository.js';
+export * from './plan-assessment-permission-checker.js';
+export * from './plan-assessment-repository.js';
+export * from './plan-assessment-source-reader.js';

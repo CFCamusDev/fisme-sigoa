@@ -9,3 +9,10 @@ export {
   updateAlignmentMarkScale,
   type UpdateAlignmentMarkScaleParams,
 } from './update-alignment-mark-scale';
+export { approvePlanAssessment } from './approve-plan-assessment';
+export { getPlanAssessment } from './get-plan-assessment';
+export { openPlanAssessment } from './open-plan-assessment';
+export {
+  savePlanAssessmentItems,
+  type SavePlanAssessmentItemsParams,
+} from './save-plan-assessment-items';

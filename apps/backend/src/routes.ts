@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import { createSessionEvidenceFreezeChecker } from './session-evidence-freeze-adapter.js';
+import { AppError, ConflictError } from './shared/errors/app-error.js';
 import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
@@ -60,7 +61,11 @@ import {
   createCourseOfferingModule,
   createEnrollmentModule,
 } from './modules/academic/index.js';
-import { createMeasurementModule } from './modules/measurement/index.js';
+import {
+  createMeasurementModule,
+  createPlanAssessmentModule,
+  type PlanAssessmentDefaultsReader,
+} from './modules/measurement/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -483,6 +488,45 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       pdfGenerator: alignmentMatrixPdfGenerator,
+    }),
+  );
+
+  const planAssessmentDefaultsReader: PlanAssessmentDefaultsReader = {
+    async resolve(semesterCode) {
+      try {
+        const [directWeight, indirectWeight, target] = await Promise.all([
+          parameterResolver.resolve('PESO_DIRECTA', semesterCode),
+          parameterResolver.resolve('PESO_INDIRECTA', semesterCode),
+          parameterResolver.resolve('META_AG', semesterCode),
+        ]);
+        return {
+          directWeight,
+          indirectWeight,
+          target,
+        };
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron resolver los parámetros del Plan Assessment.',
+        );
+      }
+    },
+  };
+
+  app.use(
+    '/plan-assessments',
+    createPlanAssessmentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      defaultsReader: planAssessmentDefaultsReader,
     }),
   );
 }
