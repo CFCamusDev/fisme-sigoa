@@ -390,5 +390,30 @@ describe('StudyPlansPage', () => {
       name: /Ver cursos del currículo 4 versión 1/i,
     });
     expect(coursesLink).toHaveAttribute('href', '/planes-estudio/sp-4/cursos');
+    expect(
+      screen.queryByRole('link', { name: /Matriz de alineamiento del currículo 4 versión 1/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the alignment matrix link only with matriz.ver', async () => {
+    server.use(
+      http.get('*/study-plans', () =>
+        HttpResponse.json({
+          items: [CURRENT_PLAN_4],
+          page: 1,
+          pageSize: 10,
+          total: 1,
+        }),
+      ),
+    );
+
+    renderWithProviders(<StudyPlansPage />, {
+      permissions: [...VIEW_ONLY_PERMISSIONS, { permission: 'matriz.ver', scope: 'GLOBAL' }],
+    });
+
+    const matrixLink = await screen.findByRole('link', {
+      name: /Matriz de alineamiento del currículo 4 versión 1/i,
+    });
+    expect(matrixLink).toHaveAttribute('href', '/planes-estudio/sp-4/matriz');
   });
 });
