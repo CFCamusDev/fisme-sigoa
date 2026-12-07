@@ -76,10 +76,9 @@ describe('GET /alignment-matrices/:id/pdf (PostgreSQL real, HU-053)', () => {
     await prisma.templateVersion.create({
       data: {
         templateId: created.id,
-        versionNumber: 1,
+        number: 1,
         status: 'PUBLISHED',
         content: fo08.content,
-        variables: fo08.variables,
         createdBy: 'SEED',
         publishedBy: 'SEED',
         publishedAt: new Date('2026-01-01T00:00:00.000Z'),
