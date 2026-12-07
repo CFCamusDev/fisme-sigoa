@@ -5,6 +5,7 @@ import {
   ENROLLMENT_LIST_PAGE_SIZE_MAX,
   enrollmentImportQuerySchema,
   enrollmentListQuerySchema,
+  enrollmentListResponseSchema,
   enrollmentOfferingParamsSchema,
   enrollmentParamsSchema,
   enrollmentSchema,
@@ -142,5 +143,25 @@ describe('enrollments shared schemas', () => {
       reusedStudentsCount: 0,
     });
     expect(response.importedCount).toBe(1);
+  });
+
+  it('validates enrollment list response with offering context and empty items', () => {
+    const parsed = enrollmentListResponseSchema.parse({
+      offering: {
+        id: 'off-1',
+        course: { id: 'c-1', code: 'SI-101', name: 'Algoritmos', cycle: 1, credits: 4 },
+        semester: { id: 'sem-1', code: '2026-I' },
+        group: 'A',
+        teacher: null,
+        updatedAt: '2026-06-01T12:00:00.000Z',
+      },
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(parsed.offering.teacher).toBeNull();
+    expect(parsed.items).toEqual([]);
   });
 });

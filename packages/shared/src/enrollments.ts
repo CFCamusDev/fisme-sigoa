@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { courseOfferingSchema } from './course-offerings.js';
 
 export const STUDENT_CODE_MAX = 20;
 export const STUDENT_FULL_NAME_MAX = 200;
@@ -202,6 +203,7 @@ export type EnrollmentListQuery = z.infer<typeof enrollmentListQuerySchema>;
 
 export const enrollmentListResponseSchema = z
   .object({
+    offering: courseOfferingSchema,
     items: z.array(enrollmentSchema),
     total: z.number().int().min(0),
     page: z.number().int().min(1),

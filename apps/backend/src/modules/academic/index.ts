@@ -329,6 +329,8 @@ export * from './application/import-courses.js';
 export * from './application/import-courses.types.js';
 export * from './application/import-enrollment.js';
 export * from './application/import-enrollment.types.js';
+export * from './application/list-enrollments.js';
+export * from './application/list-enrollments.types.js';
 export * from './application/list-assignable-teachers.js';
 export * from './application/list-assignable-teachers.types.js';
 export * from './application/list-course-offerings.js';
