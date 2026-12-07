@@ -8,6 +8,7 @@ import { ImportCoursesUseCase } from './application/import-courses.js';
 import { ListAssignableTeachersUseCase } from './application/list-assignable-teachers.js';
 import { ListCourseOfferingsUseCase } from './application/list-course-offerings.js';
 import { ListCoursesUseCase } from './application/list-courses.js';
+import { ListEnrollmentsUseCase } from './application/list-enrollments.js';
 import { ListMyCoursesUseCase } from './application/list-my-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
@@ -282,9 +283,17 @@ export function createEnrollmentModule(deps?: AcademicModuleDependencies): Enrol
     };
   }
 
+  const courseOfferingRepository = new PrismaCourseOfferingRepository(deps.dbProvider);
+  const enrollmentRepository = new PrismaEnrollmentRepository(deps.dbProvider);
+  const listEnrollmentsUseCase = new ListEnrollmentsUseCase({
+    courseOfferingRepository,
+    enrollmentRepository,
+    permissionChecker: deps.permissionChecker,
+  });
   const importEnrollmentUseCase = createImportEnrollmentUseCase(deps);
 
   const controller = new EnrollmentController({
+    listEnrollmentsUseCase,
     importEnrollmentUseCase,
   });
 

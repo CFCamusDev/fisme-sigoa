@@ -872,6 +872,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'academico.editar',
   },
   {
+    method: 'get',
+    openApiPath: '/course-offerings/{id}/enrollments',
+    requestPath: '/course-offerings/off-1/enrollments',
+    requiredPermission: 'academico.ver',
+  },
+  {
     method: 'post',
     openApiPath: '/course-offerings/{id}/enrollments/import',
     requestPath: '/course-offerings/off-1/enrollments/import?mode=preview',

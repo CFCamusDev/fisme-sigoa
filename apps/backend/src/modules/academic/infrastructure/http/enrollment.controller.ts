@@ -1,20 +1,50 @@
-import type { EnrollmentImportQuery, EnrollmentOfferingParams } from '@sigoa/shared';
+import type {
+  EnrollmentImportQuery,
+  EnrollmentListQuery,
+  EnrollmentOfferingParams,
+} from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { ImportEnrollmentUseCase } from '../../application/import-enrollment.js';
+import type { ListEnrollmentsUseCase } from '../../application/list-enrollments.js';
 
 export interface EnrollmentControllerDependencies {
+  readonly listEnrollmentsUseCase: ListEnrollmentsUseCase;
   readonly importEnrollmentUseCase: ImportEnrollmentUseCase;
 }
 
 /** Controlador HTTP para estudiantes y matrícula por curso del semestre (HU-052, RF-052). */
 export class EnrollmentController {
+  private readonly listEnrollmentsUseCase: ListEnrollmentsUseCase;
   private readonly importEnrollmentUseCase: ImportEnrollmentUseCase;
 
   constructor(deps: EnrollmentControllerDependencies) {
+    this.listEnrollmentsUseCase = deps.listEnrollmentsUseCase;
     this.importEnrollmentUseCase = deps.importEnrollmentUseCase;
   }
+
+  listEnrollments: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, query } = getValidated<
+        unknown,
+        EnrollmentOfferingParams,
+        EnrollmentListQuery
+      >(res);
+
+      const response = await this.listEnrollmentsUseCase.execute({
+        courseOfferingId: params.id,
+        page: query.page,
+        pageSize: query.pageSize,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
 
   importEnrollments: RequestHandler = async (req, res, next) => {
     try {

@@ -2,6 +2,7 @@ import {
   ENROLLMENT_IMPORT_MAX_FILE_BYTES,
   ENROLLMENT_IMPORT_XLSX_MIME,
   enrollmentImportQuerySchema,
+  enrollmentListQuerySchema,
   enrollmentOfferingParamsSchema,
 } from '@sigoa/shared';
 import express, { Router, type RequestHandler } from 'express';
@@ -21,6 +22,18 @@ export interface EnrollmentRouterDependencies {
 
 export function createCourseOfferingEnrollmentsRouter(deps: EnrollmentRouterDependencies): Router {
   const router = Router();
+
+  // GET /course-offerings/:id/enrollments (HU-052, INC-1, RF-052, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/enrollments',
+    deps.authenticate,
+    deps.requirePermission('academico.ver', 'GLOBAL'),
+    validateRequest({
+      params: enrollmentOfferingParamsSchema,
+      query: enrollmentListQuerySchema,
+    }),
+    deps.controller.listEnrollments,
+  );
 
   // POST /course-offerings/:id/enrollments/import?mode=preview|confirm (HU-052, T-052-09, RF-052, RS-074)
   router.post(
