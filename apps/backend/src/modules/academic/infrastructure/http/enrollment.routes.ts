@@ -1,0 +1,47 @@
+import {
+  ENROLLMENT_IMPORT_MAX_FILE_BYTES,
+  ENROLLMENT_IMPORT_XLSX_MIME,
+  enrollmentImportQuerySchema,
+  enrollmentOfferingParamsSchema,
+} from '@sigoa/shared';
+import express, { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { EnrollmentController } from './enrollment.controller.js';
+import { requireExcelBody } from './require-excel-body.js';
+import type { AcademicRoutePermissionScope } from './study-plan.routes.js';
+
+export interface EnrollmentRouterDependencies {
+  readonly controller: EnrollmentController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: AcademicRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createCourseOfferingEnrollmentsRouter(deps: EnrollmentRouterDependencies): Router {
+  const router = Router();
+
+  // POST /course-offerings/:id/enrollments/import?mode=preview|confirm (HU-052, T-052-09, RF-052, RS-074)
+  router.post(
+    '/:id/enrollments/import',
+    deps.authenticate,
+    deps.requirePermission('academico.importar', 'GLOBAL'),
+    express.raw({
+      type: ENROLLMENT_IMPORT_XLSX_MIME,
+      limit: ENROLLMENT_IMPORT_MAX_FILE_BYTES,
+    }),
+    requireExcelBody,
+    validateRequest({
+      params: enrollmentOfferingParamsSchema,
+      query: enrollmentImportQuerySchema,
+    }),
+    deps.controller.importEnrollments,
+  );
+
+  return router;
+}
+
+export function createEnrollmentsRouter(_deps: EnrollmentRouterDependencies): Router {
+  return Router();
+}

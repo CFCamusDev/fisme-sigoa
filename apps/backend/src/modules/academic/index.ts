@@ -27,6 +27,11 @@ import {
 } from './infrastructure/http/course-offering.routes.js';
 import { CourseController } from './infrastructure/http/course.controller.js';
 import { createCourseRouter } from './infrastructure/http/course.routes.js';
+import { EnrollmentController } from './infrastructure/http/enrollment.controller.js';
+import {
+  createCourseOfferingEnrollmentsRouter,
+  createEnrollmentsRouter,
+} from './infrastructure/http/enrollment.routes.js';
 import { StudyPlanController } from './infrastructure/http/study-plan.controller.js';
 import {
   createStudyPlanRouter,
@@ -264,6 +269,39 @@ export function createChangeEnrollmentStatusUseCase(
   });
 }
 
+export interface EnrollmentModuleRouters {
+  readonly courseOfferingEnrollmentsRouter: Router;
+  readonly enrollmentsRouter: Router;
+}
+
+export function createEnrollmentModule(deps?: AcademicModuleDependencies): EnrollmentModuleRouters {
+  if (!deps) {
+    return {
+      courseOfferingEnrollmentsRouter: Router(),
+      enrollmentsRouter: Router(),
+    };
+  }
+
+  const importEnrollmentUseCase = createImportEnrollmentUseCase(deps);
+
+  const controller = new EnrollmentController({
+    importEnrollmentUseCase,
+  });
+
+  return {
+    courseOfferingEnrollmentsRouter: createCourseOfferingEnrollmentsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+    enrollmentsRouter: createEnrollmentsRouter({
+      controller,
+      authenticate: deps.authenticate,
+      requirePermission: deps.requirePermission,
+    }),
+  };
+}
+
 export * from './domain/entities/course-offering.js';
 export * from './domain/entities/course.js';
 export * from './domain/entities/enrollment.js';
@@ -314,5 +352,7 @@ export * from './infrastructure/http/course-offering.controller.js';
 export * from './infrastructure/http/course-offering.routes.js';
 export * from './infrastructure/http/course.controller.js';
 export * from './infrastructure/http/course.routes.js';
+export * from './infrastructure/http/enrollment.controller.js';
+export * from './infrastructure/http/enrollment.routes.js';
 export * from './infrastructure/http/study-plan.controller.js';
 export * from './infrastructure/http/study-plan.routes.js';
