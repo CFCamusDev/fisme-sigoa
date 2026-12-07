@@ -25,7 +25,7 @@ export interface AlignmentMatrixPageProps {
 }
 
 export function AlignmentMatrixPage({ studyPlanId }: AlignmentMatrixPageProps) {
-  const canEdit = usePermission('matriz.editar');
+  const { allowed: canEdit } = usePermission('matriz.editar');
   const query = useAlignmentMatrix(studyPlanId);
   const openMutation = useOpenAlignmentMatrix(studyPlanId);
   const markMutation = useMarkAlignmentCells(studyPlanId);

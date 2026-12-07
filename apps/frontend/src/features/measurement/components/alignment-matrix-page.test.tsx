@@ -323,7 +323,7 @@ describe('AlignmentMatrixPage', () => {
       permissions: EDIT_PERMISSIONS,
     });
 
-    expect(await screen.findByText(/Cargando matriz de alineamiento/i)).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Cargando matriz de alineamiento/i);
     releaseFirstGet();
 
     const retryButton = await screen.findByRole('button', { name: /Reintentar/i });
