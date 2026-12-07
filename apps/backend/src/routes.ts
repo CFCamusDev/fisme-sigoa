@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import { createSessionEvidenceFreezeChecker } from './session-evidence-freeze-adapter.js';
+import { AppError, ConflictError } from './shared/errors/app-error.js';
 import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
@@ -60,7 +61,11 @@ import {
   createCourseOfferingModule,
   createEnrollmentModule,
 } from './modules/academic/index.js';
-import { createMeasurementModule } from './modules/measurement/index.js';
+import {
+  createMeasurementModule,
+  createPlanAssessmentModule,
+  type PlanAssessmentDefaultsReader,
+} from './modules/measurement/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -483,6 +488,37 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       pdfGenerator: alignmentMatrixPdfGenerator,
+    }),
+  );
+
+  const planAssessmentDefaultsReader: PlanAssessmentDefaultsReader = {
+    async resolve(semesterCode) {
+      try {
+        const resolved = await parameterResolver.resolveAll(semesterCode);
+        return {
+          directWeight: resolved.PESO_DIRECTA,
+          indirectWeight: resolved.PESO_INDIRECTA,
+          target: resolved.META_AG,
+        };
+      } catch (error) {
+        if (error instanceof AppError) {
+          throw error;
+        }
+        throw new ConflictError('No se pudieron resolver los parámetros del Plan Assessment.');
+      }
+    },
+  };
+
+  app.use(
+    '/plan-assessments',
+    createPlanAssessmentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      defaultsReader: planAssessmentDefaultsReader,
     }),
   );
 }

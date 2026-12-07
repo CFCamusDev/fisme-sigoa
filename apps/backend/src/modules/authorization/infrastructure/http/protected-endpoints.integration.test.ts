@@ -937,6 +937,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requestPath: '/alignment-matrices/mat-1/pdf',
     requiredPermission: 'matriz.ver',
   },
+  {
+    method: 'put',
+    openApiPath: '/plan-assessments/{id}/items',
+    requestPath: '/plan-assessments/pa-1/items',
+    requiredPermission: 'plan_assessment.editar',
+    sampleBody: { attributeId: 'attr-1', items: [] },
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {
