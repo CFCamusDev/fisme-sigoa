@@ -8,6 +8,7 @@ export * from './import-too-many-rows-error.js';
 export * from './invalid-import-file-error.js';
 export * from './nothing-to-import-error.js';
 export * from './semester-not-found-error.js';
+export * from './student-already-enrolled-error.js';
 export * from './student-code-already-exists-error.js';
 export * from './student-dni-already-exists-error.js';
 export * from './study-plan-already-exists-error.js';

@@ -352,6 +352,8 @@ export * from './application/open-course-offering.js';
 export * from './application/open-course-offering.types.js';
 export * from './application/register-course.js';
 export * from './application/register-course.types.js';
+export * from './application/register-enrollment.js';
+export * from './application/register-enrollment.types.js';
 export * from './application/study-plan-dto.js';
 export * from './application/list-study-plans.js';
 export * from './application/list-study-plans.types.js';
