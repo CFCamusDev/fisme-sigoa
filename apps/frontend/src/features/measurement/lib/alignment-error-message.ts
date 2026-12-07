@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api-error';
+import { readableApiMessage } from '@/lib/validation-errors';
 
 export function getAlignmentErrorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof ApiError)) {
@@ -6,7 +7,7 @@ export function getAlignmentErrorMessage(error: unknown, fallback: string): stri
   }
 
   if (error.status === 400 || error.status === 404 || error.status === 409) {
-    return error.message;
+    return readableApiMessage(error, fallback);
   }
 
   if (error.status === 403) {
@@ -17,5 +18,5 @@ export function getAlignmentErrorMessage(error: unknown, fallback: string): stri
     return 'Ocurrió un error inesperado en el servidor. Inténtalo nuevamente.';
   }
 
-  return error.message || fallback;
+  return readableApiMessage(error, fallback);
 }

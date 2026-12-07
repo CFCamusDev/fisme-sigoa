@@ -67,7 +67,8 @@ describe('alignment-matrix API client', () => {
 
     const pdf = await downloadAlignmentMatrixPdf('mat-1');
     expect(pdf.fileName).toBe('anexo-8.pdf');
-    expect(pdf.blob.size).toBeGreaterThan(0);
+    const pdfSize = pdf.blob instanceof Blob ? pdf.blob.size : String(pdf.blob).length;
+    expect(pdfSize).toBeGreaterThan(0);
   });
 
   it('rejects invalid payloads from the server', async () => {

@@ -286,7 +286,7 @@ describe('AlignmentMatrixPage', () => {
 
     release();
     await waitFor(() => expect(pdfButton).toBeEnabled());
-    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(createObjectUrlSpy).toHaveBeenCalledTimes(1));
 
     createObjectUrlSpy.mockRestore();
     revokeObjectUrlSpy.mockRestore();
