@@ -1,7 +1,7 @@
-import { isApiError } from '@/lib/api-error';
+import { ApiError } from '@/lib/api-error';
 
 export function getAlignmentErrorMessage(error: unknown, fallback: string): string {
-  if (!isApiError(error)) {
+  if (!(error instanceof ApiError)) {
     return fallback;
   }
 
