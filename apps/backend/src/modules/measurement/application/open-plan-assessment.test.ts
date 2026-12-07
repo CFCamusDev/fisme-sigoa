@@ -95,9 +95,9 @@ describe('OpenPlanAssessmentUseCase', () => {
       catalogVersionId: 'cat-1',
       createdBy: 'actor-1',
     });
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]?.action).toBe('CREATE');
-    expect(auditLogger.entries[0]?.entity).toBe('PlanAssessment');
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]?.action).toBe('CREATE');
+    expect(auditLogger.events[0]?.entity).toBe('PlanAssessment');
   });
 
   it('returns the existing plan without auditing', async () => {
@@ -110,7 +110,7 @@ describe('OpenPlanAssessmentUseCase', () => {
 
     expect(result.created).toBe(false);
     expect(result.view.plan?.id).toBe('plan-1');
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects an execution that is not P622', async () => {
@@ -147,6 +147,6 @@ describe('OpenPlanAssessmentUseCase', () => {
     );
 
     expect(unitOfWork.run).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 });

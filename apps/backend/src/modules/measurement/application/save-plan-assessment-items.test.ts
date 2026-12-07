@@ -167,11 +167,11 @@ describe('SavePlanAssessmentItemsUseCase', () => {
     expect(result.view.attributes[0]?.weightSum).toBe(100);
     expect(itemRepository.applyAttributeChanges).toHaveBeenCalledTimes(1);
 
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]?.action).toBe('UPDATE');
-    expect(auditLogger.entries[0]?.entity).toBe('PlanAssessment');
-    expect(auditLogger.entries[0]?.before).toEqual({ attributeId: 'ag-1', items: [] });
-    expect(auditLogger.entries[0]?.after).toMatchObject({
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]?.action).toBe('UPDATE');
+    expect(auditLogger.events[0]?.entity).toBe('PlanAssessment');
+    expect(auditLogger.events[0]?.before).toEqual({ attributeId: 'ag-1', items: [] });
+    expect(auditLogger.events[0]?.after).toMatchObject({
       attributeId: 'ag-1',
       items: [
         { measurementType: 'DIRECT', weight: 70, target: 70 },
@@ -230,7 +230,7 @@ describe('SavePlanAssessmentItemsUseCase', () => {
     ).rejects.toThrow(PlanAssessmentNotEditableError);
 
     expect(itemRepository.applyAttributeChanges).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects a frozen execution', async () => {
@@ -265,7 +265,7 @@ describe('SavePlanAssessmentItemsUseCase', () => {
 
     expect(unitOfWork.run).not.toHaveBeenCalled();
     expect(itemRepository.applyAttributeChanges).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('does not write or audit when nothing changed', async () => {
@@ -308,7 +308,7 @@ describe('SavePlanAssessmentItemsUseCase', () => {
 
     expect(result.changed).toBe(false);
     expect(itemRepository.applyAttributeChanges).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects a missing plan', async () => {
