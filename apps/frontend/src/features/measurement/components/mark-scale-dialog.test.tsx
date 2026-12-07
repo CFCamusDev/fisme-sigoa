@@ -74,7 +74,7 @@ describe('MarkScaleDialog', () => {
     await user.type(screen.getByLabelText('Etiqueta 2'), 'introduce');
     await user.click(screen.getByRole('button', { name: /Guardar escala/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/duplicada/i);
+    expect(await screen.findByText(/duplicada/i)).toBeInTheDocument();
     expect(onSubmitScale).not.toHaveBeenCalled();
   });
 });

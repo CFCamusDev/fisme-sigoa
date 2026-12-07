@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -232,13 +232,15 @@ describe('AlignmentMatrixPage', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Configurar escala/i })).not.toBeInTheDocument();
 
+    cleanup();
+
     server.use(http.get('*/alignment-matrices/sp-1', () => HttpResponse.json(createView())));
 
     renderWithProviders(<AlignmentMatrixPage studyPlanId="sp-1" />, {
       permissions: VIEW_PERMISSIONS,
     });
 
-    expect(await screen.findAllByText('SI-101')).toHaveLength(2);
+    expect(await screen.findByText('SI-101')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Curso SI-101 Algoritmos, AG-C01/i }),
     ).not.toBeInTheDocument();
@@ -293,9 +295,18 @@ describe('AlignmentMatrixPage', () => {
   it('shows loading, empty plan and error with retry', async () => {
     const user = userEvent.setup();
     let mode: 'error' | 'empty' = 'error';
+    let releaseFirstGet!: () => void;
+    const firstGetGate = new Promise<void>((resolve) => {
+      releaseFirstGet = resolve;
+    });
+    let firstCall = true;
 
     server.use(
-      http.get('*/alignment-matrices/sp-1', () => {
+      http.get('*/alignment-matrices/sp-1', async () => {
+        if (firstCall) {
+          firstCall = false;
+          await firstGetGate;
+        }
         if (mode === 'error') {
           return HttpResponse.json(
             {
@@ -312,7 +323,8 @@ describe('AlignmentMatrixPage', () => {
       permissions: EDIT_PERMISSIONS,
     });
 
-    expect(screen.getByText(/Cargando matriz de alineamiento/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Cargando matriz de alineamiento/i)).toBeInTheDocument();
+    releaseFirstGet();
 
     const retryButton = await screen.findByRole('button', { name: /Reintentar/i });
     mode = 'empty';
