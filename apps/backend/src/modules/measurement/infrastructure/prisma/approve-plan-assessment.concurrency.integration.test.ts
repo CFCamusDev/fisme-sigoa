@@ -242,7 +242,7 @@ describe('ApprovePlanAssessmentUseCase concurrency (PostgreSQL real)', () => {
 
       const updateAudits = await prisma.auditLog.findMany({
         where: { entity: 'PlanAssessment', entityId: fixture.planId, action: 'UPDATE' },
-        orderBy: { timestamp: 'asc' },
+        orderBy: { sequence: 'asc' },
       });
 
       expect(updateAudits).toHaveLength(succeededSaves + 1);
