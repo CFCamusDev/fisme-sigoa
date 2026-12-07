@@ -23,6 +23,15 @@ export interface AlignmentMatrixRouterDependencies {
 export function createAlignmentMatrixRouter(deps: AlignmentMatrixRouterDependencies): Router {
   const router = Router();
 
+  // GET /alignment-matrices/:id/pdf (HU-053, T-053-13, RF-053, RN-004, RNF-008, RNF-009)
+  router.get(
+    '/:id/pdf',
+    deps.authenticate,
+    deps.requirePermission('matriz.ver', 'GLOBAL'),
+    validateRequest({ params: alignmentMatrixParamsSchema }),
+    deps.controller.exportAlignmentMatrixPdf,
+  );
+
   // GET /alignment-matrices/:studyPlanId (HU-053, T-053-11, INC-2, RF-053, RNF-008, RNF-009)
   router.get(
     '/:studyPlanId',

@@ -9,6 +9,7 @@ import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { GetAlignmentMatrixUseCase } from '../../application/get-alignment-matrix.js';
+import type { ExportAlignmentMatrixPdfUseCase } from '../../application/export-alignment-matrix-pdf.js';
 import type { MarkAlignmentCellsUseCase } from '../../application/mark-alignment-cells.js';
 import type { OpenAlignmentMatrixUseCase } from '../../application/open-alignment-matrix.js';
 import type { UpdateAlignmentMarkScaleUseCase } from '../../application/update-alignment-mark-scale.js';
@@ -18,6 +19,7 @@ export interface AlignmentMatrixControllerDependencies {
   readonly markAlignmentCellsUseCase: MarkAlignmentCellsUseCase;
   readonly openAlignmentMatrixUseCase: OpenAlignmentMatrixUseCase;
   readonly updateAlignmentMarkScaleUseCase: UpdateAlignmentMarkScaleUseCase;
+  readonly exportAlignmentMatrixPdfUseCase: ExportAlignmentMatrixPdfUseCase;
 }
 
 /** Controlador HTTP para `/alignment-matrices` (HU-053, RF-053). */
@@ -26,12 +28,14 @@ export class AlignmentMatrixController {
   private readonly markAlignmentCellsUseCase: MarkAlignmentCellsUseCase;
   private readonly openAlignmentMatrixUseCase: OpenAlignmentMatrixUseCase;
   private readonly updateAlignmentMarkScaleUseCase: UpdateAlignmentMarkScaleUseCase;
+  private readonly exportAlignmentMatrixPdfUseCase: ExportAlignmentMatrixPdfUseCase;
 
   constructor(deps: AlignmentMatrixControllerDependencies) {
     this.getAlignmentMatrixUseCase = deps.getAlignmentMatrixUseCase;
     this.markAlignmentCellsUseCase = deps.markAlignmentCellsUseCase;
     this.openAlignmentMatrixUseCase = deps.openAlignmentMatrixUseCase;
     this.updateAlignmentMarkScaleUseCase = deps.updateAlignmentMarkScaleUseCase;
+    this.exportAlignmentMatrixPdfUseCase = deps.exportAlignmentMatrixPdfUseCase;
   }
 
   getAlignmentMatrix: RequestHandler = async (req, res, next) => {
@@ -104,6 +108,28 @@ export class AlignmentMatrixController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  exportAlignmentMatrixPdf: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, AlignmentMatrixParams>(res);
+
+      const result = await this.exportAlignmentMatrixPdfUseCase.execute({
+        matrixId: params.id,
+        actorId,
+        ip,
+      });
+
+      res
+        .setHeader('Content-Type', 'application/pdf')
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .send(result.pdf);
     } catch (error) {
       next(error);
     }

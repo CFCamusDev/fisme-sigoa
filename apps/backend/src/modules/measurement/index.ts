@@ -2,10 +2,12 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { MarkAlignmentCellsUseCase } from './application/mark-alignment-cells.js';
 import { OpenAlignmentMatrixUseCase } from './application/open-alignment-matrix.js';
 import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
+import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
 import {
@@ -26,6 +28,7 @@ export interface MeasurementModuleDependencies {
     scope?: MeasurementRoutePermissionScope,
   ) => RequestHandler;
   readonly permissionChecker: AlignmentPermissionChecker;
+  readonly pdfGenerator: AlignmentMatrixPdfGenerator;
 }
 
 export function createMeasurementModule(deps?: MeasurementModuleDependencies): Router {
@@ -71,11 +74,20 @@ export function createMeasurementModule(deps?: MeasurementModuleDependencies): R
     auditLogger: deps.auditLogger,
   });
 
+  const exportAlignmentMatrixPdfUseCase = new ExportAlignmentMatrixPdfUseCase({
+    matrixRepository,
+    markRepository,
+    sourceReader,
+    permissionChecker: deps.permissionChecker,
+    pdfGenerator: deps.pdfGenerator,
+  });
+
   const controller = new AlignmentMatrixController({
     getAlignmentMatrixUseCase,
     markAlignmentCellsUseCase,
     openAlignmentMatrixUseCase,
     updateAlignmentMarkScaleUseCase,
+    exportAlignmentMatrixPdfUseCase,
   });
 
   return createAlignmentMatrixRouter({
