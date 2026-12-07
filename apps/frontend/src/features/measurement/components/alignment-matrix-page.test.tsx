@@ -262,7 +262,7 @@ describe('AlignmentMatrixPage', () => {
       http.get('*/alignment-matrices/mat-1/pdf', async () => {
         pdfCalls += 1;
         await gate;
-        return new HttpResponse(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+        return new HttpResponse('%PDF-1.4', {
           status: 200,
           headers: {
             'Content-Type': 'application/pdf',
