@@ -107,10 +107,21 @@ describe('MarkAlignmentCellsUseCase concurrency (PostgreSQL real)', () => {
       });
       expect(storedAll).toHaveLength(6);
 
-      const auditCount = await prisma.auditLog.count({
+      const audits = await prisma.auditLog.findMany({
         where: { entity: 'AlignmentMatrix', entityId: matrix.matrixId, action: 'UPDATE' },
+        select: { before: true },
       });
-      expect(auditCount).toBe(5);
+      expect(audits).toHaveLength(5);
+
+      const nullBeforeOnShared = audits.filter((entry) => {
+        const before = entry.before as {
+          changes?: { attributeId: string; mark: string | null }[];
+        } | null;
+        return before?.changes?.some(
+          (change) => change.attributeId === sharedAttributeId && change.mark === null,
+        );
+      });
+      expect(nullBeforeOnShared).toHaveLength(1);
     }
   }, 5_000);
 });
