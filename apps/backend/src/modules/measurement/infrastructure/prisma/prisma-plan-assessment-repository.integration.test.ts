@@ -95,4 +95,50 @@ describe('PrismaPlanAssessmentRepository', () => {
       }),
     ).rejects.toThrow(/plan_assessments_approval_consistency_check|check constraint/i);
   }, 5_000);
+
+  it('approves a draft plan once', async () => {
+    const fixture = await createPlanAssessmentExecutionFixture(prisma);
+    const { plan } = await repository.createIfAbsent({
+      executionId: fixture.executionId,
+      semesterId: fixture.semesterId,
+      catalogVersionId: fixture.catalogVersionId,
+      createdBy: 'actor-1',
+    });
+
+    const approvedAt = new Date('2026-08-15T10:00:00.000Z');
+    const approved = await repository.approve({
+      id: plan.id,
+      approvedBy: 'president-1',
+      approvedAt,
+    });
+
+    expect(approved).not.toBeNull();
+    expect(approved?.status).toBe('APPROVED');
+    expect(approved?.approvedBy).toBe('president-1');
+    expect(approved?.approvedAt?.toISOString()).toBe(approvedAt.toISOString());
+  }, 5_000);
+
+  it('returns zero rows for an already approved plan', async () => {
+    const fixture = await createPlanAssessmentExecutionFixture(prisma);
+    const { plan } = await repository.createIfAbsent({
+      executionId: fixture.executionId,
+      semesterId: fixture.semesterId,
+      catalogVersionId: fixture.catalogVersionId,
+      createdBy: 'actor-1',
+    });
+
+    const first = await repository.approve({
+      id: plan.id,
+      approvedBy: 'president-1',
+      approvedAt: new Date('2026-08-15T10:00:00.000Z'),
+    });
+    const second = await repository.approve({
+      id: plan.id,
+      approvedBy: 'president-2',
+      approvedAt: new Date('2026-08-15T10:05:00.000Z'),
+    });
+
+    expect(first?.status).toBe('APPROVED');
+    expect(second).toBeNull();
+  }, 5_000);
 });
