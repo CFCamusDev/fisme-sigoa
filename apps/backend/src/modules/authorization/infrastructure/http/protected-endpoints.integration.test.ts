@@ -944,6 +944,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'plan_assessment.ver',
   },
   {
+    method: 'post',
+    openApiPath: '/plan-assessments',
+    requestPath: '/plan-assessments',
+    requiredPermission: 'plan_assessment.editar',
+    sampleBody: { executionId: 'exec-1' },
+  },
+  {
     method: 'put',
     openApiPath: '/plan-assessments/{id}/items',
     requestPath: '/plan-assessments/pa-1/items',
