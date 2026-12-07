@@ -55,6 +55,15 @@ export function ExecutionBoardPage({ executionId }: ExecutionBoardPageProps) {
                 status={query.data.execution.status}
               />
             ) : null}
+            {query.data?.execution.type === 'P622' ? (
+              <Can permission="plan_assessment.ver">
+                <Button variant="outline" asChild>
+                  <Link to="/plan-assessment/$executionId" params={{ executionId }}>
+                    Plan Assessment
+                  </Link>
+                </Button>
+              </Can>
+            ) : null}
             <Button variant="outline" asChild>
               <Link to="/ejecuciones">
                 <ArrowLeft className="size-4" aria-hidden="true" />

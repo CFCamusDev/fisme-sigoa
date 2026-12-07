@@ -35,6 +35,7 @@ import { Route as AppConfiguracionSemestresRouteImport } from './routes/_app/con
 import { Route as AppConstituyentesStakeholderIdRouteImport } from './routes/_app/constituyentes_.$stakeholderId'
 import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cronograma.$executionId'
 import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
+import { Route as AppPlanAssessmentExecutionIdRouteImport } from './routes/_app/plan-assessment.$executionId'
 import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles/index'
 import { Route as AppRolesNuevoRouteImport } from './routes/_app/roles/nuevo'
@@ -187,6 +188,12 @@ const AppEjecucionesExecutionIdRoute =
     path: '/ejecuciones/$executionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppPlanAssessmentExecutionIdRoute =
+  AppPlanAssessmentExecutionIdRouteImport.update({
+    id: '/plan-assessment/$executionId',
+    path: '/plan-assessment/$executionId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPlantillasTemplateIdRoute = AppPlantillasTemplateIdRouteImport.update({
   id: '/plantillas_/$templateId',
   path: '/plantillas/$templateId',
@@ -304,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -347,6 +355,7 @@ export interface FileRoutesByTo {
   '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -393,6 +402,7 @@ export interface FileRoutesById {
   '/_app/constituyentes_/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/_app/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/_app/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
   '/_app/roles/nuevo': typeof AppRolesNuevoRoute
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
+    | '/plan-assessment/$executionId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -481,6 +492,7 @@ export interface FileRouteTypes {
     | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
+    | '/plan-assessment/$executionId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -526,6 +538,7 @@ export interface FileRouteTypes {
     | '/_app/constituyentes_/$stakeholderId'
     | '/_app/cronograma/$executionId'
     | '/_app/ejecuciones_/$executionId'
+    | '/_app/plan-assessment/$executionId'
     | '/_app/plantillas_/$templateId'
     | '/_app/roles/nuevo'
     | '/_app/usuarios/nuevo'
@@ -736,6 +749,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEjecucionesExecutionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/plan-assessment/$executionId': {
+      id: '/_app/plan-assessment/$executionId'
+      path: '/plan-assessment/$executionId'
+      fullPath: '/plan-assessment/$executionId'
+      preLoaderRoute: typeof AppPlanAssessmentExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/plantillas_/$templateId': {
       id: '/_app/plantillas_/$templateId'
       path: '/plantillas/$templateId'
@@ -880,6 +900,7 @@ interface AppRouteChildren {
   AppConstituyentesStakeholderIdRoute: typeof AppConstituyentesStakeholderIdRoute
   AppCronogramaExecutionIdRoute: typeof AppCronogramaExecutionIdRoute
   AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
+  AppPlanAssessmentExecutionIdRoute: typeof AppPlanAssessmentExecutionIdRoute
   AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
   AppRolesNuevoRoute: typeof AppRolesNuevoRoute
   AppUsuariosNuevoRoute: typeof AppUsuariosNuevoRoute
@@ -918,6 +939,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConstituyentesStakeholderIdRoute: AppConstituyentesStakeholderIdRoute,
   AppCronogramaExecutionIdRoute: AppCronogramaExecutionIdRoute,
   AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
+  AppPlanAssessmentExecutionIdRoute: AppPlanAssessmentExecutionIdRoute,
   AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
   AppRolesNuevoRoute: AppRolesNuevoRoute,
   AppUsuariosNuevoRoute: AppUsuariosNuevoRoute,

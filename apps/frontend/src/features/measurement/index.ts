@@ -11,3 +11,7 @@ export {
   type AlignmentMatrixToolbarProps,
 } from './components/alignment-matrix-toolbar';
 export { MarkScaleDialog, type MarkScaleDialogProps } from './components/mark-scale-dialog';
+export {
+  PlanAssessmentPage,
+  type PlanAssessmentPageProps,
+} from './components/plan-assessment-page';
