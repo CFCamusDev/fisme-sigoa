@@ -78,6 +78,17 @@ export function StudyPlansTable({
                         Ver cursos
                       </Link>
                     </Button>
+                    <Can permission="matriz.ver">
+                      <Button asChild variant="outline" size="sm">
+                        <Link
+                          to="/planes-estudio/$planId/matriz"
+                          params={{ planId: plan.id }}
+                          aria-label={`Matriz de alineamiento del currículo ${plan.curriculumNumber} versión ${plan.version}`}
+                        >
+                          Matriz de alineamiento
+                        </Link>
+                      </Button>
+                    </Can>
                     <Can permission="academico.editar">
                       {plan.status === 'HISTORICAL' ? (
                         <Button

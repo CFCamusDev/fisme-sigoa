@@ -80,7 +80,24 @@ function substituteScalars(content: string, scalars: Readonly<Record<string, str
   });
 }
 
-function renderBlock(content: string, data: TemplateRenderData): string {
+function resolveCollectionItems(
+  collections: Readonly<Record<string, readonly Readonly<Record<string, string>>[]>>,
+  collectionName: string,
+  scopePrefix?: string,
+): readonly Readonly<Record<string, string>>[] {
+  if (scopePrefix) {
+    const scopedName = `${scopePrefix}.${collectionName}`;
+    if (Object.prototype.hasOwnProperty.call(collections, scopedName)) {
+      return collections[scopedName] ?? [];
+    }
+  }
+
+  return Object.prototype.hasOwnProperty.call(collections, collectionName)
+    ? (collections[collectionName] ?? [])
+    : [];
+}
+
+function renderBlock(content: string, data: TemplateRenderData, scopePrefix?: string): string {
   let output = '';
   let cursor = 0;
 
@@ -104,18 +121,23 @@ function renderBlock(content: string, data: TemplateRenderData): string {
     const openTag = match[0].replace(DATA_REPEAT_ATTR_PATTERN, '');
     const innerHtml = content.slice(openEnd, closeStart);
     const closeTag = content.slice(closeStart, closeEnd);
-    const items = Object.prototype.hasOwnProperty.call(data.collections, collectionName)
-      ? (data.collections[collectionName] ?? [])
-      : [];
+    const items = resolveCollectionItems(data.collections, collectionName, scopePrefix);
 
-    for (const item of items) {
+    items.forEach((item, index) => {
       const itemScalars = buildItemScalars(data.scalars, collectionName, item);
-      const renderedInner = renderBlock(innerHtml, {
-        scalars: itemScalars,
-        collections: data.collections,
-      });
+      const nextScopePrefix = scopePrefix
+        ? `${scopePrefix}.${collectionName}[${index}]`
+        : `${collectionName}[${index}]`;
+      const renderedInner = renderBlock(
+        innerHtml,
+        {
+          scalars: itemScalars,
+          collections: data.collections,
+        },
+        nextScopePrefix,
+      );
       output += `${openTag}${renderedInner}${closeTag}`;
-    }
+    });
 
     cursor = closeEnd;
   }

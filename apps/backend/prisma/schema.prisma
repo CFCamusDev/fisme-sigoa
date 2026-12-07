@@ -477,6 +477,7 @@ model CatalogVersion {
   resolutions       Resolution[]
   processExecutions ProcessExecution[]
   surveySections    SurveySection[]
+  alignmentMatrices AlignmentMatrix[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -517,6 +518,7 @@ model GraduateAttribute {
 
   version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
   surveyQuestions SurveyQuestion[]
+  alignmentMarks  AlignmentMark[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -1363,8 +1365,9 @@ model StudyPlan {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  program Program  @relation(fields: [programId], references: [id], onDelete: Restrict)
-  courses Course[]
+  program           Program           @relation(fields: [programId], references: [id], onDelete: Restrict)
+  courses           Course[]
+  alignmentMatrices AlignmentMatrix[]
 
   @@unique([programId, curriculumNumber, version])
   @@index([programId, status])
@@ -1385,6 +1388,7 @@ model Course {
 
   studyPlan       StudyPlan        @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
   courseOfferings CourseOffering[]
+  alignmentMarks  AlignmentMark[]
 
   @@unique([studyPlanId, code])
   @@index([studyPlanId, cycle])
@@ -1451,4 +1455,48 @@ model Enrollment {
   @@unique([courseOfferingId, studentId])
   @@index([studentId])
   @@map("enrollments")
+}
+
+// ==============================================================================
+// MEDICIÓN DIRECTA: MATRIZ DE ALINEAMIENTO (HU-053, RF-053, RN-080)
+// ==============================================================================
+
+model AlignmentMatrix {
+  id               String   @id @default(cuid())
+  studyPlanId      String
+  catalogVersionId String
+  markScale        Json     @default("[\"X\"]")
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  studyPlan      StudyPlan      @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  marks          AlignmentMark[]
+
+  @@unique([studyPlanId, catalogVersionId])
+  @@index([catalogVersionId])
+  @@map("alignment_matrices")
+}
+
+model AlignmentMark {
+  id          String   @id @default(cuid())
+  matrixId    String
+  courseId    String
+  attributeId String
+  mark        String
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  matrix    AlignmentMatrix   @relation(fields: [matrixId], references: [id], onDelete: Restrict)
+  course    Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+
+  @@unique([matrixId, courseId, attributeId])
+  @@index([courseId])
+  @@index([attributeId])
+  @@map("alignment_marks")
 }

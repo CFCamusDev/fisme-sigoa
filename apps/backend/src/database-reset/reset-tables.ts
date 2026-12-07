@@ -54,6 +54,8 @@ export const RESET_TABLES = [
   'minutes_sequences',
   'minutes_contributions',
   'minutes',
+  'alignment_marks',
+  'alignment_matrices',
   'study_plans',
   'courses',
 ] as const;

@@ -217,6 +217,7 @@
     "features": {
       "academic": "Feature academic de planes de estudio, cursos del semestre y matrícula (HU-049, HU-050, HU-051, HU-052) cubierto por pruebas de componente, hooks y revisión en navegador; el backlog no pide E2E.",
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
+      "measurement": "Feature measurement de la matriz de alineamiento (HU-053) cubierto por pruebas de componente, hooks y revisión en navegador; el backlog no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
     "routes": {
@@ -226,12 +227,14 @@
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E.",
       "_app/planes-estudio": "Ruta de planes de estudio cubierta por prueba de componente y de ruta; el backlog de HU-049 no pide E2E.",
       "_app/planes-estudio_.$planId.cursos": "Ruta de cursos del plan cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-050 no pide E2E.",
+      "_app/planes-estudio_.$planId.matriz": "Ruta de la matriz de alineamiento cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-053 no pide E2E.",
       "_app/cursos-semestre": "Ruta de cursos del semestre cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-051 no pide E2E.",
       "_app/cursos-semestre_.$offeringId.matricula": "Ruta de estudiantes y matrícula cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-052 no pide E2E.",
       "_app/mis-cursos": "Ruta de mis cursos del docente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-051 no pide E2E."
     },
     "modules": {
       "academic": "Módulo academic cubierto por pruebas Supertest de sus endpoints, repositorio y concurrencia; el backlog de HU-049, HU-050, HU-051 y HU-052 no pide E2E.",
+      "measurement": "Módulo measurement creado en tramo 1 de HU-053 (dominio, repositorios y casos de uso); los endpoints y la UI llegan en el tramo 2.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }

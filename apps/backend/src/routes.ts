@@ -48,6 +48,7 @@ import {
 } from './modules/stakeholders/index.js';
 import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
 import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
+import { createAlignmentMatrixPdfGenerator } from './alignment-matrix-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -59,6 +60,7 @@ import {
   createCourseOfferingModule,
   createEnrollmentModule,
 } from './modules/academic/index.js';
+import { createMeasurementModule } from './modules/measurement/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -470,4 +472,17 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   app.use('/course-offerings', courseOfferingEnrollmentsRouter);
   app.use('/enrollments', enrollmentsRouter);
   app.use('/my-courses', myCoursesRouter);
+  const alignmentMatrixPdfGenerator = createAlignmentMatrixPdfGenerator(generateAnnexPdfUseCase);
+  app.use(
+    '/alignment-matrices',
+    createMeasurementModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      pdfGenerator: alignmentMatrixPdfGenerator,
+    }),
+  );
 }
