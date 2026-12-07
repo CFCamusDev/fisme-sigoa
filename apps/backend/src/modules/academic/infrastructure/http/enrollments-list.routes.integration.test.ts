@@ -139,7 +139,7 @@ describe('GET /course-offerings/:id/enrollments (PostgreSQL real, HU-052, INC-1)
   }, 5_000);
 
   it('returns 403 when actor lacks academico.ver permission', async () => {
-    const teacher = await createActor(['TEACHER']);
+    const actorWithoutRoles = await createActor([]);
     const offering = await createCourseOfferingFixture(prisma);
 
     await expectForbiddenWithoutPermission({
@@ -147,8 +147,8 @@ describe('GET /course-offerings/:id/enrollments (PostgreSQL real, HU-052, INC-1)
       prisma,
       method: 'get',
       path: `/course-offerings/${offering.courseOfferingId}/enrollments`,
-      authHeader: teacher.authHeader,
-      actorId: teacher.user.id,
+      authHeader: actorWithoutRoles.authHeader,
+      actorId: actorWithoutRoles.user.id,
       expectedPermission: 'academico.ver',
     });
   }, 5_000);
