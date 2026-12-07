@@ -12,6 +12,7 @@ import { ListMyCoursesUseCase } from './application/list-my-courses.js';
 import { ListStudyPlansUseCase } from './application/list-study-plans.js';
 import { MarkStudyPlanCurrentUseCase } from './application/mark-study-plan-current.js';
 import { OpenCourseOfferingUseCase } from './application/open-course-offering.js';
+import { ChangeEnrollmentStatusUseCase } from './application/change-enrollment-status.js';
 import { ImportEnrollmentUseCase } from './application/import-enrollment.js';
 import { RegisterCourseUseCase } from './application/register-course.js';
 import { RegisterStudyPlanUseCase } from './application/register-study-plan.js';
@@ -249,6 +250,20 @@ export function createImportEnrollmentUseCase(
   });
 }
 
+export function createChangeEnrollmentStatusUseCase(
+  deps: AcademicModuleDependencies,
+): ChangeEnrollmentStatusUseCase {
+  const enrollmentRepository = new PrismaEnrollmentRepository(deps.dbProvider);
+
+  return new ChangeEnrollmentStatusUseCase({
+    enrollmentRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    clock: deps.clock,
+  });
+}
+
 export * from './domain/entities/course-offering.js';
 export * from './domain/entities/course.js';
 export * from './domain/entities/enrollment.js';
@@ -266,6 +281,8 @@ export * from './domain/errors/index.js';
 export * from './domain/ports/index.js';
 export * from './application/assign-course-offering-teacher.js';
 export * from './application/assign-course-offering-teacher.types.js';
+export * from './application/change-enrollment-status.js';
+export * from './application/change-enrollment-status.types.js';
 export * from './application/course-dto.js';
 export * from './application/course-offering-dto.js';
 export * from './application/download-course-import-template.js';
