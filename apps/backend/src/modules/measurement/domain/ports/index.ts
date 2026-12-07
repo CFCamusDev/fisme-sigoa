@@ -7,3 +7,4 @@ export * from './plan-assessment-defaults-reader.js';
 export * from './plan-assessment-item-repository.js';
 export * from './plan-assessment-permission-checker.js';
 export * from './plan-assessment-repository.js';
+export * from './plan-assessment-source-reader.js';
