@@ -44,6 +44,20 @@ export class PlanAssessmentAlreadyApprovedError extends ConflictError {
   }
 }
 
+export interface PlanAssessmentReadinessDetail {
+  path: string;
+  message: string;
+}
+
+export class PlanAssessmentNotReadyError extends ConflictError {
+  constructor(details: PlanAssessmentReadinessDetail[]) {
+    super(
+      'El Plan Assessment no cumple los requisitos para aprobarse; revisa los atributos pendientes.',
+      details,
+    );
+  }
+}
+
 export class DuplicateMeasurementTypeError extends ValidationError {
   constructor(measurementType: string) {
     super(

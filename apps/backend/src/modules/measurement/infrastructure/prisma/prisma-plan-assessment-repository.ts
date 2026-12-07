@@ -3,6 +3,7 @@ import type { PlanAssessment as PrismaPlanAssessmentRow } from '../../../../shar
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { PlanAssessment } from '../../domain/entities/plan-assessment.js';
 import type {
+  ApprovePlanAssessmentInput,
   CreateIfAbsentPlanAssessmentResult,
   CreatePlanAssessmentInput,
   PlanAssessmentRepository,
@@ -99,5 +100,34 @@ export class PrismaPlanAssessmentRepository implements PlanAssessmentRepository 
       plan,
       created: insertedCount > 0,
     };
+  }
+
+  async approve(input: ApprovePlanAssessmentInput): Promise<PlanAssessment | null> {
+    const rows = await this.dbProvider.get().$queryRaw<PrismaPlanAssessmentRow[]>`
+      UPDATE "plan_assessments"
+      SET
+        "status" = 'APPROVED'::"PlanAssessmentStatus",
+        "approvedBy" = ${input.approvedBy},
+        "approvedAt" = ${input.approvedAt},
+        "updatedBy" = ${input.approvedBy},
+        "updatedAt" = ${input.approvedAt}
+      WHERE "id" = ${input.id}
+        AND "status" = 'DRAFT'::"PlanAssessmentStatus"
+      RETURNING
+        "id",
+        "executionId",
+        "semesterId",
+        "catalogVersionId",
+        "status",
+        "approvedBy",
+        "approvedAt",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+    `;
+
+    const row = rows[0];
+    return row ? mapPrismaPlanAssessmentRowToDomain(row) : null;
   }
 }
