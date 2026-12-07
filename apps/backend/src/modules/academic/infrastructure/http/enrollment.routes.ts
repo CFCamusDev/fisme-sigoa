@@ -1,9 +1,11 @@
 import {
+  changeEnrollmentStatusRequestSchema,
   ENROLLMENT_IMPORT_MAX_FILE_BYTES,
   ENROLLMENT_IMPORT_XLSX_MIME,
   enrollmentImportQuerySchema,
   enrollmentListQuerySchema,
   enrollmentOfferingParamsSchema,
+  enrollmentParamsSchema,
   registerEnrollmentRequestSchema,
 } from '@sigoa/shared';
 import express, { Router, type RequestHandler } from 'express';
@@ -76,6 +78,20 @@ export function createCourseOfferingEnrollmentsRouter(deps: EnrollmentRouterDepe
   return router;
 }
 
-export function createEnrollmentsRouter(_deps: EnrollmentRouterDependencies): Router {
-  return Router();
+export function createEnrollmentsRouter(deps: EnrollmentRouterDependencies): Router {
+  const router = Router();
+
+  // PATCH /enrollments/:id/status (HU-052, T-052-10, RF-052, RS-002, RS-020, RNF-008, RNF-009)
+  router.patch(
+    '/:id/status',
+    deps.authenticate,
+    deps.requirePermission('academico.editar', 'GLOBAL'),
+    validateRequest({
+      params: enrollmentParamsSchema,
+      body: changeEnrollmentStatusRequestSchema,
+    }),
+    deps.controller.changeEnrollmentStatus,
+  );
+
+  return router;
 }

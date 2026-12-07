@@ -304,6 +304,7 @@ export function createEnrollmentModule(deps?: AcademicModuleDependencies): Enrol
     clock: deps.clock,
   });
   const importEnrollmentUseCase = createImportEnrollmentUseCase(deps);
+  const changeEnrollmentStatusUseCase = createChangeEnrollmentStatusUseCase(deps);
   const enrollmentTemplateBuilder = new ExcelJsEnrollmentImportTemplateBuilder();
   const downloadImportTemplateUseCase = new DownloadEnrollmentImportTemplateUseCase({
     templateBuilder: enrollmentTemplateBuilder,
@@ -315,6 +316,7 @@ export function createEnrollmentModule(deps?: AcademicModuleDependencies): Enrol
     registerEnrollmentUseCase,
     importEnrollmentUseCase,
     downloadImportTemplateUseCase,
+    changeEnrollmentStatusUseCase,
   });
 
   return {
