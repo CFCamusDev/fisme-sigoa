@@ -80,7 +80,7 @@ describe('PlanAssessmentPage', () => {
       permissions: EDIT_PERMISSIONS,
     });
 
-    expect(await screen.findByText('Cargando Plan Assessment…')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Cargando Plan Assessment…');
 
     mode = 'error';
     gate.release();
