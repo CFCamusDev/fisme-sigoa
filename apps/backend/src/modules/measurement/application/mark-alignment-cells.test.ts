@@ -122,8 +122,8 @@ describe('MarkAlignmentCellsUseCase', () => {
     expect(result.changed).toBe(2);
     expect(result.view.marks).toEqual([{ courseId: 'course-1', attributeId: 'attr-1', mark: 'R' }]);
     expect(markRepository.applyChanges).toHaveBeenCalledTimes(1);
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]).toMatchObject({
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]).toMatchObject({
       action: 'UPDATE',
       entity: 'AlignmentMatrix',
       entityId: 'matrix-1',
@@ -152,7 +152,7 @@ describe('MarkAlignmentCellsUseCase', () => {
 
     expect(result.changed).toBe(0);
     expect(markRepository.applyChanges).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('denies without matriz.editar and does not touch repositories', async () => {
@@ -168,7 +168,7 @@ describe('MarkAlignmentCellsUseCase', () => {
 
     expect(matrixRepository.findByIdForUpdate).not.toHaveBeenCalled();
     expect(markRepository.applyChanges).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects a historical study plan and a missing matrix', async () => {

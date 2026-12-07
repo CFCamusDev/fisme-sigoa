@@ -81,8 +81,8 @@ describe('OpenAlignmentMatrixUseCase', () => {
 
     expect(result.created).toBe(true);
     expect(result.view.matrix).toEqual({ id: 'matrix-1', markScale: ['X'] });
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]).toMatchObject({
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]).toMatchObject({
       action: 'CREATE',
       entity: 'AlignmentMatrix',
       entityId: 'matrix-1',
@@ -110,7 +110,7 @@ describe('OpenAlignmentMatrixUseCase', () => {
 
     expect(result.created).toBe(false);
     expect(result.view.matrix?.markScale).toEqual(['X']);
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects a historical plan and missing current catalog version', async () => {
