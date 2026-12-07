@@ -80,7 +80,7 @@ describe('PlanAssessmentPage', () => {
       permissions: EDIT_PERMISSIONS,
     });
 
-    expect(screen.getByText('Cargando Plan Assessment…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando Plan Assessment…')).toBeInTheDocument();
 
     mode = 'error';
     gate.release();
@@ -302,27 +302,27 @@ describe('PlanAssessmentPage', () => {
     const approveGate = createGate();
     let saveCalls = 0;
     let approveCalls = 0;
+    let currentView = createView();
 
     server.use(
-      http.get('*/plan-assessments', () => HttpResponse.json({ view: createView() })),
+      http.get('*/plan-assessments', () => HttpResponse.json({ view: currentView })),
       http.put('*/plan-assessments/pa-1/items', async () => {
         saveCalls += 1;
         await saveGate.promise;
-        return HttpResponse.json({ view: createView(), changed: true });
+        return HttpResponse.json({ view: currentView, changed: true });
       }),
       http.post('*/plan-assessments/pa-1/approve', async () => {
         approveCalls += 1;
         await approveGate.promise;
-        return HttpResponse.json({
-          view: createView({
-            plan: {
-              id: 'pa-1',
-              status: 'APPROVED',
-              approvedAt: '2026-08-15T10:00:00.000Z',
-              approvedBy: 'president-1',
-            },
-          }),
+        currentView = createView({
+          plan: {
+            id: 'pa-1',
+            status: 'APPROVED',
+            approvedAt: '2026-08-15T10:00:00.000Z',
+            approvedBy: 'president-1',
+          },
         });
+        return HttpResponse.json({ view: currentView });
       }),
     );
 
