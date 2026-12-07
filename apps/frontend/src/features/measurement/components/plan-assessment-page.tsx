@@ -101,7 +101,9 @@ export function PlanAssessmentPage({ executionId }: PlanAssessmentPageProps) {
       setApproveDialogOpen(false);
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        const details = error.details ?? [];
+        const details: readonly ValidationDetail[] = Array.isArray(error.details)
+          ? (error.details as readonly ValidationDetail[])
+          : [];
         if (details.length === 0 && error.message.toLowerCase().includes('borrador')) {
           setApproveDialogOpen(false);
           return;

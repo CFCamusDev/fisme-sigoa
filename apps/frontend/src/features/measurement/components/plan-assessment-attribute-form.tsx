@@ -204,7 +204,7 @@ export function PlanAssessmentAttributeForm({
                 <Checkbox
                   id={`${idPrefix}-included`}
                   checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  onChange={(event) => field.onChange(event.target.checked)}
                   disabled={readOnly || isSaving}
                 />
               )}
@@ -350,8 +350,8 @@ export function PlanAssessmentAttributeForm({
                                 id={checkboxId}
                                 checked={checked}
                                 disabled={readOnly || isSaving}
-                                onCheckedChange={(next) => {
-                                  if (next) {
+                                onChange={(event) => {
+                                  if (event.target.checked) {
                                     field.onChange([...field.value, course.courseId]);
                                   } else {
                                     field.onChange(
