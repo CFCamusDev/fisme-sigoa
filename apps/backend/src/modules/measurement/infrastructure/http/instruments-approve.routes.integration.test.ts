@@ -194,7 +194,7 @@ describe('POST /instruments/:id/approve (PostgreSQL real, HU-057, T-057-18)', ()
     const committeeMember = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['QUALITY_COMMITTEE'],
+      roles: ['COMMITTEE_MEMBER'],
     });
     const president = await createAuthenticatedActor({
       prisma,

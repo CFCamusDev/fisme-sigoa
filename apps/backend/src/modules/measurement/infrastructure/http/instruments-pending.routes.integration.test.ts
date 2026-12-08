@@ -137,7 +137,7 @@ describe('GET /instruments/pending-approval (PostgreSQL real, HU-057, INC-3)', (
     const committeeMember = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['QUALITY_COMMITTEE'],
+      roles: ['COMMITTEE_MEMBER'],
     });
 
     const teacherRes = await request(app)

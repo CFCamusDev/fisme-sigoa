@@ -181,7 +181,7 @@ describe('POST /instruments/:id/submit (PostgreSQL real, HU-057, T-057-16)', () 
     const committeeMember = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['QUALITY_COMMITTEE'],
+      roles: ['COMMITTEE_MEMBER'],
     });
     const ownerTeacher = await createAuthenticatedActor({
       prisma,
@@ -252,7 +252,9 @@ describe('POST /instruments/:id/submit (PostgreSQL real, HU-057, T-057-16)', () 
       .set('Authorization', teacher.authHeader)
       .send({});
     expect(unmappedResponse.status).toBe(409);
-    expect(String(unmappedResponse.body.message)).toContain('Faltan indicadores para 1 criterio');
+    expect(String(unmappedResponse.body.error?.message)).toContain(
+      'Faltan indicadores para 1 criterio',
+    );
 
     const pending = await seedCompleteChecklist({
       courseOfferingId: offering.courseOfferingId,
