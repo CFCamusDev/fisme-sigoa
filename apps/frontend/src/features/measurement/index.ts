@@ -35,6 +35,7 @@ export { PendingInstrumentsPage } from './components/pending-instruments-page';
 export {
   measurementKeys,
   useApproveInstrument,
+  useCourseMeasurement,
   useInitiateMeasurement,
   useMarkNotEvaluated,
   useObserveInstrument,

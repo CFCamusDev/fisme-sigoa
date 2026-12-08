@@ -23,6 +23,7 @@ export { indicatorKeys } from './indicator-keys';
 export { useIndicatorMapping } from './use-indicator-mapping';
 export { useDefineIndicators } from './use-define-indicators';
 export { measurementKeys } from './measurement-keys';
+export { useCourseMeasurement } from './use-course-measurement';
 export { useInitiateMeasurement } from './use-initiate-measurement';
 export { useRegisterScores } from './use-register-scores';
 export { useMarkNotEvaluated } from './use-mark-not-evaluated';
