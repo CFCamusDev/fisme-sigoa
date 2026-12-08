@@ -985,40 +985,12 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         select: { id: true },
       });
 
-      let version = await prisma.catalogVersion.findFirst({
+      await seedCatalogVersionDefaults(prisma);
+
+      const version = await prisma.catalogVersion.findFirstOrThrow({
         where: { programId: program.id, status: 'APPROVED' },
         include: { attributes: { orderBy: { order: 'asc' }, take: 1 } },
       });
-
-      if (!version || version.attributes.length === 0) {
-        const nextNumber =
-          ((
-            await prisma.catalogVersion.aggregate({
-              where: { programId: program.id },
-              _max: { number: true },
-            })
-          )._max.number ?? 0) + 1;
-        version = await prisma.catalogVersion.create({
-          data: {
-            programId: program.id,
-            number: nextNumber,
-            status: 'APPROVED',
-            createdBy: 'SEED',
-            updatedBy: 'SEED',
-            attributes: {
-              create: [
-                {
-                  code: 'AG-C01',
-                  name: 'Atributo E2E',
-                  statement: 'Enunciado E2E.',
-                  order: 1,
-                },
-              ],
-            },
-          },
-          include: { attributes: { orderBy: { order: 'asc' }, take: 1 } },
-        });
-      }
 
       const attributeId = version.attributes[0]!.id;
 
