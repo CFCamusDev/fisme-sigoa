@@ -1,4 +1,4 @@
-export type MeasurementPermission = 'medicion.registrar';
+export type MeasurementPermission = 'medicion.registrar' | 'medicion.ver';
 
 export interface MeasurementPermissionChecker {
   assertAllowedOnResource(params: {

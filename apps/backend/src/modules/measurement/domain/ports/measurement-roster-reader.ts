@@ -5,6 +5,15 @@ export interface MeasurementRosterEnrollment {
   readonly enrollmentStatus: MeasurementEnrollmentStatus;
 }
 
+export interface MeasurementStudentSummary {
+  readonly id: string;
+  readonly code: string;
+  readonly fullName: string;
+}
+
 export interface MeasurementRosterReader {
   listEnrollments(courseOfferingId: string): Promise<readonly MeasurementRosterEnrollment[]>;
+  listStudentSummaries(
+    studentIds: readonly string[],
+  ): Promise<readonly MeasurementStudentSummary[]>;
 }

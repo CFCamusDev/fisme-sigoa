@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  courseMeasurementDetailParamsSchema,
+  courseMeasurementDetailResponseSchema,
+  courseMeasurementEmptyQuerySchema,
   initiateMeasurementParamsSchema,
   initiateMeasurementRequestSchema,
   initiateMeasurementResponseSchema,
@@ -173,6 +176,90 @@ describe('course-measurements shared schemas', () => {
         ],
         threshold: 14,
         updatedAt: '2026-12-08T00:00:00.000Z',
+      }),
+    ).toBeTruthy();
+
+    expect(courseMeasurementDetailParamsSchema.parse({ id: 'co1', instrumentId: 'inst1' })).toEqual(
+      {
+        id: 'co1',
+        instrumentId: 'inst1',
+      },
+    );
+    expect(
+      courseMeasurementDetailParamsSchema.safeParse({
+        id: 'co1',
+        instrumentId: 'x'.repeat(MEASUREMENT_ID_MAX_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(courseMeasurementEmptyQuerySchema.safeParse({ extra: '1' }).success).toBe(false);
+
+    expect(
+      courseMeasurementDetailResponseSchema.parse({
+        courseOffering: { id: 'co1', courseName: 'Sistemas', semesterCode: '2026-2' },
+        instrument: {
+          id: 'inst1',
+          type: 'RUBRIC',
+          title: 'Rúbrica 1',
+          version: 1,
+          status: 'APPROVED',
+          maxScore: 20,
+          criteria: [
+            {
+              id: 'c1',
+              order: 1,
+              description: 'Criterio 1',
+              levels: [{ id: 'l1', order: 1, label: 'Alto', descriptor: 'Desc', score: 20 }],
+            },
+          ],
+          indicators: [
+            {
+              id: 'ind-1',
+              code: 'ID01',
+              attributeId: 'ag-1',
+              calculationMode: 'SUM',
+              criterionIds: ['c1'],
+            },
+          ],
+        },
+        measurement: {
+          id: 'm1',
+          courseOfferingId: 'co1',
+          instrumentId: 'inst1',
+          status: 'IN_PROGRESS',
+          createdAt: '2026-12-08T00:00:00.000Z',
+        },
+        threshold: 14,
+        records: [
+          {
+            id: 'rec-1',
+            measurementId: 'm1',
+            studentId: 'stu-1',
+            status: 'PENDING',
+            notEvaluatedReason: null,
+            notEvaluatedDetail: null,
+            teacherComment: null,
+            scores: [],
+            indicatorResults: [
+              {
+                indicatorId: 'ind-1',
+                code: 'ID01',
+                attributeId: 'ag-1',
+                rawScore: null,
+                maxScore: 20,
+                normalizedScore: null,
+                achieved: null,
+              },
+            ],
+            threshold: 14,
+            updatedAt: '2026-12-08T00:00:00.000Z',
+            student: {
+              id: 'stu-1',
+              code: '2020001',
+              fullName: 'Estudiante Uno',
+              enrollmentStatus: null,
+            },
+          },
+        ],
       }),
     ).toBeTruthy();
   });

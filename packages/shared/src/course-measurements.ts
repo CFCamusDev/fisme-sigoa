@@ -4,6 +4,7 @@ export const MEASUREMENT_ID_MAX_LENGTH = 64;
 export const TEACHER_COMMENT_MAX_LENGTH = 1000;
 export const NOT_EVALUATED_DETAIL_MAX_LENGTH = 200;
 export const MEASUREMENT_MAX_SCORES_PER_REQUEST = 30;
+export const MEASUREMENT_MAX_RECORDS = 1000;
 
 export const COURSE_MEASUREMENT_STATUSES = ['IN_PROGRESS'] as const;
 export const STUDENT_RECORD_STATUSES = ['PENDING', 'EVALUATED', 'NOT_EVALUATED'] as const;
@@ -228,3 +229,90 @@ export const studentRecordResponseSchema = z
   })
   .strict();
 export type StudentRecordResponseDto = z.infer<typeof studentRecordResponseSchema>;
+
+export const courseMeasurementDetailParamsSchema = z
+  .object({
+    id: idSchema('del curso del semestre'),
+    instrumentId: idSchema('del instrumento'),
+  })
+  .strict();
+export type CourseMeasurementDetailParamsDto = z.infer<typeof courseMeasurementDetailParamsSchema>;
+
+export const courseMeasurementEmptyQuerySchema = z.object({}).strict();
+export type CourseMeasurementEmptyQueryDto = z.infer<typeof courseMeasurementEmptyQuerySchema>;
+
+export const measurementDetailLevelSchema = z
+  .object({
+    id: z.string(),
+    order: z.number().int().min(1),
+    label: z.string(),
+    descriptor: z.string(),
+    score: z.number().int().min(0),
+  })
+  .strict();
+
+export const measurementDetailCriterionSchema = z
+  .object({
+    id: z.string(),
+    order: z.number().int().min(1),
+    description: z.string(),
+    levels: z.array(measurementDetailLevelSchema),
+  })
+  .strict();
+
+export const measurementDetailIndicatorSchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    attributeId: z.string(),
+    calculationMode: z.enum(['SUM', 'AVERAGE']),
+    criterionIds: z.array(z.string()),
+  })
+  .strict();
+
+export const measurementStudentSummarySchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    fullName: z.string(),
+    enrollmentStatus: z.enum(['ACTIVE', 'DISABLED']).nullable(),
+  })
+  .strict();
+export type MeasurementStudentSummaryDto = z.infer<typeof measurementStudentSummarySchema>;
+
+export const measurementRecordDetailSchema = studentRecordResponseSchema
+  .extend({
+    student: measurementStudentSummarySchema,
+  })
+  .strict();
+export type MeasurementRecordDetailDto = z.infer<typeof measurementRecordDetailSchema>;
+
+export const courseMeasurementDetailResponseSchema = z
+  .object({
+    courseOffering: z
+      .object({
+        id: z.string(),
+        courseName: z.string(),
+        semesterCode: z.string(),
+      })
+      .strict(),
+    instrument: z
+      .object({
+        id: z.string(),
+        type: z.enum(['RUBRIC', 'CHECKLIST', 'OBSERVATION_GUIDE']),
+        title: z.string(),
+        version: z.number().int().min(1),
+        status: z.enum(['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED', 'OBSOLETE']),
+        maxScore: z.number().int().min(0),
+        criteria: z.array(measurementDetailCriterionSchema),
+        indicators: z.array(measurementDetailIndicatorSchema),
+      })
+      .strict(),
+    measurement: courseMeasurementSummarySchema,
+    threshold: z.number().min(0).max(20),
+    records: z.array(measurementRecordDetailSchema).max(MEASUREMENT_MAX_RECORDS),
+  })
+  .strict();
+export type CourseMeasurementDetailResponseDto = z.infer<
+  typeof courseMeasurementDetailResponseSchema
+>;
