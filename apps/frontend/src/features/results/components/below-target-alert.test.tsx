@@ -42,7 +42,9 @@ describe('BelowTargetAlert (HU-062, T-062-11)', () => {
       { permissions: WITH_ACTION },
     );
 
-    expect(screen.getByText('1 Atributo del Graduado no cumple la meta')).toBeInTheDocument();
+    expect(
+      await screen.findByText('1 Atributo del Graduado no cumple la meta'),
+    ).toBeInTheDocument();
     expect(screen.getByText('No cumple la meta')).toBeInTheDocument();
     expect(screen.getByText(/65 % frente a una meta de 70 %\. Faltan 5 puntos\./)).toBeVisible();
   });
@@ -91,7 +93,7 @@ describe('BelowTargetAlert (HU-062, T-062-11)', () => {
       { permissions: WITH_ACTION },
     );
 
-    expect(screen.getByText('Medición incompleta')).toBeInTheDocument();
+    expect(await screen.findByText('Medición incompleta')).toBeInTheDocument();
     const button = await screen.findByRole('button', { name: /Crear acción de mejora/ });
     await user.tab();
     expect(button).toHaveFocus();
