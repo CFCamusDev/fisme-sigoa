@@ -342,4 +342,21 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
     gate.release();
     await waitFor(() => expect(saveBtn).toBeEnabled());
   });
+
+  it('offers a new version when the instrument is approved', async () => {
+    server.use(
+      http.get('*/instruments/inst-1', () =>
+        HttpResponse.json({ instrument: makeRubric({ status: 'APPROVED' }) }),
+      ),
+    );
+
+    renderWithProviders(<InstrumentBuilderPage instrumentId="inst-1" />, {
+      permissions: EDIT_PERMISSIONS,
+    });
+
+    expect(await screen.findByRole('button', { name: 'Crear nueva versión' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/El instrumento ya no está en borrador ni observado/i),
+    ).toBeInTheDocument();
+  });
 });
