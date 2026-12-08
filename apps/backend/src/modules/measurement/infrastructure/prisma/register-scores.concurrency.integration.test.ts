@@ -14,6 +14,7 @@ import {
   createInstrumentFixture,
 } from '../../../../test/factories/instruments.js';
 import { createStudentFixture } from '../../../../test/factories/students.js';
+import { MarkNotEvaluatedUseCase } from '../../application/mark-not-evaluated.js';
 import { RegisterScoresUseCase } from '../../application/register-scores.js';
 import type { MeasurementPermissionChecker } from '../../domain/ports/measurement-permission-checker.js';
 import type { MeasurementThresholdReader } from '../../domain/ports/measurement-threshold-reader.js';
@@ -131,6 +132,94 @@ describe('RegisterScoresUseCase concurrency (PostgreSQL real, HU-058, T-058-22)'
         where: { id: record.id },
       });
       expect(finalRecord.status).toBe('EVALUATED');
+    }
+  }, 15_000);
+
+  it('serializes a save and a not evaluated mark on the same record', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    const { currentVersionId } = await createCatalogFixture(prisma);
+    const attribute = await prisma.graduateAttribute.findFirstOrThrow({
+      where: { versionId: currentVersionId! },
+    });
+    const registerUseCase = makeRegisterUseCase();
+    const markUseCase = new MarkNotEvaluatedUseCase({
+      permissionChecker,
+      courseMeasurementRepository: new PrismaCourseMeasurementRepository(unitOfWork),
+      studentRecordRepository: new PrismaStudentRecordRepository(unitOfWork),
+      criterionScoreRepository: new PrismaCriterionScoreRepository(unitOfWork),
+      courseReader: new PrismaInstrumentCourseReader(unitOfWork),
+      thresholdReader,
+      unitOfWork,
+      auditLogger: new InMemoryAuditLogger(),
+    });
+
+    for (let round = 0; round < 3; round++) {
+      const instrument = await createInstrumentFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        title: `Rúbrica serialización ${round}`,
+        status: 'APPROVED',
+      });
+      const criterion = await createInstrumentCriterionFixture(prisma, {
+        instrumentId: instrument.id,
+        order: 1,
+      });
+      const level = await createCriterionLevelFixture(prisma, {
+        criterionId: criterion.id,
+        order: 1,
+        score: 18,
+      });
+      const indicator = await prisma.indicator.create({
+        data: {
+          instrumentId: instrument.id,
+          attributeId: attribute.id,
+          code: 'ID01',
+          calculationMode: 'SUM',
+        },
+      });
+      await prisma.indicatorCriterion.create({
+        data: { indicatorId: indicator.id, criterionId: criterion.id },
+      });
+
+      const measurement = await createCourseMeasurementFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        instrumentId: instrument.id,
+      });
+      const student = await createStudentFixture(prisma);
+      const record = await createStudentRecordFixture(prisma, {
+        measurementId: measurement.id,
+        studentId: student.studentId,
+      });
+
+      await Promise.all([
+        registerUseCase.execute({
+          measurementId: measurement.id,
+          studentId: student.studentId,
+          scores: [{ criterionId: criterion.id, levelId: level.id }],
+          actorId: `teacher-save-${round}`,
+        }),
+        markUseCase.execute({
+          measurementId: measurement.id,
+          studentId: student.studentId,
+          reason: 'DID_NOT_SUBMIT',
+          actorId: `teacher-mark-${round}`,
+        }),
+      ]);
+
+      const finalRecord = await prisma.studentRecord.findUniqueOrThrow({
+        where: { id: record.id },
+      });
+      const finalScores = await prisma.criterionScore.findMany({
+        where: { recordId: record.id },
+      });
+
+      if (finalRecord.status === 'NOT_EVALUATED') {
+        expect(finalRecord.notEvaluatedReason).toBe('DID_NOT_SUBMIT');
+        expect(finalScores).toHaveLength(0);
+      } else {
+        expect(finalRecord.status).toBe('EVALUATED');
+        expect(finalRecord.notEvaluatedReason).toBeNull();
+        expect(finalScores).toHaveLength(1);
+      }
     }
   }, 15_000);
 });
