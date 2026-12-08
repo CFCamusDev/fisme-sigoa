@@ -19,6 +19,7 @@ const SAMPLE_INSTRUMENT = {
   status: 'DRAFT' as const,
   maxScore: 2,
   sourceInstrumentId: null,
+  observation: null,
   criteria: [],
   createdAt: '2026-12-07T00:00:00.000Z',
   updatedAt: '2026-12-07T00:00:00.000Z',

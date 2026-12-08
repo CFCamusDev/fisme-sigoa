@@ -1,12 +1,14 @@
 import { instrumentDtoSchema, type InstrumentDto } from '@sigoa/shared';
 import type { CriterionLevel } from '../domain/entities/criterion-level.js';
 import type { InstrumentCriterion } from '../domain/entities/instrument-criterion.js';
+import type { InstrumentObservation } from '../domain/entities/instrument-observation.js';
 import type { Instrument } from '../domain/entities/instrument.js';
 
 export interface BuildInstrumentDtoInput {
   readonly instrument: Instrument;
   readonly criteria: readonly InstrumentCriterion[];
   readonly levels: readonly CriterionLevel[];
+  readonly observation?: InstrumentObservation | null;
 }
 
 /**
@@ -32,6 +34,13 @@ export function buildInstrumentDto(input: BuildInstrumentDtoInput): InstrumentDt
     status: input.instrument.status,
     maxScore: input.instrument.maxScore,
     sourceInstrumentId: input.instrument.sourceInstrumentId,
+    observation: input.observation
+      ? {
+          id: input.observation.id,
+          comment: input.observation.comment,
+          observedAt: input.observation.createdAt.toISOString(),
+        }
+      : null,
     criteria: sortedCriteria.map((criterion) => {
       const criterionLevels = [...(levelsByCriterion.get(criterion.id) ?? [])].sort(
         (a, b) => a.order - b.order,

@@ -197,6 +197,7 @@ describe('instruments shared schemas (HU-055, T-055-12)', () => {
     expect(parsed.courseOfferingId).toBeNull();
     expect(parsed.exampleCode).toBeNull();
     expect(parsed.sourceInstrumentId).toBeNull();
+    expect(parsed.observation).toBeNull();
   });
 });
 

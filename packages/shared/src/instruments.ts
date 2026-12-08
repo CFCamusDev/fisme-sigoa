@@ -173,6 +173,15 @@ export const instrumentCriterionDtoSchema = z
   .strict();
 export type InstrumentCriterionDto = z.infer<typeof instrumentCriterionDtoSchema>;
 
+export const instrumentObservationDtoSchema = z
+  .object({
+    id: z.string(),
+    comment: z.string(),
+    observedAt: z.string(),
+  })
+  .strict();
+export type InstrumentObservationDto = z.infer<typeof instrumentObservationDtoSchema>;
+
 export const instrumentDtoSchema = z
   .object({
     id: z.string(),
@@ -184,6 +193,7 @@ export const instrumentDtoSchema = z
     status: instrumentStatusSchema,
     maxScore: z.number().int().min(0),
     sourceInstrumentId: z.string().nullable(),
+    observation: instrumentObservationDtoSchema.nullable().default(null),
     criteria: z.array(instrumentCriterionDtoSchema),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -285,15 +295,6 @@ export const observeInstrumentRequestSchema = z
   })
   .strict();
 export type ObserveInstrumentRequestDto = z.infer<typeof observeInstrumentRequestSchema>;
-
-export const instrumentObservationDtoSchema = z
-  .object({
-    id: z.string(),
-    comment: z.string(),
-    observedAt: z.string(),
-  })
-  .strict();
-export type InstrumentObservationDto = z.infer<typeof instrumentObservationDtoSchema>;
 
 export const instrumentTransitionResponseSchema = z
   .object({

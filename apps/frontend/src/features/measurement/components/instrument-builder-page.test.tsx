@@ -24,6 +24,7 @@ function makeRubric(overrides: Record<string, unknown> = {}) {
     status: 'DRAFT' as const,
     maxScore: 4,
     sourceInstrumentId: null,
+    observation: null,
     criteria: [
       {
         id: 'crit-1',
@@ -52,6 +53,7 @@ function makeChecklist10() {
     status: 'DRAFT' as const,
     maxScore: 20,
     sourceInstrumentId: null,
+    observation: null,
     criteria: Array.from({ length: 10 }, (_, i) => ({
       id: `crit-${i + 1}`,
       order: i + 1,

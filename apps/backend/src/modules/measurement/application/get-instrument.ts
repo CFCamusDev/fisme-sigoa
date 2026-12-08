@@ -2,6 +2,7 @@ import { isExampleInstrument } from '../domain/entities/instrument.js';
 import { InstrumentNotFoundError } from '../domain/errors/instrument-errors.js';
 import type { CriterionLevelRepository } from '../domain/ports/criterion-level-repository.js';
 import type { InstrumentCriterionRepository } from '../domain/ports/instrument-criterion-repository.js';
+import type { InstrumentObservationRepository } from '../domain/ports/instrument-observation-repository.js';
 import type { InstrumentPermissionChecker } from '../domain/ports/instrument-permission-checker.js';
 import type { InstrumentRepository } from '../domain/ports/instrument-repository.js';
 import type { GetInstrumentQuery, GetInstrumentResult } from './get-instrument.types.js';
@@ -11,6 +12,7 @@ export interface GetInstrumentDependencies {
   readonly instrumentRepository: InstrumentRepository;
   readonly criterionRepository: InstrumentCriterionRepository;
   readonly levelRepository: CriterionLevelRepository;
+  readonly observationRepository: InstrumentObservationRepository;
   readonly permissionChecker: InstrumentPermissionChecker;
 }
 
@@ -47,9 +49,12 @@ export class GetInstrumentUseCase {
       });
     }
 
-    const [criteria, levels] = await Promise.all([
+    const [criteria, levels, observation] = await Promise.all([
       this.deps.criterionRepository.listByInstrument(instrument.id),
       this.deps.levelRepository.listByInstrument(instrument.id),
+      instrument.status === 'RETURNED'
+        ? this.deps.observationRepository.findLatest(instrument.id)
+        : Promise.resolve(null),
     ]);
 
     return {
@@ -57,6 +62,7 @@ export class GetInstrumentUseCase {
         instrument,
         criteria,
         levels,
+        observation,
       }),
     };
   }

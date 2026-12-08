@@ -38,6 +38,7 @@ import { PrismaIndicatorRepository } from './infrastructure/prisma/prisma-indica
 import { PrismaInstrumentAttributeReader } from './infrastructure/prisma/prisma-instrument-attribute-reader.js';
 import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-instrument-course-reader.js';
 import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
+import { PrismaInstrumentObservationRepository } from './infrastructure/prisma/prisma-instrument-observation-repository.js';
 import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
@@ -222,6 +223,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
   const criterionRepository = new PrismaInstrumentCriterionRepository(deps.dbProvider);
   const levelRepository = new PrismaCriterionLevelRepository(deps.dbProvider);
+  const observationRepository = new PrismaInstrumentObservationRepository(deps.dbProvider);
   const indicatorRepository = new PrismaIndicatorRepository(deps.dbProvider);
   const indicatorCriterionRepository = new PrismaIndicatorCriterionRepository(deps.dbProvider);
   const attributeReader = new PrismaInstrumentAttributeReader(deps.dbProvider);
@@ -273,6 +275,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     instrumentRepository,
     criterionRepository,
     levelRepository,
+    observationRepository,
     permissionChecker: deps.permissionChecker,
   });
 
