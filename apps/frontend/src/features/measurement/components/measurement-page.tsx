@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
+import type { MeasurementRecordDetailDto } from '@sigoa/shared';
 import { ArrowLeft, Play } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
@@ -10,6 +12,7 @@ import { ApiError } from '@/lib/api-error';
 import { useCourseMeasurement, useInitiateMeasurement } from '../hooks';
 import { getMeasurementErrorMessage } from '../lib/measurement-error-message';
 import { MeasurementGrid } from './measurement-grid';
+import { NotEvaluatedDialog } from './not-evaluated-dialog';
 
 export interface MeasurementPageProps {
   readonly offeringId: string;
@@ -20,6 +23,9 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
   const { allowed: canRegister } = usePermission('medicion.registrar', 'OWN');
   const query = useCourseMeasurement(offeringId, instrumentId);
   const initiateMutation = useInitiateMeasurement();
+  const [notEvaluatedTarget, setNotEvaluatedTarget] = useState<MeasurementRecordDetailDto | null>(
+    null,
+  );
 
   const backLink = (
     <Button asChild variant="outline" size="sm">
@@ -104,7 +110,21 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
         description={`${data.courseOffering.courseName} · Semestre ${data.courseOffering.semesterCode} · Umbral de logro: ${data.threshold}/20`}
         actions={backLink}
       />
-      <MeasurementGrid data={data} canRegister={canRegister} />
+      <MeasurementGrid
+        data={data}
+        canRegister={canRegister}
+        onOpenNotEvaluated={(record) => setNotEvaluatedTarget(record)}
+      />
+      <NotEvaluatedDialog
+        open={notEvaluatedTarget !== null}
+        measurementId={data.measurement.id}
+        record={notEvaluatedTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setNotEvaluatedTarget(null);
+          }
+        }}
+      />
     </div>
   );
 }
