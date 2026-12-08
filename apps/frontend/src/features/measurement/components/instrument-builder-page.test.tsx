@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { InstrumentBuilderPage } from './instrument-builder-page';
@@ -75,6 +75,20 @@ function createGate() {
 }
 
 describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
+  beforeEach(() => {
+    server.use(
+      http.get('*/instruments/:id/indicators', () =>
+        HttpResponse.json({
+          attributeId: null,
+          indicators: [],
+          unmappedCriterionIds: [],
+          complete: false,
+          availableAttributes: [],
+        }),
+      ),
+    );
+  });
+
   it('shows the maximum score returned by the server after saving', async () => {
     let currentInstrument = makeRubric();
     let savedBody: unknown = null;
