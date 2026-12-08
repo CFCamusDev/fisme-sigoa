@@ -15,3 +15,7 @@ export {
   PlanAssessmentPage,
   type PlanAssessmentPageProps,
 } from './components/plan-assessment-page';
+export {
+  InstrumentBuilderPage,
+  type InstrumentBuilderPageProps,
+} from './components/instrument-builder-page';
