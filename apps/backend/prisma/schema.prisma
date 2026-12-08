@@ -1416,8 +1416,9 @@ model CourseOffering {
   semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
 
-  enrollments Enrollment[]
-  instruments Instrument[]
+  enrollments  Enrollment[]
+  instruments  Instrument[]
+  measurements CourseMeasurement[]
 
   @@unique([courseId, semesterId, group])
   @@index([semesterId])
@@ -1619,6 +1620,7 @@ model Instrument {
   criteria         InstrumentCriterion[]
   indicators       Indicator[]
   observations     InstrumentObservation[]
+  measurements     CourseMeasurement[]
 
   @@unique([courseOfferingId, title, version])
   @@index([courseOfferingId, type])
@@ -1706,4 +1708,26 @@ model InstrumentObservation {
 
   @@index([instrumentId, createdAt])
   @@map("instrument_observations")
+}
+
+enum CourseMeasurementStatus {
+  IN_PROGRESS
+}
+
+model CourseMeasurement {
+  id               String                  @id @default(cuid())
+  courseOfferingId String
+  instrumentId     String
+  status           CourseMeasurementStatus @default(IN_PROGRESS)
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  instrument     Instrument     @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@unique([courseOfferingId, instrumentId])
+  @@index([instrumentId])
+  @@map("course_measurements")
 }
