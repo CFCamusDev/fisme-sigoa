@@ -109,7 +109,18 @@ export async function createCriterionScoreFixture(
   let score = options.score;
 
   if (!levelId) {
-    const resolvedCriterionId = criterionId ?? (await createInstrumentCriterionFixture(prisma)).id;
+    let resolvedCriterionId = criterionId;
+    if (!resolvedCriterionId) {
+      const record = await prisma.studentRecord.findUniqueOrThrow({
+        where: { id: recordId },
+        include: { measurement: { select: { instrumentId: true } } },
+      });
+      resolvedCriterionId = (
+        await createInstrumentCriterionFixture(prisma, {
+          instrumentId: record.measurement.instrumentId,
+        })
+      ).id;
+    }
     const level = await createCriterionLevelFixture(prisma, {
       criterionId: resolvedCriterionId,
       score: score ?? 14,
