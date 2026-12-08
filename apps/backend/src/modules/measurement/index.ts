@@ -3,6 +3,7 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
+import { CreateInstrumentUseCase } from './application/create-instrument.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
@@ -13,6 +14,7 @@ import { SavePlanAssessmentItemsUseCase } from './application/save-plan-assessme
 import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
 import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
+import type { InstrumentPermissionChecker } from './domain/ports/instrument-permission-checker.js';
 import type { PlanAssessmentDefaultsReader } from './domain/ports/plan-assessment-defaults-reader.js';
 import type { PlanAssessmentPermissionChecker } from './domain/ports/plan-assessment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
@@ -22,6 +24,10 @@ import {
 } from './infrastructure/http/alignment-matrix.routes.js';
 import { PlanAssessmentController } from './infrastructure/http/plan-assessment.controller.js';
 import { createPlanAssessmentRouter } from './infrastructure/http/plan-assessment.routes.js';
+import { InstrumentController } from './infrastructure/http/instrument.controller.js';
+import { createInstrumentRouter } from './infrastructure/http/instrument.routes.js';
+import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-instrument-course-reader.js';
+import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
 import { PrismaAlignmentSourceReader } from './infrastructure/prisma/prisma-alignment-source-reader.js';
@@ -178,6 +184,45 @@ export function createPlanAssessmentModule(deps?: PlanAssessmentModuleDependenci
   });
 
   return createPlanAssessmentRouter({
+    controller,
+    authenticate: deps.authenticate,
+    requirePermission: deps.requirePermission,
+  });
+}
+
+export interface InstrumentModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: InstrumentPermissionChecker;
+}
+
+export function createInstrumentModule(deps?: InstrumentModuleDependencies): Router {
+  if (!deps) {
+    return Router();
+  }
+
+  const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
+  const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
+
+  const createInstrumentUseCase = new CreateInstrumentUseCase({
+    instrumentRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const controller = new InstrumentController({
+    createInstrumentUseCase,
+  });
+
+  return createInstrumentRouter({
     controller,
     authenticate: deps.authenticate,
     requirePermission: deps.requirePermission,

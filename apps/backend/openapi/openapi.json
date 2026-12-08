@@ -17516,6 +17516,70 @@
           }
         }
       }
+    },
+    "/instruments": {
+      "post": {
+        "tags": ["Measurement"],
+        "summary": "Crear instrumento de evaluación en borrador",
+        "description": "Crea un instrumento en estado DRAFT y versión 1 para un curso del semestre asignado (HU-055, T-055-13).",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateInstrumentRequest" },
+              "example": {
+                "courseOfferingId": "co-1",
+                "type": "RUBRIC",
+                "title": "Rúbrica de Tesis II"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Instrumento creado en borrador.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreateInstrumentResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.editar o no es titular del curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Curso del semestre no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Curso sin docente asignado o título duplicado en versión 1.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23818,6 +23882,88 @@
         "required": ["view"],
         "properties": {
           "view": { "$ref": "#/components/schemas/PlanAssessmentView" }
+        }
+      },
+      "CreateInstrumentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["courseOfferingId", "type", "title"],
+        "properties": {
+          "courseOfferingId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "type": { "type": "string", "enum": ["RUBRIC", "CHECKLIST", "OBSERVATION_GUIDE"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      },
+      "CriterionLevelDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "order", "label", "descriptor", "score"],
+        "properties": {
+          "id": { "type": "string" },
+          "order": { "type": "integer", "minimum": 1 },
+          "label": { "type": "string" },
+          "descriptor": { "type": "string" },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      },
+      "InstrumentCriterionDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "order", "description", "levels"],
+        "properties": {
+          "id": { "type": "string" },
+          "order": { "type": "integer", "minimum": 1 },
+          "description": { "type": "string" },
+          "levels": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CriterionLevelDto" }
+          }
+        }
+      },
+      "InstrumentDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "courseOfferingId",
+          "exampleCode",
+          "type",
+          "title",
+          "version",
+          "status",
+          "maxScore",
+          "sourceInstrumentId",
+          "criteria",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "courseOfferingId": { "type": "string", "nullable": true },
+          "exampleCode": { "type": "string", "nullable": true },
+          "type": { "type": "string", "enum": ["RUBRIC", "CHECKLIST", "OBSERVATION_GUIDE"] },
+          "title": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PENDING_APPROVAL", "RETURNED", "APPROVED", "OBSOLETE"]
+          },
+          "maxScore": { "type": "integer", "minimum": 0 },
+          "sourceInstrumentId": { "type": "string", "nullable": true },
+          "criteria": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InstrumentCriterionDto" }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CreateInstrumentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instrument"],
+        "properties": {
+          "instrument": { "$ref": "#/components/schemas/InstrumentDto" }
         }
       }
     },

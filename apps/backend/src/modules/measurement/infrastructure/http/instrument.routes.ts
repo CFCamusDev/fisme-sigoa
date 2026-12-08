@@ -1,0 +1,29 @@
+import { createInstrumentRequestSchema } from '@sigoa/shared';
+import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
+import type { InstrumentController } from './instrument.controller.js';
+
+export interface InstrumentRouterDependencies {
+  readonly controller: InstrumentController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createInstrumentRouter(deps: InstrumentRouterDependencies): Router {
+  const router = Router();
+
+  // POST /instruments (HU-055, T-055-13, RF-055, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({ body: createInstrumentRequestSchema }),
+    deps.controller.createInstrument,
+  );
+
+  return router;
+}

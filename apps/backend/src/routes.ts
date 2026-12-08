@@ -62,6 +62,7 @@ import {
   createEnrollmentModule,
 } from './modules/academic/index.js';
 import {
+  createInstrumentModule,
   createMeasurementModule,
   PrismaCourseOfferingOwnershipResolver,
   createPlanAssessmentModule,
@@ -529,6 +530,18 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       defaultsReader: planAssessmentDefaultsReader,
+    }),
+  );
+
+  app.use(
+    '/instruments',
+    createInstrumentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
     }),
   );
 }

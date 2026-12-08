@@ -1,0 +1,37 @@
+import type { CreateInstrumentRequestDto } from '@sigoa/shared';
+import type { RequestHandler } from 'express';
+import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
+import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { CreateInstrumentUseCase } from '../../application/create-instrument.js';
+
+export interface InstrumentControllerDependencies {
+  readonly createInstrumentUseCase: CreateInstrumentUseCase;
+}
+
+/** Controlador HTTP para `/instruments` (HU-055, RF-055). */
+export class InstrumentController {
+  private readonly createInstrumentUseCase: CreateInstrumentUseCase;
+
+  constructor(deps: InstrumentControllerDependencies) {
+    this.createInstrumentUseCase = deps.createInstrumentUseCase;
+  }
+
+  createInstrument: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { body } = getValidated<CreateInstrumentRequestDto>(res);
+
+      const response = await this.createInstrumentUseCase.execute({
+        actorId,
+        courseOfferingId: body.courseOfferingId,
+        type: body.type,
+        title: body.title,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
