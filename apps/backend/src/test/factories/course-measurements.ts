@@ -13,6 +13,7 @@ import { createStudyPlanFixture } from './study-plans.js';
 import { createCourseOfferingFixture } from './course-offerings.js';
 import {
   createCriterionLevelFixture,
+  createIndicatorFixture,
   createInstrumentCriterionFixture,
   createInstrumentFixture,
 } from './instruments.js';
@@ -274,6 +275,117 @@ export async function createMeasurementScenarioFixture(
     instrumentId: instrument.id,
     semesterCode: semester.code,
     measurement,
+    studentIds,
+  };
+}
+
+export interface ReviewedMeasurementOptions {
+  readonly teacherId: string;
+  /** Estudiantes evaluados que logran el indicador (por defecto 15). */
+  readonly achieved?: number;
+  /** Estudiantes evaluados en total (por defecto 20). */
+  readonly evaluated?: number;
+  /** Estudiantes «No evaluado» adicionales (por defecto 0). */
+  readonly notEvaluated?: number;
+  readonly threshold?: number;
+  readonly goal?: number;
+}
+
+export interface ReviewedMeasurementFixture {
+  readonly courseOfferingId: string;
+  readonly instrumentId: string;
+  readonly measurementId: string;
+  readonly indicatorId: string;
+  readonly indicatorCode: string;
+  readonly studentIds: readonly string[];
+}
+
+/**
+ * Crea una medición Revisada con su snapshot de parámetros, un indicador `ID01` (1 criterio con
+ * niveles de 5 y 20 puntos) y los registros de los estudiantes: los primeros `achieved` obtienen
+ * 20 puntos (logrado con el umbral 14) y el resto 5 (HU-060).
+ */
+export async function createReviewedMeasurementFixture(
+  prisma: PrismaClient,
+  options: ReviewedMeasurementOptions,
+): Promise<ReviewedMeasurementFixture> {
+  const evaluated = options.evaluated ?? 20;
+  const achieved = options.achieved ?? 15;
+  const notEvaluated = options.notEvaluated ?? 0;
+
+  const scenario = await createMeasurementScenarioFixture(prisma, {
+    teacherId: options.teacherId,
+    status: 'REVIEWED',
+    recordStatuses: [],
+  });
+  await prisma.courseMeasurement.update({
+    where: { id: scenario.measurement.id },
+    data: {
+      submittedAt: new Date('2026-05-10T10:00:00.000Z'),
+      reviewedAt: new Date('2026-05-11T10:00:00.000Z'),
+      parametersUsed: {
+        META_AG: options.goal ?? 70,
+        UMBRAL_LOGRADO: options.threshold ?? 14,
+      },
+    },
+  });
+
+  const criterion = await createInstrumentCriterionFixture(prisma, {
+    instrumentId: scenario.instrumentId,
+    order: 1,
+  });
+  const low = await createCriterionLevelFixture(prisma, {
+    criterionId: criterion.id,
+    order: 1,
+    score: 5,
+  });
+  const high = await createCriterionLevelFixture(prisma, {
+    criterionId: criterion.id,
+    order: 2,
+    score: 20,
+  });
+  const indicator = await createIndicatorFixture(prisma, {
+    instrumentId: scenario.instrumentId,
+    code: 'ID01',
+  });
+  await prisma.indicatorCriterion.create({
+    data: { indicatorId: indicator.id, criterionId: criterion.id },
+  });
+
+  const studentIds: string[] = [];
+  for (let index = 0; index < evaluated + notEvaluated; index += 1) {
+    const isEvaluated = index < evaluated;
+    const student = await createStudentFixture(prisma);
+    await createEnrollmentFixture(prisma, {
+      courseOfferingId: scenario.courseOfferingId,
+      studentId: student.studentId,
+      status: 'ACTIVE',
+    });
+    const record = await createStudentRecordFixture(prisma, {
+      measurementId: scenario.measurement.id,
+      studentId: student.studentId,
+      status: isEvaluated ? 'EVALUATED' : 'NOT_EVALUATED',
+      notEvaluatedReason: isEvaluated ? null : 'DID_NOT_SUBMIT',
+      actorId: options.teacherId,
+    });
+    if (isEvaluated) {
+      const isAchieved = index < achieved;
+      await createCriterionScoreFixture(prisma, {
+        recordId: record.id,
+        criterionId: criterion.id,
+        levelId: isAchieved ? high.id : low.id,
+        score: isAchieved ? 20 : 5,
+      });
+    }
+    studentIds.push(student.studentId);
+  }
+
+  return {
+    courseOfferingId: scenario.courseOfferingId,
+    instrumentId: scenario.instrumentId,
+    measurementId: scenario.measurement.id,
+    indicatorId: indicator.id,
+    indicatorCode: indicator.code,
     studentIds,
   };
 }
