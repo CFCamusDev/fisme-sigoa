@@ -19533,6 +19533,107 @@
         }
       }
     },
+    "/results/graduate-attributes/below-target": {
+      "get": {
+        "tags": ["Resultados"],
+        "summary": "Listar los Atributos del Graduado que no cumplen la meta",
+        "description": "Devuelve los AG de la versión vigente del semestre cuyo logro combinado es menor que su meta, con los puntos que faltan y el resultado de origen para crear la acción de mejora. Es de solo lectura: no calcula, no persiste ni audita; sin resultados guardados devuelve la versión 0 y una lista vacía (HU-062, T-062-05, CA1, CA2, RF-062, RS-062).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "semester",
+            "in": "query",
+            "required": true,
+            "description": "Código del semestre, por ejemplo 2026-I.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(I|II)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "AG bajo la meta de la versión vigente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributesBelowTargetResponse"
+                },
+                "example": {
+                  "semesterCode": "2026-I",
+                  "version": 1,
+                  "closed": false,
+                  "items": [
+                    {
+                      "attributeResultId": "result-1",
+                      "attributeId": "ag-1",
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Análisis de problemas",
+                      "combinedAchievement": 65,
+                      "target": 70,
+                      "shortfall": 5,
+                      "incomplete": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Semestre ausente, mal formado o parámetros no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso resultado.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/results/graduate-attributes/recalculate": {
       "post": {
         "tags": ["Resultados"],
@@ -26329,6 +26430,86 @@
         "required": ["comment"],
         "properties": {
           "comment": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      },
+      "AttributesBelowTargetResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["semesterCode", "version", "closed", "items"],
+        "properties": {
+          "semesterCode": {
+            "type": "string",
+            "pattern": "^\\d{4}-(I|II)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "0 mientras el semestre no tenga resultados guardados."
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "attributeResultId",
+                "attributeId",
+                "attributeCode",
+                "attributeName",
+                "combinedAchievement",
+                "target",
+                "shortfall",
+                "incomplete"
+              ],
+              "properties": {
+                "attributeResultId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "Fila versionada del resultado de origen de la acción de mejora."
+                },
+                "attributeId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "attributeCode": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "attributeName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "combinedAchievement": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "shortfall": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Puntos porcentuales que faltan para la meta."
+                },
+                "incomplete": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
         }
       },
       "AttributeResultsResponse": {
