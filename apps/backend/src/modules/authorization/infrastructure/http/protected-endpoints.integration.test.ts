@@ -975,6 +975,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
       title: 'Rúbrica de evaluación',
     },
   },
+  {
+    method: 'put',
+    openApiPath: '/instruments/{id}/criteria',
+    requestPath: '/instruments/inst-1/criteria',
+    requiredPermission: 'instrumento.editar',
+    sampleBody: { criteria: [] },
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

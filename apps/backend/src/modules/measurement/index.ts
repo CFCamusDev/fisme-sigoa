@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
+import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
@@ -27,6 +29,8 @@ import { createPlanAssessmentRouter } from './infrastructure/http/plan-assessmen
 import { InstrumentController } from './infrastructure/http/instrument.controller.js';
 import { createInstrumentRouter } from './infrastructure/http/instrument.routes.js';
 import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-instrument-course-reader.js';
+import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
+import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
@@ -208,6 +212,8 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   }
 
   const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
+  const criterionRepository = new PrismaInstrumentCriterionRepository(deps.dbProvider);
+  const levelRepository = new PrismaCriterionLevelRepository(deps.dbProvider);
   const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
 
   const createInstrumentUseCase = new CreateInstrumentUseCase({
@@ -218,8 +224,19 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     auditLogger: deps.auditLogger,
   });
 
+  const saveInstrumentCriteriaUseCase = new SaveInstrumentCriteriaUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    generateId: randomUUID,
+  });
+
   const controller = new InstrumentController({
     createInstrumentUseCase,
+    saveInstrumentCriteriaUseCase,
   });
 
   return createInstrumentRouter({

@@ -17580,6 +17580,73 @@
           }
         }
       }
+    },
+    "/instruments/{id}/criteria": {
+      "put": {
+        "tags": ["Instrumentos"],
+        "summary": "Guardar criterios y niveles del instrumento",
+        "description": "Reemplaza los criterios y niveles de un instrumento editable, recalcula el puntaje máximo y audita (HU-055, T-055-14).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SaveInstrumentCriteriaRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Criterios guardados y puntaje máximo recalculado.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SaveInstrumentCriteriaResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud o criterios inválidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.editar o no es titular del curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Instrumento no editable o ejemplo institucional.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23964,6 +24031,53 @@
         "required": ["instrument"],
         "properties": {
           "instrument": { "$ref": "#/components/schemas/InstrumentDto" }
+        }
+      },
+      "CriterionLevelInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "score"],
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "descriptor": { "type": "string", "maxLength": 500 },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      },
+      "InstrumentCriterionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "levels"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "levels": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 10,
+            "items": { "$ref": "#/components/schemas/CriterionLevelInput" }
+          }
+        }
+      },
+      "SaveInstrumentCriteriaRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criteria"],
+        "properties": {
+          "criteria": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": { "$ref": "#/components/schemas/InstrumentCriterionInput" }
+          }
+        }
+      },
+      "SaveInstrumentCriteriaResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instrument", "changed"],
+        "properties": {
+          "instrument": { "$ref": "#/components/schemas/InstrumentDto" },
+          "changed": { "type": "boolean" }
         }
       }
     },
