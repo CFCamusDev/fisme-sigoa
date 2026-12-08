@@ -1,6 +1,7 @@
 import type {
   CopyInstrumentRequestDto,
   CreateInstrumentRequestDto,
+  DefineIndicatorsRequestDto,
   InstrumentParamsDto,
   ListInstrumentsQueryDto,
   SaveInstrumentCriteriaRequestDto,
@@ -10,6 +11,7 @@ import { resolveRequestActor } from '../../../../shared/middleware/resolve-reque
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { CopyInstrumentUseCase } from '../../application/copy-instrument.js';
 import type { CreateInstrumentUseCase } from '../../application/create-instrument.js';
+import type { DefineIndicatorsUseCase } from '../../application/define-indicators.js';
 import type { GetInstrumentUseCase } from '../../application/get-instrument.js';
 import type { ListInstrumentsUseCase } from '../../application/list-instruments.js';
 import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instrument-criteria.js';
@@ -17,15 +19,17 @@ import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instr
 export interface InstrumentControllerDependencies {
   readonly createInstrumentUseCase: CreateInstrumentUseCase;
   readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
+  readonly defineIndicatorsUseCase: DefineIndicatorsUseCase;
   readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   readonly getInstrumentUseCase: GetInstrumentUseCase;
   readonly listInstrumentsUseCase: ListInstrumentsUseCase;
 }
 
-/** Controlador HTTP para `/instruments` (HU-055, RF-055). */
+/** Controlador HTTP para `/instruments` (HU-055, RF-055; HU-056, RF-056). */
 export class InstrumentController {
   private readonly createInstrumentUseCase: CreateInstrumentUseCase;
   private readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
+  private readonly defineIndicatorsUseCase: DefineIndicatorsUseCase;
   private readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
@@ -33,6 +37,7 @@ export class InstrumentController {
   constructor(deps: InstrumentControllerDependencies) {
     this.createInstrumentUseCase = deps.createInstrumentUseCase;
     this.saveInstrumentCriteriaUseCase = deps.saveInstrumentCriteriaUseCase;
+    this.defineIndicatorsUseCase = deps.defineIndicatorsUseCase;
     this.copyInstrumentUseCase = deps.copyInstrumentUseCase;
     this.getInstrumentUseCase = deps.getInstrumentUseCase;
     this.listInstrumentsUseCase = deps.listInstrumentsUseCase;
@@ -103,6 +108,24 @@ export class InstrumentController {
         actorId,
         instrumentId: params.id,
         criteria: body.criteria,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  defineIndicators: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params, body } = getValidated<DefineIndicatorsRequestDto, InstrumentParamsDto>(res);
+
+      const response = await this.defineIndicatorsUseCase.execute({
+        actorId,
+        instrumentId: params.id,
+        input: body,
         ip,
       });
 
