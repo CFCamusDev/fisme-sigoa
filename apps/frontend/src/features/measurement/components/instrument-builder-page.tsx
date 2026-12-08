@@ -12,6 +12,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useInstrument, useSaveInstrumentCriteria } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
+import { IndicatorMappingPanel } from './indicator-mapping-panel';
 import { InstrumentCriteriaEditor } from './instrument-criteria-editor';
 
 export interface InstrumentBuilderPageProps {
@@ -137,6 +138,12 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
         saveError={saveError}
         onSave={handleSave}
         onDirtyChange={setHasUnsavedChanges}
+      />
+
+      <IndicatorMappingPanel
+        instrument={instrument}
+        readOnly={readOnly}
+        hasUnsavedCriteriaChanges={hasUnsavedChanges}
       />
     </div>
   );

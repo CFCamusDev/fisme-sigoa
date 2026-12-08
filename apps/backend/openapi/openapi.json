@@ -17770,6 +17770,146 @@
         }
       }
     },
+    "/instruments/{id}/indicators": {
+      "get": {
+        "tags": ["Instrumentos"],
+        "summary": "Consultar mapeo de criterios a indicadores del AG",
+        "description": "Devuelve los indicadores definidos, los criterios sin indicador, la completitud del mapeo y los AG candidatos del curso (HU-056, INC-2).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mapeo actual del instrumento y AG candidatos.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IndicatorMappingDto" }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.ver o sin acceso al curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Instrumentos"],
+        "summary": "Definir indicadores del AG y mapear criterios",
+        "description": "Define o actualiza los indicadores del instrumento en modo 1:1 o agrupado y audita antes y después en la misma transacción (HU-056, T-056-08).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DefineIndicatorsRequest" },
+              "examples": {
+                "oneToOne": {
+                  "summary": "Modo 1:1",
+                  "value": {
+                    "mode": "ONE_TO_ONE",
+                    "attributeId": "attr-1"
+                  }
+                },
+                "grouped": {
+                  "summary": "Modo agrupado",
+                  "value": {
+                    "mode": "GROUPED",
+                    "attributeId": "attr-1",
+                    "calculationMode": "AVERAGE",
+                    "indicators": [
+                      { "criterionIds": ["crit-1", "crit-2"] },
+                      { "criterionIds": ["crit-3", "crit-4"] },
+                      { "criterionIds": ["crit-5"] }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mapeo guardado con puntajes máximos derivados.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DefineIndicatorsResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud o mapeo inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.editar o no es titular del curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Instrumento no editable, AG no permitido o conflicto de concurrencia.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/instruments/{id}/copy": {
       "post": {
         "tags": ["Instrumentos"],
@@ -24333,6 +24473,110 @@
           "total": { "type": "integer", "minimum": 0 },
           "page": { "type": "integer", "minimum": 1 },
           "pageSize": { "type": "integer", "minimum": 1, "maximum": 50 }
+        }
+      },
+      "GroupedIndicatorInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterionIds"],
+        "properties": {
+          "criterionIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        }
+      },
+      "DefineIndicatorsRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "attributeId"],
+            "properties": {
+              "mode": { "type": "string", "enum": ["ONE_TO_ONE"] },
+              "attributeId": { "type": "string", "minLength": 1, "maxLength": 64 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "attributeId", "calculationMode", "indicators"],
+            "properties": {
+              "mode": { "type": "string", "enum": ["GROUPED"] },
+              "attributeId": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "calculationMode": { "type": "string", "enum": ["SUM", "AVERAGE"] },
+              "indicators": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": { "$ref": "#/components/schemas/GroupedIndicatorInput" }
+              }
+            }
+          }
+        ]
+      },
+      "IndicatorDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code", "calculationMode", "attributeId", "criterionIds", "maxScore"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string", "pattern": "^ID[0-9]{2}$" },
+          "calculationMode": { "type": "string", "enum": ["SUM", "AVERAGE"] },
+          "attributeId": { "type": "string" },
+          "criterionIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "maxScore": { "type": "number", "minimum": 0 }
+        }
+      },
+      "IndicatorAvailableAttributeDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "IndicatorMappingDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attributeId",
+          "indicators",
+          "unmappedCriterionIds",
+          "complete",
+          "availableAttributes"
+        ],
+        "properties": {
+          "attributeId": { "type": "string", "nullable": true },
+          "indicators": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IndicatorDto" }
+          },
+          "unmappedCriterionIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "complete": { "type": "boolean" },
+          "availableAttributes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IndicatorAvailableAttributeDto" }
+          }
+        }
+      },
+      "DefineIndicatorsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mapping", "changed"],
+        "properties": {
+          "mapping": { "$ref": "#/components/schemas/IndicatorMappingDto" },
+          "changed": { "type": "boolean" }
         }
       }
     },

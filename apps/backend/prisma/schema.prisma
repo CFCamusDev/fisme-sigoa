@@ -522,6 +522,7 @@ model GraduateAttribute {
   surveyQuestions     SurveyQuestion[]
   alignmentMarks      AlignmentMark[]
   planAssessmentItems PlanAssessmentItem[]
+  indicators          Indicator[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -1616,6 +1617,7 @@ model Instrument {
   sourceInstrument Instrument?           @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
   copies           Instrument[]          @relation("InstrumentCopies")
   criteria         InstrumentCriterion[]
+  indicators       Indicator[]
 
   @@unique([courseOfferingId, title, version])
   @@index([courseOfferingId, type])
@@ -1631,8 +1633,9 @@ model InstrumentCriterion {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  instrument Instrument       @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
-  levels     CriterionLevel[]
+  instrument    Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  levels        CriterionLevel[]
+  indicatorLink IndicatorCriterion?
 
   @@unique([instrumentId, order])
   @@map("instrument_criteria")
@@ -1653,4 +1656,40 @@ model CriterionLevel {
   @@unique([criterionId, order])
   @@unique([criterionId, label])
   @@map("criterion_levels")
+}
+
+enum IndicatorCalculationMode {
+  SUM
+  AVERAGE
+}
+
+model Indicator {
+  id              String                   @id @default(cuid())
+  instrumentId    String
+  attributeId     String
+  code            String
+  calculationMode IndicatorCalculationMode
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  instrument Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  attribute  GraduateAttribute    @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  criteria   IndicatorCriterion[]
+
+  @@unique([instrumentId, code])
+  @@index([attributeId])
+  @@map("indicators")
+}
+
+model IndicatorCriterion {
+  indicatorId String
+  criterionId String
+
+  indicator Indicator           @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@id([indicatorId, criterionId])
+  @@unique([criterionId])
+  @@index([indicatorId])
+  @@map("indicator_criteria")
 }

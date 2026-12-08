@@ -15,3 +15,6 @@ export { useCreateInstrument } from './use-create-instrument';
 export { useInstrument } from './use-instrument';
 export { useExampleInstruments, useOfferingInstruments } from './use-instruments';
 export { useSaveInstrumentCriteria } from './use-save-instrument-criteria';
+export { indicatorKeys } from './indicator-keys';
+export { useIndicatorMapping } from './use-indicator-mapping';
+export { useDefineIndicators } from './use-define-indicators';

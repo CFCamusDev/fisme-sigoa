@@ -24,3 +24,5 @@ export {
   saveInstrumentCriteria,
   type SaveInstrumentCriteriaParams,
 } from './save-instrument-criteria';
+export { getIndicatorMapping } from './get-indicator-mapping';
+export { defineIndicators, type DefineIndicatorsParams } from './define-indicators';

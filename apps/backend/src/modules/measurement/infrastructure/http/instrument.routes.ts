@@ -1,6 +1,7 @@
 import {
   copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
+  defineIndicatorsRequestSchema,
   instrumentParamsSchema,
   listInstrumentsQuerySchema,
   saveInstrumentCriteriaRequestSchema,
@@ -59,6 +60,27 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: saveInstrumentCriteriaRequestSchema,
     }),
     deps.controller.saveInstrumentCriteria,
+  );
+
+  // GET /instruments/:id/indicators (HU-056, INC-2, RF-056, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/indicators',
+    deps.authenticate,
+    deps.requirePermission('instrumento.ver', 'OWN'),
+    validateRequest({ params: instrumentParamsSchema }),
+    deps.controller.getIndicatorMapping,
+  );
+
+  // PUT /instruments/:id/indicators (HU-056, T-056-08, RF-056, RS-002, RS-020, RNF-008, RNF-009)
+  router.put(
+    '/:id/indicators',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: defineIndicatorsRequestSchema,
+    }),
+    deps.controller.defineIndicators,
   );
 
   // POST /instruments/:id/copy (HU-055, T-055-15, RF-055, RS-002, RS-020, RNF-008, RNF-009)

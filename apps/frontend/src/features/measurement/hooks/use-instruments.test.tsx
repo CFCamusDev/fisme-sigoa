@@ -4,6 +4,7 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient } from '@/test/render';
+import { useIndicatorMapping } from './use-indicator-mapping';
 import { useInstrument } from './use-instrument';
 import { useOfferingInstruments } from './use-instruments';
 import { useSaveInstrumentCriteria } from './use-save-instrument-criteria';
@@ -27,6 +28,7 @@ describe('instrument hooks (HU-055, T-055-17)', () => {
   it('invalidates the instrument queries after saving and after a 409 without retrying', async () => {
     let detailCalls = 0;
     let listCalls = 0;
+    let mappingCalls = 0;
     let putCalls = 0;
     let mode: 'ok' | 'conflict' = 'ok';
 
@@ -34,6 +36,16 @@ describe('instrument hooks (HU-055, T-055-17)', () => {
       http.get('*/instruments/inst-1', () => {
         detailCalls += 1;
         return HttpResponse.json({ instrument: SAMPLE_INSTRUMENT });
+      }),
+      http.get('*/instruments/inst-1/indicators', () => {
+        mappingCalls += 1;
+        return HttpResponse.json({
+          attributeId: null,
+          indicators: [],
+          unmappedCriterionIds: ['crit-1'],
+          complete: false,
+          availableAttributes: [],
+        });
       }),
       http.get('*/instruments', () => {
         listCalls += 1;
@@ -72,6 +84,7 @@ describe('instrument hooks (HU-055, T-055-17)', () => {
       () => ({
         detail: useInstrument('inst-1'),
         list: useOfferingInstruments('co-1'),
+        mapping: useIndicatorMapping('inst-1'),
         save: useSaveInstrumentCriteria('inst-1', 'co-1'),
       }),
       { wrapper },
@@ -80,9 +93,11 @@ describe('instrument hooks (HU-055, T-055-17)', () => {
     await waitFor(() => {
       expect(result.current.detail.isSuccess).toBe(true);
       expect(result.current.list.isSuccess).toBe(true);
+      expect(result.current.mapping.isSuccess).toBe(true);
     });
     expect(detailCalls).toBe(1);
     expect(listCalls).toBe(1);
+    expect(mappingCalls).toBe(1);
 
     await act(async () => {
       await result.current.save.mutateAsync({
@@ -102,6 +117,7 @@ describe('instrument hooks (HU-055, T-055-17)', () => {
     await waitFor(() => {
       expect(detailCalls).toBe(2);
       expect(listCalls).toBe(2);
+      expect(mappingCalls).toBe(2);
     });
 
     mode = 'conflict';

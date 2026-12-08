@@ -4008,5 +4008,27 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         expect(op.responses['409']).toBeDefined();
       }
     });
+
+    it('documents indicator mapping operations with one-to-one and grouped examples (HU-056, T-056-09)', () => {
+      const getIndicatorsOp = spec.paths['/instruments/{id}/indicators']?.get;
+      const putIndicatorsOp = spec.paths['/instruments/{id}/indicators']?.put;
+
+      expect(getIndicatorsOp).toBeDefined();
+      expect(putIndicatorsOp).toBeDefined();
+
+      for (const op of [getIndicatorsOp, putIndicatorsOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      expect(putIndicatorsOp.responses['409']).toBeDefined();
+      const examples = putIndicatorsOp.requestBody?.content?.['application/json']?.examples;
+      expect(examples?.oneToOne).toBeDefined();
+      expect(examples?.grouped).toBeDefined();
+    });
   });
 });
