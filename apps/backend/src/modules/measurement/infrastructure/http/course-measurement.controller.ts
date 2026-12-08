@@ -3,6 +3,7 @@ import type {
   InitiateMeasurementParamsDto,
   InitiateMeasurementRequestDto,
   MeasurementTransitionParamsDto,
+  PendingReviewMeasurementsQueryDto,
   ReturnMeasurementRequestDto,
   MarkNotEvaluatedRequestDto,
   RegisterScoresParamsDto,
@@ -13,6 +14,7 @@ import { resolveRequestActor } from '../../../../shared/middleware/resolve-reque
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { GetCourseMeasurementUseCase } from '../../application/get-course-measurement.js';
 import type { InitiateMeasurementUseCase } from '../../application/initiate-measurement.js';
+import type { ListMeasurementsPendingReviewUseCase } from '../../application/list-measurements-pending-review.js';
 import type { MarkNotEvaluatedUseCase } from '../../application/mark-not-evaluated.js';
 import type { RegisterScoresUseCase } from '../../application/register-scores.js';
 import type { ReturnMeasurementUseCase } from '../../application/return-measurement.js';
@@ -27,6 +29,7 @@ export interface CourseMeasurementControllerDependencies {
   readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
   readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
   readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
+  readonly listMeasurementsPendingReviewUseCase: ListMeasurementsPendingReviewUseCase;
 }
 
 /** Controlador HTTP para las rutas de medición por estudiante (HU-058, RF-058). */
@@ -38,6 +41,7 @@ export class CourseMeasurementController {
   private readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
   private readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
   private readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
+  private readonly listMeasurementsPendingReviewUseCase: ListMeasurementsPendingReviewUseCase;
 
   constructor(deps: CourseMeasurementControllerDependencies) {
     this.initiateMeasurementUseCase = deps.initiateMeasurementUseCase;
@@ -47,6 +51,7 @@ export class CourseMeasurementController {
     this.submitMeasurementUseCase = deps.submitMeasurementUseCase;
     this.returnMeasurementUseCase = deps.returnMeasurementUseCase;
     this.reviewMeasurementUseCase = deps.reviewMeasurementUseCase;
+    this.listMeasurementsPendingReviewUseCase = deps.listMeasurementsPendingReviewUseCase;
   }
 
   initiateMeasurement: RequestHandler = async (req, res, next) => {
@@ -180,6 +185,23 @@ export class CourseMeasurementController {
         measurementId: params.id,
         actorId,
         ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listPendingReview: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { query } = getValidated<unknown, unknown, PendingReviewMeasurementsQueryDto>(res);
+
+      const result = await this.listMeasurementsPendingReviewUseCase.execute({
+        actorId,
+        page: query.page,
+        pageSize: query.pageSize,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(result);

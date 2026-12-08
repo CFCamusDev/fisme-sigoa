@@ -6,6 +6,7 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApproveInstrumentUseCase } from './application/approve-instrument.js';
 import { GetCourseMeasurementUseCase } from './application/get-course-measurement.js';
 import { InitiateMeasurementUseCase } from './application/initiate-measurement.js';
+import { ListMeasurementsPendingReviewUseCase } from './application/list-measurements-pending-review.js';
 import { MarkNotEvaluatedUseCase } from './application/mark-not-evaluated.js';
 import { RegisterScoresUseCase } from './application/register-scores.js';
 import { ReturnMeasurementUseCase } from './application/return-measurement.js';
@@ -493,6 +494,11 @@ export function createCourseMeasurementModule(
     auditLogger: deps.auditLogger,
   });
 
+  const listMeasurementsPendingReviewUseCase = new ListMeasurementsPendingReviewUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+  });
+
   const controller = new CourseMeasurementController({
     initiateMeasurementUseCase,
     getCourseMeasurementUseCase,
@@ -501,6 +507,7 @@ export function createCourseMeasurementModule(
     submitMeasurementUseCase,
     returnMeasurementUseCase,
     reviewMeasurementUseCase,
+    listMeasurementsPendingReviewUseCase,
   });
 
   const routerDeps = {

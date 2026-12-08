@@ -5,6 +5,7 @@ import {
   initiateMeasurementRequestSchema,
   markNotEvaluatedRequestSchema,
   measurementTransitionParamsSchema,
+  pendingReviewMeasurementsQuerySchema,
   registerScoresParamsSchema,
   registerScoresRequestSchema,
   returnMeasurementRequestSchema,
@@ -59,6 +60,15 @@ export function createCourseOfferingMeasurementRouter(
 
 export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDependencies): Router {
   const router = Router();
+
+  // GET /measurements/pending-review (HU-059, INC-2, RF-059, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/pending-review',
+    deps.authenticate,
+    deps.requirePermission('medicion.revisar', 'GLOBAL'),
+    validateRequest({ query: pendingReviewMeasurementsQuerySchema }),
+    deps.controller.listPendingReview,
+  );
 
   // PUT /measurements/:id/records/:studentId (HU-058, T-058-14, RF-058, RS-002, RS-020, RNF-008, RNF-009)
   router.put(
