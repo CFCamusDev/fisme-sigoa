@@ -1,4 +1,6 @@
+import { initiateMeasurementParamsSchema, initiateMeasurementRequestSchema } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
 import type { CourseMeasurementController } from './course-measurement.controller.js';
 
@@ -12,9 +14,23 @@ export interface CourseMeasurementRouterDependencies {
 }
 
 export function createCourseOfferingMeasurementRouter(
-  _deps: CourseMeasurementRouterDependencies,
+  deps: CourseMeasurementRouterDependencies,
 ): Router {
-  return Router();
+  const router = Router();
+
+  // POST /course-offerings/:id/measurements (HU-058, T-058-13, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/measurements',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: initiateMeasurementParamsSchema,
+      body: initiateMeasurementRequestSchema,
+    }),
+    deps.controller.initiateMeasurement,
+  );
+
+  return router;
 }
 
 export function createMeasurementRecordRouter(_deps: CourseMeasurementRouterDependencies): Router {
