@@ -351,7 +351,9 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
     gate.release();
 
     const retryButton = await screen.findByRole('button', { name: 'Reintentar' });
-    expect(screen.getByText('Fallo temporal de red')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ocurrió un error inesperado en el servidor. Inténtalo nuevamente.'),
+    ).toBeInTheDocument();
 
     await user.click(retryButton);
     expect(await screen.findByRole('button', { name: 'Guardar mapeo' })).toBeInTheDocument();
