@@ -615,6 +615,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     createResultsRouter({
       controller: new ResultsController({
         calculateAttributeResultsUseCase: resultsModule.calculateAttributeResults,
+        recalculateAttributeResultsUseCase: resultsModule.recalculateAttributeResults,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
