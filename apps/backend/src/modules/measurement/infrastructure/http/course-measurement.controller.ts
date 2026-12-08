@@ -39,8 +39,8 @@ export class CourseMeasurementController {
     try {
       const { actorId } = resolveRequestActor(req);
       const { params, body } = getValidated<
-        InitiateMeasurementParamsDto,
-        InitiateMeasurementRequestDto
+        InitiateMeasurementRequestDto,
+        InitiateMeasurementParamsDto
       >(res);
 
       const result = await this.initiateMeasurementUseCase.execute({
@@ -62,7 +62,7 @@ export class CourseMeasurementController {
   getCourseMeasurement: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
-      const { params } = getValidated<CourseMeasurementDetailParamsDto>(res);
+      const { params } = getValidated<unknown, CourseMeasurementDetailParamsDto>(res);
 
       const result = await this.getCourseMeasurementUseCase.execute({
         courseOfferingId: params.id,
@@ -79,7 +79,7 @@ export class CourseMeasurementController {
   registerScores: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
-      const { params, body } = getValidated<RegisterScoresParamsDto, RegisterScoresRequestDto>(res);
+      const { params, body } = getValidated<RegisterScoresRequestDto, RegisterScoresParamsDto>(res);
 
       const result = await this.registerScoresUseCase.execute({
         measurementId: params.id,
@@ -99,7 +99,7 @@ export class CourseMeasurementController {
   markNotEvaluated: RequestHandler = async (req, res, next) => {
     try {
       const { actorId } = resolveRequestActor(req);
-      const { params, body } = getValidated<RegisterScoresParamsDto, MarkNotEvaluatedRequestDto>(
+      const { params, body } = getValidated<MarkNotEvaluatedRequestDto, RegisterScoresParamsDto>(
         res,
       );
 

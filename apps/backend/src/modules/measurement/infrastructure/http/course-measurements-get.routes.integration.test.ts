@@ -36,23 +36,26 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
     AUTH_JWT_SECRET: 'test-secret-at-least-32-chars-long-get-measurement',
   });
 
-  let app: ReturnType<typeof createApp>;
+  const emailSender = new InMemoryEmailSender();
+  const unitOfWork = new PrismaUnitOfWork(prisma);
+  const auditServices = createPrismaAuditServices(unitOfWork);
+
+  const app = createApp({
+    env,
+    setupRoutes: (instance) => {
+      setupAppRoutes(instance, {
+        env,
+        unitOfWork,
+        auditLogger: auditServices.auditLogger,
+        dbProvider: unitOfWork,
+        emailSender,
+      });
+    },
+  });
 
   beforeEach(async () => {
     await seedAuthorizationFast(prisma);
     await seedMeasurementParameters(prisma, 14);
-    const unitOfWork = new PrismaUnitOfWork(prisma);
-    const auditServices = createPrismaAuditServices(unitOfWork);
-    app = createApp({ env, dbProvider: unitOfWork });
-    setupAppRoutes(app, {
-      env,
-      unitOfWork,
-      auditLogger: auditServices.auditLogger,
-      auditChainService: auditServices.auditChainService,
-      dbProvider: unitOfWork,
-      emailSender: new InMemoryEmailSender(),
-      clock: { now: () => new Date() },
-    });
   });
 
   it('returns 200 with all enrolled students including DISABLED, partial scores and no dni/email', async () => {
