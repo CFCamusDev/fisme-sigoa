@@ -26,7 +26,9 @@ export function InstrumentSubmitPanel({
   const isEditable = instrument.status === 'DRAFT' || instrument.status === 'RETURNED';
   const isClosedVersion = instrument.status === 'APPROVED' || instrument.status === 'OBSOLETE';
 
-  const mappingQuery = useIndicatorMapping(instrument.id, !isExample && isEditable && canSubmit);
+  const mappingQuery = useIndicatorMapping(
+    !isExample && isEditable && canSubmit ? instrument.id : '',
+  );
   const submitMutation = useSubmitInstrument();
   const copyMutation = useCopyInstrument(instrument.courseOfferingId ?? '');
 
@@ -128,7 +130,7 @@ export function InstrumentSubmitPanel({
           </div>
 
           {submitError ? (
-            <Alert variant="destructive">
+            <Alert variant="danger">
               <AlertDescription>{submitError}</AlertDescription>
             </Alert>
           ) : null}
@@ -161,7 +163,7 @@ export function InstrumentSubmitPanel({
           </div>
 
           {copyError ? (
-            <Alert variant="destructive">
+            <Alert variant="danger">
               <AlertDescription>{copyError}</AlertDescription>
             </Alert>
           ) : null}

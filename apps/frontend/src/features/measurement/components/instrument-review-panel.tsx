@@ -141,7 +141,7 @@ export function InstrumentReviewPanel({ instrument }: InstrumentReviewPanelProps
       >
         <form onSubmit={handleObserveSubmit} className="space-y-4">
           {observeServerError ? (
-            <Alert variant="destructive">
+            <Alert variant="danger">
               <AlertDescription>{observeServerError}</AlertDescription>
             </Alert>
           ) : null}

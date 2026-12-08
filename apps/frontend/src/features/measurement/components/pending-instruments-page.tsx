@@ -58,7 +58,7 @@ export function PendingInstrumentsPage() {
 
       {items.length === 0 ? (
         <EmptyState
-          icon={ClipboardCheck}
+          icon={<ClipboardCheck className="size-10 text-muted-foreground" aria-hidden="true" />}
           title="No hay instrumentos pendientes de aprobación"
           description="Cuando un docente envíe un instrumento a revisión, aparecerá en esta bandeja."
         />
