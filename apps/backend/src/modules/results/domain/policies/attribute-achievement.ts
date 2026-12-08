@@ -2,6 +2,7 @@ import {
   InvalidAchievementInputError,
   InvalidAchievementWeightsError,
 } from '../errors/results-errors.js';
+import { evaluateTargetCompliance } from './target-compliance.js';
 
 /** Conteos del logro directo de un AG: estudiantes que lograron frente a los evaluados (RN-078). */
 export interface DirectAchievementInput {
@@ -114,7 +115,8 @@ export function calculateAttributeAchievement(
     indirect: indirect === null ? null : indirect / HUNDREDTHS,
     combined: combined / HUNDREDTHS,
     target: input.target,
-    meetsTarget: combined >= input.target * HUNDREDTHS,
+    meetsTarget: evaluateTargetCompliance({ combined: combined / HUNDREDTHS, target: input.target })
+      .meetsTarget,
     incomplete: direct === null || indirect === null,
   };
 }
