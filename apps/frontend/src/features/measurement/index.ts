@@ -32,6 +32,7 @@ export {
   type OfferingInstrumentsPageProps,
 } from './components/offering-instruments-page';
 export { PendingInstrumentsPage } from './components/pending-instruments-page';
+export { PendingReviewMeasurementsPage } from './components/pending-review-measurements-page';
 export { MeasurementPage, type MeasurementPageProps } from './components/measurement-page';
 export {
   measurementKeys,
