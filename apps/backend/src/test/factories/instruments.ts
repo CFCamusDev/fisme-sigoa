@@ -1,16 +1,20 @@
 import type {
   CriterionLevel,
+  Indicator,
+  IndicatorCalculationMode,
   Instrument,
   InstrumentCriterion,
   InstrumentStatus,
   InstrumentType,
   PrismaClient,
 } from '../../shared/prisma/generated/client.js';
+import { createCatalogFixture } from './catalog.js';
 import { createCourseOfferingFixture } from './course-offerings.js';
 
 let instrumentCounter = 0;
 let criterionCounter = 0;
 let levelCounter = 0;
+let indicatorCounter = 0;
 
 export interface InstrumentFixtureOptions {
   readonly id?: string;
@@ -165,6 +169,50 @@ export async function createCriterionLevelFixture(
       label: options.label ?? `Nivel ${suffix}`,
       descriptor: options.descriptor ?? `Descriptor del nivel ${suffix}`,
       score: options.score ?? 4,
+    },
+  });
+}
+
+export interface IndicatorFixtureOptions {
+  readonly id?: string;
+  readonly instrumentId?: string;
+  readonly attributeId?: string;
+  readonly code?: string;
+  readonly calculationMode?: IndicatorCalculationMode;
+}
+
+/**
+ * Crea un indicador en BD; si no se indica atributo, crea un catálogo mínimo propio (HU-060).
+ */
+export async function createIndicatorFixture(
+  prisma: PrismaClient,
+  options: IndicatorFixtureOptions = {},
+): Promise<Indicator> {
+  indicatorCounter += 1;
+  const suffix = indicatorCounter;
+
+  const instrumentId = options.instrumentId ?? (await createInstrumentFixture(prisma)).id;
+  let attributeId = options.attributeId;
+  if (!attributeId) {
+    const catalog = await createCatalogFixture(prisma, {
+      programId: `indicator-fixture-program-${suffix}`,
+      objectiveCount: 1,
+      attributeCount: 1,
+    });
+    const attribute = await prisma.graduateAttribute.findFirstOrThrow({
+      where: { versionId: catalog.currentVersionId! },
+      select: { id: true },
+    });
+    attributeId = attribute.id;
+  }
+
+  return prisma.indicator.create({
+    data: {
+      ...(options.id ? { id: options.id } : {}),
+      instrumentId,
+      attributeId,
+      code: options.code ?? `ID${String(suffix).padStart(2, '0')}`,
+      calculationMode: options.calculationMode ?? 'SUM',
     },
   });
 }
