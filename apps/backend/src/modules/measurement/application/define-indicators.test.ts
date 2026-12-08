@@ -154,11 +154,11 @@ describe('DefineIndicatorsUseCase (HU-056, T-056-13)', () => {
     ]);
     expect(result.mapping.indicators.every((ind) => ind.maxScore === 4)).toBe(true);
 
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]?.action).toBe('UPDATE');
-    expect(auditLogger.entries[0]?.entity).toBe('Instrument');
-    expect(auditLogger.entries[0]?.before).toEqual({ indicators: [] });
-    expect((auditLogger.entries[0]?.after as { indicators: unknown[] }).indicators).toHaveLength(5);
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]?.action).toBe('UPDATE');
+    expect(auditLogger.events[0]?.entity).toBe('Instrument');
+    expect(auditLogger.events[0]?.before).toEqual({ indicators: [] });
+    expect((auditLogger.events[0]?.after as { indicators: unknown[] }).indicators).toHaveLength(5);
   });
 
   it('returns the maximum score of each grouped indicator by sum and by average', async () => {
@@ -315,7 +315,7 @@ describe('DefineIndicatorsUseCase (HU-056, T-056-13)', () => {
     expect(result.changed).toBe(false);
     expect(indicatorRepository.applyChanges).not.toHaveBeenCalled();
     expect(indicatorCriterionRepository.replaceForIndicators).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('parses the response before returning', async () => {
