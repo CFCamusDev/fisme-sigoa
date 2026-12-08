@@ -4055,5 +4055,30 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         expect(op.responses['409']).toBeDefined();
       }
     });
+
+    it('documents student measurement registration operations (HU-058, T-058-16)', () => {
+      const startOp = spec.paths['/course-offerings/{id}/measurements']?.post;
+      const getOp =
+        spec.paths['/course-offerings/{id}/instruments/{instrumentId}/measurement']?.get;
+      const putScoresOp = spec.paths['/measurements/{id}/records/{studentId}']?.put;
+      const notEvalOp = spec.paths['/measurements/{id}/records/{studentId}/not-evaluated']?.post;
+
+      expect(startOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(putScoresOp).toBeDefined();
+      expect(notEvalOp).toBeDefined();
+
+      expect(startOp.responses['201']).toBeDefined();
+      for (const op of [startOp, getOp, putScoresOp, notEvalOp]) {
+        expect(op.tags).toContain('Medición');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['200']).toBeDefined();
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
   });
 });

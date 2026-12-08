@@ -1041,6 +1041,33 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'instrumento.aprobar',
     sampleBody: {},
   },
+  {
+    method: 'post',
+    openApiPath: '/course-offerings/{id}/measurements',
+    requestPath: '/course-offerings/offering-1/measurements',
+    requiredPermission: 'medicion.registrar',
+    sampleBody: { instrumentId: 'inst-1' },
+  },
+  {
+    method: 'get',
+    openApiPath: '/course-offerings/{id}/instruments/{instrumentId}/measurement',
+    requestPath: '/course-offerings/offering-1/instruments/inst-1/measurement',
+    requiredPermission: 'medicion.ver',
+  },
+  {
+    method: 'put',
+    openApiPath: '/measurements/{id}/records/{studentId}',
+    requestPath: '/measurements/meas-1/records/stu-1',
+    requiredPermission: 'medicion.registrar',
+    sampleBody: { scores: [{ criterionId: 'crit-1', levelId: 'lvl-1' }] },
+  },
+  {
+    method: 'post',
+    openApiPath: '/measurements/{id}/records/{studentId}/not-evaluated',
+    requestPath: '/measurements/meas-1/records/stu-1/not-evaluated',
+    requiredPermission: 'medicion.registrar',
+    sampleBody: { reason: 'DID_NOT_SUBMIT' },
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {
