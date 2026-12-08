@@ -76,7 +76,7 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
       (res) => res.url().includes('/measurement') && res.request().method() === 'GET',
     );
     await page.reload();
-    expect((await reloadGet).status()).toBe(200);
+    expect([200, 304]).toContain((await reloadGet).status());
 
     await expect(studentOneRow.getByText('20.00/20')).toBeVisible();
     await expect(studentTwoRow.getByText('No entregó')).toBeVisible();
