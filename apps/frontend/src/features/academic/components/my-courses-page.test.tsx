@@ -9,7 +9,14 @@ const TEACHER_PERMISSIONS = [{ code: 'academico.ver', scope: 'OWN' as const }];
 
 describe('MyCoursesPage', () => {
   it('shows the assigned course in My courses', async () => {
+    const permissionsWithView = [
+      ...TEACHER_PERMISSIONS,
+      { code: 'instrumento.ver', scope: 'OWN' as const },
+    ];
+    const activePermissions = permissionsWithView;
+
     server.use(
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: activePermissions })),
       http.get('*/my-courses', () =>
         HttpResponse.json({
           items: [
@@ -42,7 +49,14 @@ describe('MyCoursesPage', () => {
   });
 
   it('shows the empty state to a teacher without courses', async () => {
+    const permissionsWithView = [
+      ...TEACHER_PERMISSIONS,
+      { code: 'instrumento.ver', scope: 'OWN' as const },
+    ];
+    const activePermissions = permissionsWithView;
+
     server.use(
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: activePermissions })),
       http.get('*/my-courses', () =>
         HttpResponse.json({
           items: [],
@@ -59,7 +73,14 @@ describe('MyCoursesPage', () => {
   });
 
   it('links each row to its instruments and hides the link without instrumento.ver', async () => {
+    const permissionsWithView = [
+      ...TEACHER_PERMISSIONS,
+      { code: 'instrumento.ver', scope: 'OWN' as const },
+    ];
+    let activePermissions = permissionsWithView;
+
     server.use(
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: activePermissions })),
       http.get('*/my-courses', () =>
         HttpResponse.json({
           items: [
@@ -86,13 +107,14 @@ describe('MyCoursesPage', () => {
     );
 
     const { unmount } = renderWithProviders(<MyCoursesPage />, {
-      permissions: [...TEACHER_PERMISSIONS, { code: 'instrumento.ver', scope: 'OWN' as const }],
+      permissions: permissionsWithView,
     });
 
     const link = await screen.findByRole('link', { name: /Instrumentos/i });
     expect(link).toHaveAttribute('href', '/cursos-semestre/off-1/instrumentos');
     unmount();
 
+    activePermissions = TEACHER_PERMISSIONS;
     renderWithProviders(<MyCoursesPage />, { permissions: TEACHER_PERMISSIONS });
     expect(await screen.findByText('Gobierno de TI')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Instrumentos/i })).not.toBeInTheDocument();
