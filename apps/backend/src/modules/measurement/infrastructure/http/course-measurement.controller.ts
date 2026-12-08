@@ -13,12 +13,18 @@ import type { GetCourseMeasurementUseCase } from '../../application/get-course-m
 import type { InitiateMeasurementUseCase } from '../../application/initiate-measurement.js';
 import type { MarkNotEvaluatedUseCase } from '../../application/mark-not-evaluated.js';
 import type { RegisterScoresUseCase } from '../../application/register-scores.js';
+import type { ReturnMeasurementUseCase } from '../../application/return-measurement.js';
+import type { ReviewMeasurementUseCase } from '../../application/review-measurement.js';
+import type { SubmitMeasurementUseCase } from '../../application/submit-measurement.js';
 
 export interface CourseMeasurementControllerDependencies {
   readonly initiateMeasurementUseCase: InitiateMeasurementUseCase;
   readonly getCourseMeasurementUseCase: GetCourseMeasurementUseCase;
   readonly registerScoresUseCase: RegisterScoresUseCase;
   readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
+  readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
+  readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
+  readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
 }
 
 /** Controlador HTTP para las rutas de medición por estudiante (HU-058, RF-058). */
@@ -27,12 +33,18 @@ export class CourseMeasurementController {
   private readonly getCourseMeasurementUseCase: GetCourseMeasurementUseCase;
   readonly registerScoresUseCase: RegisterScoresUseCase;
   readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
+  private readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
+  readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
+  readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
 
   constructor(deps: CourseMeasurementControllerDependencies) {
     this.initiateMeasurementUseCase = deps.initiateMeasurementUseCase;
     this.getCourseMeasurementUseCase = deps.getCourseMeasurementUseCase;
     this.registerScoresUseCase = deps.registerScoresUseCase;
     this.markNotEvaluatedUseCase = deps.markNotEvaluatedUseCase;
+    this.submitMeasurementUseCase = deps.submitMeasurementUseCase;
+    this.returnMeasurementUseCase = deps.returnMeasurementUseCase;
+    this.reviewMeasurementUseCase = deps.reviewMeasurementUseCase;
   }
 
   initiateMeasurement: RequestHandler = async (req, res, next) => {

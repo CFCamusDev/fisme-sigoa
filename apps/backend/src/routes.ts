@@ -67,6 +67,7 @@ import {
   createMeasurementModule,
   PrismaCourseOfferingOwnershipResolver,
   createPlanAssessmentModule,
+  type MeasurementParametersReader,
   type MeasurementThresholdReader,
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
@@ -564,6 +565,23 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     },
   };
 
+  const measurementParametersReader: MeasurementParametersReader = {
+    async resolveAll(semesterCode) {
+      try {
+        return await parameterResolver.resolveAll(semesterCode);
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron resolver los parámetros vigentes del semestre.',
+        );
+      }
+    },
+  };
+
   const courseMeasurementModule = createCourseMeasurementModule({
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
@@ -572,6 +590,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     requirePermission: authorizationServices.requirePermission,
     permissionChecker: authorizationServices.authorizer,
     thresholdReader: measurementThresholdReader,
+    parametersReader: measurementParametersReader,
   });
 
   app.use('/course-offerings', courseMeasurementModule.courseOfferingMeasurements);
