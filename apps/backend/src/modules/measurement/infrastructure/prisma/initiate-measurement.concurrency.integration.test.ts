@@ -1,26 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { InMemoryAuditLogger } from '../../../shared/audit/in-memory-audit-logger.js';
-import { PrismaUnitOfWork } from '../../../shared/prisma/prisma-unit-of-work.js';
-import { useTestDatabase } from '../../../test/db/use-test-database.js';
-import { createCatalogFixture } from '../../../test/factories/catalog.js';
-import { createCourseOfferingFixture } from '../../../test/factories/course-offerings.js';
+import { InMemoryAuditLogger } from '../../../../shared/audit/in-memory-audit-logger.js';
+import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { createCatalogFixture } from '../../../../test/factories/catalog.js';
+import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
 import {
   createCriterionLevelFixture,
   createInstrumentCriterionFixture,
   createInstrumentFixture,
-} from '../../../test/factories/instruments.js';
-import { createEnrollmentFixture, createStudentFixture } from '../../../test/factories/students.js';
-import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
-import { PrismaCourseMeasurementRepository } from '../infrastructure/prisma/prisma-course-measurement-repository.js';
-import { PrismaCriterionLevelRepository } from '../infrastructure/prisma/prisma-criterion-level-repository.js';
-import { PrismaIndicatorCriterionRepository } from '../infrastructure/prisma/prisma-indicator-criterion-repository.js';
-import { PrismaIndicatorRepository } from '../infrastructure/prisma/prisma-indicator-repository.js';
-import { PrismaInstrumentCourseReader } from '../infrastructure/prisma/prisma-instrument-course-reader.js';
-import { PrismaInstrumentCriterionRepository } from '../infrastructure/prisma/prisma-instrument-criterion-repository.js';
-import { PrismaInstrumentRepository } from '../infrastructure/prisma/prisma-instrument-repository.js';
-import { PrismaMeasurementRosterReader } from '../infrastructure/prisma/prisma-measurement-roster-reader.js';
-import { PrismaStudentRecordRepository } from '../infrastructure/prisma/prisma-student-record-repository.js';
-import { InitiateMeasurementUseCase } from './initiate-measurement.js';
+} from '../../../../test/factories/instruments.js';
+import {
+  createEnrollmentFixture,
+  createStudentFixture,
+} from '../../../../test/factories/students.js';
+import { InitiateMeasurementUseCase } from '../../application/initiate-measurement.js';
+import type { MeasurementPermissionChecker } from '../../domain/ports/measurement-permission-checker.js';
+import { PrismaCourseMeasurementRepository } from './prisma-course-measurement-repository.js';
+import { PrismaCriterionLevelRepository } from './prisma-criterion-level-repository.js';
+import { PrismaIndicatorCriterionRepository } from './prisma-indicator-criterion-repository.js';
+import { PrismaIndicatorRepository } from './prisma-indicator-repository.js';
+import { PrismaInstrumentCourseReader } from './prisma-instrument-course-reader.js';
+import { PrismaInstrumentCriterionRepository } from './prisma-instrument-criterion-repository.js';
+import { PrismaInstrumentRepository } from './prisma-instrument-repository.js';
+import { PrismaMeasurementRosterReader } from './prisma-measurement-roster-reader.js';
+import { PrismaStudentRecordRepository } from './prisma-student-record-repository.js';
 
 describe('InitiateMeasurementUseCase concurrency (PostgreSQL real, HU-058, T-058-21)', () => {
   const { getPrisma } = useTestDatabase();
