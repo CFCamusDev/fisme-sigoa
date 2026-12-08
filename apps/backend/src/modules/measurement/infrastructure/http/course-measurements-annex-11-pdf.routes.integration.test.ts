@@ -12,9 +12,9 @@ import {
   createMeasurementScenarioFixture,
   createReviewedMeasurementFixture,
 } from '../../../../test/factories/course-measurements.js';
+import { createPublishedOfficialTemplateFixture } from '../../../../test/factories/official-templates.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
-import { OFFICIAL_TEMPLATES } from '../../../templates/infrastructure/prisma/seed/template-seed-data.js';
 
 describe('GET /measurements/:id/annex-11/pdf (PostgreSQL real, HU-060, T-060-16)', () => {
   const { getPrisma } = useTestDatabase();
@@ -67,32 +67,7 @@ describe('GET /measurements/:id/annex-11/pdf (PostgreSQL real, HU-060, T-060-16)
     });
   }
 
-  async function seedPublishedFo11() {
-    const definition = OFFICIAL_TEMPLATES.find((template) => template.code === 'FO-11');
-    if (!definition) {
-      throw new Error('La plantilla oficial FO-11 no está en el catálogo de semillas.');
-    }
-    const created = await prisma.template.create({
-      data: {
-        code: definition.code,
-        name: definition.name,
-        type: definition.type,
-        variables: definition.variables.map(({ key, label }) => ({ key, label })),
-        createdBy: 'SEED',
-      },
-    });
-    await prisma.templateVersion.create({
-      data: {
-        templateId: created.id,
-        number: 1,
-        status: 'PUBLISHED',
-        content: definition.content,
-        createdBy: 'SEED',
-        publishedBy: 'SEED',
-        publishedAt: new Date('2026-01-01T00:00:00.000Z'),
-      },
-    });
-  }
+  const seedPublishedFo11 = () => createPublishedOfficialTemplateFixture(prisma, 'FO-11');
 
   it('returns a PDF with the student records and the indirect row and audits DOWNLOAD', async () => {
     await seedPublishedFo11();
