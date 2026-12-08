@@ -4,6 +4,7 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApproveInstrumentUseCase } from './application/approve-instrument.js';
+import { GetCourseMeasurementUseCase } from './application/get-course-measurement.js';
 import { InitiateMeasurementUseCase } from './application/initiate-measurement.js';
 import { MarkNotEvaluatedUseCase } from './application/mark-not-evaluated.js';
 import { RegisterScoresUseCase } from './application/register-scores.js';
@@ -447,8 +448,24 @@ export function createCourseMeasurementModule(
     auditLogger: deps.auditLogger,
   });
 
+  const getCourseMeasurementUseCase = new GetCourseMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseReader,
+    instrumentRepository,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    rosterReader,
+    thresholdReader: deps.thresholdReader,
+  });
+
   const controller = new CourseMeasurementController({
     initiateMeasurementUseCase,
+    getCourseMeasurementUseCase,
     registerScoresUseCase,
     markNotEvaluatedUseCase,
   });

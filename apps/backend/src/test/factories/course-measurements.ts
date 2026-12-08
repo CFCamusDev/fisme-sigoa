@@ -143,3 +143,23 @@ export async function createCriterionScoreFixture(
     },
   });
 }
+
+/**
+ * Siembra el parámetro global `UMBRAL_LOGRADO` para pruebas de medición (HU-058).
+ */
+export async function seedMeasurementParameters(
+  prisma: PrismaClient,
+  threshold = 14,
+): Promise<void> {
+  await prisma.parameter.createMany({
+    data: [
+      {
+        key: 'UMBRAL_LOGRADO',
+        value: threshold,
+        effectiveFromSemesterId: null,
+        createdBy: 'SEED',
+      },
+    ],
+    skipDuplicates: true,
+  });
+}

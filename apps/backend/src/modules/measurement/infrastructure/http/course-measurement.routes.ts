@@ -1,4 +1,9 @@
-import { initiateMeasurementParamsSchema, initiateMeasurementRequestSchema } from '@sigoa/shared';
+import {
+  courseMeasurementDetailParamsSchema,
+  courseMeasurementEmptyQuerySchema,
+  initiateMeasurementParamsSchema,
+  initiateMeasurementRequestSchema,
+} from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
@@ -28,6 +33,18 @@ export function createCourseOfferingMeasurementRouter(
       body: initiateMeasurementRequestSchema,
     }),
     deps.controller.initiateMeasurement,
+  );
+
+  // GET /course-offerings/:id/instruments/:instrumentId/measurement (HU-058, INC-2, RF-058, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/instruments/:instrumentId/measurement',
+    deps.authenticate,
+    deps.requirePermission('medicion.ver', 'OWN'),
+    validateRequest({
+      params: courseMeasurementDetailParamsSchema,
+      query: courseMeasurementEmptyQuerySchema,
+    }),
+    deps.controller.getCourseMeasurement,
   );
 
   return router;
