@@ -11,6 +11,7 @@ import { DefineIndicatorsUseCase } from './application/define-indicators.js';
 import { GetIndicatorMappingUseCase } from './application/get-indicator-mapping.js';
 import { GetInstrumentUseCase } from './application/get-instrument.js';
 import { ListInstrumentsUseCase } from './application/list-instruments.js';
+import { ListPendingInstrumentsUseCase } from './application/list-pending-instruments.js';
 import { ObserveInstrumentUseCase } from './application/observe-instrument.js';
 import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
 import { SubmitInstrumentUseCase } from './application/submit-instrument.js';
@@ -298,6 +299,11 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     permissionChecker: deps.permissionChecker,
   });
 
+  const listPendingInstrumentsUseCase = new ListPendingInstrumentsUseCase({
+    instrumentRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const submitInstrumentUseCase = new SubmitInstrumentUseCase({
     instrumentRepository,
     criterionRepository,
@@ -332,6 +338,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     copyInstrumentUseCase,
     getInstrumentUseCase,
     listInstrumentsUseCase,
+    listPendingInstrumentsUseCase,
     submitInstrumentUseCase,
     observeInstrumentUseCase,
     approveInstrumentUseCase,

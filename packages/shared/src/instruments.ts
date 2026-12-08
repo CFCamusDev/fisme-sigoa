@@ -306,3 +306,50 @@ export const instrumentTransitionResponseSchema = z
   })
   .strict();
 export type InstrumentTransitionResponseDto = z.infer<typeof instrumentTransitionResponseSchema>;
+
+export const pendingInstrumentsQuerySchema = z
+  .object({
+    page: z.coerce
+      .number({ message: 'La página debe ser un número entero' })
+      .int('La página debe ser un número entero')
+      .min(1, 'La página mínima es 1')
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE),
+    pageSize: z.coerce
+      .number({ message: 'El tamaño de página debe ser un número entero' })
+      .int('El tamaño de página debe ser un número entero')
+      .min(1, 'El tamaño de página mínimo es 1')
+      .max(
+        INSTRUMENT_LIST_MAX_PAGE_SIZE,
+        `El tamaño de página máximo es ${INSTRUMENT_LIST_MAX_PAGE_SIZE}`,
+      )
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE_SIZE),
+  })
+  .strict();
+export type PendingInstrumentsQueryDto = z.infer<typeof pendingInstrumentsQuerySchema>;
+
+export const pendingInstrumentItemDtoSchema = z
+  .object({
+    id: z.string(),
+    courseOfferingId: z.string(),
+    courseName: z.string(),
+    semesterCode: z.string(),
+    type: instrumentTypeSchema,
+    title: z.string(),
+    version: z.number().int().min(1),
+    status: instrumentStatusSchema,
+    maxScore: z.number().int().min(0),
+    criteriaCount: z.number().int().min(0),
+    updatedAt: z.string(),
+  })
+  .strict();
+export type PendingInstrumentItemDto = z.infer<typeof pendingInstrumentItemDtoSchema>;
+
+export const pendingInstrumentsResponseSchema = z
+  .object({
+    items: z.array(pendingInstrumentItemDtoSchema),
+    total: z.number().int().min(0),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+  })
+  .strict();
+export type PendingInstrumentsResponseDto = z.infer<typeof pendingInstrumentsResponseSchema>;

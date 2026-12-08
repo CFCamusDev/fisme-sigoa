@@ -6,6 +6,7 @@ import {
   instrumentParamsSchema,
   listInstrumentsQuerySchema,
   observeInstrumentRequestSchema,
+  pendingInstrumentsQuerySchema,
   saveInstrumentCriteriaRequestSchema,
   submitInstrumentRequestSchema,
 } from '@sigoa/shared';
@@ -33,6 +34,15 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
     deps.requirePermission('instrumento.ver', 'OWN'),
     validateRequest({ query: listInstrumentsQuerySchema }),
     deps.controller.listInstruments,
+  );
+
+  // GET /instruments/pending-approval (HU-057, INC-3, RF-057, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/pending-approval',
+    deps.authenticate,
+    deps.requirePermission('instrumento.aprobar', 'GLOBAL'),
+    validateRequest({ query: pendingInstrumentsQuerySchema }),
+    deps.controller.listPendingInstruments,
   );
 
   // GET /instruments/:id (HU-055, INC-4, RF-055, RS-002, RNF-008, RNF-009)

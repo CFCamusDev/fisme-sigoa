@@ -372,4 +372,39 @@ describe('PrismaInstrumentRepository (PostgreSQL real, HU-055, T-055-25)', () =>
     expect(siblings.map((item) => item.id)).toEqual([v1Approved.id]);
     expect(v2Draft.status).toBe('DRAFT');
   }, 5_000);
+
+  it('lists pending approval instruments ordered from oldest updatedAt with course and semester', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Borrador ignorado',
+      status: 'DRAFT',
+    });
+    const first = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Primero pendiente',
+      status: 'PENDING_APPROVAL',
+    });
+    const second = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Segundo pendiente',
+      status: 'PENDING_APPROVAL',
+    });
+
+    await prisma.instrument.update({
+      where: { id: first.id },
+      data: { updatedAt: new Date('2026-12-01T10:00:00Z') },
+    });
+    await prisma.instrument.update({
+      where: { id: second.id },
+      data: { updatedAt: new Date('2026-12-02T10:00:00Z') },
+    });
+
+    const page = await repository.listPendingApproval({ page: 1, pageSize: 20 });
+
+    expect(page.total).toBe(2);
+    expect(page.items.map((item) => item.id)).toEqual([first.id, second.id]);
+    expect(page.items[0]?.courseName).toBeTruthy();
+    expect(page.items[0]?.semesterCode).toBeTruthy();
+  }, 5_000);
 });

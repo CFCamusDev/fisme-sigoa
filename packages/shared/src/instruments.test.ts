@@ -11,6 +11,8 @@ import {
   instrumentParamsSchema,
   instrumentTransitionResponseSchema,
   observeInstrumentRequestSchema,
+  pendingInstrumentsQuerySchema,
+  pendingInstrumentsResponseSchema,
   saveInstrumentCriteriaRequestSchema,
   submitInstrumentRequestSchema,
 } from './instruments.js';
@@ -265,5 +267,29 @@ describe('instrument approval shared schemas (HU-057, T-057-05)', () => {
       observation: null,
     });
     expect(approved.observation).toBeNull();
+  });
+
+  it('validates pending approval query bounds and rejects unknown query parameters', () => {
+    expect(pendingInstrumentsQuerySchema.parse({})).toEqual({
+      page: 1,
+      pageSize: 20,
+    });
+    expect(pendingInstrumentsQuerySchema.parse({ page: '2', pageSize: '50' })).toEqual({
+      page: 2,
+      pageSize: 50,
+    });
+
+    expect(() => pendingInstrumentsQuerySchema.parse({ page: 0 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ pageSize: 0 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ pageSize: 51 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ extra: 'x' })).toThrow();
+
+    const emptyList = pendingInstrumentsResponseSchema.parse({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+    });
+    expect(emptyList.items).toEqual([]);
   });
 });

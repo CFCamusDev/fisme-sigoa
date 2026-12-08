@@ -13,6 +13,7 @@ import type {
   CreateInstrumentInput,
   InstrumentRepository,
   PaginatedInstrumentSummaries,
+  PaginatedPendingApprovalInstruments,
   TransitionInstrumentStatusInput,
   UpdateInstrumentMaxScoreInput,
 } from '../../domain/ports/instrument-repository.js';
@@ -98,6 +99,58 @@ export class PrismaInstrumentRepository implements InstrumentRepository {
       input.page,
       input.pageSize,
     );
+  }
+
+  async listPendingApproval(input: {
+    page: number;
+    pageSize: number;
+  }): Promise<PaginatedPendingApprovalInstruments> {
+    const db = this.dbProvider.get();
+    const skip = (input.page - 1) * input.pageSize;
+    const where: Prisma.InstrumentWhereInput = {
+      status: 'PENDING_APPROVAL',
+      courseOfferingId: { not: null },
+    };
+
+    const [rows, total] = await Promise.all([
+      db.instrument.findMany({
+        where,
+        orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+        skip,
+        take: input.pageSize,
+        include: {
+          courseOffering: {
+            select: {
+              course: { select: { name: true } },
+              semester: { select: { code: true } },
+            },
+          },
+          _count: {
+            select: { criteria: true },
+          },
+        },
+      }),
+      db.instrument.count({ where }),
+    ]);
+
+    return {
+      items: rows
+        .filter((row) => row.courseOfferingId !== null && row.courseOffering !== null)
+        .map((row) => ({
+          id: row.id,
+          courseOfferingId: row.courseOfferingId!,
+          courseName: row.courseOffering!.course.name,
+          semesterCode: row.courseOffering!.semester.code,
+          type: row.type as InstrumentType,
+          title: row.title,
+          version: row.version,
+          status: row.status as InstrumentStatus,
+          maxScore: row.maxScore,
+          criteriaCount: row._count.criteria,
+          updatedAt: row.updatedAt,
+        })),
+      total,
+    };
   }
 
   private async listPaginated(

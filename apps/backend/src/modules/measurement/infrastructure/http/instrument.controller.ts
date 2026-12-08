@@ -6,6 +6,7 @@ import type {
   InstrumentParamsDto,
   ListInstrumentsQueryDto,
   ObserveInstrumentRequestDto,
+  PendingInstrumentsQueryDto,
   SaveInstrumentCriteriaRequestDto,
   SubmitInstrumentRequestDto,
 } from '@sigoa/shared';
@@ -19,6 +20,7 @@ import type { DefineIndicatorsUseCase } from '../../application/define-indicator
 import type { GetIndicatorMappingUseCase } from '../../application/get-indicator-mapping.js';
 import type { GetInstrumentUseCase } from '../../application/get-instrument.js';
 import type { ListInstrumentsUseCase } from '../../application/list-instruments.js';
+import type { ListPendingInstrumentsUseCase } from '../../application/list-pending-instruments.js';
 import type { ObserveInstrumentUseCase } from '../../application/observe-instrument.js';
 import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instrument-criteria.js';
 import type { SubmitInstrumentUseCase } from '../../application/submit-instrument.js';
@@ -31,6 +33,7 @@ export interface InstrumentControllerDependencies {
   readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   readonly getInstrumentUseCase: GetInstrumentUseCase;
   readonly listInstrumentsUseCase: ListInstrumentsUseCase;
+  readonly listPendingInstrumentsUseCase: ListPendingInstrumentsUseCase;
   readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
   readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
   readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
@@ -45,6 +48,7 @@ export class InstrumentController {
   private readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
+  private readonly listPendingInstrumentsUseCase: ListPendingInstrumentsUseCase;
   private readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
   private readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
   private readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
@@ -57,6 +61,7 @@ export class InstrumentController {
     this.copyInstrumentUseCase = deps.copyInstrumentUseCase;
     this.getInstrumentUseCase = deps.getInstrumentUseCase;
     this.listInstrumentsUseCase = deps.listInstrumentsUseCase;
+    this.listPendingInstrumentsUseCase = deps.listPendingInstrumentsUseCase;
     this.submitInstrumentUseCase = deps.submitInstrumentUseCase;
     this.observeInstrumentUseCase = deps.observeInstrumentUseCase;
     this.approveInstrumentUseCase = deps.approveInstrumentUseCase;
@@ -71,6 +76,23 @@ export class InstrumentController {
         actorId,
         courseOfferingId: query.courseOfferingId,
         examples: query.examples,
+        page: query.page,
+        pageSize: query.pageSize,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listPendingInstruments: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { query } = getValidated<unknown, unknown, PendingInstrumentsQueryDto>(res);
+
+      const response = await this.listPendingInstrumentsUseCase.execute({
+        actorId,
         page: query.page,
         pageSize: query.pageSize,
       });
