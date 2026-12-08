@@ -99,8 +99,8 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
       maxScore: 0,
       criteria: [],
     });
-    expect(auditLogger.entries).toHaveLength(1);
-    expect(auditLogger.entries[0]).toMatchObject({
+    expect(auditLogger.events).toHaveLength(1);
+    expect(auditLogger.events[0]).toMatchObject({
       action: 'CREATE',
       entity: 'Instrument',
       entityId: 'inst-1',
@@ -133,7 +133,7 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
     ).rejects.toThrow(InstrumentCourseOfferingNotAssignedError);
 
     expect(instrumentRepository.create).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('rejects an unknown course', async () => {
@@ -149,7 +149,7 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
     ).rejects.toThrow(InstrumentCourseOfferingNotFoundError);
 
     expect(instrumentRepository.create).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('propagates the conflict of a repeated title', async () => {
@@ -166,7 +166,7 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
       }),
     ).rejects.toThrow(InstrumentAlreadyExistsError);
 
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('denies without instrumento.editar and writes nothing', async () => {
@@ -185,7 +185,7 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
 
     expect(unitOfWork.run).not.toHaveBeenCalled();
     expect(instrumentRepository.create).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it("denies another teacher's course", async () => {
@@ -203,7 +203,7 @@ describe('CreateInstrumentUseCase (HU-055, T-055-22)', () => {
     ).rejects.toThrow(ForbiddenError);
 
     expect(unitOfWork.run).not.toHaveBeenCalled();
-    expect(auditLogger.entries).toHaveLength(0);
+    expect(auditLogger.events).toHaveLength(0);
   });
 
   it('returns a dto that satisfies the shared schema', async () => {
