@@ -67,3 +67,40 @@ export class MeasurementNotEditableError extends ConflictError {
     super(`La medición en estado ${status} no permite modificar calificaciones.`);
   }
 }
+
+export class InvalidReturnObservationsError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
+
+export class MeasurementInvalidTransitionError extends ConflictError {
+  constructor(from: string, to: string) {
+    super(`La medición en estado ${from} no puede pasar a ${to}.`);
+  }
+}
+
+export class InvalidParametersSnapshotError extends ConflictError {
+  constructor(key: string) {
+    super(`El parámetro «${key}» no tiene un valor numérico válido para el snapshot.`);
+  }
+}
+
+export interface MissingMeasurementStudent {
+  readonly code: string;
+  readonly fullName: string;
+}
+
+export const MEASUREMENT_INCOMPLETE_DETAILS_LIMIT = 50;
+
+export class MeasurementIncompleteError extends ConflictError {
+  constructor(missing: readonly MissingMeasurementStudent[]) {
+    super(
+      `No se puede enviar: faltan ${missing.length} estudiante(s) sin puntaje ni «No evaluado».`,
+      missing.slice(0, MEASUREMENT_INCOMPLETE_DETAILS_LIMIT).map((student) => ({
+        path: `records.${student.code}`,
+        message: `Falta el puntaje o el motivo de «No evaluado» de ${student.fullName}.`,
+      })),
+    );
+  }
+}

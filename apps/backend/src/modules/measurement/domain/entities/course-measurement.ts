@@ -1,4 +1,4 @@
-export type CourseMeasurementStatus = 'IN_PROGRESS';
+export type CourseMeasurementStatus = 'IN_PROGRESS' | 'SENT' | 'REVIEWED';
 
 export interface CourseMeasurement {
   readonly id: string;
