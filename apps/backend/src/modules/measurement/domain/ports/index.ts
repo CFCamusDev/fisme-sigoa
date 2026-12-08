@@ -17,3 +17,4 @@ export * from './plan-assessment-item-repository.js';
 export * from './plan-assessment-permission-checker.js';
 export * from './plan-assessment-repository.js';
 export * from './plan-assessment-source-reader.js';
+export * from './student-record-repository.js';
