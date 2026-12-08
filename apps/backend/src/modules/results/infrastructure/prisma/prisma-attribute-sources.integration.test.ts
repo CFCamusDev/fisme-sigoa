@@ -18,6 +18,14 @@ import { PrismaDirectAchievementReader } from './prisma-direct-achievement-reade
 import { PrismaIndirectAchievementReader } from './prisma-indirect-achievement-reader.js';
 import { PrismaResultsSemesterReader } from './prisma-results-semester-reader.js';
 
+let sessionMinute = 0;
+
+/** Hora distinta por sesión: la sesión es única por tipo, fecha y hora. */
+function nextStartTime(): string {
+  sessionMinute += 1;
+  return `${String(8 + Math.floor(sessionMinute / 60)).padStart(2, '0')}:${String(sessionMinute % 60).padStart(2, '0')}`;
+}
+
 describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
   const { getPrisma } = useTestDatabase();
   const prisma = getPrisma();
@@ -156,7 +164,22 @@ describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
         },
         include: { levels: { orderBy: { order: 'asc' } } },
       });
-      return { attribute, execution, scale };
+      const template = await prisma.template.create({
+        data: {
+          code: `ENC-${year}`,
+          name: 'Plantilla de encuesta',
+          type: 'SURVEY',
+          versions: { create: { number: 1, status: 'DRAFT', content: '<p>Encuesta</p>' } },
+        },
+        include: { versions: true },
+      });
+      return {
+        attribute,
+        execution,
+        scale,
+        catalogVersionId: catalog.currentVersionId!,
+        templateVersionId: template.versions[0]!.id,
+      };
     }
 
     async function closeSurveyWithAnswers(
@@ -164,7 +187,7 @@ describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
       counts: readonly number[],
       processType: 'P623' | 'P613' = 'P623',
     ) {
-      const session = await createSessionFixture(prisma);
+      const session = await createSessionFixture(prisma, { startTime: nextStartTime() });
       const surveyId = await createClosedSurveyRow(prisma, {
         sessionId: session.sessionId,
         withResult: false,
@@ -177,6 +200,8 @@ describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
           order: 1,
           processType,
           processExecutionId: scenario.execution.id,
+          templateVersionId: scenario.templateVersionId,
+          catalogVersionId: scenario.catalogVersionId,
           createdBy: 'seed',
         },
       });
@@ -243,7 +268,7 @@ describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
     it('ignores surveys of another year, other processes and open surveys', async () => {
       const scenario = await indirectScenario(2026);
       await closeSurveyWithAnswers(scenario, [1, 0, 0, 0], 'P613');
-      const session = await createSessionFixture(prisma);
+      const session = await createSessionFixture(prisma, { startTime: nextStartTime() });
       await createClosedSurveyRow(prisma, { sessionId: session.sessionId, status: 'PUBLISHED' });
 
       expect(await reader.listBySemester({ semesterId: 'unused', year: 2026 })).toEqual([]);
