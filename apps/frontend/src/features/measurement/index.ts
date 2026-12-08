@@ -24,6 +24,10 @@ export {
   type CreateInstrumentDialogProps,
 } from './components/create-instrument-dialog';
 export {
+  InstrumentExamplePicker,
+  type InstrumentExamplePickerProps,
+} from './components/instrument-example-picker';
+export {
   OfferingInstrumentsPage,
   type OfferingInstrumentsPageProps,
 } from './components/offering-instruments-page';

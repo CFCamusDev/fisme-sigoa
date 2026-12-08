@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { InstrumentDto } from '@sigoa/shared';
-import { Plus } from 'lucide-react';
+import { Copy, Plus } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
@@ -21,6 +21,7 @@ import { ApiError } from '@/lib/api-error';
 import { useOfferingInstruments } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 import { CreateInstrumentDialog } from './create-instrument-dialog';
+import { InstrumentExamplePicker } from './instrument-example-picker';
 
 export interface OfferingInstrumentsPageProps {
   readonly offeringId: string;
@@ -32,6 +33,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
   const navigate = useNavigate();
   const query = useOfferingInstruments(offeringId);
   const [createOpen, setCreateOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   if (query.isPending) {
     return <LoadingState message="Cargando instrumentos del curso…" />;
@@ -79,10 +81,16 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         description={headerDescription}
         actions={
           <Can permission="instrumento.editar" scope="OWN">
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              <Plus className="mr-1.5 size-4" aria-hidden="true" />
-              Crear instrumento
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
+                <Copy className="mr-1.5 size-4" aria-hidden="true" />
+                Usar un ejemplo
+              </Button>
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                Crear instrumento
+              </Button>
+            </div>
           </Can>
         }
       />
@@ -144,6 +152,13 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={handleCreatedOrCopied}
+      />
+
+      <InstrumentExamplePicker
+        courseOfferingId={offeringId}
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onCopied={handleCreatedOrCopied}
       />
     </div>
   );
