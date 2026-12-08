@@ -16,3 +16,11 @@ export {
   savePlanAssessmentItems,
   type SavePlanAssessmentItemsParams,
 } from './save-plan-assessment-items';
+export { copyInstrument, type CopyInstrumentParams } from './copy-instrument';
+export { createInstrument } from './create-instrument';
+export { getInstrument } from './get-instrument';
+export { listInstruments, type ListInstrumentsParams } from './list-instruments';
+export {
+  saveInstrumentCriteria,
+  type SaveInstrumentCriteriaParams,
+} from './save-instrument-criteria';
