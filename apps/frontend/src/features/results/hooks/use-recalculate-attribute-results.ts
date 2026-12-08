@@ -24,6 +24,8 @@ export function useRecalculateAttributeResults(): UseMutationResult<
       void queryClient.invalidateQueries({
         queryKey: resultsKeys.belowTarget(variables.semester),
       });
+      // El último punto del histórico de cada AG cambia con la versión nueva (HU-063).
+      void queryClient.invalidateQueries({ queryKey: resultsKeys.historyAll });
     },
     onError: (error, variables) => {
       if (error.status === 409 || error.status === 404) {
