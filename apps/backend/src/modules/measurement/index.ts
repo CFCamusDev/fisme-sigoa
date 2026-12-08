@@ -64,6 +64,9 @@ import { PrismaCourseMeasurementRepository } from './infrastructure/prisma/prism
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaMeasurementRosterReader } from './infrastructure/prisma/prisma-measurement-roster-reader.js';
 import { PrismaStudentRecordRepository } from './infrastructure/prisma/prisma-student-record-repository.js';
+import { GenerateAnnex11UseCase } from './application/generate-annex-11.js';
+import { PrismaAnnex11SourceReader } from './infrastructure/prisma/prisma-annex-11-source-reader.js';
+import { PrismaIndicatorResultRepository } from './infrastructure/prisma/prisma-indicator-result-repository.js';
 import { PrismaCriterionScoreRepository } from './infrastructure/prisma/prisma-criterion-score-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
@@ -499,6 +502,24 @@ export function createCourseMeasurementModule(
     courseMeasurementRepository,
   });
 
+  const generateAnnex11UseCase = new GenerateAnnex11UseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    courseReader,
+    instrumentRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    indicatorResultRepository: new PrismaIndicatorResultRepository(deps.dbProvider),
+    rosterReader,
+    sourceReader: new PrismaAnnex11SourceReader(deps.dbProvider),
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const controller = new CourseMeasurementController({
     initiateMeasurementUseCase,
     getCourseMeasurementUseCase,
@@ -508,6 +529,7 @@ export function createCourseMeasurementModule(
     returnMeasurementUseCase,
     reviewMeasurementUseCase,
     listMeasurementsPendingReviewUseCase,
+    generateAnnex11UseCase,
   });
 
   const routerDeps = {
