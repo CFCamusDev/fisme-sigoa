@@ -1,29 +1,17 @@
 import { attributeResultsResponseSchema } from '@sigoa/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PARAMETER_CATALOG } from '../../../parameters/domain/policies/parameter-catalog.js';
 import { createApp } from '../../../../app.js';
 import { setupAppRoutes } from '../../../../routes.js';
 import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
-import type { PrismaClient } from '../../../../shared/prisma/generated/client.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { createReviewedAttributeScenario } from '../../../../test/factories/attribute-results.js';
+import { seedDefaultParameters } from '../../../../test/factories/default-parameters.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
-
-async function seedParameters(prisma: PrismaClient) {
-  await prisma.parameter.createMany({
-    data: Object.values(PARAMETER_CATALOG).map((definition) => ({
-      key: definition.key,
-      value: definition.defaultValue,
-      effectiveFromSemesterId: null,
-      createdBy: 'SEED',
-    })),
-  });
-}
 
 describe('GET /results/graduate-attributes (PostgreSQL real, HU-061, T-061-19)', () => {
   const { getPrisma } = useTestDatabase();
@@ -51,7 +39,7 @@ describe('GET /results/graduate-attributes (PostgreSQL real, HU-061, T-061-19)',
 
   beforeEach(async () => {
     await seedAuthorizationFast(prisma);
-    await seedParameters(prisma);
+    await seedDefaultParameters(prisma);
   });
 
   const createActor = (roles: string[]) =>
