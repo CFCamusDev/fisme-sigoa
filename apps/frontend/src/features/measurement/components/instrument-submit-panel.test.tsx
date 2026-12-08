@@ -253,7 +253,7 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
       />,
       { permissions: TEACHER_PERMISSIONS },
     );
-    await user.click(screen.getByRole('button', { name: 'Crear nueva versión' }));
+    await user.click(await screen.findByRole('button', { name: 'Crear nueva versión' }));
     expect(
       await screen.findByText('Ya existe la versión 2 de este instrumento.'),
     ).toBeInTheDocument();
