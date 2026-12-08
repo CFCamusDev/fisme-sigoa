@@ -87,3 +87,49 @@ export const attributeResultsResponseSchema = z
   })
   .strict();
 export type AttributeResultsResponseDto = z.infer<typeof attributeResultsResponseSchema>;
+
+/** Consulta `GET /results/graduate-attributes/below-target?semester=AAAA-I` (HU-062). */
+export const attributesBelowTargetQuerySchema = attributeResultsQuerySchema;
+export type AttributesBelowTargetQueryDto = z.infer<typeof attributesBelowTargetQuerySchema>;
+
+/** AG que no cumple la meta, con el resultado de origen de la acción de mejora (RS-062). */
+export const attributeBelowTargetSchema = z
+  .object({
+    attributeResultId: textSchema,
+    attributeId: textSchema,
+    attributeCode: textSchema,
+    attributeName: textSchema,
+    combinedAchievement: percentSchema,
+    target: percentSchema,
+    /** Puntos porcentuales que faltan para la meta. */
+    shortfall: percentSchema,
+    incomplete: z.boolean(),
+  })
+  .strict();
+export type AttributeBelowTargetDto = z.infer<typeof attributeBelowTargetSchema>;
+
+export const attributesBelowTargetResponseSchema = z
+  .object({
+    semesterCode: semesterCodeSchema,
+    /** 0 mientras el semestre no tenga resultados guardados. */
+    version: z.number().int().min(0).max(ATTRIBUTE_RESULTS_MAX_VERSION),
+    closed: z.boolean(),
+    items: z.array(attributeBelowTargetSchema).max(ATTRIBUTE_RESULTS_MAX_ROWS),
+  })
+  .strict();
+export type AttributesBelowTargetResponseDto = z.infer<typeof attributesBelowTargetResponseSchema>;
+
+/**
+ * Búsqueda de `/acciones-mejora/nueva` al crear una acción desde un AG bajo la meta (CA2). La ruta
+ * y el formulario los implementa HU-064; aquí solo se fija el contrato del origen.
+ */
+export const improvementActionPrefillSearchSchema = z
+  .object({
+    attributeResultId: textSchema,
+    attributeId: textSchema,
+    semester: semesterCodeSchema,
+  })
+  .strict();
+export type ImprovementActionPrefillSearchDto = z.infer<
+  typeof improvementActionPrefillSearchSchema
+>;
