@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAuditLogger } from '../../../../shared/audit/in-memory-audit-logger.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { createTeacherFixture } from '../../../../test/factories/course-offerings.js';
 import { createMeasurementScenarioFixture } from '../../../../test/factories/course-measurements.js';
 import { ReturnMeasurementUseCase } from '../../application/return-measurement.js';
 import { ReviewMeasurementUseCase } from '../../application/review-measurement.js';
@@ -54,7 +55,7 @@ describe('Review and return measurement concurrency (PostgreSQL real, HU-059, T-
   it('lets exactly one of N simultaneous reviews win and keeps a single snapshot', async () => {
     for (let round = 0; round < 3; round++) {
       const scenario = await createMeasurementScenarioFixture(prisma, {
-        teacherId: 'SEED',
+        teacherId: (await createTeacherFixture(prisma, { roleCode: null })).teacherId,
         status: 'SENT',
         submittedAt: new Date('2026-05-10T10:00:00.000Z'),
       });
@@ -89,7 +90,7 @@ describe('Review and return measurement concurrency (PostgreSQL real, HU-059, T-
   it('lets exactly one of a review and a return win across several rounds', async () => {
     for (let round = 0; round < 4; round++) {
       const scenario = await createMeasurementScenarioFixture(prisma, {
-        teacherId: 'SEED',
+        teacherId: (await createTeacherFixture(prisma, { roleCode: null })).teacherId,
         status: 'SENT',
         submittedAt: new Date('2026-05-10T10:00:00.000Z'),
       });
