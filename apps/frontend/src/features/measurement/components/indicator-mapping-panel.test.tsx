@@ -170,9 +170,9 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
         { criterionIds: ['crit-5'] },
       ],
     });
-    expect(await screen.findByText('ID01')).toBeInTheDocument();
-    expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'ID01' })).toBeInTheDocument();
+    expect(screen.getAllByRole('cell', { name: '8' })).toHaveLength(2);
+    expect(screen.getByRole('cell', { name: '4' })).toBeInTheDocument();
   });
 
   it('warns about criteria without an indicator', async () => {
@@ -294,6 +294,12 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
   });
 
   it('shows the empty-criteria message', async () => {
+    server.use(
+      http.get('*/instruments/inst-1/indicators', () =>
+        HttpResponse.json(makeMapping({ unmappedCriterionIds: [] })),
+      ),
+    );
+
     renderWithProviders(
       <IndicatorMappingPanel
         instrument={makeInstrument(0)}
@@ -340,7 +346,8 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
       />,
     );
 
-    expect(await screen.findByText('Cargando mapeo de indicadores…')).toBeInTheDocument();
+    const loadingStatus = await screen.findByRole('status');
+    expect(loadingStatus).toHaveTextContent('Cargando mapeo de indicadores…');
     gate.release();
 
     const retryButton = await screen.findByRole('button', { name: 'Reintentar' });
