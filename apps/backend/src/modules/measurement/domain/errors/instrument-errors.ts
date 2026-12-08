@@ -33,3 +33,15 @@ export class InvalidInstrumentCriteriaError extends ValidationError {
     super(reason);
   }
 }
+
+export class InstrumentCopySourceNotAllowedError extends ConflictError {
+  constructor(reason = 'El instrumento seleccionado no puede utilizarse como origen de copia.') {
+    super(reason);
+  }
+}
+
+export class InstrumentCourseOfferingNotAssignedError extends ConflictError {
+  constructor(courseOfferingId: string) {
+    super(`El curso del semestre «${courseOfferingId}» aún no tiene docente asignado.`);
+  }
+}
