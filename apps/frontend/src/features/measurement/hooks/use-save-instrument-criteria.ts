@@ -5,6 +5,7 @@ import {
   saveInstrumentCriteria,
   type SaveInstrumentCriteriaParams,
 } from '../api/save-instrument-criteria';
+import { indicatorKeys } from './indicator-keys';
 import { instrumentKeys } from './instrument-keys';
 
 export function useSaveInstrumentCriteria(
@@ -16,6 +17,9 @@ export function useSaveInstrumentCriteria(
   const invalidate = () => {
     void queryClient.invalidateQueries({
       queryKey: instrumentKeys.detail(instrumentId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: indicatorKeys.mapping(instrumentId),
     });
     if (courseOfferingId) {
       void queryClient.invalidateQueries({
