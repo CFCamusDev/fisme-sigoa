@@ -14,6 +14,7 @@ export const INSTRUMENT_MAX_SCORE = 100;
 export const INSTRUMENT_LIST_DEFAULT_PAGE = 1;
 export const INSTRUMENT_LIST_DEFAULT_PAGE_SIZE = 20;
 export const INSTRUMENT_LIST_MAX_PAGE_SIZE = 50;
+export const INSTRUMENT_OBSERVATION_MAX_LENGTH = 1000;
 
 function hasControlCharacters(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -271,3 +272,36 @@ export const listInstrumentsResponseSchema = z
   })
   .strict();
 export type ListInstrumentsResponseDto = z.infer<typeof listInstrumentsResponseSchema>;
+
+export const submitInstrumentRequestSchema = z.object({}).strict();
+export type SubmitInstrumentRequestDto = z.infer<typeof submitInstrumentRequestSchema>;
+
+export const approveInstrumentRequestSchema = z.object({}).strict();
+export type ApproveInstrumentRequestDto = z.infer<typeof approveInstrumentRequestSchema>;
+
+export const observeInstrumentRequestSchema = z
+  .object({
+    comment: requiredTextSchema('comentario', INSTRUMENT_OBSERVATION_MAX_LENGTH),
+  })
+  .strict();
+export type ObserveInstrumentRequestDto = z.infer<typeof observeInstrumentRequestSchema>;
+
+export const instrumentObservationDtoSchema = z
+  .object({
+    id: z.string(),
+    comment: z.string(),
+    observedAt: z.string(),
+  })
+  .strict();
+export type InstrumentObservationDto = z.infer<typeof instrumentObservationDtoSchema>;
+
+export const instrumentTransitionResponseSchema = z
+  .object({
+    id: z.string(),
+    status: instrumentStatusSchema,
+    version: z.number().int().min(1),
+    updatedAt: z.string(),
+    observation: instrumentObservationDtoSchema.nullable(),
+  })
+  .strict();
+export type InstrumentTransitionResponseDto = z.infer<typeof instrumentTransitionResponseSchema>;
