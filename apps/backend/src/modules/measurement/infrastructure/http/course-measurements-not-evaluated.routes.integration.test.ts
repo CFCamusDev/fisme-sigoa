@@ -15,6 +15,7 @@ import {
   seedMeasurementParameters,
 } from '../../../../test/factories/course-measurements.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
+import { createSemesterFixture } from '../../../../test/factories/semesters.js';
 import {
   createCriterionLevelFixture,
   createInstrumentCriterionFixture,
@@ -63,7 +64,11 @@ describe('POST /measurements/:id/records/:studentId/not-evaluated (PostgreSQL re
       jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['TEACHER'],
     });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId: teacher.user.id,
+      semesterId: semester.semesterId,
+    });
     const instrument = await createInstrumentFixture(prisma, {
       courseOfferingId: offering.courseOfferingId,
       status: 'APPROVED',
@@ -148,7 +153,7 @@ describe('POST /measurements/:id/records/:studentId/not-evaluated (PostgreSQL re
     const constituent = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['CONSTITUENT'],
+      roles: [],
     });
     const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
     const instrument = await createInstrumentFixture(prisma, {

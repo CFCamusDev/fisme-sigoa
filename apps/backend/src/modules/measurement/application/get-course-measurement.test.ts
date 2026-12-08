@@ -228,6 +228,7 @@ describe('GetCourseMeasurementUseCase (HU-058, INC-2)', () => {
       }),
     ).rejects.toThrow(CourseMeasurementNotFoundError);
 
+    courseReader.findCourseOffering.mockClear();
     permissionChecker.assertAllowedOnResource.mockRejectedValueOnce(
       new ForbiddenError('Sin permiso'),
     );

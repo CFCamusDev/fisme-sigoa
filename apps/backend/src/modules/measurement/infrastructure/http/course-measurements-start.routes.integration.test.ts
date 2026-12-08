@@ -145,11 +145,11 @@ describe('POST /course-offerings/:id/measurements (PostgreSQL real, HU-058, T-05
     expect(retryBody.studentsLoaded).toBe(1);
     expect(retryBody.studentsTotal).toBe(3);
 
-    // Rutas existentes bajo /course-offerings siguen respondiendo sin colisiones
-    const enrollmentsRes = await request(app)
-      .get(`/course-offerings/${offering.courseOfferingId}/enrollments`)
+    // Rutas existentes siguen respondiendo sin colisiones
+    const instrumentsRes = await request(app)
+      .get(`/instruments?courseOfferingId=${offering.courseOfferingId}`)
       .set('Authorization', teacher.authHeader);
-    expect(enrollmentsRes.status).toBe(200);
+    expect(instrumentsRes.status).toBe(200);
   }, 5_000);
 
   it('returns 400, 403, 404 and 409 for invalid input, unauthorized actors, missing or non-measurable instruments and empty roster', async () => {
@@ -166,7 +166,7 @@ describe('POST /course-offerings/:id/measurements (PostgreSQL real, HU-058, T-05
     const constituent = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['CONSTITUENT'],
+      roles: [],
     });
     const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
     const { currentVersionId } = await createCatalogFixture(prisma);

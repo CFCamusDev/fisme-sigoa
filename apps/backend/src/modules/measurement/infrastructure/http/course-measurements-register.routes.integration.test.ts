@@ -15,6 +15,7 @@ import {
   seedMeasurementParameters,
 } from '../../../../test/factories/course-measurements.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
+import { createSemesterFixture } from '../../../../test/factories/semesters.js';
 import {
   createCriterionLevelFixture,
   createInstrumentCriterionFixture,
@@ -58,7 +59,11 @@ describe('PUT /measurements/:id/records/:studentId (PostgreSQL real, HU-058, T-0
   });
 
   async function seedMeasurementScenario(teacherId: string) {
-    const offering = await createCourseOfferingFixture(prisma, { teacherId });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId,
+      semesterId: semester.semesterId,
+    });
     const { currentVersionId } = await createCatalogFixture(prisma);
     const attribute = await prisma.graduateAttribute.findFirstOrThrow({
       where: { versionId: currentVersionId! },
@@ -238,7 +243,7 @@ describe('PUT /measurements/:id/records/:studentId (PostgreSQL real, HU-058, T-0
     const constituent = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['CONSTITUENT'],
+      roles: [],
     });
     const ctx = await seedMeasurementScenario(owner.user.id);
 

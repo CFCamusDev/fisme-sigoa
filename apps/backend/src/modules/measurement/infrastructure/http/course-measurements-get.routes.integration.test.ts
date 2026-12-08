@@ -16,6 +16,7 @@ import {
   seedMeasurementParameters,
 } from '../../../../test/factories/course-measurements.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
+import { createSemesterFixture } from '../../../../test/factories/semesters.js';
 import {
   createCriterionLevelFixture,
   createInstrumentCriterionFixture,
@@ -67,9 +68,13 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
     const admin = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['ADMIN'],
+      roles: ['COMMITTEE_PRESIDENT'],
     });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId: teacher.user.id,
+      semesterId: semester.semesterId,
+    });
     const { currentVersionId } = await createCatalogFixture(prisma);
     const attribute = await prisma.graduateAttribute.findFirstOrThrow({
       where: { versionId: currentVersionId! },
@@ -186,7 +191,7 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
     const constituent = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['CONSTITUENT'],
+      roles: [],
     });
     const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
     const instrument = await createInstrumentFixture(prisma, {
@@ -236,7 +241,11 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
       jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['TEACHER'],
     });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId: teacher.user.id,
+      semesterId: semester.semesterId,
+    });
     const { currentVersionId } = await createCatalogFixture(prisma);
     const attribute = await prisma.graduateAttribute.findFirstOrThrow({
       where: { versionId: currentVersionId! },

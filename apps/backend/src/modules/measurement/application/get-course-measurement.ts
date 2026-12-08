@@ -208,7 +208,10 @@ export class GetCourseMeasurementUseCase {
             score: level.score,
           })),
         })),
-        indicators: indicatorInputs,
+        indicators: indicatorInputs.map(({ indicatorId, ...rest }) => ({
+          id: indicatorId,
+          ...rest,
+        })),
       },
       measurement: {
         id: measurement.id,
