@@ -6,6 +6,7 @@ export * from './alignment-source-reader.js';
 export * from './criterion-level-repository.js';
 export * from './instrument-course-reader.js';
 export * from './instrument-criterion-repository.js';
+export * from './instrument-permission-checker.js';
 export * from './instrument-repository.js';
 export * from './plan-assessment-defaults-reader.js';
 export * from './plan-assessment-item-repository.js';
