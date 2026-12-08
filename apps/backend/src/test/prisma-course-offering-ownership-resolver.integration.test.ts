@@ -89,7 +89,7 @@ describe('PrismaCourseOfferingOwnershipResolver (PostgreSQL real, HU-055, INC-3)
   it('lets a global holder act on any course', async () => {
     const owner = await createTeacherFixture(prisma);
     const president = await createTeacherFixture(prisma, { roleCode: null });
-    await grantRole(prisma, president.teacherId, 'PRESIDENT');
+    await grantRole(prisma, president.teacherId, 'COMMITTEE_PRESIDENT');
     const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.teacherId });
 
     const authorizer = new PermissionAuthorizer(
