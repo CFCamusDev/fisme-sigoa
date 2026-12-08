@@ -30,13 +30,15 @@ function renderMeasurementPage(
   strictMode = false,
 ) {
   useAuthStore.setState({
-    status: 'authenticated',
+    accessToken: 'test-access-token',
+    accessTokenExpiresAt: new Date(Date.now() + 900_000).toISOString(),
+    refreshTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
     user: {
       id: 'teacher-1',
+      names: 'Docente',
+      firstSurname: 'Prueba',
+      secondSurname: null,
       email: 'docente@example.test',
-      fullName: 'Docente Prueba',
-      roles: ['TEACHER'],
-      permissions: [...permissions],
     },
   });
 
@@ -58,6 +60,20 @@ function renderMeasurementPage(
     }),
   });
   const queryClient = createTestQueryClient();
+  queryClient.setQueryData(['me', 'permissions', 'teacher-1'], {
+    userId: 'teacher-1',
+    roles: ['TEACHER'],
+    permissions: [...permissions],
+  });
+  server.use(
+    http.get('*/me/permissions', () =>
+      HttpResponse.json({
+        userId: 'teacher-1',
+        roles: ['TEACHER'],
+        permissions: [...permissions],
+      }),
+    ),
+  );
 
   const tree = (
     <QueryClientProvider client={queryClient}>
