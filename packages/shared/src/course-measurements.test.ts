@@ -7,6 +7,15 @@ import {
   initiateMeasurementRequestSchema,
   initiateMeasurementResponseSchema,
   markNotEvaluatedRequestSchema,
+  MEASUREMENT_RETURN_OBSERVATIONS_MAX_LENGTH,
+  measurementTransitionParamsSchema,
+  measurementTransitionResponseSchema,
+  PENDING_REVIEW_MAX_PAGE_SIZE,
+  pendingReviewMeasurementsQuerySchema,
+  pendingReviewMeasurementsResponseSchema,
+  returnMeasurementRequestSchema,
+  reviewMeasurementRequestSchema,
+  submitMeasurementRequestSchema,
   MEASUREMENT_ID_MAX_LENGTH,
   MEASUREMENT_MAX_SCORES_PER_REQUEST,
   NOT_EVALUATED_DETAIL_MAX_LENGTH,
@@ -262,5 +271,106 @@ describe('course-measurements shared schemas', () => {
         ],
       }),
     ).toBeTruthy();
+  });
+});
+
+describe('measurement send and review schemas (HU-059)', () => {
+  it('accepts the transition params and strict empty bodies', () => {
+    expect(measurementTransitionParamsSchema.parse({ id: ' meas-1 ' })).toEqual({ id: 'meas-1' });
+    expect(submitMeasurementRequestSchema.parse({})).toEqual({});
+    expect(reviewMeasurementRequestSchema.parse({})).toEqual({});
+  });
+
+  it('rejects unknown fields and oversized ids', () => {
+    expect(() => submitMeasurementRequestSchema.parse({ force: true })).toThrow();
+    expect(() => reviewMeasurementRequestSchema.parse({ status: 'REVIEWED' })).toThrow();
+    expect(() =>
+      measurementTransitionParamsSchema.parse({ id: 'x'.repeat(MEASUREMENT_ID_MAX_LENGTH + 1) }),
+    ).toThrow();
+    expect(() => measurementTransitionParamsSchema.parse({ id: '' })).toThrow();
+  });
+
+  it('requires trimmed observations within the limit to return', () => {
+    expect(returnMeasurementRequestSchema.parse({ observations: '  Revisar criterio 2 ' })).toEqual(
+      {
+        observations: 'Revisar criterio 2',
+      },
+    );
+    expect(() => returnMeasurementRequestSchema.parse({})).toThrow();
+    expect(() => returnMeasurementRequestSchema.parse({ observations: '   ' })).toThrow();
+    expect(() => returnMeasurementRequestSchema.parse({ observations: 12 })).toThrow();
+    expect(() =>
+      returnMeasurementRequestSchema.parse({
+        observations: 'x'.repeat(MEASUREMENT_RETURN_OBSERVATIONS_MAX_LENGTH + 1),
+      }),
+    ).toThrow();
+    expect(() => returnMeasurementRequestSchema.parse({ observations: 'ok', extra: 1 })).toThrow();
+  });
+
+  it('parses transition responses with and without snapshot', () => {
+    const base = {
+      id: 'm1',
+      courseOfferingId: 'co1',
+      instrumentId: 'i1',
+      observations: null,
+      submittedAt: '2026-05-10T10:00:00.000Z',
+      reviewedAt: null,
+      parametersUsed: null,
+    };
+
+    expect(measurementTransitionResponseSchema.parse({ ...base, status: 'SENT' }).status).toBe(
+      'SENT',
+    );
+    expect(
+      measurementTransitionResponseSchema.parse({
+        ...base,
+        status: 'REVIEWED',
+        reviewedAt: '2026-05-11T10:00:00.000Z',
+        parametersUsed: { UMBRAL_LOGRADO: 14 },
+      }).parametersUsed,
+    ).toEqual({ UMBRAL_LOGRADO: 14 });
+    expect(() =>
+      measurementTransitionResponseSchema.parse({ ...base, status: 'RETURNED' }),
+    ).toThrow();
+  });
+
+  it('bounds the pending review query and rejects unknown params', () => {
+    expect(pendingReviewMeasurementsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(pendingReviewMeasurementsQuerySchema.parse({ page: '2', pageSize: '10' })).toEqual({
+      page: 2,
+      pageSize: 10,
+    });
+    expect(() => pendingReviewMeasurementsQuerySchema.parse({ page: 0 })).toThrow();
+    expect(() =>
+      pendingReviewMeasurementsQuerySchema.parse({ pageSize: PENDING_REVIEW_MAX_PAGE_SIZE + 1 }),
+    ).toThrow();
+    expect(() => pendingReviewMeasurementsQuerySchema.parse({ status: 'SENT' })).toThrow();
+  });
+
+  it('parses an empty pending review page', () => {
+    expect(
+      pendingReviewMeasurementsResponseSchema.parse({ items: [], total: 0, page: 1, pageSize: 20 }),
+    ).toEqual({ items: [], total: 0, page: 1, pageSize: 20 });
+  });
+
+  it('defaults the new summary fields to null for older payloads', () => {
+    const parsed = initiateMeasurementResponseSchema.parse({
+      measurement: {
+        id: 'm1',
+        courseOfferingId: 'co1',
+        instrumentId: 'i1',
+        status: 'IN_PROGRESS',
+        createdAt: '2026-05-10T10:00:00.000Z',
+      },
+      created: true,
+      studentsLoaded: 1,
+      studentsTotal: 1,
+    });
+
+    expect(parsed.measurement).toMatchObject({
+      observations: null,
+      submittedAt: null,
+      reviewedAt: null,
+    });
   });
 });

@@ -5,8 +5,12 @@ export const TEACHER_COMMENT_MAX_LENGTH = 1000;
 export const NOT_EVALUATED_DETAIL_MAX_LENGTH = 200;
 export const MEASUREMENT_MAX_SCORES_PER_REQUEST = 30;
 export const MEASUREMENT_MAX_RECORDS = 1000;
+export const MEASUREMENT_RETURN_OBSERVATIONS_MAX_LENGTH = 1000;
+export const PENDING_REVIEW_DEFAULT_PAGE = 1;
+export const PENDING_REVIEW_DEFAULT_PAGE_SIZE = 20;
+export const PENDING_REVIEW_MAX_PAGE_SIZE = 50;
 
-export const COURSE_MEASUREMENT_STATUSES = ['IN_PROGRESS'] as const;
+export const COURSE_MEASUREMENT_STATUSES = ['IN_PROGRESS', 'SENT', 'REVIEWED'] as const;
 export const STUDENT_RECORD_STATUSES = ['PENDING', 'EVALUATED', 'NOT_EVALUATED'] as const;
 export const NOT_EVALUATED_REASONS = ['DID_NOT_SUBMIT', 'DISABLED', 'WITHDRAWN', 'OTHER'] as const;
 
@@ -176,6 +180,9 @@ export const courseMeasurementSummarySchema = z
     courseOfferingId: z.string(),
     instrumentId: z.string(),
     status: courseMeasurementStatusSchema,
+    observations: z.string().nullable().default(null),
+    submittedAt: z.string().nullable().default(null),
+    reviewedAt: z.string().nullable().default(null),
     createdAt: z.string(),
   })
   .strict();
@@ -315,4 +322,100 @@ export const courseMeasurementDetailResponseSchema = z
   .strict();
 export type CourseMeasurementDetailResponseDto = z.infer<
   typeof courseMeasurementDetailResponseSchema
+>;
+
+export const measurementTransitionParamsSchema = z
+  .object({
+    id: idSchema('de la medición'),
+  })
+  .strict();
+export type MeasurementTransitionParamsDto = z.infer<typeof measurementTransitionParamsSchema>;
+
+export const submitMeasurementRequestSchema = z.object({}).strict();
+export type SubmitMeasurementRequestDto = z.infer<typeof submitMeasurementRequestSchema>;
+
+export const reviewMeasurementRequestSchema = z.object({}).strict();
+export type ReviewMeasurementRequestDto = z.infer<typeof reviewMeasurementRequestSchema>;
+
+export const returnMeasurementRequestSchema = z
+  .object({
+    observations: z
+      .string({ message: 'Las observaciones son obligatorias' })
+      .trim()
+      .min(1, 'Las observaciones son obligatorias')
+      .max(
+        MEASUREMENT_RETURN_OBSERVATIONS_MAX_LENGTH,
+        `Las observaciones no pueden superar ${MEASUREMENT_RETURN_OBSERVATIONS_MAX_LENGTH} caracteres`,
+      )
+      .refine((value) => !hasControlCharactersExceptNewline(value), {
+        message: 'Las observaciones no pueden contener caracteres de control',
+      }),
+  })
+  .strict();
+export type ReturnMeasurementRequestDto = z.infer<typeof returnMeasurementRequestSchema>;
+
+export const measurementParametersUsedSchema = z.record(z.string(), z.number());
+export type MeasurementParametersUsedDto = z.infer<typeof measurementParametersUsedSchema>;
+
+export const measurementTransitionResponseSchema = z
+  .object({
+    id: z.string(),
+    courseOfferingId: z.string(),
+    instrumentId: z.string(),
+    status: courseMeasurementStatusSchema,
+    observations: z.string().nullable(),
+    submittedAt: z.string().nullable(),
+    reviewedAt: z.string().nullable(),
+    parametersUsed: measurementParametersUsedSchema.nullable(),
+  })
+  .strict();
+export type MeasurementTransitionResponseDto = z.infer<typeof measurementTransitionResponseSchema>;
+
+export const pendingReviewMeasurementsQuerySchema = z
+  .object({
+    page: z.coerce
+      .number({ message: 'La página debe ser un número entero' })
+      .int('La página debe ser un número entero')
+      .min(1, 'La página mínima es 1')
+      .default(PENDING_REVIEW_DEFAULT_PAGE),
+    pageSize: z.coerce
+      .number({ message: 'El tamaño de página debe ser un número entero' })
+      .int('El tamaño de página debe ser un número entero')
+      .min(1, 'El tamaño de página mínimo es 1')
+      .max(
+        PENDING_REVIEW_MAX_PAGE_SIZE,
+        `El tamaño de página máximo es ${PENDING_REVIEW_MAX_PAGE_SIZE}`,
+      )
+      .default(PENDING_REVIEW_DEFAULT_PAGE_SIZE),
+  })
+  .strict();
+export type PendingReviewMeasurementsQueryDto = z.infer<
+  typeof pendingReviewMeasurementsQuerySchema
+>;
+
+export const pendingReviewMeasurementItemSchema = z
+  .object({
+    id: z.string(),
+    courseOfferingId: z.string(),
+    instrumentId: z.string(),
+    courseName: z.string(),
+    semesterCode: z.string(),
+    instrumentTitle: z.string(),
+    instrumentVersion: z.number().int().min(1),
+    status: z.literal('SENT'),
+    submittedAt: z.string(),
+  })
+  .strict();
+export type PendingReviewMeasurementItemDto = z.infer<typeof pendingReviewMeasurementItemSchema>;
+
+export const pendingReviewMeasurementsResponseSchema = z
+  .object({
+    items: z.array(pendingReviewMeasurementItemSchema),
+    total: z.number().int().min(0),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+  })
+  .strict();
+export type PendingReviewMeasurementsResponseDto = z.infer<
+  typeof pendingReviewMeasurementsResponseSchema
 >;
