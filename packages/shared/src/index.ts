@@ -46,3 +46,4 @@ export * from './instruments.js';
 export * from './indicators.js';
 export * from './course-measurements.js';
 export * from './measurement-annex-11.js';
+export * from './attribute-results.js';
