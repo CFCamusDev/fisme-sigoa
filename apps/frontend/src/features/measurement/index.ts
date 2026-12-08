@@ -19,3 +19,11 @@ export {
   InstrumentBuilderPage,
   type InstrumentBuilderPageProps,
 } from './components/instrument-builder-page';
+export {
+  CreateInstrumentDialog,
+  type CreateInstrumentDialogProps,
+} from './components/create-instrument-dialog';
+export {
+  OfferingInstrumentsPage,
+  type OfferingInstrumentsPageProps,
+} from './components/offering-instruments-page';
