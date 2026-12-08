@@ -12,6 +12,7 @@ import { getValidated } from '../../../../shared/middleware/validate-request.js'
 import type { CopyInstrumentUseCase } from '../../application/copy-instrument.js';
 import type { CreateInstrumentUseCase } from '../../application/create-instrument.js';
 import type { DefineIndicatorsUseCase } from '../../application/define-indicators.js';
+import type { GetIndicatorMappingUseCase } from '../../application/get-indicator-mapping.js';
 import type { GetInstrumentUseCase } from '../../application/get-instrument.js';
 import type { ListInstrumentsUseCase } from '../../application/list-instruments.js';
 import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instrument-criteria.js';
@@ -20,6 +21,7 @@ export interface InstrumentControllerDependencies {
   readonly createInstrumentUseCase: CreateInstrumentUseCase;
   readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
   readonly defineIndicatorsUseCase: DefineIndicatorsUseCase;
+  readonly getIndicatorMappingUseCase: GetIndicatorMappingUseCase;
   readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   readonly getInstrumentUseCase: GetInstrumentUseCase;
   readonly listInstrumentsUseCase: ListInstrumentsUseCase;
@@ -30,6 +32,7 @@ export class InstrumentController {
   private readonly createInstrumentUseCase: CreateInstrumentUseCase;
   private readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
   private readonly defineIndicatorsUseCase: DefineIndicatorsUseCase;
+  private readonly getIndicatorMappingUseCase: GetIndicatorMappingUseCase;
   private readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
@@ -38,6 +41,7 @@ export class InstrumentController {
     this.createInstrumentUseCase = deps.createInstrumentUseCase;
     this.saveInstrumentCriteriaUseCase = deps.saveInstrumentCriteriaUseCase;
     this.defineIndicatorsUseCase = deps.defineIndicatorsUseCase;
+    this.getIndicatorMappingUseCase = deps.getIndicatorMappingUseCase;
     this.copyInstrumentUseCase = deps.copyInstrumentUseCase;
     this.getInstrumentUseCase = deps.getInstrumentUseCase;
     this.listInstrumentsUseCase = deps.listInstrumentsUseCase;
@@ -127,6 +131,22 @@ export class InstrumentController {
         instrumentId: params.id,
         input: body,
         ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getIndicatorMapping: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, InstrumentParamsDto>(res);
+
+      const response = await this.getIndicatorMappingUseCase.execute({
+        actorId,
+        instrumentId: params.id,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);

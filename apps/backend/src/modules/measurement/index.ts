@@ -7,6 +7,7 @@ import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessm
 import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
 import { DefineIndicatorsUseCase } from './application/define-indicators.js';
+import { GetIndicatorMappingUseCase } from './application/get-indicator-mapping.js';
 import { GetInstrumentUseCase } from './application/get-instrument.js';
 import { ListInstrumentsUseCase } from './application/list-instruments.js';
 import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
@@ -275,6 +276,16 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     permissionChecker: deps.permissionChecker,
   });
 
+  const getIndicatorMappingUseCase = new GetIndicatorMappingUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    attributeReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const listInstrumentsUseCase = new ListInstrumentsUseCase({
     instrumentRepository,
     courseReader,
@@ -285,6 +296,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     createInstrumentUseCase,
     saveInstrumentCriteriaUseCase,
     defineIndicatorsUseCase,
+    getIndicatorMappingUseCase,
     copyInstrumentUseCase,
     getInstrumentUseCase,
     listInstrumentsUseCase,
