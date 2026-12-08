@@ -57,4 +57,44 @@ describe('MyCoursesPage', () => {
 
     expect(await screen.findByText('Aún no tienes cursos asignados')).toBeInTheDocument();
   });
+
+  it('links each row to its instruments and hides the link without instrumento.ver', async () => {
+    server.use(
+      http.get('*/my-courses', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'off-1',
+              course: {
+                id: 'course-1',
+                code: 'SI-301',
+                name: 'Gobierno de TI',
+                cycle: 6,
+                credits: 4,
+              },
+              semester: { id: 'sem-1', code: '2026-II' },
+              group: 'A',
+              teacher: { id: 'teacher-1', fullName: 'Ana Torres' },
+              updatedAt: '2026-08-01T10:00:00.000Z',
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    const { unmount } = renderWithProviders(<MyCoursesPage />, {
+      permissions: [...TEACHER_PERMISSIONS, { code: 'instrumento.ver', scope: 'OWN' as const }],
+    });
+
+    const link = await screen.findByRole('link', { name: /Instrumentos/i });
+    expect(link).toHaveAttribute('href', '/cursos-semestre/off-1/instrumentos');
+    unmount();
+
+    renderWithProviders(<MyCoursesPage />, { permissions: TEACHER_PERMISSIONS });
+    expect(await screen.findByText('Gobierno de TI')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Instrumentos/i })).not.toBeInTheDocument();
+  });
 });
