@@ -2,6 +2,7 @@ import type {
   CourseMeasurementDetailParamsDto,
   InitiateMeasurementParamsDto,
   InitiateMeasurementRequestDto,
+  MeasurementTransitionParamsDto,
   MarkNotEvaluatedRequestDto,
   RegisterScoresParamsDto,
   RegisterScoresRequestDto,
@@ -121,6 +122,23 @@ export class CourseMeasurementController {
         reason: body.reason,
         detail: body.detail,
         teacherComment: body.teacherComment,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  submitMeasurement: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, MeasurementTransitionParamsDto>(res);
+
+      const result = await this.submitMeasurementUseCase.execute({
+        measurementId: params.id,
         actorId,
         ip: req.ip ?? null,
       });

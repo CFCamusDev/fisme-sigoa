@@ -4,8 +4,10 @@ import {
   initiateMeasurementParamsSchema,
   initiateMeasurementRequestSchema,
   markNotEvaluatedRequestSchema,
+  measurementTransitionParamsSchema,
   registerScoresParamsSchema,
   registerScoresRequestSchema,
+  submitMeasurementRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -78,6 +80,18 @@ export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDepen
       body: markNotEvaluatedRequestSchema,
     }),
     deps.controller.markNotEvaluated,
+  );
+
+  // POST /measurements/:id/submit (HU-059, T-059-06, RF-059, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/submit',
+    deps.authenticate,
+    deps.requirePermission('medicion.enviar', 'OWN'),
+    validateRequest({
+      params: measurementTransitionParamsSchema,
+      body: submitMeasurementRequestSchema,
+    }),
+    deps.controller.submitMeasurement,
   );
 
   return router;
