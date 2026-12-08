@@ -2,6 +2,7 @@ import type { PermissionScope } from '@sigoa/shared';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
+  BarChart3,
   BookMarked,
   BookOpen,
   Building2,
@@ -213,6 +214,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/mediciones-por-revisar',
         icon: ListChecks,
         permission: 'medicion.revisar',
+        scope: 'GLOBAL',
+      },
+      {
+        title: 'Resultados por AG',
+        href: '/resultados',
+        icon: BarChart3,
+        permission: 'resultado.ver',
         scope: 'GLOBAL',
       },
     ],
