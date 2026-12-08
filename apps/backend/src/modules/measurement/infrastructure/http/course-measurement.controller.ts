@@ -13,6 +13,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { ExportAnnex11PdfUseCase } from '../../application/export-annex-11-pdf.js';
 import type { GenerateAnnex11UseCase } from '../../application/generate-annex-11.js';
 import type { GetCourseMeasurementUseCase } from '../../application/get-course-measurement.js';
 import type { InitiateMeasurementUseCase } from '../../application/initiate-measurement.js';
@@ -33,6 +34,7 @@ export interface CourseMeasurementControllerDependencies {
   readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
   readonly listMeasurementsPendingReviewUseCase: ListMeasurementsPendingReviewUseCase;
   readonly generateAnnex11UseCase: GenerateAnnex11UseCase;
+  readonly exportAnnex11PdfUseCase: ExportAnnex11PdfUseCase;
 }
 
 /** Controlador HTTP para las rutas de medición por estudiante (HU-058, RF-058). */
@@ -46,6 +48,7 @@ export class CourseMeasurementController {
   private readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
   private readonly listMeasurementsPendingReviewUseCase: ListMeasurementsPendingReviewUseCase;
   private readonly generateAnnex11UseCase: GenerateAnnex11UseCase;
+  private readonly exportAnnex11PdfUseCase: ExportAnnex11PdfUseCase;
 
   constructor(deps: CourseMeasurementControllerDependencies) {
     this.initiateMeasurementUseCase = deps.initiateMeasurementUseCase;
@@ -57,6 +60,7 @@ export class CourseMeasurementController {
     this.reviewMeasurementUseCase = deps.reviewMeasurementUseCase;
     this.listMeasurementsPendingReviewUseCase = deps.listMeasurementsPendingReviewUseCase;
     this.generateAnnex11UseCase = deps.generateAnnex11UseCase;
+    this.exportAnnex11PdfUseCase = deps.exportAnnex11PdfUseCase;
   }
 
   initiateMeasurement: RequestHandler = async (req, res, next) => {
@@ -112,6 +116,28 @@ export class CourseMeasurementController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  exportAnnex11Pdf: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, Annex11ParamsDto>(res);
+
+      const result = await this.exportAnnex11PdfUseCase.execute({
+        measurementId: params.id,
+        actorId,
+        ip,
+      });
+
+      res
+        .setHeader('Content-Type', 'application/pdf')
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .send(result.pdf);
     } catch (error) {
       next(error);
     }

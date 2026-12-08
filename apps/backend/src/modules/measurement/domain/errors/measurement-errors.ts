@@ -126,3 +126,9 @@ export class Annex11InconsistentRecordError extends ConflictError {
     super(`Los registros de la medición no permiten procesar el Anexo 11: ${reason}`);
   }
 }
+
+export class Annex11TemplateNotPublishedError extends ConflictError {
+  constructor() {
+    super('No existe una versión publicada de la plantilla FO-11 para exportar el Anexo 11.');
+  }
+}

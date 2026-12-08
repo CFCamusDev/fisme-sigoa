@@ -81,6 +81,16 @@ export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDepen
     deps.controller.getAnnex11,
   );
 
+  // GET /measurements/:id/annex-11/pdf (HU-060, T-060-07, RF-060, RN-004, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/annex-11/pdf',
+    deps.authenticate,
+    deps.requirePermission('medicion.ver', 'OWN'),
+    deps.requirePermission('documento.descargar', 'OWN'),
+    validateRequest({ params: annex11ParamsSchema, query: annex11QuerySchema }),
+    deps.controller.exportAnnex11Pdf,
+  );
+
   // PUT /measurements/:id/records/:studentId (HU-058, T-058-14, RF-058, RS-002, RS-020, RNF-008, RNF-009)
   router.put(
     '/:id/records/:studentId',
