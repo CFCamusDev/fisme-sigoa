@@ -104,3 +104,31 @@ export class MeasurementIncompleteError extends ConflictError {
     );
   }
 }
+
+export class MeasurementNotReviewedError extends ConflictError {
+  constructor(measurementId: string) {
+    super(
+      `El Anexo 11 solo se genera para mediciones revisadas; la medición «${measurementId}» aún no lo está.`,
+    );
+  }
+}
+
+export class MeasurementSnapshotMissingError extends ConflictError {
+  constructor(measurementId: string, key: string) {
+    super(
+      `La medición «${measurementId}» no guarda el parámetro «${key}» en su snapshot de revisión.`,
+    );
+  }
+}
+
+export class Annex11InconsistentRecordError extends ConflictError {
+  constructor(reason: string) {
+    super(`Los registros de la medición no permiten procesar el Anexo 11: ${reason}`);
+  }
+}
+
+export class Annex11TemplateNotPublishedError extends ConflictError {
+  constructor() {
+    super('No existe una versión publicada de la plantilla FO-11 para exportar el Anexo 11.');
+  }
+}

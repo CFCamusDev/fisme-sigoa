@@ -3,7 +3,8 @@ export type MeasurementPermission =
   | 'medicion.ver'
   | 'medicion.enviar'
   | 'medicion.revisar'
-  | 'medicion.devolver';
+  | 'medicion.devolver'
+  | 'documento.descargar';
 
 export interface MeasurementPermissionChecker {
   assertAllowedOnResource(params: {

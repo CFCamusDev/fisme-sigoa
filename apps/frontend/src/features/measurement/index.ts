@@ -34,6 +34,7 @@ export {
 export { PendingInstrumentsPage } from './components/pending-instruments-page';
 export { PendingReviewMeasurementsPage } from './components/pending-review-measurements-page';
 export { MeasurementPage, type MeasurementPageProps } from './components/measurement-page';
+export { Annex11View, type Annex11ViewProps } from './components/annex-11-view';
 export {
   measurementKeys,
   useApproveInstrument,

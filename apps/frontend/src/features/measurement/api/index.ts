@@ -40,3 +40,5 @@ export {
   type ReviewMeasurementParams,
   type SubmitMeasurementParams,
 } from './measurement-transitions';
+export { getAnnex11 } from './get-annex-11';
+export { downloadAnnex11Pdf, type DownloadAnnex11PdfResult } from './download-annex-11-pdf';

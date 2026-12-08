@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { MeasurementRecordDetailDto } from '@sigoa/shared';
-import { ArrowLeft, Play } from 'lucide-react';
+import { ArrowLeft, FileText, Play } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
@@ -109,7 +109,22 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
       <PageHeader
         title={`Medición: ${data.instrument.title} (v${data.instrument.version})`}
         description={`${data.courseOffering.courseName} · Semestre ${data.courseOffering.semesterCode} · Umbral de logro: ${data.threshold}/20`}
-        actions={backLink}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {backLink}
+            {data.measurement.status === 'REVIEWED' ? (
+              <Button asChild size="sm">
+                <Link
+                  to="/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11"
+                  params={{ offeringId, instrumentId }}
+                >
+                  <FileText className="mr-1.5 size-4" aria-hidden="true" />
+                  Ver Anexo 11
+                </Link>
+              </Button>
+            ) : null}
+          </div>
+        }
       />
       <MeasurementActions measurement={data.measurement} />
       <MeasurementGrid

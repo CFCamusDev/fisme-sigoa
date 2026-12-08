@@ -1681,6 +1681,7 @@ model Indicator {
   instrument Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
   attribute  GraduateAttribute    @relation(fields: [attributeId], references: [id], onDelete: Restrict)
   criteria   IndicatorCriterion[]
+  results    IndicatorResult[]
 
   @@unique([instrumentId, code])
   @@index([attributeId])
@@ -1736,6 +1737,7 @@ model CourseMeasurement {
   courseOffering CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
   instrument     Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
   studentRecords StudentRecord[]
+  indicatorResults IndicatorResult[]
 
   @@unique([courseOfferingId, instrumentId])
   @@index([instrumentId])
@@ -1794,4 +1796,24 @@ model CriterionScore {
   @@index([criterionId])
   @@index([levelId])
   @@map("criterion_scores")
+}
+
+model IndicatorResult {
+  id               String   @id @default(cuid())
+  measurementId    String
+  indicatorId      String
+  achievedCount    Int
+  notAchievedCount Int
+  evaluatedCount   Int
+  percentage       Decimal? @db.Decimal(5, 2)
+  threshold        Decimal  @db.Decimal(4, 2)
+  target           Int
+  createdAt        DateTime @default(now())
+
+  measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
+  indicator   Indicator         @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+
+  @@unique([measurementId, indicatorId])
+  @@index([indicatorId])
+  @@map("indicator_results")
 }

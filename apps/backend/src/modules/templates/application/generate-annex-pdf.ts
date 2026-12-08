@@ -93,11 +93,13 @@ export class GenerateAnnexPdfUseCase {
   }
 
   async execute(command: GenerateAnnexPdfCommand): Promise<GenerateAnnexPdfResult> {
-    await this.deps.permissionChecker.assertAllowed({
-      actorId: command.actorId,
-      permission: 'documento.descargar',
-      scope: 'GLOBAL',
-    });
+    if (command.permissionVerifiedOnResource !== true) {
+      await this.deps.permissionChecker.assertAllowed({
+        actorId: command.actorId,
+        permission: 'documento.descargar',
+        scope: 'GLOBAL',
+      });
+    }
 
     if (this.inFlightActors.has(command.actorId)) {
       throw new AnnexDownloadInProgressError();

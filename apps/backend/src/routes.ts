@@ -50,6 +50,7 @@ import {
 import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
 import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
 import { createAlignmentMatrixPdfGenerator } from './alignment-matrix-pdf-adapter.js';
+import { createAnnex11PdfGenerator } from './annex-11-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -591,6 +592,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     permissionChecker: authorizationServices.authorizer,
     thresholdReader: measurementThresholdReader,
     parametersReader: measurementParametersReader,
+    annex11PdfGenerator: createAnnex11PdfGenerator(generateAnnexPdfUseCase),
   });
 
   app.use('/course-offerings', courseMeasurementModule.courseOfferingMeasurements);

@@ -32,6 +32,7 @@ import { OpenPlanAssessmentUseCase } from './application/open-plan-assessment.js
 import { SavePlanAssessmentItemsUseCase } from './application/save-plan-assessment-items.js';
 import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
 import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
+import type { Annex11PdfGenerator } from './domain/ports/annex-11-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import type { InstrumentPermissionChecker } from './domain/ports/instrument-permission-checker.js';
 import type { MeasurementPermissionChecker } from './domain/ports/measurement-permission-checker.js';
@@ -64,6 +65,10 @@ import { PrismaCourseMeasurementRepository } from './infrastructure/prisma/prism
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaMeasurementRosterReader } from './infrastructure/prisma/prisma-measurement-roster-reader.js';
 import { PrismaStudentRecordRepository } from './infrastructure/prisma/prisma-student-record-repository.js';
+import { ExportAnnex11PdfUseCase } from './application/export-annex-11-pdf.js';
+import { GenerateAnnex11UseCase } from './application/generate-annex-11.js';
+import { PrismaAnnex11SourceReader } from './infrastructure/prisma/prisma-annex-11-source-reader.js';
+import { PrismaIndicatorResultRepository } from './infrastructure/prisma/prisma-indicator-result-repository.js';
 import { PrismaCriterionScoreRepository } from './infrastructure/prisma/prisma-criterion-score-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
@@ -385,6 +390,7 @@ export interface CourseMeasurementModuleDependencies {
   readonly permissionChecker: MeasurementPermissionChecker;
   readonly thresholdReader: MeasurementThresholdReader;
   readonly parametersReader: MeasurementParametersReader;
+  readonly annex11PdfGenerator: Annex11PdfGenerator;
 }
 
 export interface CourseMeasurementModuleRouters {
@@ -499,6 +505,31 @@ export function createCourseMeasurementModule(
     courseMeasurementRepository,
   });
 
+  const generateAnnex11UseCase = new GenerateAnnex11UseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    courseReader,
+    instrumentRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    indicatorResultRepository: new PrismaIndicatorResultRepository(deps.dbProvider),
+    rosterReader,
+    sourceReader: new PrismaAnnex11SourceReader(deps.dbProvider),
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const exportAnnex11PdfUseCase = new ExportAnnex11PdfUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    generateAnnex11: generateAnnex11UseCase,
+    pdfGenerator: deps.annex11PdfGenerator,
+  });
+
   const controller = new CourseMeasurementController({
     initiateMeasurementUseCase,
     getCourseMeasurementUseCase,
@@ -508,6 +539,8 @@ export function createCourseMeasurementModule(
     returnMeasurementUseCase,
     reviewMeasurementUseCase,
     listMeasurementsPendingReviewUseCase,
+    generateAnnex11UseCase,
+    exportAnnex11PdfUseCase,
   });
 
   const routerDeps = {

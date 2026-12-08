@@ -45,3 +45,4 @@ export * from './plan-assessments.js';
 export * from './instruments.js';
 export * from './indicators.js';
 export * from './course-measurements.js';
+export * from './measurement-annex-11.js';
