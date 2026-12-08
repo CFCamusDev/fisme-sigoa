@@ -217,12 +217,18 @@ describe('DefineIndicatorsUseCase concurrency (PostgreSQL real, HU-056, T-056-16
             {
               id: criterionIds[0],
               description: `Criterio 1 ronda ${round}`,
-              levels: [{ label: 'Alto', descriptor: 'Sobresaliente', score: 4 }],
+              levels: [
+                { label: 'Alto', descriptor: 'Sobresaliente', score: 4 },
+                { label: 'Básico', descriptor: 'Mínimo', score: 1 },
+              ],
             },
             {
               id: criterionIds[1],
               description: `Criterio 2 ronda ${round}`,
-              levels: [{ label: 'Alto', descriptor: 'Sobresaliente', score: 4 }],
+              levels: [
+                { label: 'Alto', descriptor: 'Sobresaliente', score: 4 },
+                { label: 'Básico', descriptor: 'Mínimo', score: 1 },
+              ],
             },
           ],
         });
