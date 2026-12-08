@@ -45,3 +45,9 @@ export class NoResultsDataError extends ConflictError {
     );
   }
 }
+
+export class ResultsParameterMissingError extends ConflictError {
+  constructor(key: string, semesterCode: string) {
+    super(`No hay un valor vigente del parámetro «${key}» para el semestre «${semesterCode}».`);
+  }
+}
