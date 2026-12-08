@@ -17,6 +17,7 @@ export const RESET_TABLES = [
   'refresh_tokens',
   'programs',
   'enrollments',
+  'indicator_criteria',
   'indicators',
   'criterion_levels',
   'instrument_criteria',
