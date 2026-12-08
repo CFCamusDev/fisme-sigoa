@@ -142,7 +142,7 @@ describe('Results source readers (PostgreSQL real, HU-061, INC-1)', () => {
       });
       const scale = await prisma.responseScale.create({
         data: {
-          code: `SCALE-${year}`,
+          code: `SCALE_${year}`,
           name: 'Escala de evidencia',
           type: 'EVIDENCE',
           levels: {
