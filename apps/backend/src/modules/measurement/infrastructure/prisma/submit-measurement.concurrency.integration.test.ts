@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAuditLogger } from '../../../../shared/audit/in-memory-audit-logger.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { createTeacherFixture } from '../../../../test/factories/course-offerings.js';
 import { createMeasurementScenarioFixture } from '../../../../test/factories/course-measurements.js';
 import { MarkNotEvaluatedUseCase } from '../../application/mark-not-evaluated.js';
 import { SubmitMeasurementUseCase } from '../../application/submit-measurement.js';
@@ -50,7 +51,9 @@ describe('SubmitMeasurementUseCase concurrency (PostgreSQL real, HU-059, T-059-1
 
   it('lets exactly one of N simultaneous submits win across several rounds', async () => {
     for (let round = 0; round < 3; round++) {
-      const scenario = await createMeasurementScenarioFixture(prisma, { teacherId: 'SEED' });
+      const scenario = await createMeasurementScenarioFixture(prisma, {
+        teacherId: (await createTeacherFixture(prisma, { roleCode: null })).teacherId,
+      });
       const auditLogger = new InMemoryAuditLogger();
       const useCase = makeSubmitUseCase(auditLogger);
 
@@ -93,7 +96,7 @@ describe('SubmitMeasurementUseCase concurrency (PostgreSQL real, HU-059, T-059-1
 
     for (let round = 0; round < 4; round++) {
       const scenario = await createMeasurementScenarioFixture(prisma, {
-        teacherId: 'SEED',
+        teacherId: (await createTeacherFixture(prisma, { roleCode: null })).teacherId,
         recordStatuses: ['EVALUATED', 'EVALUATED'],
       });
       const studentId = scenario.studentIds[0]!;
