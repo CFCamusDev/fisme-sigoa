@@ -3980,4 +3980,33 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       ).toBe(true);
     });
   });
+
+  describe('Instrumentos (HU-055, T-055-16)', () => {
+    it('documents the five instrument operations with their error responses', () => {
+      const listOp = spec.paths['/instruments']?.get;
+      const createOp = spec.paths['/instruments']?.post;
+      const getOp = spec.paths['/instruments/{id}']?.get;
+      const saveOp = spec.paths['/instruments/{id}/criteria']?.put;
+      const copyOp = spec.paths['/instruments/{id}/copy']?.post;
+
+      expect(listOp).toBeDefined();
+      expect(createOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(saveOp).toBeDefined();
+      expect(copyOp).toBeDefined();
+
+      for (const op of [listOp, createOp, getOp, saveOp, copyOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      for (const op of [createOp, saveOp, copyOp]) {
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
+  });
 });

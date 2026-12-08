@@ -17588,7 +17588,7 @@
         }
       },
       "post": {
-        "tags": ["Measurement"],
+        "tags": ["Instrumentos"],
         "summary": "Crear instrumento de evaluación en borrador",
         "description": "Crea un instrumento en estado DRAFT y versión 1 para un curso del semestre asignado (HU-055, T-055-13).",
         "security": [{ "bearerAuth": [] }],
