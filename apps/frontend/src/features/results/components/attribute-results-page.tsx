@@ -27,6 +27,7 @@ import {
   useAttributesBelowTarget,
   useRecalculateAttributeResults,
 } from '../hooks';
+import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
 import { buildImprovementActionPath } from './improvement-action-path';
@@ -265,6 +266,13 @@ export function AttributeResultsPage() {
                   </TableBody>
                 </Table>
               </div>
+              <AttributeHistoryPanel
+                attributes={data.results.map((row) => ({
+                  attributeId: row.attributeId,
+                  attributeCode: row.attributeCode,
+                  attributeName: row.attributeName,
+                }))}
+              />
             </>
           )}
         </>
