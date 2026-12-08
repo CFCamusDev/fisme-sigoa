@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { InstrumentDto } from '@sigoa/shared';
 import { Copy, Plus } from 'lucide-react';
-import { Can } from '@/components/common/can';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
 import {
   Table,
   TableBody,
@@ -30,6 +30,7 @@ export interface OfferingInstrumentsPageProps {
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageProps) {
+  const { allowed: canEdit } = usePermission('instrumento.editar', 'OWN');
   const navigate = useNavigate();
   const query = useOfferingInstruments(offeringId);
   const [createOpen, setCreateOpen] = useState(false);
@@ -80,7 +81,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         title={headerTitle}
         description={headerDescription}
         actions={
-          <Can permission="instrumento.editar" scope="OWN">
+          canEdit ? (
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
                 <Copy className="mr-1.5 size-4" aria-hidden="true" />
@@ -91,7 +92,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                 Crear instrumento
               </Button>
             </div>
-          </Can>
+          ) : undefined
         }
       />
 

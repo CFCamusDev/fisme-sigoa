@@ -21,7 +21,7 @@ export interface InstrumentBuilderPageProps {
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPageProps) {
-  const { allowed: canEdit } = usePermission('instrumento.editar');
+  const { allowed: canEdit } = usePermission('instrumento.editar', 'OWN');
   const query = useInstrument(instrumentId);
   const instrument = query.data;
   const saveMutation = useSaveInstrumentCriteria(instrumentId, instrument?.courseOfferingId);
