@@ -126,6 +126,16 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
 
     async resetCatalog() {
       await clearMinutesAndEvidences();
+      await prisma.criterionScore.deleteMany();
+      await prisma.studentRecord.deleteMany();
+      await prisma.courseMeasurement.deleteMany();
+      await prisma.indicatorCriterion.deleteMany();
+      await prisma.indicator.deleteMany();
+      await prisma.criterionLevel.deleteMany();
+      await prisma.instrumentCriterion.deleteMany();
+      await prisma.instrument.deleteMany();
+      await prisma.alignmentMark.deleteMany();
+      await prisma.alignmentMatrix.deleteMany();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
