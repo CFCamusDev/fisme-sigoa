@@ -4,6 +4,7 @@ import type {
   DefineIndicatorsRequestDto,
   InstrumentParamsDto,
   ListInstrumentsQueryDto,
+  ObserveInstrumentRequestDto,
   SaveInstrumentCriteriaRequestDto,
   SubmitInstrumentRequestDto,
 } from '@sigoa/shared';
@@ -44,7 +45,7 @@ export class InstrumentController {
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
   private readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
-  protected readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
+  private readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
   protected readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
 
   constructor(deps: InstrumentControllerDependencies) {
@@ -195,6 +196,23 @@ export class InstrumentController {
       const response = await this.submitInstrumentUseCase.execute({
         actorId,
         instrumentId: params.id,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  observeInstrument: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<ObserveInstrumentRequestDto, InstrumentParamsDto>(res);
+
+      const response = await this.observeInstrumentUseCase.execute({
+        actorId,
+        instrumentId: params.id,
+        comment: body.comment,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);

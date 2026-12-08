@@ -4,6 +4,7 @@ import {
   defineIndicatorsRequestSchema,
   instrumentParamsSchema,
   listInstrumentsQuerySchema,
+  observeInstrumentRequestSchema,
   saveInstrumentCriteriaRequestSchema,
   submitInstrumentRequestSchema,
 } from '@sigoa/shared';
@@ -106,6 +107,18 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: submitInstrumentRequestSchema,
     }),
     deps.controller.submitInstrument,
+  );
+
+  // POST /instruments/:id/observe (HU-057, T-057-07, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/observe',
+    deps.authenticate,
+    deps.requirePermission('instrumento.observar', 'GLOBAL'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: observeInstrumentRequestSchema,
+    }),
+    deps.controller.observeInstrument,
   );
 
   return router;
