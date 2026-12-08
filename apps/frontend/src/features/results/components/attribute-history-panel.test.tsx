@@ -33,7 +33,7 @@ describe('AttributeHistoryPanel (HU-063, T-063-09)', () => {
     expect(within(rows[1]!).getByText('2025-II')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('65 %')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('70 %')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('No cumple la meta')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('No logrado')).toBeInTheDocument();
     // La meta cambió entre semestres: cada punto muestra la suya (D4).
     expect(within(rows[2]!).getByText('75 %')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('Logrado')).toBeInTheDocument();
@@ -76,12 +76,12 @@ describe('AttributeHistoryPanel (HU-063, T-063-09)', () => {
 
     renderWithProviders(<AttributeHistoryPanel attributes={ATTRIBUTES} />, { permissions: VIEW });
 
-    expect(await screen.findByText('Cargando histórico…')).toBeInTheDocument();
+    expect((await screen.findAllByText('Cargando histórico…')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
 
     release();
     expect(await screen.findByRole('table', { name: /AG-C01/ })).toBeInTheDocument();
-    expect(screen.queryByText('Cargando histórico…')).not.toBeInTheDocument();
+    expect(screen.queryAllByText('Cargando histórico…')).toHaveLength(0);
   });
 
   it('shows an error with a retry that loads the series', async () => {

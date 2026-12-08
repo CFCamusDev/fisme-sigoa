@@ -250,7 +250,9 @@ describe('useAttributeHistory (HU-063, T-063-09)', () => {
     server.use(
       http.get('*/results/graduate-attributes/:attributeId/history', () => {
         calls += 1;
-        return HttpResponse.json(buildHistoryResponse());
+        return HttpResponse.json(
+          buildHistoryResponse({ attributeName: `Versión de lectura ${calls}` }),
+        );
       }),
       http.post('*/results/graduate-attributes/recalculate', () =>
         HttpResponse.json(buildResultsResponse({ version: 2 })),
@@ -260,14 +262,17 @@ describe('useAttributeHistory (HU-063, T-063-09)', () => {
       () => ({ query: useAttributeHistory('ag-1'), recalculate: useRecalculateAttributeResults() }),
       { wrapper: wrapperFor(createClient()) },
     );
-    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-    expect(calls).toBe(1);
+    await waitFor(() =>
+      expect(result.current.query.data?.attributeName).toBe('Versión de lectura 1'),
+    );
 
     await act(async () => {
       await result.current.recalculate.mutateAsync({ semester: '2026-I', baseVersion: 1 });
     });
 
-    await waitFor(() => expect(calls).toBe(2));
-    await waitFor(() => expect(result.current.query.isFetching).toBe(false));
+    await waitFor(() =>
+      expect(result.current.query.data?.attributeName).toBe('Versión de lectura 2'),
+    );
+    expect(calls).toBe(2);
   });
 });
