@@ -40,6 +40,10 @@ export {
   useInitiateMeasurement,
   useMarkNotEvaluated,
   useObserveInstrument,
+  usePendingReviewMeasurements,
   useRegisterScores,
+  useReturnMeasurement,
+  useReviewMeasurement,
   useSubmitInstrument,
+  useSubmitMeasurement,
 } from './hooks';

@@ -30,3 +30,13 @@ export { initiateMeasurement, type InitiateMeasurementParams } from './initiate-
 export { getCourseMeasurement, type GetCourseMeasurementParams } from './get-course-measurement';
 export { registerScores, type RegisterScoresParams } from './register-scores';
 export { markNotEvaluated, type MarkNotEvaluatedParams } from './mark-not-evaluated';
+export {
+  listPendingReviewMeasurements,
+  returnMeasurement,
+  reviewMeasurement,
+  submitMeasurement,
+  type ListPendingReviewMeasurementsParams,
+  type ReturnMeasurementParams,
+  type ReviewMeasurementParams,
+  type SubmitMeasurementParams,
+} from './measurement-transitions';
