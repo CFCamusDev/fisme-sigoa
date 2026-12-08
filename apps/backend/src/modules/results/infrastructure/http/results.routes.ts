@@ -1,5 +1,6 @@
 import {
   attributeResultsQuerySchema,
+  attributesBelowTargetQuerySchema,
   recalculateAttributeResultsRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -22,6 +23,15 @@ export function createResultsRouter(deps: ResultsRouterDependencies): Router {
     deps.requirePermission('resultado.ver', 'GLOBAL'),
     validateRequest({ query: attributeResultsQuerySchema }),
     deps.controller.getAttributeResults,
+  );
+
+  // GET /results/graduate-attributes/below-target?semester= (HU-062, T-062-04, RF-062, RS-062, RS-002)
+  router.get(
+    '/below-target',
+    deps.authenticate,
+    deps.requirePermission('resultado.ver', 'GLOBAL'),
+    validateRequest({ query: attributesBelowTargetQuerySchema }),
+    deps.controller.getAttributesBelowTarget,
   );
 
   // POST /results/graduate-attributes/recalculate (HU-061, T-061-10, RF-061, RN-007, RS-002, RS-020)
