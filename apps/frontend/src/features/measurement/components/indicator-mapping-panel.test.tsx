@@ -54,6 +54,7 @@ function createGate() {
 describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
   it('saves the one-to-one mapping', async () => {
     let savedBody: unknown = null;
+    let currentMapping: IndicatorMappingDto = makeMapping();
     const savedMapping: IndicatorMappingDto = makeMapping({
       attributeId: 'attr-1',
       complete: true,
@@ -69,9 +70,10 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
     });
 
     server.use(
-      http.get('*/instruments/inst-1/indicators', () => HttpResponse.json(makeMapping())),
+      http.get('*/instruments/inst-1/indicators', () => HttpResponse.json(currentMapping)),
       http.put('*/instruments/inst-1/indicators', async ({ request }) => {
         savedBody = await request.json();
+        currentMapping = savedMapping;
         return HttpResponse.json({ mapping: savedMapping, changed: true });
       }),
     );
@@ -96,6 +98,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
 
   it('shows the maximum score of each indicator', async () => {
     let savedBody: unknown = null;
+    let currentMapping: IndicatorMappingDto = makeMapping();
     const savedMapping: IndicatorMappingDto = makeMapping({
       attributeId: 'attr-1',
       complete: true,
@@ -129,9 +132,10 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
     });
 
     server.use(
-      http.get('*/instruments/inst-1/indicators', () => HttpResponse.json(makeMapping())),
+      http.get('*/instruments/inst-1/indicators', () => HttpResponse.json(currentMapping)),
       http.put('*/instruments/inst-1/indicators', async ({ request }) => {
         savedBody = await request.json();
+        currentMapping = savedMapping;
         return HttpResponse.json({ mapping: savedMapping, changed: true });
       }),
     );
@@ -289,7 +293,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
     expect(screen.queryByRole('button', { name: 'Guardar mapeo' })).not.toBeInTheDocument();
   });
 
-  it('shows the empty-criteria message', () => {
+  it('shows the empty-criteria message', async () => {
     renderWithProviders(
       <IndicatorMappingPanel
         instrument={makeInstrument(0)}
@@ -299,7 +303,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
     );
 
     expect(
-      screen.getByText('Define y guarda los criterios antes de mapear indicadores.'),
+      await screen.findByText('Define y guarda los criterios antes de mapear indicadores.'),
     ).toBeInTheDocument();
   });
 
@@ -336,7 +340,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
       />,
     );
 
-    expect(screen.getByText('Cargando mapeo de indicadores…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando mapeo de indicadores…')).toBeInTheDocument();
     gate.release();
 
     const retryButton = await screen.findByRole('button', { name: 'Reintentar' });
