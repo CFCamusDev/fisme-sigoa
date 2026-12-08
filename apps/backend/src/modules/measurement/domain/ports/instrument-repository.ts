@@ -16,6 +16,13 @@ export interface UpdateInstrumentMaxScoreInput {
   readonly updatedBy: string;
 }
 
+export interface TransitionInstrumentStatusInput {
+  readonly id: string;
+  readonly from: InstrumentStatus;
+  readonly to: InstrumentStatus;
+  readonly updatedBy: string;
+}
+
 export interface InstrumentSummaryRecord {
   readonly id: string;
   readonly type: InstrumentType;
@@ -45,4 +52,10 @@ export interface InstrumentRepository {
   listExamples(input: { page: number; pageSize: number }): Promise<PaginatedInstrumentSummaries>;
   create(input: CreateInstrumentInput): Promise<Instrument>;
   updateMaxScore(input: UpdateInstrumentMaxScoreInput): Promise<Instrument | null>;
+  transitionStatus(input: TransitionInstrumentStatusInput): Promise<Instrument | null>;
+  listApprovedSiblings(input: {
+    courseOfferingId: string;
+    title: string;
+    excludeId: string;
+  }): Promise<readonly Instrument[]>;
 }
