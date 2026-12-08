@@ -1,13 +1,18 @@
 import type {
   CourseMeasurement,
   CourseMeasurementStatus,
+  CriterionScore,
   NotEvaluatedReason,
   PrismaClient,
   StudentRecord,
   StudentRecordStatus,
 } from '../../shared/prisma/generated/client.js';
 import { createCourseOfferingFixture } from './course-offerings.js';
-import { createInstrumentFixture } from './instruments.js';
+import {
+  createCriterionLevelFixture,
+  createInstrumentCriterionFixture,
+  createInstrumentFixture,
+} from './instruments.js';
 import { createStudentFixture } from './students.js';
 
 export interface CourseMeasurementFixtureOptions {
@@ -27,6 +32,13 @@ export interface StudentRecordFixtureOptions {
   readonly notEvaluatedDetail?: string | null;
   readonly teacherComment?: string | null;
   readonly actorId?: string;
+}
+
+export interface CriterionScoreFixtureOptions {
+  readonly recordId?: string;
+  readonly criterionId?: string;
+  readonly levelId?: string;
+  readonly score?: number;
 }
 
 /**
@@ -60,6 +72,43 @@ export async function createCourseMeasurementFixture(
 }
 
 /**
+ * Crea un `CriterionScore` en BD reutilizando registro, criterio y nivel ficticios.
+ */
+export async function createCriterionScoreFixture(
+  prisma: PrismaClient,
+  options: CriterionScoreFixtureOptions = {},
+): Promise<CriterionScore> {
+  const recordId = options.recordId ?? (await createStudentRecordFixture(prisma)).id;
+  let criterionId = options.criterionId;
+  let levelId = options.levelId;
+  let score = options.score;
+
+  if (!levelId) {
+    const resolvedCriterionId = criterionId ?? (await createInstrumentCriterionFixture(prisma)).id;
+    const level = await createCriterionLevelFixture(prisma, {
+      criterionId: resolvedCriterionId,
+      score: score ?? 14,
+    });
+    criterionId = resolvedCriterionId;
+    levelId = level.id;
+    score = score ?? level.score;
+  } else {
+    const level = await prisma.criterionLevel.findUniqueOrThrow({ where: { id: levelId } });
+    criterionId = criterionId ?? level.criterionId;
+    score = score ?? level.score;
+  }
+
+  return prisma.criterionScore.create({
+    data: {
+      recordId,
+      criterionId,
+      levelId,
+      score,
+    },
+  });
+}
+
+/**
  * Crea un `StudentRecord` en BD reutilizando medición y estudiante ficticios.
  */
 export async function createStudentRecordFixture(
@@ -80,6 +129,43 @@ export async function createStudentRecordFixture(
       teacherComment: options.teacherComment ?? null,
       createdBy: options.actorId ?? 'SEED',
       updatedBy: null,
+    },
+  });
+}
+
+/**
+ * Crea un `CriterionScore` en BD reutilizando registro, criterio y nivel ficticios.
+ */
+export async function createCriterionScoreFixture(
+  prisma: PrismaClient,
+  options: CriterionScoreFixtureOptions = {},
+): Promise<CriterionScore> {
+  const recordId = options.recordId ?? (await createStudentRecordFixture(prisma)).id;
+  let criterionId = options.criterionId;
+  let levelId = options.levelId;
+  let score = options.score;
+
+  if (!levelId) {
+    const resolvedCriterionId = criterionId ?? (await createInstrumentCriterionFixture(prisma)).id;
+    const level = await createCriterionLevelFixture(prisma, {
+      criterionId: resolvedCriterionId,
+      score: score ?? 14,
+    });
+    criterionId = resolvedCriterionId;
+    levelId = level.id;
+    score = score ?? level.score;
+  } else {
+    const level = await prisma.criterionLevel.findUniqueOrThrow({ where: { id: levelId } });
+    criterionId = criterionId ?? level.criterionId;
+    score = score ?? level.score;
+  }
+
+  return prisma.criterionScore.create({
+    data: {
+      recordId,
+      criterionId,
+      levelId,
+      score,
     },
   });
 }
