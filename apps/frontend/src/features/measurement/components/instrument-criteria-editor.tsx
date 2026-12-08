@@ -258,7 +258,7 @@ export function InstrumentCriteriaEditor({
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
       {mixedScales ? (
-        <Alert variant="destructive">
+        <Alert variant="danger">
           <AlertDescription>
             Este instrumento tiene escalas distintas por criterio y se muestra en modo solo lectura.
           </AlertDescription>
@@ -266,7 +266,7 @@ export function InstrumentCriteriaEditor({
       ) : null}
 
       {displayError ? (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="danger" role="alert">
           <AlertDescription>{displayError}</AlertDescription>
         </Alert>
       ) : null}

@@ -86,7 +86,7 @@ export function CreateInstrumentDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           {errorMessage ? (
-            <Alert variant="destructive" role="alert">
+            <Alert variant="danger" role="alert">
               <AlertDescription>{errorMessage}</AlertDescription>
             </Alert>
           ) : null}
