@@ -62,10 +62,12 @@ import {
   createEnrollmentModule,
 } from './modules/academic/index.js';
 import {
+  createCourseMeasurementModule,
   createInstrumentModule,
   createMeasurementModule,
   PrismaCourseOfferingOwnershipResolver,
   createPlanAssessmentModule,
+  type MeasurementThresholdReader,
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
 import {
@@ -544,4 +546,34 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       permissionChecker: authorizationServices.authorizer,
     }),
   );
+
+  const measurementThresholdReader: MeasurementThresholdReader = {
+    async resolve(semesterCode) {
+      try {
+        return await parameterResolver.resolve('UMBRAL_LOGRADO', semesterCode);
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudo resolver el umbral de logro vigente.',
+        );
+      }
+    },
+  };
+
+  const courseMeasurementModule = createCourseMeasurementModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    thresholdReader: measurementThresholdReader,
+  });
+
+  app.use('/course-offerings', courseMeasurementModule.courseOfferingMeasurements);
+  app.use('/measurements', courseMeasurementModule.measurementRecords);
 }
