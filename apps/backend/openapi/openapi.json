@@ -19634,6 +19634,118 @@
         }
       }
     },
+    "/results/graduate-attributes/{attributeId}/history": {
+      "get": {
+        "tags": ["Resultados"],
+        "summary": "Consultar el histórico de resultados de un Atributo del Graduado",
+        "description": "Devuelve la serie por semestre (versión vigente de cada uno, en orden cronológico, máximo 40 semestres) del logro del AG con la meta de su snapshot como referencia. Une las versiones de catálogo por el código del AG. Es de solo lectura: no calcula, no persiste ni audita (HU-063, T-063-04, CA1, RF-063).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attributeId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del Atributo del Graduado.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Serie del AG por semestre.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributeHistoryResponse"
+                },
+                "example": {
+                  "attributeId": "ag-1",
+                  "attributeCode": "AG-C01",
+                  "attributeName": "Análisis de problemas",
+                  "points": [
+                    {
+                      "semesterCode": "2025-II",
+                      "version": 1,
+                      "directAchievement": 80,
+                      "indirectAchievement": 60,
+                      "combinedAchievement": 74,
+                      "target": 70,
+                      "meetsTarget": true,
+                      "incomplete": false
+                    },
+                    {
+                      "semesterCode": "2026-I",
+                      "version": 2,
+                      "directAchievement": null,
+                      "indirectAchievement": null,
+                      "combinedAchievement": 65,
+                      "target": 70,
+                      "meetsTarget": false,
+                      "incomplete": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador demasiado largo o parámetros de consulta no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso resultado.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Atributo del Graduado no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/results/graduate-attributes/recalculate": {
       "post": {
         "tags": ["Resultados"],
@@ -26430,6 +26542,61 @@
         "required": ["comment"],
         "properties": {
           "comment": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      },
+      "AttributeHistoryResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attributeId", "attributeCode", "attributeName", "points"],
+        "properties": {
+          "attributeId": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "attributeCode": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "attributeName": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "points": {
+            "type": "array",
+            "maxItems": 40,
+            "description": "En orden cronológico ascendente; vacío si el AG aún no tiene resultados.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "semesterCode",
+                "version",
+                "directAchievement",
+                "indirectAchievement",
+                "combinedAchievement",
+                "target",
+                "meetsTarget",
+                "incomplete"
+              ],
+              "properties": {
+                "semesterCode": { "type": "string", "pattern": "^\\d{4}-(I|II)$" },
+                "version": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+                "directAchievement": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "indirectAchievement": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "combinedAchievement": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "meetsTarget": { "type": "boolean" },
+                "incomplete": { "type": "boolean" }
+              }
+            }
+          }
         }
       },
       "AttributesBelowTargetResponse": {
