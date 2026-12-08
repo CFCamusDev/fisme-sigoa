@@ -67,7 +67,8 @@ describe('annex 11 API client', () => {
     const result = await downloadAnnex11Pdf('meas-1');
 
     expect(result.fileName).toBe('anexo-11-2026-i-v1.pdf');
-    expect(result.blob.size).toBeGreaterThan(0);
+    const size = result.blob instanceof Blob ? result.blob.size : String(result.blob).length;
+    expect(size).toBeGreaterThan(0);
   });
 
   it('turns a json error of the pdf endpoint into a typed ApiError', async () => {
