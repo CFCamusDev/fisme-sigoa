@@ -65,12 +65,12 @@ describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)'
       actorId: 'teacher-1',
     });
 
-    const locked = await unitOfWork.runInTransaction(async () => {
+    const locked = await unitOfWork.run(async () => {
       return repository.findByIdForUpdate(measurement.id);
     });
     expect(locked).toEqual(measurement);
 
-    const missing = await unitOfWork.runInTransaction(async () => {
+    const missing = await unitOfWork.run(async () => {
       return repository.findByIdForUpdate('non-existent-id');
     });
     expect(missing).toBeNull();
