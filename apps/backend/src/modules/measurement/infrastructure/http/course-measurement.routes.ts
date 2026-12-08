@@ -8,6 +8,7 @@ import {
   registerScoresParamsSchema,
   registerScoresRequestSchema,
   returnMeasurementRequestSchema,
+  reviewMeasurementRequestSchema,
   submitMeasurementRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -105,6 +106,18 @@ export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDepen
       body: returnMeasurementRequestSchema,
     }),
     deps.controller.returnMeasurement,
+  );
+
+  // POST /measurements/:id/review (HU-059, T-059-08, RF-059, RS-002, RS-020, RS-054, RNF-008, RNF-009)
+  router.post(
+    '/:id/review',
+    deps.authenticate,
+    deps.requirePermission('medicion.revisar', 'GLOBAL'),
+    validateRequest({
+      params: measurementTransitionParamsSchema,
+      body: reviewMeasurementRequestSchema,
+    }),
+    deps.controller.reviewMeasurement,
   );
 
   return router;

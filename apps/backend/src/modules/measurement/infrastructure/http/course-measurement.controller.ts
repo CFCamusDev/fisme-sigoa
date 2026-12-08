@@ -37,7 +37,7 @@ export class CourseMeasurementController {
   readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
   private readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
   private readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
-  readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
+  private readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
 
   constructor(deps: CourseMeasurementControllerDependencies) {
     this.initiateMeasurementUseCase = deps.initiateMeasurementUseCase;
@@ -161,6 +161,23 @@ export class CourseMeasurementController {
       const result = await this.returnMeasurementUseCase.execute({
         measurementId: params.id,
         observations: body.observations,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reviewMeasurement: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, MeasurementTransitionParamsDto>(res);
+
+      const result = await this.reviewMeasurementUseCase.execute({
+        measurementId: params.id,
         actorId,
         ip: req.ip ?? null,
       });
