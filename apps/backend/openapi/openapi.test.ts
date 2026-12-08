@@ -8,6 +8,7 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  attributesBelowTargetResponseSchema,
   recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
   openPlanAssessmentRequestSchema,
@@ -4114,6 +4115,22 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         'null',
       ]);
       expect(schema.properties.general.properties.teacherName.type).toEqual(['string', 'null']);
+    });
+  });
+
+  describe('AG bajo la meta (HU-062, T-062-05)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/results/graduate-attributes/below-target']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        attributesBelowTargetResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 

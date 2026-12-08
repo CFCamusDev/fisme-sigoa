@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useRouter } from '@tanstack/react-router';
 import { RefreshCw, BarChart3 } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { EmptyState } from '@/components/common/empty-state';
@@ -21,8 +22,14 @@ import {
 import { useSemesters } from '@/features/parameters';
 import { ApiError } from '@/lib/api-error';
 import { formatDateTime } from '@/lib/date';
-import { useAttributeResults, useRecalculateAttributeResults } from '../hooks';
+import {
+  useAttributeResults,
+  useAttributesBelowTarget,
+  useRecalculateAttributeResults,
+} from '../hooks';
 import { AttributeResultParameters } from './attribute-result-parameters';
+import { BelowTargetAlert } from './below-target-alert';
+import { buildImprovementActionPath } from './improvement-action-path';
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
@@ -61,8 +68,11 @@ export function AttributeResultsPage() {
     semesters.find((semester) => semester.id === selectedSemesterId) ?? semesters[0];
   const resultsQuery = useAttributeResults(activeSemester?.code);
   const recalculate = useRecalculateAttributeResults();
+  const router = useRouter();
 
   const data = resultsQuery.data;
+  // La consulta de AG bajo la meta solo lee lo guardado: espera a que la principal lo persista.
+  const belowTargetQuery = useAttributesBelowTarget(activeSemester?.code, (data?.version ?? 0) > 0);
   const pending = Math.max(
     0,
     ...(data?.results.map((row) => row.parametersSnapshot.pendingMeasurements) ?? []),
@@ -167,6 +177,40 @@ export function AttributeResultsPage() {
                       : `${pending} mediciones revisadas aún no tienen el Anexo 11 generado y no aportan al logro directo.`}
                   </AlertDescription>
                 </Alert>
+              )}
+              {belowTargetQuery.isError ? (
+                <Alert variant="warning">
+                  <AlertDescription>
+                    No se pudo verificar qué AG no cumplen la meta.{' '}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        void belowTargetQuery.refetch();
+                      }}
+                    >
+                      Reintentar
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : belowTargetQuery.data ? (
+                <BelowTargetAlert
+                  items={belowTargetQuery.data.items}
+                  onCreateAction={(item) => {
+                    router.history.push(
+                      buildImprovementActionPath({
+                        attributeResultId: item.attributeResultId,
+                        attributeId: item.attributeId,
+                        semester: data.semesterCode,
+                      }),
+                    );
+                  }}
+                />
+              ) : (
+                <p className="text-small text-muted-foreground" role="status">
+                  Verificando metas…
+                </p>
               )}
               <div className="rounded-lg border border-border bg-card text-card-foreground">
                 <Table>

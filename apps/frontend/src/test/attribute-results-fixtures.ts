@@ -1,4 +1,8 @@
-import type { AttributeResultsResponseDto } from '@sigoa/shared';
+import type {
+  AttributeBelowTargetDto,
+  AttributeResultsResponseDto,
+  AttributesBelowTargetResponseDto,
+} from '@sigoa/shared';
 
 export function buildResultsResponse(
   overrides: Partial<AttributeResultsResponseDto> = {},
@@ -37,6 +41,34 @@ export function buildResultsResponse(
         },
       },
     ],
+    ...overrides,
+  };
+}
+
+export function buildBelowTargetResponse(
+  overrides: Partial<AttributesBelowTargetResponseDto> = {},
+): AttributesBelowTargetResponseDto {
+  return {
+    semesterCode: '2026-I',
+    version: 1,
+    closed: false,
+    items: [],
+    ...overrides,
+  };
+}
+
+export function buildBelowTargetItem(
+  overrides: Partial<AttributeBelowTargetDto> = {},
+): AttributeBelowTargetDto {
+  return {
+    attributeResultId: 'result-1',
+    attributeId: 'ag-1',
+    attributeCode: 'AG-C01',
+    attributeName: 'Análisis de problemas',
+    combinedAchievement: 65,
+    target: 70,
+    shortfall: 5,
+    incomplete: false,
     ...overrides,
   };
 }

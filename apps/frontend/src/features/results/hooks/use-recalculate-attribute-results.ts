@@ -20,11 +20,18 @@ export function useRecalculateAttributeResults(): UseMutationResult<
     onSuccess: (data, variables) => {
       // La respuesta ya es el estado final del semestre: no hace falta releerlo.
       queryClient.setQueryData(resultsKeys.bySemester(variables.semester), data);
+      // La alerta de AG bajo la meta depende de la versión nueva (HU-062).
+      void queryClient.invalidateQueries({
+        queryKey: resultsKeys.belowTarget(variables.semester),
+      });
     },
     onError: (error, variables) => {
       if (error.status === 409 || error.status === 404) {
         void queryClient.invalidateQueries({
           queryKey: resultsKeys.bySemester(variables.semester),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: resultsKeys.belowTarget(variables.semester),
         });
       }
     },

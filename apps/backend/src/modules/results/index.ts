@@ -3,6 +3,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { AttributeResultsCalculator } from './application/attribute-results-calculator.js';
 import { CalculateAttributeResultsUseCase } from './application/calculate-attribute-results.js';
+import { ListAttributesBelowTargetUseCase } from './application/list-attributes-below-target.js';
 import { RecalculateAttributeResultsUseCase } from './application/recalculate-attribute-results.js';
 import type { ResultsParametersReader } from './domain/ports/results-parameters-reader.js';
 import type { ResultsPermissionChecker } from './domain/ports/results-permission-checker.js';
@@ -23,6 +24,7 @@ export interface ResultsModuleDependencies {
 export interface ResultsModule {
   readonly calculateAttributeResults: CalculateAttributeResultsUseCase;
   readonly recalculateAttributeResults: RecalculateAttributeResultsUseCase;
+  readonly listAttributesBelowTarget: ListAttributesBelowTargetUseCase;
 }
 
 /**
@@ -50,6 +52,11 @@ export function createResultsModule(deps: ResultsModuleDependencies): ResultsMod
   return {
     calculateAttributeResults: new CalculateAttributeResultsUseCase(common),
     recalculateAttributeResults: new RecalculateAttributeResultsUseCase(common),
+    listAttributesBelowTarget: new ListAttributesBelowTargetUseCase({
+      permissionChecker: deps.permissionChecker,
+      semesterReader,
+      repository,
+    }),
   };
 }
 
@@ -57,13 +64,22 @@ export type {
   AttributeResultDto,
   AttributeResultsDto,
 } from './application/attribute-results-dto.js';
+export type {
+  AttributeBelowTargetDto,
+  AttributesBelowTargetDto,
+} from './application/attributes-below-target-dto.js';
 export type { CalculateAttributeResultsCommand } from './application/calculate-attribute-results.types.js';
+export type { ListAttributesBelowTargetCommand } from './application/list-attributes-below-target.types.js';
 export type { RecalculateAttributeResultsCommand } from './application/recalculate-attribute-results.types.js';
 export type { ResultsParametersReader } from './domain/ports/results-parameters-reader.js';
 export type {
   ResultsPermission,
   ResultsPermissionChecker,
 } from './domain/ports/results-permission-checker.js';
-export { CalculateAttributeResultsUseCase, RecalculateAttributeResultsUseCase };
+export {
+  CalculateAttributeResultsUseCase,
+  ListAttributesBelowTargetUseCase,
+  RecalculateAttributeResultsUseCase,
+};
 export { ResultsController } from './infrastructure/http/results.controller.js';
 export { createResultsRouter } from './infrastructure/http/results.routes.js';

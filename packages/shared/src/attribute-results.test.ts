@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attributesBelowTargetQuerySchema,
+  attributesBelowTargetResponseSchema,
   attributeResultsQuerySchema,
   attributeResultsResponseSchema,
+  improvementActionPrefillSearchSchema,
   recalculateAttributeResultsRequestSchema,
 } from './attribute-results.js';
 
@@ -111,6 +114,75 @@ describe('attribute results contracts (HU-061, T-061-08)', () => {
         ...response,
         results: Array.from({ length: 51 }, () => row),
       }).success,
+    ).toBe(false);
+  });
+});
+
+const belowTargetItem = {
+  attributeResultId: 'row-1',
+  attributeId: 'ag-1',
+  attributeCode: 'AG-C01',
+  attributeName: 'Atributo 1',
+  combinedAchievement: 65,
+  target: 70,
+  shortfall: 5,
+  incomplete: false,
+};
+
+describe('attributes below target schemas (HU-062)', () => {
+  it('accepts a valid query and rejects unknown, missing or malformed semesters', () => {
+    expect(attributesBelowTargetQuerySchema.safeParse({ semester: '2026-I' }).success).toBe(true);
+    expect(attributesBelowTargetQuerySchema.safeParse({}).success).toBe(false);
+    expect(attributesBelowTargetQuerySchema.safeParse({ semester: '2026' }).success).toBe(false);
+    expect(
+      attributesBelowTargetQuerySchema.safeParse({ semester: '2026-I', page: 1 }).success,
+    ).toBe(false);
+  });
+
+  it('accepts a response with items and an empty one with version 0', () => {
+    const base = { semesterCode: '2026-I', version: 1, closed: false };
+    expect(
+      attributesBelowTargetResponseSchema.safeParse({ ...base, items: [belowTargetItem] }).success,
+    ).toBe(true);
+    expect(
+      attributesBelowTargetResponseSchema.safeParse({ ...base, version: 0, items: [] }).success,
+    ).toBe(true);
+  });
+
+  it('rejects out of range values, unknown fields and too many items', () => {
+    const base = { semesterCode: '2026-I', version: 1, closed: false };
+    expect(
+      attributesBelowTargetResponseSchema.safeParse({
+        ...base,
+        items: [{ ...belowTargetItem, shortfall: 101 }],
+      }).success,
+    ).toBe(false);
+    expect(
+      attributesBelowTargetResponseSchema.safeParse({
+        ...base,
+        items: [{ ...belowTargetItem, extra: true }],
+      }).success,
+    ).toBe(false);
+    expect(
+      attributesBelowTargetResponseSchema.safeParse({
+        ...base,
+        items: Array.from({ length: 51 }, () => belowTargetItem),
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts the prefill search of an improvement action', () => {
+    const search = { attributeResultId: 'row-1', attributeId: 'ag-1', semester: '2026-I' };
+    expect(improvementActionPrefillSearchSchema.safeParse(search).success).toBe(true);
+    expect(
+      improvementActionPrefillSearchSchema.safeParse({ ...search, semester: 'x' }).success,
+    ).toBe(false);
+    expect(improvementActionPrefillSearchSchema.safeParse({ ...search, extra: 1 }).success).toBe(
+      false,
+    );
+    expect(
+      improvementActionPrefillSearchSchema.safeParse({ attributeId: 'ag-1', semester: '2026-I' })
+        .success,
     ).toBe(false);
   });
 });
