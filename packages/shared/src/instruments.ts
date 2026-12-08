@@ -11,6 +11,9 @@ export const INSTRUMENT_LEVEL_LABEL_MAX_LENGTH = 60;
 export const INSTRUMENT_LEVEL_DESCRIPTOR_MAX_LENGTH = 500;
 export const INSTRUMENT_MIN_SCORE = 0;
 export const INSTRUMENT_MAX_SCORE = 100;
+export const INSTRUMENT_LIST_DEFAULT_PAGE = 1;
+export const INSTRUMENT_LIST_DEFAULT_PAGE_SIZE = 20;
+export const INSTRUMENT_LIST_MAX_PAGE_SIZE = 50;
 
 function hasControlCharacters(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -196,3 +199,75 @@ export const saveInstrumentCriteriaResponseSchema = z
 export type SaveInstrumentCriteriaResponseDto = z.infer<
   typeof saveInstrumentCriteriaResponseSchema
 >;
+
+export const listInstrumentsQuerySchema = z
+  .object({
+    courseOfferingId: idSchema('del curso del semestre').optional(),
+    examples: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    page: z.coerce
+      .number({ message: 'La página debe ser un número entero' })
+      .int('La página debe ser un número entero')
+      .min(1, 'La página mínima es 1')
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE),
+    pageSize: z.coerce
+      .number({ message: 'El tamaño de página debe ser un número entero' })
+      .int('El tamaño de página debe ser un número entero')
+      .min(1, 'El tamaño de página mínimo es 1')
+      .max(
+        INSTRUMENT_LIST_MAX_PAGE_SIZE,
+        `El tamaño de página máximo es ${INSTRUMENT_LIST_MAX_PAGE_SIZE}`,
+      )
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE_SIZE),
+  })
+  .strict()
+  .refine(
+    (value) => {
+      const hasCourse = value.courseOfferingId !== undefined;
+      const hasExamples = value.examples === true;
+      return hasCourse !== hasExamples;
+    },
+    {
+      message: 'Debes indicar exactamente uno de courseOfferingId o examples=true.',
+    },
+  );
+export type ListInstrumentsQueryDto = z.infer<typeof listInstrumentsQuerySchema>;
+
+export const instrumentSummaryDtoSchema = z
+  .object({
+    id: z.string(),
+    type: instrumentTypeSchema,
+    title: z.string(),
+    version: z.number().int().min(1),
+    status: instrumentStatusSchema,
+    maxScore: z.number().int().min(0),
+    exampleCode: z.string().nullable(),
+    criteriaCount: z.number().int().min(0),
+    updatedAt: z.string(),
+  })
+  .strict();
+export type InstrumentSummaryDto = z.infer<typeof instrumentSummaryDtoSchema>;
+
+export const instrumentCourseOfferingSummarySchema = z
+  .object({
+    id: z.string(),
+    courseName: z.string(),
+    semesterCode: z.string(),
+  })
+  .strict();
+export type InstrumentCourseOfferingSummaryDto = z.infer<
+  typeof instrumentCourseOfferingSummarySchema
+>;
+
+export const listInstrumentsResponseSchema = z
+  .object({
+    courseOffering: instrumentCourseOfferingSummarySchema.nullable(),
+    items: z.array(instrumentSummaryDtoSchema),
+    total: z.number().int().min(0),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+  })
+  .strict();
+export type ListInstrumentsResponseDto = z.infer<typeof listInstrumentsResponseSchema>;

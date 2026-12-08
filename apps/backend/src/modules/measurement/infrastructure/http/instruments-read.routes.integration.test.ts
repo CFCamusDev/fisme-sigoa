@@ -1,4 +1,4 @@
-import { instrumentDtoSchema } from '@sigoa/shared';
+import { instrumentDtoSchema, listInstrumentsResponseSchema } from '@sigoa/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../../../app.js';
@@ -137,6 +137,89 @@ describe('GET /instruments (PostgreSQL real, HU-055, INC-4)', () => {
         .set('Authorization', president.authHeader);
 
       expect(response.status).toBe(404);
+    });
+  });
+
+  describe('GET /instruments (INC-5)', () => {
+    it('returns an empty list for a course without instruments', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+
+      const response = await request(app)
+        .get(`/instruments?courseOfferingId=${offering.courseOfferingId}`)
+        .set('Authorization', teacher.authHeader);
+
+      expect(response.status).toBe(200);
+      const parsed = listInstrumentsResponseSchema.parse(response.body);
+      expect(parsed.courseOffering?.id).toBe(offering.courseOfferingId);
+      expect(parsed.items).toEqual([]);
+      expect(parsed.total).toBe(0);
+    });
+
+    it('returns 400 for pageSize above 50', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+
+      const response = await request(app)
+        .get('/instruments?examples=true&pageSize=51')
+        .set('Authorization', teacher.authHeader);
+
+      expect(response.status).toBe(400);
+    });
+
+    it('returns 400 for unknown query fields', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+
+      const response = await request(app)
+        .get('/instruments?examples=true&unexpected=1')
+        .set('Authorization', teacher.authHeader);
+
+      expect(response.status).toBe(400);
+    });
+
+    it('returns 403 without instrumento.ver', async () => {
+      const noRoleActor = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: [],
+      });
+
+      const response = await request(app)
+        .get('/instruments?examples=true')
+        .set('Authorization', noRoleActor.authHeader);
+
+      expect(response.status).toBe(403);
+    });
+
+    it("returns 403 for another teacher's course", async () => {
+      const owner = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const other = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
+
+      const response = await request(app)
+        .get(`/instruments?courseOfferingId=${offering.courseOfferingId}`)
+        .set('Authorization', other.authHeader);
+
+      expect(response.status).toBe(403);
     });
   });
 });

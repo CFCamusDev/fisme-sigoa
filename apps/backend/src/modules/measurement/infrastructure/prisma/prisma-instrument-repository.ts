@@ -1,10 +1,18 @@
-import type { Instrument as PrismaInstrumentRow } from '../../../../shared/prisma/generated/client.js';
+import type {
+  Instrument as PrismaInstrumentRow,
+  Prisma,
+} from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
-import type { Instrument } from '../../domain/entities/instrument.js';
+import type {
+  Instrument,
+  InstrumentStatus,
+  InstrumentType,
+} from '../../domain/entities/instrument.js';
 import { InstrumentAlreadyExistsError } from '../../domain/errors/instrument-errors.js';
 import type {
   CreateInstrumentInput,
   InstrumentRepository,
+  PaginatedInstrumentSummaries,
   UpdateInstrumentMaxScoreInput,
 } from '../../domain/ports/instrument-repository.js';
 import { mapPrismaInstrumentRowToDomain } from './prisma-instrument-mapper.js';
@@ -66,6 +74,68 @@ export class PrismaInstrumentRepository implements InstrumentRepository {
     });
 
     return result._max.version ?? 0;
+  }
+
+  async listByCourseOffering(input: {
+    courseOfferingId: string;
+    page: number;
+    pageSize: number;
+  }): Promise<PaginatedInstrumentSummaries> {
+    return this.listPaginated(
+      { courseOfferingId: input.courseOfferingId },
+      input.page,
+      input.pageSize,
+    );
+  }
+
+  async listExamples(input: {
+    page: number;
+    pageSize: number;
+  }): Promise<PaginatedInstrumentSummaries> {
+    return this.listPaginated(
+      { courseOfferingId: null, exampleCode: { not: null } },
+      input.page,
+      input.pageSize,
+    );
+  }
+
+  private async listPaginated(
+    where: Prisma.InstrumentWhereInput,
+    page: number,
+    pageSize: number,
+  ): Promise<PaginatedInstrumentSummaries> {
+    const db = this.dbProvider.get();
+    const skip = (page - 1) * pageSize;
+
+    const [rows, total] = await Promise.all([
+      db.instrument.findMany({
+        where,
+        orderBy: [{ title: 'asc' }, { version: 'desc' }],
+        skip,
+        take: pageSize,
+        include: {
+          _count: {
+            select: { criteria: true },
+          },
+        },
+      }),
+      db.instrument.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        type: row.type as InstrumentType,
+        title: row.title,
+        version: row.version,
+        status: row.status as InstrumentStatus,
+        maxScore: row.maxScore,
+        exampleCode: row.exampleCode ?? null,
+        criteriaCount: row._count.criteria,
+        updatedAt: row.updatedAt,
+      })),
+      total,
+    };
   }
 
   async create(input: CreateInstrumentInput): Promise<Instrument> {

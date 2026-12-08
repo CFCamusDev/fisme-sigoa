@@ -7,6 +7,7 @@ import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessm
 import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
 import { GetInstrumentUseCase } from './application/get-instrument.js';
+import { ListInstrumentsUseCase } from './application/list-instruments.js';
 import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
@@ -254,11 +255,18 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     permissionChecker: deps.permissionChecker,
   });
 
+  const listInstrumentsUseCase = new ListInstrumentsUseCase({
+    instrumentRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
   const controller = new InstrumentController({
     createInstrumentUseCase,
     saveInstrumentCriteriaUseCase,
     copyInstrumentUseCase,
     getInstrumentUseCase,
+    listInstrumentsUseCase,
   });
 
   return createInstrumentRouter({

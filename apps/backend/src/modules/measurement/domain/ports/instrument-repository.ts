@@ -1,4 +1,4 @@
-import type { Instrument, InstrumentType } from '../entities/instrument.js';
+import type { Instrument, InstrumentStatus, InstrumentType } from '../entities/instrument.js';
 
 export interface CreateInstrumentInput {
   readonly courseOfferingId: string;
@@ -16,10 +16,33 @@ export interface UpdateInstrumentMaxScoreInput {
   readonly updatedBy: string;
 }
 
+export interface InstrumentSummaryRecord {
+  readonly id: string;
+  readonly type: InstrumentType;
+  readonly title: string;
+  readonly version: number;
+  readonly status: InstrumentStatus;
+  readonly maxScore: number;
+  readonly exampleCode: string | null;
+  readonly criteriaCount: number;
+  readonly updatedAt: Date;
+}
+
+export interface PaginatedInstrumentSummaries {
+  readonly items: readonly InstrumentSummaryRecord[];
+  readonly total: number;
+}
+
 export interface InstrumentRepository {
   findById(id: string): Promise<Instrument | null>;
   findByIdForUpdate(id: string): Promise<Instrument | null>;
   findMaxVersion(input: { courseOfferingId: string; title: string }): Promise<number>;
+  listByCourseOffering(input: {
+    courseOfferingId: string;
+    page: number;
+    pageSize: number;
+  }): Promise<PaginatedInstrumentSummaries>;
+  listExamples(input: { page: number; pageSize: number }): Promise<PaginatedInstrumentSummaries>;
   create(input: CreateInstrumentInput): Promise<Instrument>;
   updateMaxScore(input: UpdateInstrumentMaxScoreInput): Promise<Instrument | null>;
 }

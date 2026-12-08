@@ -2,6 +2,7 @@ import {
   copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
   instrumentParamsSchema,
+  listInstrumentsQuerySchema,
   saveInstrumentCriteriaRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -20,6 +21,15 @@ export interface InstrumentRouterDependencies {
 
 export function createInstrumentRouter(deps: InstrumentRouterDependencies): Router {
   const router = Router();
+
+  // GET /instruments (HU-055, INC-5, RF-055, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('instrumento.ver', 'OWN'),
+    validateRequest({ query: listInstrumentsQuerySchema }),
+    deps.controller.listInstruments,
+  );
 
   // GET /instruments/:id (HU-055, INC-4, RF-055, RS-002, RNF-008, RNF-009)
   router.get(

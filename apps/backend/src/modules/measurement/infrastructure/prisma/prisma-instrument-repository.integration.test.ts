@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
-import { createInstrumentFixture } from '../../../../test/factories/instruments.js';
+import {
+  createExampleInstrumentFixture,
+  createInstrumentCriterionFixture,
+  createInstrumentFixture,
+} from '../../../../test/factories/instruments.js';
 import { InstrumentAlreadyExistsError } from '../../domain/errors/instrument-errors.js';
 import { PrismaInstrumentRepository } from './prisma-instrument-repository.js';
 
@@ -216,5 +220,81 @@ describe('PrismaInstrumentRepository (PostgreSQL real, HU-055, T-055-25)', () =>
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it('lists a course ordered by title and version with the criteria count', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    const beta = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Beta',
+      version: 1,
+    });
+    const alphaV1 = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Alpha',
+      version: 1,
+    });
+    const alphaV2 = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Alpha',
+      version: 2,
+    });
+    await createInstrumentCriterionFixture(prisma, { instrumentId: alphaV2.id, order: 1 });
+    await createInstrumentCriterionFixture(prisma, { instrumentId: alphaV2.id, order: 2 });
+
+    const page = await repository.listByCourseOffering({
+      courseOfferingId: offering.courseOfferingId,
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(page.total).toBe(3);
+    expect(page.items.map((item) => ({ id: item.id, criteriaCount: item.criteriaCount }))).toEqual([
+      { id: alphaV2.id, criteriaCount: 2 },
+      { id: alphaV1.id, criteriaCount: 0 },
+      { id: beta.id, criteriaCount: 0 },
+    ]);
+  });
+
+  it('lists only examples', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Instrumento de curso',
+    });
+    const ex = await createExampleInstrumentFixture(prisma, {
+      exampleCode: 'INS-EX-LIST-1',
+      title: 'Ejemplo listado',
+    });
+
+    const page = await repository.listExamples({ page: 1, pageSize: 20 });
+
+    expect(page.items.some((item) => item.id === ex.id)).toBe(true);
+    expect(page.items.every((item) => item.exampleCode !== null)).toBe(true);
+  });
+
+  it('paginates with a bounded page size', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'A',
+    });
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'B',
+    });
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'C',
+    });
+
+    const page2 = await repository.listByCourseOffering({
+      courseOfferingId: offering.courseOfferingId,
+      page: 2,
+      pageSize: 2,
+    });
+
+    expect(page2.total).toBe(3);
+    expect(page2.items.map((item) => item.title)).toEqual(['C']);
   });
 });
