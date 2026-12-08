@@ -1,6 +1,9 @@
 import {
+  attributeHistoryResponseSchema,
   attributeResultsResponseSchema,
   attributesBelowTargetResponseSchema,
+  type AttributeHistoryParamsDto,
+  type AttributeHistoryResponseDto,
   type AttributesBelowTargetQueryDto,
   type AttributesBelowTargetResponseDto,
   type AttributeResultsQueryDto,
@@ -11,6 +14,7 @@ import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { CalculateAttributeResultsUseCase } from '../../application/calculate-attribute-results.js';
+import type { GetAttributeHistoryUseCase } from '../../application/get-attribute-history.js';
 import type { ListAttributesBelowTargetUseCase } from '../../application/list-attributes-below-target.js';
 import type { RecalculateAttributeResultsUseCase } from '../../application/recalculate-attribute-results.js';
 
@@ -18,6 +22,7 @@ export interface ResultsControllerDependencies {
   readonly calculateAttributeResultsUseCase: CalculateAttributeResultsUseCase;
   readonly recalculateAttributeResultsUseCase: RecalculateAttributeResultsUseCase;
   readonly listAttributesBelowTargetUseCase: ListAttributesBelowTargetUseCase;
+  readonly getAttributeHistoryUseCase: GetAttributeHistoryUseCase;
 }
 
 /** Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar. */
@@ -32,10 +37,13 @@ export class ResultsController {
 
   private readonly listAttributesBelowTargetUseCase: ListAttributesBelowTargetUseCase;
 
+  private readonly getAttributeHistoryUseCase: GetAttributeHistoryUseCase;
+
   constructor(deps: ResultsControllerDependencies) {
     this.calculateAttributeResultsUseCase = deps.calculateAttributeResultsUseCase;
     this.recalculateAttributeResultsUseCase = deps.recalculateAttributeResultsUseCase;
     this.listAttributesBelowTargetUseCase = deps.listAttributesBelowTargetUseCase;
+    this.getAttributeHistoryUseCase = deps.getAttributeHistoryUseCase;
   }
 
   getAttributeResults: RequestHandler = async (req, res, next) => {
@@ -88,6 +96,25 @@ export class ResultsController {
       // Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar.
       const body: AttributesBelowTargetResponseDto =
         attributesBelowTargetResponseSchema.parse(result);
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(body);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getAttributeHistory: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, AttributeHistoryParamsDto>(res);
+
+      const result = await this.getAttributeHistoryUseCase.execute({
+        attributeId: params.attributeId,
+        actorId,
+        meta: { method: req.method, route: '/results/graduate-attributes/:attributeId/history' },
+      });
+      // Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar.
+      const body: AttributeHistoryResponseDto = attributeHistoryResponseSchema.parse(result);
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(body);
     } catch (error) {
