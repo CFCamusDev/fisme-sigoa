@@ -1,4 +1,5 @@
 export * from './alignment-matrix-pdf-generator.js';
+export * from './annex-11-source-reader.js';
 export * from './alignment-matrix-repository.js';
 export * from './alignment-mark-repository.js';
 export * from './alignment-permission-checker.js';
