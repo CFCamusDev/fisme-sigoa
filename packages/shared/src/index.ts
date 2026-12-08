@@ -43,3 +43,4 @@ export * from './enrollments.js';
 export * from './alignment-matrices.js';
 export * from './plan-assessments.js';
 export * from './instruments.js';
+export * from './indicators.js';
