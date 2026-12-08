@@ -306,18 +306,16 @@ describe('RegisterScoresUseCase (HU-058, T-058-22)', () => {
         notEvaluatedDetail: null,
       }),
     );
-    criterionScoreRepository.listByRecord
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        {
-          recordId: 'rec-1',
-          criterionId: 'crit-1',
-          levelId: 'lvl-1-14',
-          score: 14,
-          createdAt: NOW,
-          updatedAt: NOW,
-        },
-      ]);
+    criterionScoreRepository.listByRecord.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        recordId: 'rec-1',
+        criterionId: 'crit-1',
+        levelId: 'lvl-1-14',
+        score: 14,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ]);
 
     const result = await useCase.execute({
       measurementId: 'meas-1',

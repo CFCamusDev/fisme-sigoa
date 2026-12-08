@@ -166,7 +166,12 @@ describe('PrismaCriterionScoreRepository (PostgreSQL real, HU-058, T-058-26)', (
       prisma.instrumentCriterion.delete({ where: { id: scoreRow.criterionId } }),
     ).rejects.toMatchObject({ code: 'P2003' });
 
-    const r2 = await createStudentRecordFixture(prisma);
+    const existingRecord = await prisma.studentRecord.findUniqueOrThrow({
+      where: { id: scoreRow.recordId },
+    });
+    const r2 = await createStudentRecordFixture(prisma, {
+      measurementId: existingRecord.measurementId,
+    });
     await expect(
       prisma.criterionScore.create({
         data: {
