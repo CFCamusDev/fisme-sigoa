@@ -240,7 +240,12 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
     server.use(
       http.post('*/instruments/inst-1/copy', () =>
         HttpResponse.json(
-          { message: 'Ya existe la versión 2 de este instrumento.' },
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'Ya existe la versión 2 de este instrumento.',
+            },
+          },
           { status: 409 },
         ),
       ),
