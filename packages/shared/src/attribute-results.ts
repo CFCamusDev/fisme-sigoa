@@ -133,3 +133,43 @@ export const improvementActionPrefillSearchSchema = z
 export type ImprovementActionPrefillSearchDto = z.infer<
   typeof improvementActionPrefillSearchSchema
 >;
+
+/** Máximo de semestres que devuelve el histórico de un AG (los más recientes). */
+export const ATTRIBUTE_HISTORY_MAX_POINTS = 40;
+
+/** Ruta `GET /results/graduate-attributes/:attributeId/history` (HU-063). */
+export const attributeHistoryParamsSchema = z
+  .object({ attributeId: z.string().min(1).max(64) })
+  .strict();
+export type AttributeHistoryParamsDto = z.infer<typeof attributeHistoryParamsSchema>;
+
+/** Sin parámetros de consulta: cualquier campo desconocido se rechaza. */
+export const attributeHistoryQuerySchema = z.object({}).strict();
+export type AttributeHistoryQueryDto = z.infer<typeof attributeHistoryQuerySchema>;
+
+/** Resultado vigente de un AG en un semestre, con la meta de su snapshot (RN-005, RN-007). */
+export const attributeHistoryPointSchema = z
+  .object({
+    semesterCode: semesterCodeSchema,
+    version: z.number().int().min(1).max(ATTRIBUTE_RESULTS_MAX_VERSION),
+    // Nulos como las columnas: el AG puede carecer de una de las dos mediciones (RS-061).
+    directAchievement: percentSchema.nullable(),
+    indirectAchievement: percentSchema.nullable(),
+    combinedAchievement: percentSchema,
+    target: percentSchema,
+    meetsTarget: z.boolean(),
+    incomplete: z.boolean(),
+  })
+  .strict();
+export type AttributeHistoryPointDto = z.infer<typeof attributeHistoryPointSchema>;
+
+export const attributeHistoryResponseSchema = z
+  .object({
+    attributeId: textSchema,
+    attributeCode: textSchema,
+    attributeName: textSchema,
+    /** En orden cronológico ascendente; vacío si el AG aún no tiene resultados. */
+    points: z.array(attributeHistoryPointSchema).max(ATTRIBUTE_HISTORY_MAX_POINTS),
+  })
+  .strict();
+export type AttributeHistoryResponseDto = z.infer<typeof attributeHistoryResponseSchema>;
