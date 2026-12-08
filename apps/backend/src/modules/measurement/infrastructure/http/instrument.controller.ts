@@ -5,17 +5,21 @@ import type {
   InstrumentParamsDto,
   ListInstrumentsQueryDto,
   SaveInstrumentCriteriaRequestDto,
+  SubmitInstrumentRequestDto,
 } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { ApproveInstrumentUseCase } from '../../application/approve-instrument.js';
 import type { CopyInstrumentUseCase } from '../../application/copy-instrument.js';
 import type { CreateInstrumentUseCase } from '../../application/create-instrument.js';
 import type { DefineIndicatorsUseCase } from '../../application/define-indicators.js';
 import type { GetIndicatorMappingUseCase } from '../../application/get-indicator-mapping.js';
 import type { GetInstrumentUseCase } from '../../application/get-instrument.js';
 import type { ListInstrumentsUseCase } from '../../application/list-instruments.js';
+import type { ObserveInstrumentUseCase } from '../../application/observe-instrument.js';
 import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instrument-criteria.js';
+import type { SubmitInstrumentUseCase } from '../../application/submit-instrument.js';
 
 export interface InstrumentControllerDependencies {
   readonly createInstrumentUseCase: CreateInstrumentUseCase;
@@ -25,9 +29,12 @@ export interface InstrumentControllerDependencies {
   readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   readonly getInstrumentUseCase: GetInstrumentUseCase;
   readonly listInstrumentsUseCase: ListInstrumentsUseCase;
+  readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
+  readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
+  readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
 }
 
-/** Controlador HTTP para `/instruments` (HU-055, RF-055; HU-056, RF-056). */
+/** Controlador HTTP para `/instruments` (HU-055, RF-055; HU-056, RF-056; HU-057, RF-057). */
 export class InstrumentController {
   private readonly createInstrumentUseCase: CreateInstrumentUseCase;
   private readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
@@ -36,6 +43,9 @@ export class InstrumentController {
   private readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
+  private readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
+  protected readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
+  protected readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
 
   constructor(deps: InstrumentControllerDependencies) {
     this.createInstrumentUseCase = deps.createInstrumentUseCase;
@@ -45,6 +55,9 @@ export class InstrumentController {
     this.copyInstrumentUseCase = deps.copyInstrumentUseCase;
     this.getInstrumentUseCase = deps.getInstrumentUseCase;
     this.listInstrumentsUseCase = deps.listInstrumentsUseCase;
+    this.submitInstrumentUseCase = deps.submitInstrumentUseCase;
+    this.observeInstrumentUseCase = deps.observeInstrumentUseCase;
+    this.approveInstrumentUseCase = deps.approveInstrumentUseCase;
   }
 
   listInstruments: RequestHandler = async (req, res, next) => {
@@ -169,6 +182,22 @@ export class InstrumentController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  submitInstrument: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<SubmitInstrumentRequestDto, InstrumentParamsDto>(res);
+
+      const response = await this.submitInstrumentUseCase.execute({
+        actorId,
+        instrumentId: params.id,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
     } catch (error) {
       next(error);
     }

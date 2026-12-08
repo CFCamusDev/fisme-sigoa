@@ -5,6 +5,7 @@ import {
   instrumentParamsSchema,
   listInstrumentsQuerySchema,
   saveInstrumentCriteriaRequestSchema,
+  submitInstrumentRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -93,6 +94,18 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: copyInstrumentRequestSchema,
     }),
     deps.controller.copyInstrument,
+  );
+
+  // POST /instruments/:id/submit (HU-057, T-057-06, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/submit',
+    deps.authenticate,
+    deps.requirePermission('instrumento.enviar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: submitInstrumentRequestSchema,
+    }),
+    deps.controller.submitInstrument,
   );
 
   return router;
