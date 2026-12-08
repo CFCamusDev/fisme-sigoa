@@ -7,6 +7,7 @@ import { seedParameterDefaults } from '../../modules/parameters/infrastructure/p
 import { seedResponseScaleDefaults } from '../../modules/parameters/infrastructure/prisma/seed/response-scale-seed.js';
 import { seedCatalogVersionDefaults } from '../../modules/catalog/infrastructure/prisma/seed/catalog-version-seed.js';
 import { seedTemplateDefaults } from '../../modules/templates/infrastructure/prisma/seed/template-seed.js';
+import { seedInstrumentExamples } from '../../modules/measurement/infrastructure/prisma/seed/seed-instrument-examples.js';
 import type { StakeholderListType } from '../../modules/stakeholders/domain/entities/stakeholder-list-enums.js';
 import { getStakeholderImportColumns } from '../../modules/stakeholders/domain/policies/stakeholder-import-columns.js';
 import { createClosedSurveyRow } from '../factories/closed-surveys.js';
@@ -70,6 +71,11 @@ export interface E2ESeeder {
   /** `withCommittee: false` deja la sesión sin Comité de Calidad vigente (HU-092). */
   seedMinutesSession(options?: { withCommittee?: boolean }): Promise<SeedSurveySessionResult>;
   seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
+  seedInstrumentCourse(options: { teacherEmail: string }): Promise<{
+    readonly offeringId: string;
+    readonly courseName: string;
+    readonly semesterCode: string;
+  }>;
   close(): Promise<void>;
 }
 
@@ -863,6 +869,87 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         secondListedDni,
         thirdListedDni,
         unlistedDni,
+      };
+    },
+
+    async seedInstrumentCourse(options) {
+      await ensureAuthorization();
+      await seedInstrumentExamples(prisma);
+
+      const teacher = await prisma.user.findUniqueOrThrow({
+        where: { email: options.teacherEmail },
+        select: { id: true },
+      });
+
+      const program = await prisma.program.findFirstOrThrow({
+        select: { id: true },
+      });
+
+      const studyPlan =
+        (await prisma.studyPlan.findFirst({
+          where: { programId: program.id, curriculumNumber: 4, version: 1 },
+        })) ??
+        (await prisma.studyPlan.create({
+          data: {
+            programId: program.id,
+            curriculumNumber: 4,
+            version: 1,
+            status: 'CURRENT',
+            createdBy: 'SEED',
+          },
+        }));
+
+      const course =
+        (await prisma.course.findFirst({
+          where: { studyPlanId: studyPlan.id, code: 'SI-801' },
+        })) ??
+        (await prisma.course.create({
+          data: {
+            studyPlanId: studyPlan.id,
+            cycle: 8,
+            code: 'SI-801',
+            name: 'Tesis II',
+            credits: 4,
+            createdBy: 'SEED',
+          },
+        }));
+
+      const semester =
+        (await prisma.semester.findUnique({ where: { code: '2026-II' } })) ??
+        (await prisma.semester.create({
+          data: {
+            code: '2026-II',
+            startDate: new Date('2026-08-01T00:00:00.000Z'),
+            endDate: new Date('2026-12-20T00:00:00.000Z'),
+            createdBy: 'SEED',
+          },
+        }));
+
+      const offering = await prisma.courseOffering.upsert({
+        where: {
+          courseId_semesterId_group: {
+            courseId: course.id,
+            semesterId: semester.id,
+            group: 'A',
+          },
+        },
+        update: {
+          teacherId: teacher.id,
+          updatedBy: 'SEED',
+        },
+        create: {
+          courseId: course.id,
+          semesterId: semester.id,
+          group: 'A',
+          teacherId: teacher.id,
+          createdBy: 'SEED',
+        },
+      });
+
+      return {
+        offeringId: offering.id,
+        courseName: course.name,
+        semesterCode: semester.code,
       };
     },
 
