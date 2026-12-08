@@ -15,6 +15,7 @@ export { useCreateInstrument } from './use-create-instrument';
 export { useInstrument } from './use-instrument';
 export { useExampleInstruments, useOfferingInstruments } from './use-instruments';
 export { useObserveInstrument } from './use-observe-instrument';
+export { usePendingInstruments } from './use-pending-instruments';
 export { useSaveInstrumentCriteria } from './use-save-instrument-criteria';
 export { useSubmitInstrument } from './use-submit-instrument';
 export { useApproveInstrument } from './use-approve-instrument';
