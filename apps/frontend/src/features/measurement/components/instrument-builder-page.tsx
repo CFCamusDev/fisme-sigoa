@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { SaveInstrumentCriteriaRequestDto } from '@sigoa/shared';
 import { ArrowLeft } from 'lucide-react';
@@ -27,6 +27,7 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
   const saveMutation = useSaveInstrumentCriteria(instrumentId, instrument?.courseOfferingId);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const saveInFlightRef = useRef(false);
 
   if (query.isPending) {
     return <LoadingState message="Cargando instrumento de evaluación…" />;
@@ -59,6 +60,11 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
   const readOnly = !canEdit || isExample || !isEditableStatus;
 
   const handleSave = async (criteria: SaveInstrumentCriteriaRequestDto['criteria']) => {
+    if (saveInFlightRef.current || saveMutation.isPending) {
+      return;
+    }
+
+    saveInFlightRef.current = true;
     setSaveError(null);
     try {
       await saveMutation.mutateAsync({ instrumentId: instrument.id, criteria });
@@ -66,6 +72,8 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
       setSaveError(
         getInstrumentErrorMessage(error, 'No se pudieron guardar los criterios del instrumento.'),
       );
+    } finally {
+      saveInFlightRef.current = false;
     }
   };
 
