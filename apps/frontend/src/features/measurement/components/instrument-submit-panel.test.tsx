@@ -132,7 +132,7 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
     });
   });
 
-  it('shows the latest committee observation when RETURNED and review notice when PENDING_APPROVAL', () => {
+  it('shows the latest committee observation when RETURNED and review notice when PENDING_APPROVAL', async () => {
     renderWithProviders(
       <InstrumentSubmitPanel
         instrument={makeInstrument({
@@ -148,7 +148,7 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
       { permissions: TEACHER_PERMISSIONS },
     );
 
-    expect(screen.getByText(/Observación del Comité/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Observación del Comité/i)).toBeInTheDocument();
     expect(screen.getByText('Falta detallar el nivel inicial.')).toBeInTheDocument();
 
     renderWithProviders(
@@ -159,7 +159,7 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
       { permissions: TEACHER_PERMISSIONS },
     );
 
-    expect(screen.getByText(/En revisión del Comité/i)).toBeInTheDocument();
+    expect(await screen.findByText(/En revisión del Comité/i)).toBeInTheDocument();
   });
 
   it('creates a new version from an APPROVED instrument, navigates to it, and shows 409 error on failure', async () => {
@@ -167,13 +167,17 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
     useAuthStore.setState({
       user: {
         id: 'user-1',
-        dni: '12345678',
-        fullName: 'Docente Prueba',
+        names: 'Docente',
+        firstSurname: 'Prueba',
+        secondSurname: null,
         email: 'docente@untrm.edu.pe',
-        status: 'ACTIVE',
       },
       accessToken: 'test-token',
-      isAuthenticated: true,
+      accessTokenExpiresAt: new Date(Date.now() + 900_000).toISOString(),
+      refreshTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    queryClient.setQueryData(['me', 'permissions', 'user-1'], {
+      permissions: TEACHER_PERMISSIONS,
     });
 
     server.use(

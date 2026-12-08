@@ -78,7 +78,7 @@ describe('InstrumentReviewPanel (HU-057, T-057-19)', () => {
       permissions: PRESIDENT_PERMISSIONS,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Observar' }));
+    await user.click(await screen.findByRole('button', { name: 'Observar' }));
     await user.click(screen.getByRole('button', { name: 'Enviar observación' }));
 
     expect(await screen.findByText(/comentario es obligatorio/i)).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('InstrumentReviewPanel (HU-057, T-057-19)', () => {
       permissions: PRESIDENT_PERMISSIONS,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Observar' }));
+    await user.click(await screen.findByRole('button', { name: 'Observar' }));
     await user.type(screen.getByLabelText('Comentario de observación'), 'Ajustar criterio 1.');
 
     const submitButton = screen.getByRole('button', { name: 'Enviar observación' });
@@ -161,7 +161,7 @@ describe('InstrumentReviewPanel (HU-057, T-057-19)', () => {
       permissions: PRESIDENT_PERMISSIONS,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Aprobar instrumento' }));
+    await user.click(await screen.findByRole('button', { name: 'Aprobar instrumento' }));
     expect(
       screen.getByText(/Al aprobar, el instrumento queda bloqueado para el semestre/i),
     ).toBeInTheDocument();
