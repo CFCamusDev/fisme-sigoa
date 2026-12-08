@@ -183,7 +183,11 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
       jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['TEACHER'],
     });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId: teacher.user.id,
+      semesterId: semester.semesterId,
+    });
     const instrument = await createInstrumentFixture(prisma, {
       courseOfferingId: offering.courseOfferingId,
       status: 'APPROVED',
