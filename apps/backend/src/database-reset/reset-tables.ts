@@ -16,6 +16,7 @@ export const RESET_TABLES = [
   'stored_files',
   'refresh_tokens',
   'programs',
+  'student_records',
   'course_measurements',
   'enrollments',
   'indicator_criteria',

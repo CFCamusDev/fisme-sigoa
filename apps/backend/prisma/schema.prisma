@@ -1442,7 +1442,8 @@ model Student {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  enrollments Enrollment[]
+  enrollments    Enrollment[]
+  studentRecords StudentRecord[]
 
   @@map("students")
 }
@@ -1724,10 +1725,45 @@ model CourseMeasurement {
   createdAt        DateTime                @default(now())
   updatedAt        DateTime                @updatedAt
 
-  courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  instrument     Instrument     @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  courseOffering CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  instrument     Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  studentRecords StudentRecord[]
 
   @@unique([courseOfferingId, instrumentId])
   @@index([instrumentId])
   @@map("course_measurements")
+}
+
+enum StudentRecordStatus {
+  PENDING
+  EVALUATED
+  NOT_EVALUATED
+}
+
+enum NotEvaluatedReason {
+  DID_NOT_SUBMIT
+  DISABLED
+  WITHDRAWN
+  OTHER
+}
+
+model StudentRecord {
+  id                 String              @id @default(cuid())
+  measurementId      String
+  studentId          String
+  status             StudentRecordStatus @default(PENDING)
+  notEvaluatedReason NotEvaluatedReason?
+  notEvaluatedDetail String?
+  teacherComment     String?
+  createdBy          String
+  updatedBy          String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([measurementId, studentId])
+  @@index([studentId])
+  @@map("student_records")
 }
