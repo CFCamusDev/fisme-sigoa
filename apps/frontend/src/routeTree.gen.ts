@@ -24,6 +24,7 @@ import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
+import { Route as AppResultadosRouteImport } from './routes/_app/resultados'
 import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRecuperarContrasenaRouteImport } from './routes/_auth/recuperar-contrasena'
@@ -132,6 +133,11 @@ const AppPlantillasRoute = AppPlantillasRouteImport.update({
 const AppResolucionesRoute = AppResolucionesRouteImport.update({
   id: '/resoluciones',
   path: '/resoluciones',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResultadosRoute = AppResultadosRouteImport.update({
+  id: '/resultados',
+  path: '/resultados',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSesionesRoute = AppSesionesRouteImport.update({
@@ -341,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
+  '/resultados': typeof AppResultadosRoute
   '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -391,6 +398,7 @@ export interface FileRoutesByTo {
   '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
+  '/resultados': typeof AppResultadosRoute
   '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
+  '/_app/resultados': typeof AppResultadosRoute
   '/_app/sesiones': typeof AppSesionesRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -496,6 +505,7 @@ export interface FileRouteTypes {
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
+    | '/resultados'
     | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
@@ -546,6 +556,7 @@ export interface FileRouteTypes {
     | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
+    | '/resultados'
     | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
@@ -597,6 +608,7 @@ export interface FileRouteTypes {
     | '/_app/planes-estudio'
     | '/_app/plantillas'
     | '/_app/resoluciones'
+    | '/_app/resultados'
     | '/_app/sesiones'
     | '/_auth/login'
     | '/_auth/recuperar-contrasena'
@@ -747,6 +759,13 @@ declare module '@tanstack/react-router' {
       path: '/resoluciones'
       fullPath: '/resoluciones'
       preLoaderRoute: typeof AppResolucionesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/resultados': {
+      id: '/_app/resultados'
+      path: '/resultados'
+      fullPath: '/resultados'
+      preLoaderRoute: typeof AppResultadosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sesiones': {
@@ -1025,6 +1044,7 @@ interface AppRouteChildren {
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
+  AppResultadosRoute: typeof AppResultadosRoute
   AppSesionesRoute: typeof AppSesionesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCatalogoHistorialRoute: typeof AppCatalogoHistorialRoute
@@ -1069,6 +1089,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
+  AppResultadosRoute: AppResultadosRoute,
   AppSesionesRoute: AppSesionesRoute,
   AppIndexRoute: AppIndexRoute,
   AppCatalogoHistorialRoute: AppCatalogoHistorialRoute,
