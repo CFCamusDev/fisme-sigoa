@@ -1063,8 +1063,8 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       });
 
       const suffix = String(Date.now()).slice(-5);
-      const studentOneName = 'Ana Medición Prueba';
-      const studentTwoName = 'Luis Medición Prueba';
+      const studentOneName = `Ana Medición ${suffix}`;
+      const studentTwoName = `Luis Medición ${suffix}`;
       const s1 = await prisma.student.upsert({
         where: { code: `2026${suffix}1` },
         update: {},

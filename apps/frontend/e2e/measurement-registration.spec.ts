@@ -36,8 +36,8 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
     await page.getByRole('button', { name: 'Iniciar registro' }).click();
     expect((await startResponse).status()).toBe(201);
 
-    await expect(page.getByText(seeded.studentOneName).first()).toBeVisible();
-    await expect(page.getByText(seeded.studentTwoName).first()).toBeVisible();
+    await expect(page.getByText(seeded.studentOneName)).toBeVisible();
+    await expect(page.getByText(seeded.studentTwoName)).toBeVisible();
 
     // 1. Calificar al primer estudiante y guardar
     const studentOneSelect = page.getByRole('combobox', {
@@ -78,12 +78,8 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
     await page.reload();
     expect((await reloadGet).status()).toBe(200);
 
-    await expect(
-      page.getByRole('row', { name: new RegExp(seeded.studentOneName) }).getByText('20.00/20'),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('row', { name: new RegExp(seeded.studentTwoName) }).getByText('No entregó'),
-    ).toBeVisible();
+    await expect(studentOneRow.getByText('20.00/20')).toBeVisible();
+    await expect(studentTwoRow.getByText('No entregó')).toBeVisible();
 
     expect(errors).toEqual([]);
   });
