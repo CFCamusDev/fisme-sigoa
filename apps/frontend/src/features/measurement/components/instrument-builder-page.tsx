@@ -15,6 +15,7 @@ import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrume
 import { IndicatorMappingPanel } from './indicator-mapping-panel';
 import { InstrumentCriteriaEditor } from './instrument-criteria-editor';
 import { InstrumentReviewPanel } from './instrument-review-panel';
+import { InstrumentSubmitPanel } from './instrument-submit-panel';
 
 export interface InstrumentBuilderPageProps {
   readonly instrumentId: string;
@@ -133,6 +134,11 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
       ) : null}
 
       <InstrumentReviewPanel instrument={instrument} />
+
+      <InstrumentSubmitPanel
+        instrument={instrument}
+        hasUnsavedCriteriaChanges={hasUnsavedChanges}
+      />
 
       <InstrumentCriteriaEditor
         instrument={instrument}
