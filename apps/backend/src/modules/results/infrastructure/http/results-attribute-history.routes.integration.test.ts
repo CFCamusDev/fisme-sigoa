@@ -57,11 +57,19 @@ async function insertResult(prisma: PrismaClient, row: ResultRow): Promise<void>
   });
 }
 
-async function createSemester(prisma: PrismaClient, code: string, start: string) {
+/** Semestres que no se solapan entre sí (restricción `semesters_no_overlap`). */
+const SEMESTER_DATES = {
+  '2024-I': ['2024-03-01', '2024-07-31'],
+  '2024-II': ['2024-08-01', '2024-12-20'],
+  '2025-I': ['2025-03-01', '2025-07-31'],
+} as const;
+
+async function createSemester(prisma: PrismaClient, code: keyof typeof SEMESTER_DATES) {
+  const [start, end] = SEMESTER_DATES[code];
   return createSemesterFixture(prisma, {
     code,
     startDate: new Date(`${start}T00:00:00.000Z`),
-    endDate: new Date(`${start.slice(0, 4)}-12-20T00:00:00.000Z`),
+    endDate: new Date(`${end}T00:00:00.000Z`),
   });
 }
 
@@ -105,9 +113,9 @@ describe('GET /results/graduate-attributes/:attributeId/history (PostgreSQL real
   it('returns the series of the attribute across semesters', async () => {
     const member = await createActor(['COMMITTEE_MEMBER']);
     const { attributeId } = await createReviewedAttributeScenario(prisma);
-    const second = await createSemester(prisma, '2024-II', '2024-08-01');
-    const first = await createSemester(prisma, '2024-I', '2024-03-01');
-    const third = await createSemester(prisma, '2025-I', '2025-03-01');
+    const second = await createSemester(prisma, '2024-II');
+    const first = await createSemester(prisma, '2024-I');
+    const third = await createSemester(prisma, '2025-I');
     // Insertadas desordenadas: la respuesta sale en orden cronológico.
     await insertResult(prisma, {
       attributeId,
@@ -147,7 +155,7 @@ describe('GET /results/graduate-attributes/:attributeId/history (PostgreSQL real
   it('uses only the current version of a recalculated semester', async () => {
     const member = await createActor(['COMMITTEE_MEMBER']);
     const { attributeId } = await createReviewedAttributeScenario(prisma);
-    const semester = await createSemester(prisma, '2024-I', '2024-03-01');
+    const semester = await createSemester(prisma, '2024-I');
     await insertResult(prisma, {
       attributeId,
       semesterId: semester.semesterId,
@@ -180,7 +188,7 @@ describe('GET /results/graduate-attributes/:attributeId/history (PostgreSQL real
       data: {
         programId: original.version.programId,
         number: original.version.number + 1,
-        status: 'APPROVED',
+        status: 'HISTORICAL',
         basedOnVersionId: original.versionId,
         createdBy: 'SEED',
         updatedBy: 'SEED',
@@ -195,8 +203,8 @@ describe('GET /results/graduate-attributes/:attributeId/history (PostgreSQL real
         order: original.order,
       },
     });
-    const early = await createSemester(prisma, '2024-I', '2024-03-01');
-    const late = await createSemester(prisma, '2025-I', '2025-03-01');
+    const early = await createSemester(prisma, '2024-I');
+    const late = await createSemester(prisma, '2025-I');
     await insertResult(prisma, {
       attributeId,
       semesterId: early.semesterId,
@@ -226,7 +234,7 @@ describe('GET /results/graduate-attributes/:attributeId/history (PostgreSQL real
     expect(empty.status).toBe(200);
     expect(attributeHistoryResponseSchema.parse(empty.body).points).toEqual([]);
 
-    const semester = await createSemester(prisma, '2024-I', '2024-03-01');
+    const semester = await createSemester(prisma, '2024-I');
     await insertResult(prisma, {
       attributeId,
       semesterId: semester.semesterId,
