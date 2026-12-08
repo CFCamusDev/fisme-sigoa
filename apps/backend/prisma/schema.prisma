@@ -381,6 +381,7 @@ model Semester {
   processExecutions ProcessExecution[]
   courseOfferings   CourseOffering[]
   planAssessments   PlanAssessment[]
+  attributeResults  AttributeResult[]
 
   @@index([startDate])
   @@map("semesters")
@@ -523,6 +524,7 @@ model GraduateAttribute {
   alignmentMarks      AlignmentMark[]
   planAssessmentItems PlanAssessmentItem[]
   indicators          Indicator[]
+  attributeResults    AttributeResult[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -1816,4 +1818,39 @@ model IndicatorResult {
   @@unique([measurementId, indicatorId])
   @@index([indicatorId])
   @@map("indicator_results")
+}
+
+// ==============================================================================
+// RESULTADO POR AG (HU-061, RF-061, RS-060, RS-061)
+// ==============================================================================
+
+// Una fila por AG, semestre y versión; solo inserción (RN-007): el recálculo agrega la versión
+// siguiente con `supersedesId`. Los logros son opcionales porque el AG puede carecer de una
+// de las dos mediciones; el combinado siempre existe.
+model AttributeResult {
+  id                  String   @id @default(cuid())
+  semesterId          String
+  attributeId         String
+  version             Int
+  supersedesId        String?  @unique
+  directAchievement   Decimal? @db.Decimal(5, 2)
+  indirectAchievement Decimal? @db.Decimal(5, 2)
+  combinedAchievement Decimal  @db.Decimal(5, 2)
+  target              Int
+  meetsTarget         Boolean
+  incomplete          Boolean
+  parametersSnapshot  Json
+  calculatedBy        String
+  calculatedAt        DateTime
+  createdAt           DateTime @default(now())
+
+  semester     Semester          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  attribute    GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  supersedes   AttributeResult?  @relation("AttributeResultSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy AttributeResult?  @relation("AttributeResultSupersedes")
+
+  @@unique([semesterId, attributeId, version])
+  @@index([semesterId, version])
+  @@index([attributeId])
+  @@map("attribute_results")
 }
