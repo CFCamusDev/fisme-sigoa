@@ -94,18 +94,17 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
       });
 
       const gate = createStartGate();
-      const outcomes = await Promise.allSettled(
-        Array.from({ length: 5 }, (_, idx) =>
-          (async () => {
-            await gate.ready;
-            return approveUseCase.execute({
-              actorId: `chair-${idx}`,
-              instrumentId: instrument.id,
-            });
-          })(),
-        ),
+      const promises = Array.from({ length: 5 }, (_, idx) =>
+        (async () => {
+          await gate.ready;
+          return approveUseCase.execute({
+            actorId: `chair-${idx}`,
+            instrumentId: instrument.id,
+          });
+        })(),
       );
       gate.release();
+      const outcomes = await Promise.allSettled(promises);
 
       const fulfilled = outcomes.filter((o) => o.status === 'fulfilled');
       const rejected = outcomes.filter((o): o is PromiseRejectedResult => o.status === 'rejected');
@@ -140,7 +139,7 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
       });
 
       const gate = createStartGate();
-      const [observeOutcome, approveOutcome] = await Promise.allSettled([
+      const promises = [
         (async () => {
           await gate.ready;
           return observeUseCase.execute({
@@ -156,10 +155,10 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
             instrumentId: instrument.id,
           });
         })(),
-      ]);
+      ];
       gate.release();
+      const outcomes = await Promise.allSettled(promises);
 
-      const outcomes = [observeOutcome, approveOutcome];
       const fulfilled = outcomes.filter((o) => o.status === 'fulfilled');
       const rejected = outcomes.filter((o): o is PromiseRejectedResult => o.status === 'rejected');
 
@@ -178,7 +177,14 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
   it('allows only one winner across 5 simultaneous submit calls', async () => {
     const teacher = await createTeacherFixture(prisma);
     const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.teacherId });
-    const catalog = await createCatalogFixture(prisma);
+    const catalog = await createCatalogFixture(prisma, {
+      programId: 'concurrency-submit-program',
+      objectiveCount: 1,
+      attributeCount: 1,
+    });
+    const attribute = await prisma.graduateAttribute.findFirstOrThrow({
+      where: { versionId: catalog.currentVersionId! },
+    });
 
     for (let round = 1; round <= 3; round++) {
       const instrument = await createInstrumentFixture(prisma, {
@@ -213,7 +219,7 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
       const indicator = await prisma.indicator.create({
         data: {
           instrumentId: instrument.id,
-          attributeId: catalog.attributeId,
+          attributeId: attribute.id,
           code: 'ID01',
           calculationMode: 'SUM',
         },
@@ -226,18 +232,17 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
       });
 
       const gate = createStartGate();
-      const outcomes = await Promise.allSettled(
-        Array.from({ length: 5 }, () =>
-          (async () => {
-            await gate.ready;
-            return submitUseCase.execute({
-              actorId: teacher.teacherId,
-              instrumentId: instrument.id,
-            });
-          })(),
-        ),
+      const promises = Array.from({ length: 5 }, () =>
+        (async () => {
+          await gate.ready;
+          return submitUseCase.execute({
+            actorId: teacher.teacherId,
+            instrumentId: instrument.id,
+          });
+        })(),
       );
       gate.release();
+      const outcomes = await Promise.allSettled(promises);
 
       const fulfilled = outcomes.filter((o) => o.status === 'fulfilled');
       const rejected = outcomes.filter((o): o is PromiseRejectedResult => o.status === 'rejected');
