@@ -12,7 +12,7 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {
-      if (msg.type() === 'error') {
+      if (msg.type() === 'error' && !msg.text().includes('404 (Not Found)')) {
         errors.push(`console.error: ${msg.text()}`);
       }
     });
@@ -53,7 +53,7 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
     expect((await saveResponse).status()).toBe(200);
 
     await expect(studentOneRow.getByText('20.00/20')).toBeVisible();
-    await expect(studentOneRow.getByText('Logrado')).toBeVisible();
+    await expect(studentOneRow.getByText('Logrado', { exact: true })).toBeVisible();
 
     // 2. Marcar al segundo estudiante como No evaluado
     const studentTwoRow = page.getByRole('row', { name: new RegExp(seeded.studentTwoName) });

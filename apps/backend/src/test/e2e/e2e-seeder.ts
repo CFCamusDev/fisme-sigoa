@@ -1080,23 +1080,23 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         },
       });
 
-      const suffix = Date.now();
+      const suffix = String(Date.now()).slice(-5);
       const studentOneName = 'Ana Medición Prueba';
       const studentTwoName = 'Luis Medición Prueba';
       const s1 = await prisma.student.upsert({
-        where: { code: `E2E-M01-${suffix}` },
+        where: { code: `2026${suffix}1` },
         update: {},
         create: {
-          code: `E2E-M01-${suffix}`,
+          code: `2026${suffix}1`,
           fullName: studentOneName,
           createdBy: 'SEED',
         },
       });
       const s2 = await prisma.student.upsert({
-        where: { code: `E2E-M02-${suffix}` },
+        where: { code: `2026${suffix}2` },
         update: {},
         create: {
-          code: `E2E-M02-${suffix}`,
+          code: `2026${suffix}2`,
           fullName: studentTwoName,
           createdBy: 'SEED',
         },
