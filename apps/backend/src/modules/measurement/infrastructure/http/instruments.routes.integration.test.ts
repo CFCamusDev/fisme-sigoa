@@ -42,8 +42,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('creates a rubric as the assigned teacher and returns 201 with the dto', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -69,9 +73,17 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('lets the president create for any assigned course', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const president = await createAuthenticatedActor(prisma, env, { roleCode: 'PRESIDENT' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -87,9 +99,17 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it("returns 403 for another teacher's course", async () => {
-    const owner = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const other = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.userId });
+    const owner = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const other = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -104,11 +124,17 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 403 for a role that only views', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const committeeMember = await createAuthenticatedActor(prisma, env, {
-      roleCode: 'QUALITY_COMMITTEE',
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
     });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const committeeMember = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_MEMBER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -133,8 +159,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 400 for a missing title', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -148,8 +178,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 400 for an over-long title', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -164,8 +198,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 400 for an unknown type', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -180,8 +218,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 400 for unknown fields such as maxScore', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -197,8 +239,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('trims the title and accepts the minimum body', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const response = await request(app)
       .post('/instruments')
@@ -214,7 +260,11 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 404 for an unknown course to a global holder', async () => {
-    const president = await createAuthenticatedActor(prisma, env, { roleCode: 'PRESIDENT' });
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
 
     const response = await request(app)
       .post('/instruments')
@@ -229,7 +279,11 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 409 for a course without teacher', async () => {
-    const president = await createAuthenticatedActor(prisma, env, { roleCode: 'PRESIDENT' });
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
     const offering = await createCourseOfferingFixture(prisma, { teacherId: null });
 
     const response = await request(app)
@@ -245,8 +299,12 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
   });
 
   it('returns 409 for a repeated title', async () => {
-    const teacher = await createAuthenticatedActor(prisma, env, { roleCode: 'TEACHER' });
-    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.userId });
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
 
     const first = await request(app)
       .post('/instruments')
