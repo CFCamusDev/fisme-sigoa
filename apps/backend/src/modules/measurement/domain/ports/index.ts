@@ -5,6 +5,7 @@ export * from './alignment-permission-checker.js';
 export * from './alignment-source-reader.js';
 export * from './course-measurement-repository.js';
 export * from './criterion-level-repository.js';
+export * from './criterion-score-repository.js';
 export * from './indicator-criterion-repository.js';
 export * from './indicator-repository.js';
 export * from './instrument-attribute-reader.js';
