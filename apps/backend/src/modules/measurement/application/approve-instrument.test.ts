@@ -8,12 +8,14 @@ import {
   InstrumentNotFoundError,
   InvalidInstrumentTransitionError,
 } from '../domain/errors/instrument-errors.js';
+import type { CourseMeasurementRepository } from '../domain/ports/course-measurement-repository.js';
 import type { InstrumentPermissionChecker } from '../domain/ports/instrument-permission-checker.js';
 import type { InstrumentRepository } from '../domain/ports/instrument-repository.js';
 import { ApproveInstrumentUseCase } from './approve-instrument.js';
 
 describe('ApproveInstrumentUseCase (HU-057, T-057-15)', () => {
   let instrumentRepository: MockProxy<InstrumentRepository>;
+  let courseMeasurementRepository: MockProxy<CourseMeasurementRepository>;
   let permissionChecker: MockProxy<InstrumentPermissionChecker>;
   let unitOfWork: MockProxy<UnitOfWork>;
   let auditLogger: InMemoryAuditLogger;
@@ -44,6 +46,7 @@ describe('ApproveInstrumentUseCase (HU-057, T-057-15)', () => {
 
   beforeEach(() => {
     instrumentRepository = mock<InstrumentRepository>();
+    courseMeasurementRepository = mock<CourseMeasurementRepository>();
     permissionChecker = mock<InstrumentPermissionChecker>();
     unitOfWork = mock<UnitOfWork>();
     auditLogger = new InMemoryAuditLogger();
@@ -51,9 +54,11 @@ describe('ApproveInstrumentUseCase (HU-057, T-057-15)', () => {
     unitOfWork.run.mockImplementation(async (work) => work());
     permissionChecker.assertAllowed.mockResolvedValue();
     instrumentRepository.listApprovedSiblings.mockResolvedValue([]);
+    courseMeasurementRepository.hasMeasurementForInstrument.mockResolvedValue(false);
 
     useCase = new ApproveInstrumentUseCase({
       instrumentRepository,
+      courseMeasurementRepository,
       permissionChecker,
       unitOfWork,
       auditLogger,
@@ -190,5 +195,76 @@ describe('ApproveInstrumentUseCase (HU-057, T-057-15)', () => {
     );
     expect(instrumentRepository.listApprovedSiblings).not.toHaveBeenCalled();
     expect(auditLogger.events).toHaveLength(0);
+  });
+
+  it('keeps an approved sibling that already has a measurement', async () => {
+    const current = makeInstrument();
+    const approved = makeInstrument({
+      status: 'APPROVED',
+      updatedBy: 'chair-1',
+      updatedAt: APPROVED_AT,
+    });
+    const siblingWithMeasurement = makeInstrument({
+      id: 'inst-1',
+      version: 1,
+      status: 'APPROVED',
+      sourceInstrumentId: null,
+    });
+
+    instrumentRepository.findByIdForUpdate.mockResolvedValue(current);
+    instrumentRepository.transitionStatus.mockResolvedValueOnce(approved);
+    instrumentRepository.listApprovedSiblings.mockResolvedValue([siblingWithMeasurement]);
+    courseMeasurementRepository.hasMeasurementForInstrument.mockResolvedValue(true);
+
+    await useCase.execute({ actorId: 'chair-1', instrumentId: 'inst-2' });
+
+    expect(courseMeasurementRepository.hasMeasurementForInstrument).toHaveBeenCalledWith('inst-1');
+    expect(instrumentRepository.transitionStatus).toHaveBeenCalledTimes(1);
+    expect(auditLogger.events).toHaveLength(1);
+  });
+
+  it('obsoletes siblings without measurements', async () => {
+    const current = makeInstrument({ version: 3 });
+    const approved = makeInstrument({
+      version: 3,
+      status: 'APPROVED',
+      updatedBy: 'chair-1',
+      updatedAt: APPROVED_AT,
+    });
+    const siblingWithMeasurement = makeInstrument({ id: 'inst-1', version: 1, status: 'APPROVED' });
+    const siblingWithoutMeasurement = makeInstrument({
+      id: 'inst-2-prev',
+      version: 2,
+      status: 'APPROVED',
+    });
+    const obsoletedSibling = makeInstrument({
+      id: 'inst-2-prev',
+      version: 2,
+      status: 'OBSOLETE',
+      updatedBy: 'chair-1',
+      updatedAt: APPROVED_AT,
+    });
+
+    instrumentRepository.findByIdForUpdate.mockResolvedValue(current);
+    instrumentRepository.transitionStatus
+      .mockResolvedValueOnce(approved)
+      .mockResolvedValueOnce(obsoletedSibling);
+    instrumentRepository.listApprovedSiblings.mockResolvedValue([
+      siblingWithMeasurement,
+      siblingWithoutMeasurement,
+    ]);
+    courseMeasurementRepository.hasMeasurementForInstrument
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+
+    await useCase.execute({ actorId: 'chair-1', instrumentId: 'inst-2' });
+
+    expect(instrumentRepository.transitionStatus).toHaveBeenCalledTimes(2);
+    expect(instrumentRepository.transitionStatus).toHaveBeenLastCalledWith({
+      id: 'inst-2-prev',
+      from: 'APPROVED',
+      to: 'OBSOLETE',
+      updatedBy: 'chair-1',
+    });
   });
 });

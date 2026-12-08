@@ -93,4 +93,13 @@ export class PrismaCourseMeasurementRepository implements CourseMeasurementRepos
 
     return row ? mapPrismaCourseMeasurementRowToDomain(row) : null;
   }
+
+  async hasMeasurementForInstrument(instrumentId: string): Promise<boolean> {
+    const row = await this.dbProvider.get().courseMeasurement.findFirst({
+      where: { instrumentId },
+      select: { id: true },
+    });
+
+    return row !== null;
+  }
 }

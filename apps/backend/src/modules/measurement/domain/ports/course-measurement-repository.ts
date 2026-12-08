@@ -21,4 +21,5 @@ export interface CourseMeasurementRepository {
     courseOfferingId: string;
     instrumentId: string;
   }): Promise<CourseMeasurement | null>;
+  hasMeasurementForInstrument(instrumentId: string): Promise<boolean>;
 }

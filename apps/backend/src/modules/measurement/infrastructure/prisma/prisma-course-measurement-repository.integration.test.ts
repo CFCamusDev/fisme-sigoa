@@ -130,4 +130,29 @@ describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)'
       expect(rowsCount).toBe(1);
     }
   }, 15_000);
+
+  it('reports whether an instrument has a measurement', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    const withoutMeasurement = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Sin medición',
+      status: 'APPROVED',
+    });
+    const withMeasurement = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Con medición',
+      status: 'APPROVED',
+    });
+
+    expect(await repository.hasMeasurementForInstrument(withoutMeasurement.id)).toBe(false);
+
+    await repository.createIfAbsent({
+      courseOfferingId: offering.courseOfferingId,
+      instrumentId: withMeasurement.id,
+      actorId: 'teacher-1',
+    });
+
+    expect(await repository.hasMeasurementForInstrument(withMeasurement.id)).toBe(true);
+    expect(await repository.hasMeasurementForInstrument(withoutMeasurement.id)).toBe(false);
+  }, 10_000);
 });

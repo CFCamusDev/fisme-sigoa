@@ -13,6 +13,7 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import { createCatalogFixture } from '../../../../test/factories/catalog.js';
+import { createCourseMeasurementFixture } from '../../../../test/factories/course-measurements.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
 import {
   createCriterionLevelFixture,
@@ -183,6 +184,53 @@ describe('POST /instruments/:id/approve (PostgreSQL real, HU-057, T-057-18)', ()
 
     const v1Updated = await prisma.instrument.findUniqueOrThrow({ where: { id: v1.id } });
     expect(v1Updated.status).toBe('OBSOLETE');
+  }, 5_000);
+
+  it('keeps version 1 approved when it has a measurement', async () => {
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const president = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['COMMITTEE_PRESIDENT'],
+    });
+    const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+
+    const v1 = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      type: 'CHECKLIST',
+      title: 'Lista con medición',
+      version: 1,
+      status: 'APPROVED',
+      createdBy: teacher.user.id,
+    });
+    await createCourseMeasurementFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      instrumentId: v1.id,
+      actorId: teacher.user.id,
+    });
+
+    const v2 = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      type: 'CHECKLIST',
+      title: 'Lista con medición',
+      version: 2,
+      status: 'PENDING_APPROVAL',
+      sourceInstrumentId: v1.id,
+      createdBy: teacher.user.id,
+    });
+
+    const approveV2 = await request(app)
+      .post(`/instruments/${v2.id}/approve`)
+      .set('Authorization', president.authHeader)
+      .send({});
+    expect(approveV2.status).toBe(200);
+
+    const v1Updated = await prisma.instrument.findUniqueOrThrow({ where: { id: v1.id } });
+    expect(v1Updated.status).toBe('APPROVED');
   }, 5_000);
 
   it('returns 400, 403, 404, and 409 for invalid input, unauthorized actors, missing instrument, or invalid status', async () => {

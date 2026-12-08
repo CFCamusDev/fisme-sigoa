@@ -44,6 +44,7 @@ import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-ins
 import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
 import { PrismaInstrumentObservationRepository } from './infrastructure/prisma/prisma-instrument-observation-repository.js';
 import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
+import { PrismaCourseMeasurementRepository } from './infrastructure/prisma/prisma-course-measurement-repository.js';
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
@@ -232,6 +233,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   const indicatorCriterionRepository = new PrismaIndicatorCriterionRepository(deps.dbProvider);
   const attributeReader = new PrismaInstrumentAttributeReader(deps.dbProvider);
   const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
+  const courseMeasurementRepository = new PrismaCourseMeasurementRepository(deps.dbProvider);
 
   const createInstrumentUseCase = new CreateInstrumentUseCase({
     instrumentRepository,
@@ -325,6 +327,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
 
   const approveInstrumentUseCase = new ApproveInstrumentUseCase({
     instrumentRepository,
+    courseMeasurementRepository,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
