@@ -73,6 +73,11 @@ import {
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
 import {
+  ResultsController,
+  createResultsModule,
+  createResultsRouter,
+} from './modules/results/index.js';
+import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
@@ -597,4 +602,23 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
 
   app.use('/course-offerings', courseMeasurementModule.courseOfferingMeasurements);
   app.use('/measurements', courseMeasurementModule.measurementRecords);
+
+  const resultsModule = createResultsModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+    parametersReader: measurementParametersReader,
+  });
+  app.use(
+    '/results/graduate-attributes',
+    createResultsRouter({
+      controller: new ResultsController({
+        calculateAttributeResultsUseCase: resultsModule.calculateAttributeResults,
+        recalculateAttributeResultsUseCase: resultsModule.recalculateAttributeResults,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
 }

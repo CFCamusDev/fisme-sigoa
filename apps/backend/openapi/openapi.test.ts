@@ -7,6 +7,8 @@ import {
   alignmentMatrixViewSchema,
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
+  attributeResultsResponseSchema,
+  recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
   openPlanAssessmentRequestSchema,
   openPlanAssessmentResponseSchema,
@@ -4112,6 +4114,36 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         'null',
       ]);
       expect(schema.properties.general.properties.teacherName.type).toEqual(['string', 'null']);
+    });
+  });
+
+  describe('Resultados por AG (HU-061, T-061-11)', () => {
+    it('documents both operations with examples valid against the shared schemas', () => {
+      const getOp = spec.paths['/results/graduate-attributes']?.get;
+      const recalculateOp = spec.paths['/results/graduate-attributes/recalculate']?.post;
+
+      expect(getOp?.security).toEqual([{ bearerAuth: [] }]);
+      expect(recalculateOp?.security).toEqual([{ bearerAuth: [] }]);
+      for (const op of [getOp, recalculateOp]) {
+        for (const status of ['200', '400', '401', '403', '404', '409']) {
+          expect(op?.responses[status], status).toBeDefined();
+        }
+      }
+      expect(
+        attributeResultsResponseSchema.safeParse(
+          getOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        attributeResultsResponseSchema.safeParse(
+          recalculateOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        recalculateAttributeResultsRequestSchema.safeParse(
+          recalculateOp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 });

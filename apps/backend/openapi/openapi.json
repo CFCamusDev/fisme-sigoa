@@ -19396,6 +19396,293 @@
           }
         }
       }
+    },
+    "/results/graduate-attributes": {
+      "get": {
+        "tags": ["Resultados"],
+        "summary": "Obtener los resultados por Atributo del Graduado de un semestre",
+        "description": "Devuelve el logro directo, indirecto y combinado de cada AG con los parámetros usados (snapshot). La primera lectura con mediciones revisadas persiste la versión 1 y la audita; sin mediciones devuelve la versión 0 y no guarda nada (HU-061, T-061-09, CA1, CA2, CA3, RN-007, RS-061).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "semester",
+            "in": "query",
+            "required": true,
+            "description": "Código del semestre, por ejemplo 2026-I.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(I|II)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultados vigentes del semestre.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributeResultsResponse"
+                },
+                "example": {
+                  "semesterCode": "2026-I",
+                  "version": 1,
+                  "closed": false,
+                  "calculatedAt": "2026-12-08T10:00:00.000Z",
+                  "calculatedBy": "user-1",
+                  "results": [
+                    {
+                      "attributeId": "ag-1",
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Análisis de problemas",
+                      "directAchievement": 80,
+                      "indirectAchievement": 60,
+                      "combinedAchievement": 74,
+                      "target": 70,
+                      "meetsTarget": true,
+                      "incomplete": false,
+                      "parametersSnapshot": {
+                        "schemaVersion": 1,
+                        "weights": {
+                          "direct": 70,
+                          "indirect": 30,
+                          "source": "PARAMETERS"
+                        },
+                        "target": {
+                          "value": 70,
+                          "source": "META_AG"
+                        },
+                        "thresholds": [14],
+                        "inputs": {
+                          "directAchieved": 80,
+                          "directEvaluated": 100,
+                          "indirectAchieved": 6,
+                          "indirectAnswered": 10
+                        },
+                        "measurementsConsidered": 2,
+                        "surveysConsidered": 1,
+                        "pendingMeasurements": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Semestre ausente, mal formado o parámetros no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso resultado.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Falta un parámetro vigente necesario para el cálculo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/results/graduate-attributes/recalculate": {
+      "post": {
+        "tags": ["Resultados"],
+        "summary": "Recalcular los resultados por AG de un semestre",
+        "description": "Inserta una versión nueva (nunca modifica la anterior) con los datos y parámetros vigentes. Solo gana quien parte de la versión vigente (baseVersion); un semestre cerrado no se recalcula. Audita antes y después (HU-061, T-061-10, RN-007, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["semester", "baseVersion"],
+                "properties": {
+                  "semester": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(I|II)$"
+                  },
+                  "baseVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                }
+              },
+              "example": {
+                "semester": "2026-I",
+                "baseVersion": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultados de la versión nueva.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributeResultsResponse"
+                },
+                "example": {
+                  "semesterCode": "2026-I",
+                  "version": 1,
+                  "closed": false,
+                  "calculatedAt": "2026-12-08T10:00:00.000Z",
+                  "calculatedBy": "user-1",
+                  "results": [
+                    {
+                      "attributeId": "ag-1",
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Análisis de problemas",
+                      "directAchievement": 80,
+                      "indirectAchievement": 60,
+                      "combinedAchievement": 74,
+                      "target": 70,
+                      "meetsTarget": true,
+                      "incomplete": false,
+                      "parametersSnapshot": {
+                        "schemaVersion": 1,
+                        "weights": {
+                          "direct": 70,
+                          "indirect": 30,
+                          "source": "PARAMETERS"
+                        },
+                        "target": {
+                          "value": 70,
+                          "source": "META_AG"
+                        },
+                        "thresholds": [14],
+                        "inputs": {
+                          "directAchieved": 80,
+                          "directEvaluated": 100,
+                          "indirectAchieved": 6,
+                          "indirectAnswered": 10
+                        },
+                        "measurementsConsidered": 2,
+                        "surveysConsidered": 1,
+                        "pendingMeasurements": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido o campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso resultado.recalcular.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Versión desactualizada, semestre cerrado, sin datos para calcular o parámetro faltante.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -26042,6 +26329,198 @@
         "required": ["comment"],
         "properties": {
           "comment": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      },
+      "AttributeResultsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "semesterCode",
+          "version",
+          "closed",
+          "calculatedAt",
+          "calculatedBy",
+          "results"
+        ],
+        "properties": {
+          "semesterCode": {
+            "type": "string",
+            "pattern": "^\\d{4}-(I|II)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "0 mientras el semestre no tenga mediciones para calcular."
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "calculatedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "calculatedBy": {
+            "type": ["string", "null"]
+          },
+          "results": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "attributeId",
+                "attributeCode",
+                "attributeName",
+                "directAchievement",
+                "indirectAchievement",
+                "combinedAchievement",
+                "target",
+                "meetsTarget",
+                "incomplete",
+                "parametersSnapshot"
+              ],
+              "properties": {
+                "attributeId": {
+                  "type": "string"
+                },
+                "attributeCode": {
+                  "type": "string"
+                },
+                "attributeName": {
+                  "type": "string"
+                },
+                "directAchievement": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "indirectAchievement": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "combinedAchievement": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "target": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "meetsTarget": {
+                  "type": "boolean"
+                },
+                "incomplete": {
+                  "type": "boolean"
+                },
+                "parametersSnapshot": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "schemaVersion",
+                    "weights",
+                    "target",
+                    "thresholds",
+                    "inputs",
+                    "measurementsConsidered",
+                    "surveysConsidered",
+                    "pendingMeasurements"
+                  ],
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "integer",
+                      "enum": [1]
+                    },
+                    "weights": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["direct", "indirect", "source"],
+                      "properties": {
+                        "direct": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "indirect": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["PLAN_ASSESSMENT", "PARAMETERS"]
+                        }
+                      }
+                    },
+                    "target": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["value", "source"],
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["PLAN_ASSESSMENT", "META_AG"]
+                        }
+                      }
+                    },
+                    "thresholds": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "inputs": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "directAchieved",
+                        "directEvaluated",
+                        "indirectAchieved",
+                        "indirectAnswered"
+                      ],
+                      "properties": {
+                        "directAchieved": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "directEvaluated": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "indirectAchieved": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "indirectAnswered": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "measurementsConsidered": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "surveysConsidered": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pendingMeasurements": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "PendingInstrumentItemDto": {

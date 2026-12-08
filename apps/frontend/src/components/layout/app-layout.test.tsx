@@ -635,3 +635,32 @@ describe('AppLayout Component', () => {
     expect(screen.queryByRole('link', { name: /Mediciones por revisar/i })).not.toBeInTheDocument();
   });
 });
+
+describe('AppLayout results menu item (HU-061, T-061-21)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Resultados por AG only with resultado.ver GLOBAL', async () => {
+    const view = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'resultado.ver', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: /Resultados por AG/i });
+    expect(link).toHaveAttribute('href', '/resultados');
+    view.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: /Resultados por AG/i })).not.toBeInTheDocument();
+  });
+});
