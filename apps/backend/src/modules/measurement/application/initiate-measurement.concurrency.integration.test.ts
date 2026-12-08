@@ -52,7 +52,10 @@ describe('InitiateMeasurementUseCase concurrency (PostgreSQL real, HU-058, T-058
 
   it('creates one measurement and one record per student under concurrent starts', async () => {
     const offering = await createCourseOfferingFixture(prisma);
-    const { attribute } = await createCatalogFixture(prisma);
+    const { currentVersionId } = await createCatalogFixture(prisma);
+    const attribute = await prisma.graduateAttribute.findFirstOrThrow({
+      where: { versionId: currentVersionId! },
+    });
     const s1 = await createStudentFixture(prisma);
     const s2 = await createStudentFixture(prisma);
     await createEnrollmentFixture(prisma, {

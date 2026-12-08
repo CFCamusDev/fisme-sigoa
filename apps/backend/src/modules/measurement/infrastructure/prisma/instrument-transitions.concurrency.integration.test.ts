@@ -19,6 +19,7 @@ import { SubmitInstrumentUseCase } from '../../application/submit-instrument.js'
 import { InvalidInstrumentTransitionError } from '../../domain/errors/instrument-errors.js';
 import type { InstrumentPermissionChecker } from '../../domain/ports/instrument-permission-checker.js';
 import { PrismaCriterionLevelRepository } from './prisma-criterion-level-repository.js';
+import { PrismaCourseMeasurementRepository } from './prisma-course-measurement-repository.js';
 import { PrismaIndicatorCriterionRepository } from './prisma-indicator-criterion-repository.js';
 import { PrismaIndicatorRepository } from './prisma-indicator-repository.js';
 import { PrismaInstrumentCriterionRepository } from './prisma-instrument-criterion-repository.js';
@@ -50,9 +51,11 @@ describe('Instrument transitions concurrency (PostgreSQL real, HU-057, T-057-04)
 
   const instrumentRepository = new PrismaInstrumentRepository(uow);
   const observationRepository = new PrismaInstrumentObservationRepository(uow);
+  const courseMeasurementRepository = new PrismaCourseMeasurementRepository(uow);
 
   const approveUseCase = new ApproveInstrumentUseCase({
     instrumentRepository,
+    courseMeasurementRepository,
     permissionChecker: ALLOW_ALL,
     unitOfWork: uow,
     auditLogger: auditServices.auditLogger,
