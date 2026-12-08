@@ -19003,6 +19003,249 @@
         }
       }
     },
+    "/measurements/{id}/annex-11": {
+      "get": {
+        "tags": ["Medición"],
+        "summary": "Obtener el procesamiento de la medición (Anexo 11)",
+        "description": "Calcula por indicador los logrados, no logrados, evaluados, el porcentaje de logro y la meta de una medición Revisada, con el registro por estudiante y la fila de medición indirecta. Usa el umbral del snapshot de revisión; la primera generación guarda el resultado por indicador y audita su creación (HU-060, T-060-06, CA1, CA2, CA3, RN-077, RN-078).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Procesamiento del Anexo 11.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "measurement",
+                    "general",
+                    "threshold",
+                    "goal",
+                    "indicators",
+                    "indirect",
+                    "students"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "measurement": {
+                      "type": "object",
+                      "required": ["id", "status"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": { "type": "string" },
+                        "status": { "type": "string", "enum": ["IN_PROGRESS", "SENT", "REVIEWED"] }
+                      }
+                    },
+                    "general": {
+                      "type": "object",
+                      "required": [
+                        "attributeName",
+                        "courseName",
+                        "cycleAndCurriculum",
+                        "evidence",
+                        "teacherName",
+                        "semesterCode"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "attributeName": { "type": ["string", "null"] },
+                        "courseName": { "type": "string" },
+                        "cycleAndCurriculum": { "type": "string" },
+                        "evidence": { "type": "string" },
+                        "teacherName": { "type": ["string", "null"] },
+                        "semesterCode": { "type": "string" }
+                      }
+                    },
+                    "threshold": { "type": "number", "minimum": 0, "maximum": 20 },
+                    "goal": { "type": "integer", "minimum": 0, "maximum": 100 },
+                    "indicators": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "indicatorId",
+                          "code",
+                          "achievedCount",
+                          "notAchievedCount",
+                          "evaluatedCount",
+                          "percentage"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "indicatorId": { "type": "string" },
+                          "code": { "type": "string" },
+                          "achievedCount": { "type": "integer", "minimum": 0 },
+                          "notAchievedCount": { "type": "integer", "minimum": 0 },
+                          "evaluatedCount": { "type": "integer", "minimum": 0 },
+                          "percentage": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+                        }
+                      }
+                    },
+                    "indirect": {
+                      "type": ["object", "null"],
+                      "required": ["percentage"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "percentage": { "type": "number", "minimum": 0, "maximum": 100 }
+                      }
+                    },
+                    "students": {
+                      "type": "array",
+                      "maxItems": 1000,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "number",
+                          "studentId",
+                          "code",
+                          "fullName",
+                          "status",
+                          "notEvaluatedReason",
+                          "comment",
+                          "scores"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "number": { "type": "integer", "minimum": 1 },
+                          "studentId": { "type": "string" },
+                          "code": { "type": "string" },
+                          "fullName": { "type": "string" },
+                          "status": { "type": "string", "enum": ["EVALUATED", "NOT_EVALUATED"] },
+                          "notEvaluatedReason": {
+                            "type": ["string", "null"],
+                            "enum": ["DID_NOT_SUBMIT", "DISABLED", "WITHDRAWN", "OTHER", null]
+                          },
+                          "comment": { "type": ["string", "null"] },
+                          "scores": {
+                            "type": "array",
+                            "maxItems": 20,
+                            "items": {
+                              "type": "object",
+                              "required": ["indicatorId", "normalizedScore", "achieved"],
+                              "additionalProperties": false,
+                              "properties": {
+                                "indicatorId": { "type": "string" },
+                                "normalizedScore": {
+                                  "type": ["number", "null"],
+                                  "minimum": 0,
+                                  "maximum": 20
+                                },
+                                "achieved": { "type": ["boolean", "null"] }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido o parámetros no permitidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sobre el curso del semestre.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Medición no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "La medición aún no está revisada, no guarda el umbral en su snapshot o falta la plantilla FO-11 publicada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/measurements/{id}/annex-11/pdf": {
+      "get": {
+        "tags": ["Medición"],
+        "summary": "Exportar el Anexo 11 en PDF",
+        "description": "Genera el PDF del Anexo 11 con la versión publicada de FO-11, con el registro por estudiante y la fila de medición indirecta, y audita la descarga. Exige medicion.ver y documento.descargar sobre el curso (HU-060, T-060-07, CA3, RN-004).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Documento PDF del Anexo 11.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" },
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "example": "attachment; filename=\"anexo-11-2026-i-v1.pdf\""
+              }
+            },
+            "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "Identificador inválido o parámetros no permitidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso sobre el curso del semestre.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Medición no encontrada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "La medición aún no está revisada, no guarda el umbral en su snapshot o falta la plantilla FO-11 publicada.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
     "/measurements/pending-review": {
       "get": {
         "tags": ["Medición"],

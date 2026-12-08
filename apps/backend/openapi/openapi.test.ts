@@ -4081,4 +4081,37 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       }
     });
   });
+
+  describe('Anexo 11 de la medición (HU-060, T-060-08)', () => {
+    it('documents the processing and its pdf export under Medición', () => {
+      const jsonOp = spec.paths['/measurements/{id}/annex-11']?.get;
+      const pdfOp = spec.paths['/measurements/{id}/annex-11/pdf']?.get;
+
+      expect(jsonOp).toBeDefined();
+      expect(pdfOp).toBeDefined();
+      for (const op of [jsonOp, pdfOp]) {
+        expect(op.tags).toEqual(['Medición']);
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        for (const status of ['200', '400', '401', '403', '404', '409']) {
+          expect(op.responses[status]).toBeDefined();
+        }
+      }
+      expect(jsonOp.responses['200'].content['application/json']).toBeDefined();
+      expect(pdfOp.responses['200'].content['application/pdf']).toBeDefined();
+    });
+
+    it('describes the nullable fields of the processing response', () => {
+      const schema =
+        spec.paths['/measurements/{id}/annex-11'].get.responses['200'].content['application/json']
+          .schema;
+
+      expect(schema.additionalProperties).toBe(false);
+      expect(schema.properties.indirect.type).toEqual(['object', 'null']);
+      expect(schema.properties.indicators.items.properties.percentage.type).toEqual([
+        'number',
+        'null',
+      ]);
+      expect(schema.properties.general.properties.teacherName.type).toEqual(['string', 'null']);
+    });
+  });
 });

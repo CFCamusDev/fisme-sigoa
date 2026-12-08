@@ -1091,6 +1091,18 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'get',
+    openApiPath: '/measurements/{id}/annex-11',
+    requestPath: '/measurements/meas-1/annex-11',
+    requiredPermission: 'medicion.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/measurements/{id}/annex-11/pdf',
+    requestPath: '/measurements/meas-1/annex-11/pdf',
+    requiredPermission: 'documento.descargar',
+  },
+  {
+    method: 'get',
     openApiPath: '/measurements/pending-review',
     requestPath: '/measurements/pending-review',
     requiredPermission: 'medicion.revisar',
