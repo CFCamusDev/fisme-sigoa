@@ -1,0 +1,31 @@
+import {
+  INSTRUMENT_CRITERION_DESCRIPTION_MAX_LENGTH,
+  INSTRUMENT_LEVEL_DESCRIPTOR_MAX_LENGTH,
+  INSTRUMENT_LEVEL_LABEL_MAX_LENGTH,
+  INSTRUMENT_MAX_CRITERIA,
+  INSTRUMENT_MAX_SCORE,
+  INSTRUMENT_MIN_CRITERIA,
+  INSTRUMENT_MIN_SCORE,
+  INSTRUMENT_RUBRIC_MAX_LEVELS,
+  INSTRUMENT_RUBRIC_MIN_LEVELS,
+  INSTRUMENT_TITLE_MAX_LENGTH,
+} from '@sigoa/shared';
+import { describe, expect, it } from 'vitest';
+import { INSTRUMENT_LIMITS } from './instrument-scoring.js';
+
+describe('instruments shared parity (HU-055, T-055-12)', () => {
+  it('keeps the shared limits equal to the domain limits', () => {
+    expect(INSTRUMENT_TITLE_MAX_LENGTH).toBe(INSTRUMENT_LIMITS.titleMaxLength);
+    expect(INSTRUMENT_MIN_CRITERIA).toBe(INSTRUMENT_LIMITS.minCriteria);
+    expect(INSTRUMENT_MAX_CRITERIA).toBe(INSTRUMENT_LIMITS.maxCriteria);
+    expect(INSTRUMENT_CRITERION_DESCRIPTION_MAX_LENGTH).toBe(
+      INSTRUMENT_LIMITS.criterionDescriptionMaxLength,
+    );
+    expect(INSTRUMENT_RUBRIC_MIN_LEVELS).toBe(INSTRUMENT_LIMITS.rubricMinLevels);
+    expect(INSTRUMENT_RUBRIC_MAX_LEVELS).toBe(INSTRUMENT_LIMITS.rubricMaxLevels);
+    expect(INSTRUMENT_LEVEL_LABEL_MAX_LENGTH).toBe(INSTRUMENT_LIMITS.levelLabelMaxLength);
+    expect(INSTRUMENT_LEVEL_DESCRIPTOR_MAX_LENGTH).toBe(INSTRUMENT_LIMITS.levelDescriptorMaxLength);
+    expect(INSTRUMENT_MIN_SCORE).toBe(INSTRUMENT_LIMITS.minScore);
+    expect(INSTRUMENT_MAX_SCORE).toBe(INSTRUMENT_LIMITS.maxScore);
+  });
+});
