@@ -29,6 +29,8 @@ import { PrismaPlanAssessmentItemRepository } from './infrastructure/prisma/pris
 import { PrismaPlanAssessmentRepository } from './infrastructure/prisma/prisma-plan-assessment-repository.js';
 import { PrismaPlanAssessmentSourceReader } from './infrastructure/prisma/prisma-plan-assessment-source-reader.js';
 
+export { PrismaCourseOfferingOwnershipResolver } from './infrastructure/prisma/prisma-course-offering-ownership-resolver.js';
+
 export interface MeasurementModuleDependencies {
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;

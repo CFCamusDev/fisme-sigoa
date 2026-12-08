@@ -63,6 +63,7 @@ import {
 } from './modules/academic/index.js';
 import {
   createMeasurementModule,
+  PrismaCourseOfferingOwnershipResolver,
   createPlanAssessmentModule,
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
@@ -126,6 +127,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     auditLogger: deps.auditLogger,
     logger: deps.logger,
     permissionCache: deps.permissionCache,
+    ownershipResolvers: [new PrismaCourseOfferingOwnershipResolver(deps.dbProvider)],
   });
 
   const emailSender =
