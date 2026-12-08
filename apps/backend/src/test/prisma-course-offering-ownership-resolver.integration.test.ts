@@ -1,19 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ForbiddenError } from '../../../../shared/errors/app-error.js';
-import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
-import { useTestDatabase } from '../../../../test/db/use-test-database.js';
-import { grantRole } from '../../../../test/factories/authorization.js';
-import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
-import {
-  createCourseOfferingFixture,
-  createTeacherFixture,
-} from '../../../../test/factories/course-offerings.js';
 import {
   PermissionAuthorizer,
   PrismaGrantReader,
   ResourceOwnershipRegistry,
-} from '../../../authorization/index.js';
-import { PrismaCourseOfferingOwnershipResolver } from './prisma-course-offering-ownership-resolver.js';
+} from '../modules/authorization/index.js';
+import { PrismaCourseOfferingOwnershipResolver } from '../modules/measurement/index.js';
+import { ForbiddenError } from '../shared/errors/app-error.js';
+import { PrismaUnitOfWork } from '../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from './db/use-test-database.js';
+import { seedAuthorizationFast } from './factories/authorization-fast.js';
+import { grantRole } from './factories/authorization.js';
+import { createCourseOfferingFixture, createTeacherFixture } from './factories/course-offerings.js';
 
 describe('PrismaCourseOfferingOwnershipResolver (PostgreSQL real, HU-055, INC-3)', () => {
   const { getPrisma } = useTestDatabase();
