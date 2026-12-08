@@ -1,0 +1,121 @@
+import type {
+  CourseMeasurementDetailParamsDto,
+  InitiateMeasurementParamsDto,
+  InitiateMeasurementRequestDto,
+  MarkNotEvaluatedRequestDto,
+  RegisterScoresParamsDto,
+  RegisterScoresRequestDto,
+} from '@sigoa/shared';
+import type { RequestHandler } from 'express';
+import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
+import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { GetCourseMeasurementUseCase } from '../../application/get-course-measurement.js';
+import type { InitiateMeasurementUseCase } from '../../application/initiate-measurement.js';
+import type { MarkNotEvaluatedUseCase } from '../../application/mark-not-evaluated.js';
+import type { RegisterScoresUseCase } from '../../application/register-scores.js';
+
+export interface CourseMeasurementControllerDependencies {
+  readonly initiateMeasurementUseCase: InitiateMeasurementUseCase;
+  readonly getCourseMeasurementUseCase: GetCourseMeasurementUseCase;
+  readonly registerScoresUseCase: RegisterScoresUseCase;
+  readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
+}
+
+/** Controlador HTTP para las rutas de medición por estudiante (HU-058, RF-058). */
+export class CourseMeasurementController {
+  private readonly initiateMeasurementUseCase: InitiateMeasurementUseCase;
+  private readonly getCourseMeasurementUseCase: GetCourseMeasurementUseCase;
+  readonly registerScoresUseCase: RegisterScoresUseCase;
+  readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
+
+  constructor(deps: CourseMeasurementControllerDependencies) {
+    this.initiateMeasurementUseCase = deps.initiateMeasurementUseCase;
+    this.getCourseMeasurementUseCase = deps.getCourseMeasurementUseCase;
+    this.registerScoresUseCase = deps.registerScoresUseCase;
+    this.markNotEvaluatedUseCase = deps.markNotEvaluatedUseCase;
+  }
+
+  initiateMeasurement: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<
+        InitiateMeasurementRequestDto,
+        InitiateMeasurementParamsDto
+      >(res);
+
+      const result = await this.initiateMeasurementUseCase.execute({
+        courseOfferingId: params.id,
+        instrumentId: body.instrumentId,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .status(result.created ? 201 : 200)
+        .json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getCourseMeasurement: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, CourseMeasurementDetailParamsDto>(res);
+
+      const result = await this.getCourseMeasurementUseCase.execute({
+        courseOfferingId: params.id,
+        instrumentId: params.instrumentId,
+        actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  registerScores: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<RegisterScoresRequestDto, RegisterScoresParamsDto>(res);
+
+      const result = await this.registerScoresUseCase.execute({
+        measurementId: params.id,
+        studentId: params.studentId,
+        scores: body.scores,
+        teacherComment: body.teacherComment,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  markNotEvaluated: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<MarkNotEvaluatedRequestDto, RegisterScoresParamsDto>(
+        res,
+      );
+
+      const result = await this.markNotEvaluatedUseCase.execute({
+        measurementId: params.id,
+        studentId: params.studentId,
+        reason: body.reason,
+        detail: body.detail,
+        teacherComment: body.teacherComment,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+}

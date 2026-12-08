@@ -220,6 +220,15 @@
       ],
       "modules": ["measurement"],
       "transversal": false
+    },
+    "measurement-registration.spec.ts": {
+      "features": ["measurement"],
+      "routes": [
+        "_app/cursos-semestre_.$offeringId.medicion.$instrumentId",
+        "_app/cursos-semestre_.$offeringId.instrumentos"
+      ],
+      "modules": ["measurement"],
+      "transversal": false
     }
   },
   "sinE2E": {

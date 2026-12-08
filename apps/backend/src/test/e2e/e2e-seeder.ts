@@ -76,6 +76,14 @@ export interface E2ESeeder {
     readonly courseName: string;
     readonly semesterCode: string;
   }>;
+  seedMeasurementCourse(options: { teacherEmail: string }): Promise<{
+    readonly offeringId: string;
+    readonly instrumentId: string;
+    readonly instrumentTitle: string;
+    readonly studentOneName: string;
+    readonly studentTwoName: string;
+    readonly achievedLevelId: string;
+  }>;
   close(): Promise<void>;
 }
 
@@ -118,6 +126,16 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
 
     async resetCatalog() {
       await clearMinutesAndEvidences();
+      await prisma.criterionScore.deleteMany();
+      await prisma.studentRecord.deleteMany();
+      await prisma.courseMeasurement.deleteMany();
+      await prisma.indicatorCriterion.deleteMany();
+      await prisma.indicator.deleteMany();
+      await prisma.criterionLevel.deleteMany();
+      await prisma.instrumentCriterion.deleteMany();
+      await prisma.instrument.deleteMany();
+      await prisma.alignmentMark.deleteMany();
+      await prisma.alignmentMatrix.deleteMany();
       await prisma.surveyResult.deleteMany();
       await prisma.responseItem.deleteMany();
       await prisma.surveyResponse.deleteMany();
@@ -950,6 +968,199 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         offeringId: offering.id,
         courseName: course.name,
         semesterCode: semester.code,
+      };
+    },
+
+    async seedMeasurementCourse(options) {
+      await ensureAuthorization();
+
+      await prisma.parameter.createMany({
+        data: [
+          {
+            key: 'UMBRAL_LOGRADO',
+            value: 14,
+            effectiveFromSemesterId: null,
+            createdBy: 'SEED',
+          },
+        ],
+        skipDuplicates: true,
+      });
+
+      const teacher = await prisma.user.findUniqueOrThrow({
+        where: { email: options.teacherEmail },
+        select: { id: true },
+      });
+
+      const program = await prisma.program.findFirstOrThrow({
+        select: { id: true },
+      });
+
+      await seedCatalogVersionDefaults(prisma);
+
+      const version = await prisma.catalogVersion.findFirstOrThrow({
+        where: { programId: program.id, status: 'APPROVED' },
+        include: { attributes: { orderBy: { order: 'asc' }, take: 1 } },
+      });
+
+      const attributeId = version.attributes[0]!.id;
+
+      const studyPlan =
+        (await prisma.studyPlan.findFirst({
+          where: { programId: program.id, curriculumNumber: 4, version: 1 },
+        })) ??
+        (await prisma.studyPlan.create({
+          data: {
+            programId: program.id,
+            curriculumNumber: 4,
+            version: 1,
+            status: 'CURRENT',
+            createdBy: 'SEED',
+          },
+        }));
+
+      const course =
+        (await prisma.course.findFirst({
+          where: { studyPlanId: studyPlan.id, code: 'SI-802' },
+        })) ??
+        (await prisma.course.create({
+          data: {
+            studyPlanId: studyPlan.id,
+            cycle: 8,
+            code: 'SI-802',
+            name: 'Ingeniería de Software II',
+            credits: 4,
+            createdBy: 'SEED',
+          },
+        }));
+
+      const semester =
+        (await prisma.semester.findUnique({ where: { code: '2026-II' } })) ??
+        (await prisma.semester.create({
+          data: {
+            code: '2026-II',
+            startDate: new Date('2026-08-01T00:00:00.000Z'),
+            endDate: new Date('2026-12-20T00:00:00.000Z'),
+            createdBy: 'SEED',
+          },
+        }));
+
+      const offering = await prisma.courseOffering.upsert({
+        where: {
+          courseId_semesterId_group: {
+            courseId: course.id,
+            semesterId: semester.id,
+            group: 'A',
+          },
+        },
+        update: { teacherId: teacher.id, updatedBy: 'SEED' },
+        create: {
+          courseId: course.id,
+          semesterId: semester.id,
+          group: 'A',
+          teacherId: teacher.id,
+          createdBy: 'SEED',
+        },
+      });
+
+      const suffix = String(Date.now()).slice(-5);
+      const studentOneName = `Ana Medición ${suffix}`;
+      const studentTwoName = `Luis Medición ${suffix}`;
+      const s1 = await prisma.student.upsert({
+        where: { code: `2026${suffix}1` },
+        update: {},
+        create: {
+          code: `2026${suffix}1`,
+          fullName: studentOneName,
+          createdBy: 'SEED',
+        },
+      });
+      const s2 = await prisma.student.upsert({
+        where: { code: `2026${suffix}2` },
+        update: {},
+        create: {
+          code: `2026${suffix}2`,
+          fullName: studentTwoName,
+          createdBy: 'SEED',
+        },
+      });
+
+      await prisma.enrollment.createMany({
+        data: [
+          {
+            courseOfferingId: offering.id,
+            studentId: s1.id,
+            status: 'ACTIVE',
+            createdBy: 'SEED',
+          },
+          {
+            courseOfferingId: offering.id,
+            studentId: s2.id,
+            status: 'ACTIVE',
+            createdBy: 'SEED',
+          },
+        ],
+        skipDuplicates: true,
+      });
+
+      const instrumentTitle = `Rúbrica Medición E2E ${suffix}`;
+      const instrument = await prisma.instrument.create({
+        data: {
+          courseOfferingId: offering.id,
+          type: 'RUBRIC',
+          title: instrumentTitle,
+          version: 1,
+          status: 'APPROVED',
+          maxScore: 20,
+          createdBy: teacher.id,
+        },
+      });
+
+      const criterion = await prisma.instrumentCriterion.create({
+        data: {
+          instrumentId: instrument.id,
+          order: 1,
+          description: 'Diseño del sistema',
+        },
+      });
+
+      await prisma.criterionLevel.create({
+        data: {
+          criterionId: criterion.id,
+          order: 1,
+          label: 'En proceso',
+          descriptor: 'Cumple parcialmente',
+          score: 10,
+        },
+      });
+      const achievedLevel = await prisma.criterionLevel.create({
+        data: {
+          criterionId: criterion.id,
+          order: 2,
+          label: 'Logrado',
+          descriptor: 'Cumple totalmente',
+          score: 20,
+        },
+      });
+
+      const indicator = await prisma.indicator.create({
+        data: {
+          instrumentId: instrument.id,
+          attributeId,
+          code: 'ID01',
+          calculationMode: 'SUM',
+        },
+      });
+      await prisma.indicatorCriterion.create({
+        data: { indicatorId: indicator.id, criterionId: criterion.id },
+      });
+
+      return {
+        offeringId: offering.id,
+        instrumentId: instrument.id,
+        instrumentTitle,
+        studentOneName,
+        studentTwoName,
+        achievedLevelId: achievedLevel.id,
       };
     },
 

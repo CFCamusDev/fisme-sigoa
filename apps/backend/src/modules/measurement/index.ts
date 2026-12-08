@@ -4,6 +4,10 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApproveInstrumentUseCase } from './application/approve-instrument.js';
+import { GetCourseMeasurementUseCase } from './application/get-course-measurement.js';
+import { InitiateMeasurementUseCase } from './application/initiate-measurement.js';
+import { MarkNotEvaluatedUseCase } from './application/mark-not-evaluated.js';
+import { RegisterScoresUseCase } from './application/register-scores.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
@@ -26,6 +30,8 @@ import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-
 import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import type { InstrumentPermissionChecker } from './domain/ports/instrument-permission-checker.js';
+import type { MeasurementPermissionChecker } from './domain/ports/measurement-permission-checker.js';
+import type { MeasurementThresholdReader } from './domain/ports/measurement-threshold-reader.js';
 import type { PlanAssessmentDefaultsReader } from './domain/ports/plan-assessment-defaults-reader.js';
 import type { PlanAssessmentPermissionChecker } from './domain/ports/plan-assessment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
@@ -37,6 +43,11 @@ import { PlanAssessmentController } from './infrastructure/http/plan-assessment.
 import { createPlanAssessmentRouter } from './infrastructure/http/plan-assessment.routes.js';
 import { InstrumentController } from './infrastructure/http/instrument.controller.js';
 import { createInstrumentRouter } from './infrastructure/http/instrument.routes.js';
+import { CourseMeasurementController } from './infrastructure/http/course-measurement.controller.js';
+import {
+  createCourseOfferingMeasurementRouter,
+  createMeasurementRecordRouter,
+} from './infrastructure/http/course-measurement.routes.js';
 import { PrismaIndicatorCriterionRepository } from './infrastructure/prisma/prisma-indicator-criterion-repository.js';
 import { PrismaIndicatorRepository } from './infrastructure/prisma/prisma-indicator-repository.js';
 import { PrismaInstrumentAttributeReader } from './infrastructure/prisma/prisma-instrument-attribute-reader.js';
@@ -44,7 +55,11 @@ import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-ins
 import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
 import { PrismaInstrumentObservationRepository } from './infrastructure/prisma/prisma-instrument-observation-repository.js';
 import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
+import { PrismaCourseMeasurementRepository } from './infrastructure/prisma/prisma-course-measurement-repository.js';
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
+import { PrismaMeasurementRosterReader } from './infrastructure/prisma/prisma-measurement-roster-reader.js';
+import { PrismaStudentRecordRepository } from './infrastructure/prisma/prisma-student-record-repository.js';
+import { PrismaCriterionScoreRepository } from './infrastructure/prisma/prisma-criterion-score-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
 import { PrismaAlignmentSourceReader } from './infrastructure/prisma/prisma-alignment-source-reader.js';
@@ -232,6 +247,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   const indicatorCriterionRepository = new PrismaIndicatorCriterionRepository(deps.dbProvider);
   const attributeReader = new PrismaInstrumentAttributeReader(deps.dbProvider);
   const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
+  const courseMeasurementRepository = new PrismaCourseMeasurementRepository(deps.dbProvider);
 
   const createInstrumentUseCase = new CreateInstrumentUseCase({
     instrumentRepository,
@@ -325,6 +341,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
 
   const approveInstrumentUseCase = new ApproveInstrumentUseCase({
     instrumentRepository,
+    courseMeasurementRepository,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
@@ -349,6 +366,120 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     authenticate: deps.authenticate,
     requirePermission: deps.requirePermission,
   });
+}
+
+export interface CourseMeasurementModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: MeasurementPermissionChecker;
+  readonly thresholdReader: MeasurementThresholdReader;
+}
+
+export interface CourseMeasurementModuleRouters {
+  readonly courseOfferingMeasurements: Router;
+  readonly measurementRecords: Router;
+}
+
+export function createCourseMeasurementModule(
+  deps?: CourseMeasurementModuleDependencies,
+): CourseMeasurementModuleRouters {
+  if (!deps) {
+    return {
+      courseOfferingMeasurements: Router(),
+      measurementRecords: Router(),
+    };
+  }
+
+  const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
+  const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
+  const criterionRepository = new PrismaInstrumentCriterionRepository(deps.dbProvider);
+  const levelRepository = new PrismaCriterionLevelRepository(deps.dbProvider);
+  const indicatorRepository = new PrismaIndicatorRepository(deps.dbProvider);
+  const indicatorCriterionRepository = new PrismaIndicatorCriterionRepository(deps.dbProvider);
+  const rosterReader = new PrismaMeasurementRosterReader(deps.dbProvider);
+  const courseMeasurementRepository = new PrismaCourseMeasurementRepository(deps.dbProvider);
+  const studentRecordRepository = new PrismaStudentRecordRepository(deps.dbProvider);
+  const criterionScoreRepository = new PrismaCriterionScoreRepository(deps.dbProvider);
+
+  const initiateMeasurementUseCase = new InitiateMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseReader,
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    rosterReader,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const registerScoresUseCase = new RegisterScoresUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    courseReader,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    thresholdReader: deps.thresholdReader,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const markNotEvaluatedUseCase = new MarkNotEvaluatedUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    courseReader,
+    thresholdReader: deps.thresholdReader,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const getCourseMeasurementUseCase = new GetCourseMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseReader,
+    instrumentRepository,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    rosterReader,
+    thresholdReader: deps.thresholdReader,
+  });
+
+  const controller = new CourseMeasurementController({
+    initiateMeasurementUseCase,
+    getCourseMeasurementUseCase,
+    registerScoresUseCase,
+    markNotEvaluatedUseCase,
+  });
+
+  const routerDeps = {
+    controller,
+    authenticate: deps.authenticate,
+    requirePermission: deps.requirePermission,
+  };
+
+  return {
+    courseOfferingMeasurements: createCourseOfferingMeasurementRouter(routerDeps),
+    measurementRecords: createMeasurementRecordRouter(routerDeps),
+  };
 }
 
 export * from './domain/errors/index.js';

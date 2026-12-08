@@ -26,3 +26,7 @@ export {
 } from './save-instrument-criteria';
 export { getIndicatorMapping } from './get-indicator-mapping';
 export { defineIndicators, type DefineIndicatorsParams } from './define-indicators';
+export { initiateMeasurement, type InitiateMeasurementParams } from './initiate-measurement';
+export { getCourseMeasurement, type GetCourseMeasurementParams } from './get-course-measurement';
+export { registerScores, type RegisterScoresParams } from './register-scores';
+export { markNotEvaluated, type MarkNotEvaluatedParams } from './mark-not-evaluated';

@@ -31,6 +31,7 @@ const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageProps) {
   const { allowed: canEdit } = usePermission('instrumento.editar', 'OWN');
+  const { allowed: canViewMeasurement } = usePermission('medicion.ver', 'OWN');
   const navigate = useNavigate();
   const query = useOfferingInstruments(offeringId);
   const [createOpen, setCreateOpen] = useState(false);
@@ -135,11 +136,23 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                   <TableCell>{INTEGER_FORMATTER.format(item.maxScore)}</TableCell>
                   <TableCell>{INTEGER_FORMATTER.format(item.criteriaCount)}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link to="/instrumentos/$instrumentId" params={{ instrumentId: item.id }}>
-                        Abrir
-                      </Link>
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      {item.status === 'APPROVED' && canViewMeasurement ? (
+                        <Button size="sm" asChild>
+                          <Link
+                            to="/cursos-semestre/$offeringId/medicion/$instrumentId"
+                            params={{ offeringId, instrumentId: item.id }}
+                          >
+                            Registrar medición
+                          </Link>
+                        </Button>
+                      ) : null}
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to="/instrumentos/$instrumentId" params={{ instrumentId: item.id }}>
+                          Abrir
+                        </Link>
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

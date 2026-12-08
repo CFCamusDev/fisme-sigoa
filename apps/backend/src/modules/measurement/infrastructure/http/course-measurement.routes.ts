@@ -1,0 +1,84 @@
+import {
+  courseMeasurementDetailParamsSchema,
+  courseMeasurementEmptyQuerySchema,
+  initiateMeasurementParamsSchema,
+  initiateMeasurementRequestSchema,
+  markNotEvaluatedRequestSchema,
+  registerScoresParamsSchema,
+  registerScoresRequestSchema,
+} from '@sigoa/shared';
+import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
+import type { CourseMeasurementController } from './course-measurement.controller.js';
+
+export interface CourseMeasurementRouterDependencies {
+  readonly controller: CourseMeasurementController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createCourseOfferingMeasurementRouter(
+  deps: CourseMeasurementRouterDependencies,
+): Router {
+  const router = Router();
+
+  // POST /course-offerings/:id/measurements (HU-058, T-058-13, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/measurements',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: initiateMeasurementParamsSchema,
+      body: initiateMeasurementRequestSchema,
+    }),
+    deps.controller.initiateMeasurement,
+  );
+
+  // GET /course-offerings/:id/instruments/:instrumentId/measurement (HU-058, INC-2, RF-058, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/instruments/:instrumentId/measurement',
+    deps.authenticate,
+    deps.requirePermission('medicion.ver', 'OWN'),
+    validateRequest({
+      params: courseMeasurementDetailParamsSchema,
+      query: courseMeasurementEmptyQuerySchema,
+    }),
+    deps.controller.getCourseMeasurement,
+  );
+
+  return router;
+}
+
+export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDependencies): Router {
+  const router = Router();
+
+  // PUT /measurements/:id/records/:studentId (HU-058, T-058-14, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.put(
+    '/:id/records/:studentId',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: registerScoresParamsSchema,
+      body: registerScoresRequestSchema,
+    }),
+    deps.controller.registerScores,
+  );
+
+  // POST /measurements/:id/records/:studentId/not-evaluated (HU-058, T-058-15, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/records/:studentId/not-evaluated',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: registerScoresParamsSchema,
+      body: markNotEvaluatedRequestSchema,
+    }),
+    deps.controller.markNotEvaluated,
+  );
+
+  return router;
+}

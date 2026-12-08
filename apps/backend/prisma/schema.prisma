@@ -1416,8 +1416,9 @@ model CourseOffering {
   semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
   teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
 
-  enrollments Enrollment[]
-  instruments Instrument[]
+  enrollments  Enrollment[]
+  instruments  Instrument[]
+  measurements CourseMeasurement[]
 
   @@unique([courseId, semesterId, group])
   @@index([semesterId])
@@ -1441,7 +1442,8 @@ model Student {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  enrollments Enrollment[]
+  enrollments    Enrollment[]
+  studentRecords StudentRecord[]
 
   @@map("students")
 }
@@ -1619,6 +1621,7 @@ model Instrument {
   criteria         InstrumentCriterion[]
   indicators       Indicator[]
   observations     InstrumentObservation[]
+  measurements     CourseMeasurement[]
 
   @@unique([courseOfferingId, title, version])
   @@index([courseOfferingId, type])
@@ -1637,6 +1640,7 @@ model InstrumentCriterion {
   instrument    Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
   levels        CriterionLevel[]
   indicatorLink IndicatorCriterion?
+  scores        CriterionScore[]
 
   @@unique([instrumentId, order])
   @@map("instrument_criteria")
@@ -1653,6 +1657,7 @@ model CriterionLevel {
   updatedAt   DateTime @updatedAt
 
   criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  scores    CriterionScore[]
 
   @@unique([criterionId, order])
   @@unique([criterionId, label])
@@ -1706,4 +1711,80 @@ model InstrumentObservation {
 
   @@index([instrumentId, createdAt])
   @@map("instrument_observations")
+}
+
+enum CourseMeasurementStatus {
+  IN_PROGRESS
+}
+
+model CourseMeasurement {
+  id               String                  @id @default(cuid())
+  courseOfferingId String
+  instrumentId     String
+  status           CourseMeasurementStatus @default(IN_PROGRESS)
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  courseOffering CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  instrument     Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  studentRecords StudentRecord[]
+
+  @@unique([courseOfferingId, instrumentId])
+  @@index([instrumentId])
+  @@map("course_measurements")
+}
+
+enum StudentRecordStatus {
+  PENDING
+  EVALUATED
+  NOT_EVALUATED
+}
+
+enum NotEvaluatedReason {
+  DID_NOT_SUBMIT
+  DISABLED
+  WITHDRAWN
+  OTHER
+}
+
+model StudentRecord {
+  id                 String              @id @default(cuid())
+  measurementId      String
+  studentId          String
+  status             StudentRecordStatus @default(PENDING)
+  notEvaluatedReason NotEvaluatedReason?
+  notEvaluatedDetail String?
+  teacherComment     String?
+  createdBy          String
+  updatedBy          String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  scores      CriterionScore[]
+
+  @@unique([measurementId, studentId])
+  @@index([studentId])
+  @@map("student_records")
+}
+
+model CriterionScore {
+  recordId    String
+  criterionId String
+  levelId     String
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  record    StudentRecord       @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  level     CriterionLevel      @relation(fields: [levelId], references: [id], onDelete: Restrict)
+
+  @@id([recordId, criterionId])
+  @@index([criterionId])
+  @@index([levelId])
+  @@map("criterion_scores")
 }
