@@ -80,6 +80,14 @@ export interface E2ESeeder {
     readonly courseName: string;
     readonly semesterCode: string;
   }>;
+  seedMeasurementCourse(options: { teacherEmail: string }): Promise<{
+    readonly offeringId: string;
+    readonly instrumentId: string;
+    readonly instrumentTitle: string;
+    readonly studentOneName: string;
+    readonly studentTwoName: string;
+    readonly achievedLevelId: string;
+  }>;
   close(): Promise<void>;
 }
 
