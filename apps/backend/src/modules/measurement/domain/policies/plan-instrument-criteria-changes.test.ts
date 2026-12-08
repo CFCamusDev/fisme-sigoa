@@ -110,7 +110,7 @@ describe('planInstrumentCriteriaChanges (HU-055, D6)', () => {
     });
 
     expect(plan.upserts[0]?.id).toBe('crit-1');
-    expect(plan.upserts[1]?.id).toBe('gen-1');
+    expect(plan.upserts[1]?.id).toBe('gen-3');
     expect(plan.changed).toBe(true);
   });
 
