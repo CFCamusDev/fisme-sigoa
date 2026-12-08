@@ -97,14 +97,14 @@ export class GetCourseMeasurementUseCase {
     );
     const studentById = new Map(studentSummaries.map((student) => [student.id, student]));
 
-    const scoresByRecordId = new Map<string, typeof allScores>();
+    const scoresByRecordId = new Map<string, (typeof allScores)[number][]>();
     for (const score of allScores) {
       const list = scoresByRecordId.get(score.recordId) ?? [];
       list.push(score);
       scoresByRecordId.set(score.recordId, list);
     }
 
-    const levelsByCriterionId = new Map<string, typeof levels>();
+    const levelsByCriterionId = new Map<string, (typeof levels)[number][]>();
     for (const level of levels) {
       const list = levelsByCriterionId.get(level.criterionId) ?? [];
       list.push(level);
