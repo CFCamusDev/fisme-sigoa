@@ -3,6 +3,8 @@ import {
   courseMeasurementEmptyQuerySchema,
   initiateMeasurementParamsSchema,
   initiateMeasurementRequestSchema,
+  registerScoresParamsSchema,
+  registerScoresRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -50,6 +52,20 @@ export function createCourseOfferingMeasurementRouter(
   return router;
 }
 
-export function createMeasurementRecordRouter(_deps: CourseMeasurementRouterDependencies): Router {
-  return Router();
+export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDependencies): Router {
+  const router = Router();
+
+  // PUT /measurements/:id/records/:studentId (HU-058, T-058-14, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.put(
+    '/:id/records/:studentId',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: registerScoresParamsSchema,
+      body: registerScoresRequestSchema,
+    }),
+    deps.controller.registerScores,
+  );
+
+  return router;
 }

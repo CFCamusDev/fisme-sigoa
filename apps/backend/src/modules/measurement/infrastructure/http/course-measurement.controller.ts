@@ -2,6 +2,8 @@ import type {
   CourseMeasurementDetailParamsDto,
   InitiateMeasurementParamsDto,
   InitiateMeasurementRequestDto,
+  RegisterScoresParamsDto,
+  RegisterScoresRequestDto,
 } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
@@ -65,6 +67,26 @@ export class CourseMeasurementController {
         courseOfferingId: params.id,
         instrumentId: params.instrumentId,
         actorId,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  registerScores: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<RegisterScoresParamsDto, RegisterScoresRequestDto>(res);
+
+      const result = await this.registerScoresUseCase.execute({
+        measurementId: params.id,
+        studentId: params.studentId,
+        scores: body.scores,
+        teacherComment: body.teacherComment,
+        actorId,
+        ip: req.ip ?? null,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(result);
