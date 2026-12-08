@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
@@ -140,5 +140,40 @@ describe('useRecalculateAttributeResults (HU-061, T-061-12)', () => {
 
     await waitFor(() => expect(result.current.query.data?.version).toBe(3));
     expect(gets).toBe(2);
+  });
+});
+
+describe('useAttributeResults concurrency (HU-061, T-061-21)', () => {
+  it('sends a single request for the same semester under StrictMode and repeated mounts', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    server.use(
+      http.get('*/results/graduate-attributes', async () => {
+        calls += 1;
+        await gate;
+        return HttpResponse.json(buildResultsResponse());
+      }),
+    );
+    const client = createClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <StrictMode>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </StrictMode>
+    );
+
+    const hooks = Array.from({ length: 3 }, () =>
+      renderHook(() => useAttributeResults('2026-I'), { wrapper }),
+    );
+    await waitFor(() => expect(calls).toBe(1));
+    release();
+
+    for (const hook of hooks) {
+      await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
+      expect(hook.result.current.data?.version).toBe(1);
+    }
+    expect(calls).toBe(1);
   });
 });
