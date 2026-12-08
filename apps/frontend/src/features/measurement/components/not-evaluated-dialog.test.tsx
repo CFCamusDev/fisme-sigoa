@@ -88,8 +88,9 @@ describe('NotEvaluatedDialog (HU-058, T-058-30)', () => {
       http.post('*/measurements/meas-1/records/stu-1/not-evaluated', async () => {
         postCount += 1;
         await gate.ready;
+        const { student: _student, ...baseRecord } = SAMPLE_RECORD;
         return HttpResponse.json({
-          ...SAMPLE_RECORD,
+          ...baseRecord,
           status: 'NOT_EVALUATED',
           notEvaluatedReason: 'DID_NOT_SUBMIT',
         });
