@@ -10,7 +10,9 @@ import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
 import {
+  createCriterionLevelFixture,
   createExampleInstrumentFixture,
+  createInstrumentCriterionFixture,
   createInstrumentFixture,
 } from '../../../../test/factories/instruments.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
@@ -618,6 +620,196 @@ describe('POST /instruments (PostgreSQL real, HU-055, T-055-28)', () => {
         .send({ criteria: savedCriteria });
       expect(second.status).toBe(200);
       expect(second.body.changed).toBe(false);
+    });
+  });
+
+  describe('POST /instruments/:id/copy (T-055-30)', () => {
+    async function createExampleChecklist() {
+      const example = await createExampleInstrumentFixture(prisma, {
+        type: 'CHECKLIST',
+        title: 'Lista de cotejo ejemplo',
+        maxScore: 4,
+      });
+      const c1 = await createInstrumentCriterionFixture(prisma, {
+        instrumentId: example.id,
+        order: 1,
+        description: 'Ítem 1',
+      });
+      await createCriterionLevelFixture(prisma, {
+        criterionId: c1.id,
+        order: 1,
+        label: 'Sí',
+        descriptor: '',
+        score: 2,
+      });
+      await createCriterionLevelFixture(prisma, {
+        criterionId: c1.id,
+        order: 2,
+        label: 'No',
+        descriptor: '',
+        score: 0,
+      });
+      return example;
+    }
+
+    it('copies the example checklist as an editable draft', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+      const example = await createExampleChecklist();
+
+      const response = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+
+      expect(response.status).toBe(201);
+      expect(response.headers['cache-control']).toBe('no-store');
+      const parsed = instrumentDtoSchema.parse(response.body.instrument);
+      expect(parsed).toMatchObject({
+        courseOfferingId: offering.courseOfferingId,
+        exampleCode: null,
+        type: 'CHECKLIST',
+        title: 'Lista de cotejo ejemplo',
+        version: 1,
+        status: 'DRAFT',
+        maxScore: 2,
+        sourceInstrumentId: example.id,
+      });
+    });
+
+    it('copies with a custom title', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+      const example = await createExampleChecklist();
+
+      const response = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({
+          courseOfferingId: offering.courseOfferingId,
+          title: '  Mi lista personalizada  ',
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.instrument.title).toBe('Mi lista personalizada');
+    });
+
+    it('returns 400 for an over-long title and unknown fields', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+      const example = await createExampleChecklist();
+
+      const longTitleRes = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({
+          courseOfferingId: offering.courseOfferingId,
+          title: 'A'.repeat(121),
+        });
+      expect(longTitleRes.status).toBe(400);
+
+      const unknownFieldRes = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({
+          courseOfferingId: offering.courseOfferingId,
+          extra: true,
+        });
+      expect(unknownFieldRes.status).toBe(400);
+    });
+
+    it("returns 403 for another teacher's course", async () => {
+      const owner = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const other = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: owner.user.id });
+      const example = await createExampleChecklist();
+
+      const response = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', other.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+
+      expect(response.status).toBe(403);
+    });
+
+    it('returns 409 for a repeated title', async () => {
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+      const example = await createExampleChecklist();
+
+      const first = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+      expect(first.status).toBe(201);
+
+      const second = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', teacher.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+      expect(second.status).toBe(409);
+    });
+
+    it('returns 409 for a course without teacher', async () => {
+      const president = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['COMMITTEE_PRESIDENT'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: null });
+      const example = await createExampleChecklist();
+
+      const response = await request(app)
+        .post(`/instruments/${example.id}/copy`)
+        .set('Authorization', president.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+
+      expect(response.status).toBe(409);
+    });
+
+    it('returns 404 for an unknown source to a global holder', async () => {
+      const president = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['COMMITTEE_PRESIDENT'],
+      });
+      const teacher = await createAuthenticatedActor({
+        prisma,
+        jwtSecret: env.AUTH_JWT_SECRET,
+        roles: ['TEACHER'],
+      });
+      const offering = await createCourseOfferingFixture(prisma, { teacherId: teacher.user.id });
+
+      const response = await request(app)
+        .post('/instruments/unknown-source-id/copy')
+        .set('Authorization', president.authHeader)
+        .send({ courseOfferingId: offering.courseOfferingId });
+
+      expect(response.status).toBe(404);
     });
   });
 });
