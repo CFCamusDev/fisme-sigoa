@@ -37,6 +37,7 @@ describe('createAnnex11PdfGenerator', () => {
       actorId: 'actor-1',
       ip: '127.0.0.1',
       annexCode: 'FO-11',
+      permissionVerifiedOnResource: true,
       fileLabel: 'anexo-11-2026-I',
       data: INPUT.data,
       subject: INPUT.subject,

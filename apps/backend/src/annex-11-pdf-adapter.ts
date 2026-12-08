@@ -23,6 +23,8 @@ export function createAnnex11PdfGenerator(
           actorId: input.actorId,
           ip: input.ip,
           annexCode: 'FO-11',
+          // El caso de uso del Anexo 11 ya verificó `documento.descargar` sobre el curso (HU-060, D7).
+          permissionVerifiedOnResource: true,
           data: input.data,
           fileLabel: input.fileLabel,
           subject: input.subject,

@@ -181,6 +181,17 @@ describe('GenerateAnnexPdfUseCase (T-070-09, RF-070)', () => {
     expect(auditLogger.log).not.toHaveBeenCalled();
   });
 
+  it('skips the global check only when the caller verified the permission on the resource', async () => {
+    await useCase.execute({
+      actorId: 'user-1',
+      annexCode: 'FO-01',
+      permissionVerifiedOnResource: true,
+    });
+
+    expect(permissionChecker.assertAllowed).not.toHaveBeenCalled();
+    expect(pdfGenerator.render).toHaveBeenCalledTimes(1);
+  });
+
   it('fails with not found for an unknown or non-annex template', async () => {
     templateReader.findByCode.mockResolvedValueOnce(null);
     await expect(useCase.execute({ actorId: 'user-1', annexCode: 'FO-01' })).rejects.toThrow(

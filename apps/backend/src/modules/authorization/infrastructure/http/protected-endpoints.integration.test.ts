@@ -1099,7 +1099,7 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     method: 'get',
     openApiPath: '/measurements/{id}/annex-11/pdf',
     requestPath: '/measurements/meas-1/annex-11/pdf',
-    requiredPermission: 'documento.descargar',
+    requiredPermission: 'medicion.ver',
   },
   {
     method: 'get',
