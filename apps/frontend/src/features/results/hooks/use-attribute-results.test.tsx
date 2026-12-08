@@ -5,9 +5,10 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { shouldRetryQuery } from '@/lib/query-client';
 import { server } from '@/test/msw/server';
-import { buildResultsResponse } from '@/test/attribute-results-fixtures';
+import { buildBelowTargetResponse, buildResultsResponse } from '@/test/attribute-results-fixtures';
 import { resultsKeys } from './results-keys';
 import { useAttributeResults } from './use-attribute-results';
+import { useAttributesBelowTarget } from './use-attributes-below-target';
 import { useRecalculateAttributeResults } from './use-recalculate-attribute-results';
 
 function createClient() {
@@ -140,6 +141,42 @@ describe('useRecalculateAttributeResults (HU-061, T-061-12)', () => {
 
     await waitFor(() => expect(result.current.query.data?.version).toBe(3));
     expect(gets).toBe(2);
+  });
+});
+
+describe('useAttributesBelowTarget (HU-062, T-062-11)', () => {
+  it('stays idle while disabled and refetches after a recalculation', async () => {
+    let belowTargetCalls = 0;
+    server.use(
+      http.get('*/results/graduate-attributes/below-target', ({ request }) => {
+        expect(new URL(request.url).searchParams.get('semester')).toBe('2026-I');
+        belowTargetCalls += 1;
+        return HttpResponse.json(buildBelowTargetResponse({ version: belowTargetCalls }));
+      }),
+      http.post('*/results/graduate-attributes/recalculate', () =>
+        HttpResponse.json(buildResultsResponse({ version: 2 })),
+      ),
+    );
+    const client = createClient();
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => ({
+        query: useAttributesBelowTarget('2026-I', enabled),
+        recalculate: useRecalculateAttributeResults(),
+      }),
+      { wrapper: wrapperFor(client), initialProps: { enabled: false } },
+    );
+    expect(result.current.query.fetchStatus).toBe('idle');
+    expect(belowTargetCalls).toBe(0);
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.query.data?.version).toBe(1));
+
+    await act(async () => {
+      await result.current.recalculate.mutateAsync({ semester: '2026-I', baseVersion: 1 });
+    });
+
+    await waitFor(() => expect(result.current.query.data?.version).toBe(2));
+    expect(belowTargetCalls).toBe(2);
   });
 });
 
