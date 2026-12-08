@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildBelowTargetItem,
+  buildHistoryResponse,
   buildBelowTargetResponse,
   buildResultsResponse,
 } from '@/test/attribute-results-fixtures';
@@ -32,6 +33,9 @@ function useBaseHandlers(permissions: readonly { code: string; scope: 'GLOBAL' }
   server.use(
     http.get('*/me/permissions', () => HttpResponse.json({ permissions })),
     http.get('*/semesters', () => HttpResponse.json({ items: SEMESTERS })),
+    http.get('*/results/graduate-attributes/:attributeId/history', () =>
+      HttpResponse.json(buildHistoryResponse()),
+    ),
   );
 }
 

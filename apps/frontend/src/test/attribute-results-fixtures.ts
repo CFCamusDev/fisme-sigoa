@@ -1,5 +1,7 @@
 import type {
   AttributeBelowTargetDto,
+  AttributeHistoryPointDto,
+  AttributeHistoryResponseDto,
   AttributeResultsResponseDto,
   AttributesBelowTargetResponseDto,
 } from '@sigoa/shared';
@@ -69,6 +71,42 @@ export function buildBelowTargetItem(
     target: 70,
     shortfall: 5,
     incomplete: false,
+    ...overrides,
+  };
+}
+
+export function buildHistoryPoint(
+  overrides: Partial<AttributeHistoryPointDto> = {},
+): AttributeHistoryPointDto {
+  return {
+    semesterCode: '2026-I',
+    version: 1,
+    directAchievement: 80,
+    indirectAchievement: 60,
+    combinedAchievement: 74,
+    target: 70,
+    meetsTarget: true,
+    incomplete: false,
+    ...overrides,
+  };
+}
+
+export function buildHistoryResponse(
+  overrides: Partial<AttributeHistoryResponseDto> = {},
+): AttributeHistoryResponseDto {
+  return {
+    attributeId: 'ag-1',
+    attributeCode: 'AG-C01',
+    attributeName: 'Análisis de problemas',
+    points: [
+      buildHistoryPoint({
+        semesterCode: '2025-II',
+        combinedAchievement: 65,
+        target: 70,
+        meetsTarget: false,
+      }),
+      buildHistoryPoint({ semesterCode: '2026-I', combinedAchievement: 74, target: 75 }),
+    ],
     ...overrides,
   };
 }

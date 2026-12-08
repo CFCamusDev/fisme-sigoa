@@ -5,8 +5,13 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { shouldRetryQuery } from '@/lib/query-client';
 import { server } from '@/test/msw/server';
-import { buildBelowTargetResponse, buildResultsResponse } from '@/test/attribute-results-fixtures';
+import {
+  buildBelowTargetResponse,
+  buildHistoryResponse,
+  buildResultsResponse,
+} from '@/test/attribute-results-fixtures';
 import { resultsKeys } from './results-keys';
+import { useAttributeHistory } from './use-attribute-history';
 import { useAttributeResults } from './use-attribute-results';
 import { useAttributesBelowTarget } from './use-attributes-below-target';
 import { useRecalculateAttributeResults } from './use-recalculate-attribute-results';
@@ -212,5 +217,57 @@ describe('useAttributeResults concurrency (HU-061, T-061-21)', () => {
       expect(hook.result.current.data?.version).toBe(1);
     }
     expect(calls).toBe(1);
+  });
+});
+
+describe('useAttributeHistory (HU-063, T-063-09)', () => {
+  it('stays idle without an attribute and parses the series with the shared schema', async () => {
+    let calls = 0;
+    server.use(
+      http.get('*/results/graduate-attributes/:attributeId/history', ({ params }) => {
+        calls += 1;
+        return HttpResponse.json(buildHistoryResponse({ attributeId: String(params.attributeId) }));
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ id }: { id: string | undefined }) => useAttributeHistory(id),
+      {
+        wrapper: wrapperFor(createClient()),
+        initialProps: { id: undefined as string | undefined },
+      },
+    );
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(calls).toBe(0);
+
+    rerender({ id: 'ag-7' });
+
+    await waitFor(() => expect(result.current.data?.attributeId).toBe('ag-7'));
+    expect(calls).toBe(1);
+  });
+
+  it('refetches after a recalculation', async () => {
+    let calls = 0;
+    server.use(
+      http.get('*/results/graduate-attributes/:attributeId/history', () => {
+        calls += 1;
+        return HttpResponse.json(buildHistoryResponse());
+      }),
+      http.post('*/results/graduate-attributes/recalculate', () =>
+        HttpResponse.json(buildResultsResponse({ version: 2 })),
+      ),
+    );
+    const { result } = renderHook(
+      () => ({ query: useAttributeHistory('ag-1'), recalculate: useRecalculateAttributeResults() }),
+      { wrapper: wrapperFor(createClient()) },
+    );
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+    expect(calls).toBe(1);
+
+    await act(async () => {
+      await result.current.recalculate.mutateAsync({ semester: '2026-I', baseVersion: 1 });
+    });
+
+    await waitFor(() => expect(calls).toBe(2));
+    await waitFor(() => expect(result.current.query.isFetching).toBe(false));
   });
 });
