@@ -5,3 +5,9 @@ export class InvalidMeasurementScoringError extends ValidationError {
     super(reason);
   }
 }
+
+export class InvalidNotEvaluatedReasonError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
