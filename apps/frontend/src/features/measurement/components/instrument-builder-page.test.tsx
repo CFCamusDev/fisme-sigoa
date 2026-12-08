@@ -76,13 +76,15 @@ function createGate() {
 
 describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
   it('shows the maximum score returned by the server after saving', async () => {
+    let currentInstrument = makeRubric();
     let savedBody: unknown = null;
     server.use(
-      http.get('*/instruments/inst-1', () => HttpResponse.json({ instrument: makeRubric() })),
+      http.get('*/instruments/inst-1', () => HttpResponse.json({ instrument: currentInstrument })),
       http.put('*/instruments/inst-1/criteria', async ({ request }) => {
         savedBody = await request.json();
+        currentInstrument = makeRubric({ maxScore: 20 });
         return HttpResponse.json({
-          instrument: makeRubric({ maxScore: 20 }),
+          instrument: currentInstrument,
           changed: true,
         });
       }),
@@ -134,12 +136,15 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
   });
 
   it('builds the request body from the scale and the descriptors', async () => {
-    let sentPayload: { criteria?: Array<{ description: string; levels: unknown[] }> } | null = null;
+    const sentPayloads: Array<{ criteria: Array<{ description: string; levels: unknown[] }> }> = [];
 
     server.use(
       http.get('*/instruments/inst-1', () => HttpResponse.json({ instrument: makeRubric() })),
       http.put('*/instruments/inst-1/criteria', async ({ request }) => {
-        sentPayload = (await request.json()) as typeof sentPayload;
+        const body = (await request.json()) as {
+          criteria: Array<{ description: string; levels: unknown[] }>;
+        };
+        sentPayloads.push(body);
         return HttpResponse.json({ instrument: makeRubric(), changed: true });
       }),
     );
@@ -155,8 +160,8 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Guardar criterios' }));
 
-    await waitFor(() => expect(sentPayload).not.toBeNull());
-    expect(sentPayload?.criteria?.[0]).toMatchObject({
+    await waitFor(() => expect(sentPayloads).toHaveLength(1));
+    expect(sentPayloads[0]?.criteria[0]).toMatchObject({
       id: 'crit-1',
       description: 'Criterio actualizado',
       levels: [
@@ -237,7 +242,7 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
     const { unmount } = renderWithProviders(<InstrumentBuilderPage instrumentId="inst-loading" />, {
       permissions: EDIT_PERMISSIONS,
     });
-    expect(screen.getByText(/Cargando instrumento/i)).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Cargando instrumento/i);
     gate.release();
     await screen.findByText('Rúbrica de Tesis II');
     unmount();

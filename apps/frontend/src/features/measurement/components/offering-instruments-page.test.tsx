@@ -1,9 +1,19 @@
-import { screen, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useAuthStore } from '@/stores/auth.store';
 import { server } from '@/test/msw/server';
-import { renderWithProviders } from '@/test/render';
+import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { OfferingInstrumentsPage } from './offering-instruments-page';
 
 const EDIT_PERMISSIONS = [
@@ -109,9 +119,48 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     );
 
     const user = userEvent.setup();
-    const { router } = renderWithProviders(<OfferingInstrumentsPage offeringId="co-1" />, {
+    const queryClient = createTestQueryClient();
+    const userId = 'usr-offering-test';
+    useAuthStore.setState({
+      accessToken: 'test-access-token',
+      accessTokenExpiresAt: new Date(Date.now() + 900_000).toISOString(),
+      refreshTokenExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      user: {
+        id: userId,
+        names: 'Docente',
+        firstSurname: 'Prueba',
+        secondSurname: null,
+        email: 'docente.prueba@untrm.edu.pe',
+      },
+    });
+    queryClient.setQueryData(['me', 'permissions', userId], {
       permissions: EDIT_PERMISSIONS,
     });
+
+    const rootRoute = createRootRoute({ component: () => <Outlet /> });
+    const listRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/cursos-semestre/$offeringId/instrumentos',
+      component: () => <OfferingInstrumentsPage offeringId="co-1" />,
+    });
+    const builderRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/instrumentos/$instrumentId',
+      component: () => <div>Constructor</div>,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([listRoute, builderRoute]),
+      history: createMemoryHistory({
+        initialEntries: ['/cursos-semestre/co-1/instrumentos'],
+      }),
+    });
+    await router.load();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
 
     await user.click(await screen.findByRole('button', { name: /Crear instrumento/i }));
     await user.type(screen.getByLabelText('Título'), 'Rúbrica creada');
