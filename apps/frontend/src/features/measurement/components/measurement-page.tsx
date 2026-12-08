@@ -9,6 +9,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useCourseMeasurement, useInitiateMeasurement } from '../hooks';
 import { getMeasurementErrorMessage } from '../lib/measurement-error-message';
+import { MeasurementGrid } from './measurement-grid';
 
 export interface MeasurementPageProps {
   readonly offeringId: string;
@@ -103,11 +104,7 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
         description={`${data.courseOffering.courseName} · Semestre ${data.courseOffering.semesterCode} · Umbral de logro: ${data.threshold}/20`}
         actions={backLink}
       />
-      <div className="rounded-lg border border-border bg-card p-4 text-card-foreground">
-        <p className="text-sm text-muted-foreground">
-          {data.records.length} estudiante(s) matriculado(s) cargado(s).
-        </p>
-      </div>
+      <MeasurementGrid data={data} canRegister={canRegister} />
     </div>
   );
 }
