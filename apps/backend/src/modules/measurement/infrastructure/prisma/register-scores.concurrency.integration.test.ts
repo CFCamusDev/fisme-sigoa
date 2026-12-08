@@ -36,6 +36,9 @@ describe('RegisterScoresUseCase concurrency (PostgreSQL real, HU-058, T-058-22)'
     async assertAllowedOnResource() {
       // Permitido para aislar la concurrencia del bloqueo FOR UPDATE
     },
+    async assertAllowed() {
+      // Permitido para aislar la concurrencia
+    },
   };
 
   const thresholdReader: MeasurementThresholdReader = {

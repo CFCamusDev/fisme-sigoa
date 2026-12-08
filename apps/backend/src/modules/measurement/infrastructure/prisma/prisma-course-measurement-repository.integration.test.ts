@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { createCourseMeasurementFixture } from '../../../../test/factories/course-measurements.js';
 import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
 import { createInstrumentFixture } from '../../../../test/factories/instruments.js';
+import { MeasurementInvalidTransitionError } from '../../domain/errors/measurement-errors.js';
 import { PrismaCourseMeasurementRepository } from './prisma-course-measurement-repository.js';
 
 describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)', () => {
@@ -155,4 +157,115 @@ describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)'
     expect(await repository.hasMeasurementForInstrument(withMeasurement.id)).toBe(true);
     expect(await repository.hasMeasurementForInstrument(withoutMeasurement.id)).toBe(false);
   }, 10_000);
+
+  it('transitions only from the expected status', async () => {
+    const measurement = await createCourseMeasurementFixture(prisma);
+    const at = new Date('2026-05-10T10:00:00.000Z');
+
+    const sent = await repository.transition({
+      id: measurement.id,
+      from: 'IN_PROGRESS',
+      to: 'SENT',
+      actorId: 'teacher-1',
+      observations: null,
+      submittedAt: at,
+    });
+
+    expect(sent).toMatchObject({
+      status: 'SENT',
+      updatedBy: 'teacher-1',
+      observations: null,
+      submittedAt: at,
+      reviewedAt: null,
+      parametersUsed: null,
+    });
+
+    await expect(
+      repository.transition({
+        id: measurement.id,
+        from: 'IN_PROGRESS',
+        to: 'SENT',
+        actorId: 'teacher-2',
+      }),
+    ).rejects.toBeInstanceOf(MeasurementInvalidTransitionError);
+
+    const unchanged = await repository.findById(measurement.id);
+    expect(unchanged?.updatedBy).toBe('teacher-1');
+  }, 5_000);
+
+  it('keeps unspecified fields and stores the returned observations', async () => {
+    const at = new Date('2026-05-10T10:00:00.000Z');
+    const measurement = await createCourseMeasurementFixture(prisma, {
+      status: 'SENT',
+      submittedAt: at,
+    });
+
+    const returned = await repository.transition({
+      id: measurement.id,
+      from: 'SENT',
+      to: 'IN_PROGRESS',
+      actorId: 'president-1',
+      observations: 'Revisar el criterio 2',
+    });
+
+    expect(returned).toMatchObject({
+      status: 'IN_PROGRESS',
+      observations: 'Revisar el criterio 2',
+      submittedAt: at,
+    });
+  }, 5_000);
+
+  it('stores the snapshot as json', async () => {
+    const measurement = await createCourseMeasurementFixture(prisma, {
+      status: 'SENT',
+      submittedAt: new Date('2026-05-10T10:00:00.000Z'),
+    });
+    const reviewedAt = new Date('2026-05-11T09:00:00.000Z');
+
+    const reviewed = await repository.transition({
+      id: measurement.id,
+      from: 'SENT',
+      to: 'REVIEWED',
+      actorId: 'president-1',
+      parametersUsed: { META_AG: 70, UMBRAL_LOGRADO: 14 },
+      reviewedAt,
+    });
+
+    expect(reviewed.status).toBe('REVIEWED');
+    expect(reviewed.reviewedAt).toEqual(reviewedAt);
+    expect(reviewed.parametersUsed).toEqual({ META_AG: 70, UMBRAL_LOGRADO: 14 });
+
+    const reloaded = await repository.findById(measurement.id);
+    expect(reloaded?.parametersUsed).toEqual({ META_AG: 70, UMBRAL_LOGRADO: 14 });
+  }, 5_000);
+
+  it('lists sent measurements oldest first', async () => {
+    const newer = await createCourseMeasurementFixture(prisma, {
+      status: 'SENT',
+      submittedAt: new Date('2026-05-12T10:00:00.000Z'),
+    });
+    const older = await createCourseMeasurementFixture(prisma, {
+      status: 'SENT',
+      submittedAt: new Date('2026-05-10T10:00:00.000Z'),
+    });
+    await createCourseMeasurementFixture(prisma, { status: 'IN_PROGRESS' });
+    await createCourseMeasurementFixture(prisma, {
+      status: 'REVIEWED',
+      submittedAt: new Date('2026-05-09T10:00:00.000Z'),
+    });
+
+    const page = await repository.listPendingReview({ page: 1, pageSize: 10 });
+
+    expect(page.total).toBe(2);
+    expect(page.items.map((item) => item.id)).toEqual([older.id, newer.id]);
+    expect(page.items[0]).toMatchObject({
+      courseOfferingId: older.courseOfferingId,
+      instrumentId: older.instrumentId,
+    });
+    expect(page.items[0]?.courseName.length).toBeGreaterThan(0);
+
+    const second = await repository.listPendingReview({ page: 2, pageSize: 1 });
+    expect(second.items.map((item) => item.id)).toEqual([newer.id]);
+    expect(second.total).toBe(2);
+  }, 5_000);
 });

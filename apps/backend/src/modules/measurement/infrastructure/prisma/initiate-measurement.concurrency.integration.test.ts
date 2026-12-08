@@ -34,6 +34,9 @@ describe('InitiateMeasurementUseCase concurrency (PostgreSQL real, HU-058, T-058
     async assertAllowedOnResource() {
       // Permitido para aislar la concurrencia del caso de uso
     },
+    async assertAllowed() {
+      // Permitido para aislar la concurrencia
+    },
   };
 
   function makeUseCase() {

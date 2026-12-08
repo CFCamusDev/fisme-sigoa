@@ -20,6 +20,8 @@ export interface CourseMeasurementFixtureOptions {
   readonly courseOfferingId?: string;
   readonly instrumentId?: string;
   readonly status?: CourseMeasurementStatus;
+  readonly observations?: string | null;
+  readonly submittedAt?: Date | null;
   readonly actorId?: string;
 }
 
@@ -65,6 +67,8 @@ export async function createCourseMeasurementFixture(
       courseOfferingId,
       instrumentId,
       status: options.status ?? 'IN_PROGRESS',
+      observations: options.observations ?? null,
+      submittedAt: options.submittedAt ?? null,
       createdBy: options.actorId ?? 'SEED',
       updatedBy: null,
     },
