@@ -1,0 +1,77 @@
+import {
+  copyInstrumentRequestSchema,
+  createInstrumentRequestSchema,
+  instrumentParamsSchema,
+  listInstrumentsQuerySchema,
+  saveInstrumentCriteriaRequestSchema,
+} from '@sigoa/shared';
+import { Router, type RequestHandler } from 'express';
+import { validateRequest } from '../../../../shared/middleware/validate-request.js';
+import type { MeasurementRoutePermissionScope } from './alignment-matrix.routes.js';
+import type { InstrumentController } from './instrument.controller.js';
+
+export interface InstrumentRouterDependencies {
+  readonly controller: InstrumentController;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+}
+
+export function createInstrumentRouter(deps: InstrumentRouterDependencies): Router {
+  const router = Router();
+
+  // GET /instruments (HU-055, INC-5, RF-055, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('instrumento.ver', 'OWN'),
+    validateRequest({ query: listInstrumentsQuerySchema }),
+    deps.controller.listInstruments,
+  );
+
+  // GET /instruments/:id (HU-055, INC-4, RF-055, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('instrumento.ver', 'OWN'),
+    validateRequest({ params: instrumentParamsSchema }),
+    deps.controller.getInstrument,
+  );
+
+  // POST /instruments (HU-055, T-055-13, RF-055, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({ body: createInstrumentRequestSchema }),
+    deps.controller.createInstrument,
+  );
+
+  // PUT /instruments/:id/criteria (HU-055, T-055-14, RF-055, RS-002, RS-020, RNF-008, RNF-009)
+  router.put(
+    '/:id/criteria',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: saveInstrumentCriteriaRequestSchema,
+    }),
+    deps.controller.saveInstrumentCriteria,
+  );
+
+  // POST /instruments/:id/copy (HU-055, T-055-15, RF-055, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/copy',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: copyInstrumentRequestSchema,
+    }),
+    deps.controller.copyInstrument,
+  );
+
+  return router;
+}

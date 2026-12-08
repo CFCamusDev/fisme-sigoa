@@ -62,7 +62,9 @@ import {
   createEnrollmentModule,
 } from './modules/academic/index.js';
 import {
+  createInstrumentModule,
   createMeasurementModule,
+  PrismaCourseOfferingOwnershipResolver,
   createPlanAssessmentModule,
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
@@ -126,6 +128,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     auditLogger: deps.auditLogger,
     logger: deps.logger,
     permissionCache: deps.permissionCache,
+    ownershipResolvers: [new PrismaCourseOfferingOwnershipResolver(deps.dbProvider)],
   });
 
   const emailSender =
@@ -527,6 +530,18 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       defaultsReader: planAssessmentDefaultsReader,
+    }),
+  );
+
+  app.use(
+    '/instruments',
+    createInstrumentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
     }),
   );
 }

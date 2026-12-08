@@ -1,8 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
+import { CopyInstrumentUseCase } from './application/copy-instrument.js';
+import { CreateInstrumentUseCase } from './application/create-instrument.js';
+import { GetInstrumentUseCase } from './application/get-instrument.js';
+import { ListInstrumentsUseCase } from './application/list-instruments.js';
+import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
@@ -13,6 +19,7 @@ import { SavePlanAssessmentItemsUseCase } from './application/save-plan-assessme
 import { UpdateAlignmentMarkScaleUseCase } from './application/update-alignment-mark-scale.js';
 import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matrix-pdf-generator.js';
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
+import type { InstrumentPermissionChecker } from './domain/ports/instrument-permission-checker.js';
 import type { PlanAssessmentDefaultsReader } from './domain/ports/plan-assessment-defaults-reader.js';
 import type { PlanAssessmentPermissionChecker } from './domain/ports/plan-assessment-permission-checker.js';
 import { AlignmentMatrixController } from './infrastructure/http/alignment-matrix.controller.js';
@@ -22,12 +29,20 @@ import {
 } from './infrastructure/http/alignment-matrix.routes.js';
 import { PlanAssessmentController } from './infrastructure/http/plan-assessment.controller.js';
 import { createPlanAssessmentRouter } from './infrastructure/http/plan-assessment.routes.js';
+import { InstrumentController } from './infrastructure/http/instrument.controller.js';
+import { createInstrumentRouter } from './infrastructure/http/instrument.routes.js';
+import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-instrument-course-reader.js';
+import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
+import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
+import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
 import { PrismaAlignmentMatrixRepository } from './infrastructure/prisma/prisma-alignment-matrix-repository.js';
 import { PrismaAlignmentSourceReader } from './infrastructure/prisma/prisma-alignment-source-reader.js';
 import { PrismaPlanAssessmentItemRepository } from './infrastructure/prisma/prisma-plan-assessment-item-repository.js';
 import { PrismaPlanAssessmentRepository } from './infrastructure/prisma/prisma-plan-assessment-repository.js';
 import { PrismaPlanAssessmentSourceReader } from './infrastructure/prisma/prisma-plan-assessment-source-reader.js';
+
+export { PrismaCourseOfferingOwnershipResolver } from './infrastructure/prisma/prisma-course-offering-ownership-resolver.js';
 
 export interface MeasurementModuleDependencies {
   readonly unitOfWork: UnitOfWork;
@@ -176,6 +191,85 @@ export function createPlanAssessmentModule(deps?: PlanAssessmentModuleDependenci
   });
 
   return createPlanAssessmentRouter({
+    controller,
+    authenticate: deps.authenticate,
+    requirePermission: deps.requirePermission,
+  });
+}
+
+export interface InstrumentModuleDependencies {
+  readonly unitOfWork: UnitOfWork;
+  readonly auditLogger: AuditLogger;
+  readonly dbProvider: DbProvider;
+  readonly authenticate: RequestHandler;
+  readonly requirePermission: (
+    permission: string,
+    scope?: MeasurementRoutePermissionScope,
+  ) => RequestHandler;
+  readonly permissionChecker: InstrumentPermissionChecker;
+}
+
+export function createInstrumentModule(deps?: InstrumentModuleDependencies): Router {
+  if (!deps) {
+    return Router();
+  }
+
+  const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
+  const criterionRepository = new PrismaInstrumentCriterionRepository(deps.dbProvider);
+  const levelRepository = new PrismaCriterionLevelRepository(deps.dbProvider);
+  const courseReader = new PrismaInstrumentCourseReader(deps.dbProvider);
+
+  const createInstrumentUseCase = new CreateInstrumentUseCase({
+    instrumentRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const saveInstrumentCriteriaUseCase = new SaveInstrumentCriteriaUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    generateId: randomUUID,
+  });
+
+  const copyInstrumentUseCase = new CopyInstrumentUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    generateId: randomUUID,
+  });
+
+  const getInstrumentUseCase = new GetInstrumentUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
+  const listInstrumentsUseCase = new ListInstrumentsUseCase({
+    instrumentRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+  });
+
+  const controller = new InstrumentController({
+    createInstrumentUseCase,
+    saveInstrumentCriteriaUseCase,
+    copyInstrumentUseCase,
+    getInstrumentUseCase,
+    listInstrumentsUseCase,
+  });
+
+  return createInstrumentRouter({
     controller,
     authenticate: deps.authenticate,
     requirePermission: deps.requirePermission,

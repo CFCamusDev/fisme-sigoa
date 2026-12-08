@@ -1,4 +1,7 @@
+import { Link } from '@tanstack/react-router';
 import type { MyCoursesResponse } from '@sigoa/shared';
+import { ClipboardList } from 'lucide-react';
+import { Can } from '@/components/common/can';
 import { Button } from '@/components/ui/button';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es-PE');
@@ -41,8 +44,11 @@ export function MyCoursesTable({ data, onPageChange }: MyCoursesTableProps) {
               <th scope="col" className="py-2 pr-4 font-medium">
                 Créditos
               </th>
-              <th scope="col" className="py-2 font-medium">
+              <th scope="col" className="py-2 pr-4 font-medium">
                 Grupo
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Acción
               </th>
             </tr>
           </thead>
@@ -60,7 +66,20 @@ export function MyCoursesTable({ data, onPageChange }: MyCoursesTableProps) {
                 <td className="py-3 pr-4 text-foreground">
                   {NUMBER_FORMAT.format(item.course.credits)}
                 </td>
-                <td className="py-3 font-mono font-medium text-foreground">{item.group}</td>
+                <td className="py-3 pr-4 font-mono font-medium text-foreground">{item.group}</td>
+                <td className="py-3 text-right">
+                  <Can permission="instrumento.ver" scope="OWN">
+                    <Button asChild type="button" variant="outline" size="sm">
+                      <Link
+                        to="/cursos-semestre/$offeringId/instrumentos"
+                        params={{ offeringId: item.id }}
+                      >
+                        <ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Instrumentos
+                      </Link>
+                    </Button>
+                  </Can>
+                </td>
               </tr>
             ))}
           </tbody>

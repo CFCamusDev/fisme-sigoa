@@ -15,3 +15,19 @@ export {
   PlanAssessmentPage,
   type PlanAssessmentPageProps,
 } from './components/plan-assessment-page';
+export {
+  InstrumentBuilderPage,
+  type InstrumentBuilderPageProps,
+} from './components/instrument-builder-page';
+export {
+  CreateInstrumentDialog,
+  type CreateInstrumentDialogProps,
+} from './components/create-instrument-dialog';
+export {
+  InstrumentExamplePicker,
+  type InstrumentExamplePickerProps,
+} from './components/instrument-example-picker';
+export {
+  OfferingInstrumentsPage,
+  type OfferingInstrumentsPageProps,
+} from './components/offering-instruments-page';

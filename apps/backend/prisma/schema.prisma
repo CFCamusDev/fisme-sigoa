@@ -1416,6 +1416,7 @@ model CourseOffering {
   teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
 
   enrollments Enrollment[]
+  instruments Instrument[]
 
   @@unique([courseId, semesterId, group])
   @@index([semesterId])
@@ -1580,4 +1581,76 @@ model PlanAssessmentItemCourse {
   @@id([itemId, courseId])
   @@index([courseId])
   @@map("plan_assessment_item_courses")
+}
+
+enum InstrumentType {
+  RUBRIC
+  CHECKLIST
+  OBSERVATION_GUIDE
+}
+
+enum InstrumentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  RETURNED
+  APPROVED
+  OBSOLETE
+}
+
+model Instrument {
+  id                 String           @id @default(cuid())
+  courseOfferingId   String?
+  exampleCode        String?          @unique
+  type               InstrumentType
+  title              String
+  version            Int              @default(1)
+  status             InstrumentStatus @default(DRAFT)
+  maxScore           Int              @default(0)
+  sourceInstrumentId String?
+  createdBy          String?
+  updatedBy          String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  courseOffering   CourseOffering?       @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  sourceInstrument Instrument?           @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
+  copies           Instrument[]          @relation("InstrumentCopies")
+  criteria         InstrumentCriterion[]
+
+  @@unique([courseOfferingId, title, version])
+  @@index([courseOfferingId, type])
+  @@index([sourceInstrumentId])
+  @@map("instruments")
+}
+
+model InstrumentCriterion {
+  id           String   @id @default(cuid())
+  instrumentId String
+  order        Int
+  description  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  instrument Instrument       @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  levels     CriterionLevel[]
+
+  @@unique([instrumentId, order])
+  @@map("instrument_criteria")
+}
+
+model CriterionLevel {
+  id          String   @id @default(cuid())
+  criterionId String
+  order       Int
+  label       String
+  descriptor  String   @default("")
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@unique([criterionId, order])
+  @@unique([criterionId, label])
+  @@map("criterion_levels")
 }

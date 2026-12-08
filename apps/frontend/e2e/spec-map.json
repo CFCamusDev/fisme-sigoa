@@ -211,13 +211,21 @@
       "routes": ["encuesta/sesion/$token", "_app/sesiones_.$sessionId.encuestas"],
       "modules": ["surveys", "stakeholders"],
       "transversal": false
+    },
+    "instrument-builder.spec.ts": {
+      "features": ["measurement"],
+      "routes": [
+        "_app/cursos-semestre_.$offeringId.instrumentos",
+        "_app/instrumentos.$instrumentId"
+      ],
+      "modules": ["measurement"],
+      "transversal": false
     }
   },
   "sinE2E": {
     "features": {
       "academic": "Feature academic de planes de estudio, cursos del semestre y matrícula (HU-049, HU-050, HU-051, HU-052) cubierto por pruebas de componente, hooks y revisión en navegador; el backlog no pide E2E.",
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
-      "measurement": "Feature measurement de la matriz de alineamiento (HU-053) cubierto por pruebas de componente, hooks y revisión en navegador; el backlog no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
     "routes": {
@@ -235,7 +243,6 @@
     },
     "modules": {
       "academic": "Módulo academic cubierto por pruebas Supertest de sus endpoints, repositorio y concurrencia; el backlog de HU-049, HU-050, HU-051 y HU-052 no pide E2E.",
-      "measurement": "Módulo measurement creado en tramo 1 de HU-053 (dominio, repositorios y casos de uso); los endpoints y la UI llegan en el tramo 2.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }

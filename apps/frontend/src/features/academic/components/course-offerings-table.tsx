@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { UserCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { ClipboardList, UserCheck, UserPlus, Users, UserX } from 'lucide-react';
 import type { CourseOfferingDto, CourseOfferingListResponse } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
 import { Button } from '@/components/ui/button';
@@ -97,6 +97,17 @@ export function CourseOfferingsTable({
                         Ver matriculados
                       </Link>
                     </Button>
+                    <Can permission="instrumento.ver" scope="OWN">
+                      <Button asChild type="button" variant="outline" size="sm">
+                        <Link
+                          to="/cursos-semestre/$offeringId/instrumentos"
+                          params={{ offeringId: offering.id }}
+                        >
+                          <ClipboardList className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Instrumentos
+                        </Link>
+                      </Button>
+                    </Can>
                     <Can permission="academico.editar">
                       <Button
                         type="button"

@@ -207,4 +207,30 @@ describe('CourseOfferingsPage', () => {
     const link = await screen.findByRole('link', { name: /Ver matriculados/i });
     expect(link).toHaveAttribute('href', `/cursos-semestre/${OFFERING_UNASSIGNED.id}/matricula`);
   });
+
+  it('links each row to its instruments and hides the link without instrumento.ver', async () => {
+    setupDefaultHandlers();
+    server.use(
+      http.get('*/course-offerings', () =>
+        HttpResponse.json({
+          items: [OFFERING_UNASSIGNED],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    const { unmount } = renderWithProviders(<CourseOfferingsPage />, {
+      permissions: [...VIEW_ONLY_PERMISSIONS, { code: 'instrumento.ver', scope: 'OWN' as const }],
+    });
+
+    const link = await screen.findByRole('link', { name: /Instrumentos/i });
+    expect(link).toHaveAttribute('href', `/cursos-semestre/${OFFERING_UNASSIGNED.id}/instrumentos`);
+    unmount();
+
+    renderWithProviders(<CourseOfferingsPage />, { permissions: VIEW_ONLY_PERMISSIONS });
+    expect(await screen.findByRole('link', { name: /Ver matriculados/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Instrumentos/i })).not.toBeInTheDocument();
+  });
 });
