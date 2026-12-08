@@ -3,6 +3,7 @@ import {
   courseMeasurementEmptyQuerySchema,
   initiateMeasurementParamsSchema,
   initiateMeasurementRequestSchema,
+  markNotEvaluatedRequestSchema,
   registerScoresParamsSchema,
   registerScoresRequestSchema,
 } from '@sigoa/shared';
@@ -65,6 +66,18 @@ export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDepen
       body: registerScoresRequestSchema,
     }),
     deps.controller.registerScores,
+  );
+
+  // POST /measurements/:id/records/:studentId/not-evaluated (HU-058, T-058-15, RF-058, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/records/:studentId/not-evaluated',
+    deps.authenticate,
+    deps.requirePermission('medicion.registrar', 'OWN'),
+    validateRequest({
+      params: registerScoresParamsSchema,
+      body: markNotEvaluatedRequestSchema,
+    }),
+    deps.controller.markNotEvaluated,
   );
 
   return router;

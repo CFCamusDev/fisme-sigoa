@@ -2,6 +2,7 @@ import type {
   CourseMeasurementDetailParamsDto,
   InitiateMeasurementParamsDto,
   InitiateMeasurementRequestDto,
+  MarkNotEvaluatedRequestDto,
   RegisterScoresParamsDto,
   RegisterScoresRequestDto,
 } from '@sigoa/shared';
@@ -84,6 +85,29 @@ export class CourseMeasurementController {
         measurementId: params.id,
         studentId: params.studentId,
         scores: body.scores,
+        teacherComment: body.teacherComment,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  markNotEvaluated: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<RegisterScoresParamsDto, MarkNotEvaluatedRequestDto>(
+        res,
+      );
+
+      const result = await this.markNotEvaluatedUseCase.execute({
+        measurementId: params.id,
+        studentId: params.studentId,
+        reason: body.reason,
+        detail: body.detail,
         teacherComment: body.teacherComment,
         actorId,
         ip: req.ip ?? null,
