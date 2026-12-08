@@ -1640,6 +1640,7 @@ model InstrumentCriterion {
   instrument    Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
   levels        CriterionLevel[]
   indicatorLink IndicatorCriterion?
+  scores        CriterionScore[]
 
   @@unique([instrumentId, order])
   @@map("instrument_criteria")
@@ -1656,6 +1657,7 @@ model CriterionLevel {
   updatedAt   DateTime @updatedAt
 
   criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  scores    CriterionScore[]
 
   @@unique([criterionId, order])
   @@unique([criterionId, label])
@@ -1762,8 +1764,27 @@ model StudentRecord {
 
   measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
   student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  scores      CriterionScore[]
 
   @@unique([measurementId, studentId])
   @@index([studentId])
   @@map("student_records")
+}
+
+model CriterionScore {
+  recordId    String
+  criterionId String
+  levelId     String
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  record    StudentRecord       @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  level     CriterionLevel      @relation(fields: [levelId], references: [id], onDelete: Restrict)
+
+  @@id([recordId, criterionId])
+  @@index([criterionId])
+  @@index([levelId])
+  @@map("criterion_scores")
 }
