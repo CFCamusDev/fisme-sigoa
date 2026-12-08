@@ -297,4 +297,79 @@ describe('PrismaInstrumentRepository (PostgreSQL real, HU-055, T-055-25)', () =>
     expect(page2.total).toBe(3);
     expect(page2.items.map((item) => item.title)).toEqual(['C']);
   });
+
+  it('transitions status only when the current status matches the expected one', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+    const instrument = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Rúbrica transición',
+      status: 'DRAFT',
+    });
+
+    const missed = await repository.transitionStatus({
+      id: instrument.id,
+      from: 'PENDING_APPROVAL',
+      to: 'APPROVED',
+      updatedBy: 'chair-1',
+    });
+    expect(missed).toBeNull();
+
+    const transitioned = await repository.transitionStatus({
+      id: instrument.id,
+      from: 'DRAFT',
+      to: 'PENDING_APPROVAL',
+      updatedBy: 'teacher-1',
+    });
+    expect(transitioned?.status).toBe('PENDING_APPROVAL');
+    expect(transitioned?.updatedBy).toBe('teacher-1');
+  }, 5_000);
+
+  it('lists approved siblings with the same course and title excluding the given id', async () => {
+    const offering = await createCourseOfferingFixture(prisma, { group: 'A' });
+    const otherOffering = await createCourseOfferingFixture(prisma, {
+      courseId: offering.courseId,
+      semesterId: offering.semesterId,
+      group: 'B',
+    });
+
+    const v1Approved = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Rúbrica hermanos',
+      version: 1,
+      status: 'APPROVED',
+    });
+    const v2Draft = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Rúbrica hermanos',
+      version: 2,
+      status: 'DRAFT',
+    });
+    const v3Pending = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Rúbrica hermanos',
+      version: 3,
+      status: 'PENDING_APPROVAL',
+    });
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Otro título',
+      version: 1,
+      status: 'APPROVED',
+    });
+    await createInstrumentFixture(prisma, {
+      courseOfferingId: otherOffering.courseOfferingId,
+      title: 'Rúbrica hermanos',
+      version: 1,
+      status: 'APPROVED',
+    });
+
+    const siblings = await repository.listApprovedSiblings({
+      courseOfferingId: offering.courseOfferingId,
+      title: 'Rúbrica hermanos',
+      excludeId: v3Pending.id,
+    });
+
+    expect(siblings.map((item) => item.id)).toEqual([v1Approved.id]);
+    expect(v2Draft.status).toBe('DRAFT');
+  }, 5_000);
 });

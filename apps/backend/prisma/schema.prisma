@@ -1618,6 +1618,7 @@ model Instrument {
   copies           Instrument[]          @relation("InstrumentCopies")
   criteria         InstrumentCriterion[]
   indicators       Indicator[]
+  observations     InstrumentObservation[]
 
   @@unique([courseOfferingId, title, version])
   @@index([courseOfferingId, type])
@@ -1692,4 +1693,17 @@ model IndicatorCriterion {
   @@unique([criterionId])
   @@index([indicatorId])
   @@map("indicator_criteria")
+}
+
+model InstrumentObservation {
+  id           String   @id @default(cuid())
+  instrumentId String
+  comment      String
+  observedBy   String
+  createdAt    DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([instrumentId, createdAt])
+  @@map("instrument_observations")
 }

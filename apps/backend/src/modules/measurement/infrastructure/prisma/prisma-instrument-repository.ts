@@ -13,6 +13,7 @@ import type {
   CreateInstrumentInput,
   InstrumentRepository,
   PaginatedInstrumentSummaries,
+  TransitionInstrumentStatusInput,
   UpdateInstrumentMaxScoreInput,
 } from '../../domain/ports/instrument-repository.js';
 import { mapPrismaInstrumentRowToDomain } from './prisma-instrument-mapper.js';
@@ -190,5 +191,53 @@ export class PrismaInstrumentRepository implements InstrumentRepository {
 
     const row = rows[0];
     return row ? mapPrismaInstrumentRowToDomain(row) : null;
+  }
+
+  async transitionStatus(input: TransitionInstrumentStatusInput): Promise<Instrument | null> {
+    const now = new Date();
+    const rows = await this.dbProvider.get().$queryRaw<PrismaInstrumentRow[]>`
+      UPDATE "instruments"
+      SET
+        "status" = ${input.to}::"InstrumentStatus",
+        "updatedBy" = ${input.updatedBy},
+        "updatedAt" = ${now}
+      WHERE "id" = ${input.id}
+        AND "status" = ${input.from}::"InstrumentStatus"
+      RETURNING
+        "id",
+        "courseOfferingId",
+        "exampleCode",
+        "type",
+        "title",
+        "version",
+        "status",
+        "maxScore",
+        "sourceInstrumentId",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+    `;
+
+    const row = rows[0];
+    return row ? mapPrismaInstrumentRowToDomain(row) : null;
+  }
+
+  async listApprovedSiblings(input: {
+    courseOfferingId: string;
+    title: string;
+    excludeId: string;
+  }): Promise<readonly Instrument[]> {
+    const rows = await this.dbProvider.get().instrument.findMany({
+      where: {
+        courseOfferingId: input.courseOfferingId,
+        title: input.title,
+        status: 'APPROVED',
+        id: { not: input.excludeId },
+      },
+      orderBy: [{ version: 'asc' }],
+    });
+
+    return rows.map(mapPrismaInstrumentRowToDomain);
   }
 }
