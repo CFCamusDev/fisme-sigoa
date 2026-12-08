@@ -3,6 +3,7 @@ import type {
   InitiateMeasurementParamsDto,
   InitiateMeasurementRequestDto,
   MeasurementTransitionParamsDto,
+  ReturnMeasurementRequestDto,
   MarkNotEvaluatedRequestDto,
   RegisterScoresParamsDto,
   RegisterScoresRequestDto,
@@ -35,7 +36,7 @@ export class CourseMeasurementController {
   readonly registerScoresUseCase: RegisterScoresUseCase;
   readonly markNotEvaluatedUseCase: MarkNotEvaluatedUseCase;
   private readonly submitMeasurementUseCase: SubmitMeasurementUseCase;
-  readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
+  private readonly returnMeasurementUseCase: ReturnMeasurementUseCase;
   readonly reviewMeasurementUseCase: ReviewMeasurementUseCase;
 
   constructor(deps: CourseMeasurementControllerDependencies) {
@@ -139,6 +140,27 @@ export class CourseMeasurementController {
 
       const result = await this.submitMeasurementUseCase.execute({
         measurementId: params.id,
+        actorId,
+        ip: req.ip ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  returnMeasurement: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params, body } = getValidated<
+        ReturnMeasurementRequestDto,
+        MeasurementTransitionParamsDto
+      >(res);
+
+      const result = await this.returnMeasurementUseCase.execute({
+        measurementId: params.id,
+        observations: body.observations,
         actorId,
         ip: req.ip ?? null,
       });
