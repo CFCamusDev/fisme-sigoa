@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import type { AttributeResultsResponseDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { buildBelowTargetResponse, buildResultsResponse } from '@/test/attribute-results-fixtures';
+import {
+  buildBelowTargetResponse,
+  buildHistoryResponse,
+  buildResultsResponse,
+} from '@/test/attribute-results-fixtures';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { AttributeResultsPage } from './attribute-results-page';
@@ -34,6 +38,9 @@ function useHandlers(
     ),
     http.get('*/results/graduate-attributes/below-target', () =>
       HttpResponse.json(buildBelowTargetResponse()),
+    ),
+    http.get('*/results/graduate-attributes/:attributeId/history', () =>
+      HttpResponse.json(buildHistoryResponse()),
     ),
   );
 }

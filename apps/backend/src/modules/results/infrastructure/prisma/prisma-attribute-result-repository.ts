@@ -1,5 +1,6 @@
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { Prisma } from '../../../../shared/prisma/generated/client.js';
+import type { AttributeHistoryEntry } from '../../domain/entities/attribute-history.js';
 import type { AttributeResult } from '../../domain/entities/attribute-result.js';
 import { ResultsVersionConflictError } from '../../domain/errors/results-errors.js';
 import type {
@@ -38,6 +39,60 @@ export class PrismaAttributeResultRepository implements AttributeResultRepositor
       orderBy: [{ attribute: { order: 'asc' } }],
     });
     return rows.map(mapPrismaAttributeResultRowToDomain);
+  }
+
+  async listHistory(
+    attributeCode: string,
+    limit: number,
+  ): Promise<readonly AttributeHistoryEntry[]> {
+    const db = this.dbProvider.get();
+    const attribute = { code: attributeCode };
+    const current = await db.attributeResult.groupBy({
+      by: ['semesterId'],
+      where: { attribute },
+      _max: { version: true },
+    });
+    const pairs = current.flatMap((group) =>
+      group._max.version === null
+        ? []
+        : [{ semesterId: group.semesterId, version: group._max.version }],
+    );
+    if (pairs.length === 0) {
+      return [];
+    }
+
+    const rows = await db.attributeResult.findMany({
+      where: { attribute, OR: pairs },
+      select: {
+        version: true,
+        directAchievement: true,
+        indirectAchievement: true,
+        combinedAchievement: true,
+        target: true,
+        meetsTarget: true,
+        incomplete: true,
+        semester: { select: { code: true, startDate: true } },
+      },
+      orderBy: [{ semester: { startDate: 'asc' } }],
+    });
+
+    const bySemester = new Map<string, AttributeHistoryEntry>();
+    for (const row of rows) {
+      if (!bySemester.has(row.semester.code)) {
+        bySemester.set(row.semester.code, {
+          semesterCode: row.semester.code,
+          semesterStartDate: row.semester.startDate,
+          version: row.version,
+          directAchievement: row.directAchievement?.toNumber() ?? null,
+          indirectAchievement: row.indirectAchievement?.toNumber() ?? null,
+          combinedAchievement: row.combinedAchievement.toNumber(),
+          target: row.target,
+          meetsTarget: row.meetsTarget,
+          incomplete: row.incomplete,
+        });
+      }
+    }
+    return [...bySemester.values()].slice(-limit);
   }
 
   async insertVersion(input: InsertAttributeResultVersion): Promise<readonly AttributeResult[]> {

@@ -4,6 +4,7 @@ import type { AttributeGoalReader } from '../../modules/results/domain/ports/att
 import type { AttributeResultRepository } from '../../modules/results/domain/ports/attribute-result-repository.js';
 import type { DirectAchievementReader } from '../../modules/results/domain/ports/direct-achievement-reader.js';
 import type { IndirectAchievementReader } from '../../modules/results/domain/ports/indirect-achievement-reader.js';
+import type { ResultsAttributeReader } from '../../modules/results/domain/ports/results-attribute-reader.js';
 import type { ResultsParametersReader } from '../../modules/results/domain/ports/results-parameters-reader.js';
 import type { ResultsPermissionChecker } from '../../modules/results/domain/ports/results-permission-checker.js';
 import type {
@@ -20,6 +21,7 @@ export interface ResultsTestDoubles {
   readonly permissionChecker: MockProxy<ResultsPermissionChecker>;
   readonly semesterReader: MockProxy<ResultsSemesterReader>;
   readonly repository: MockProxy<AttributeResultRepository>;
+  readonly attributeReader: MockProxy<ResultsAttributeReader>;
   readonly directReader: MockProxy<DirectAchievementReader>;
   readonly indirectReader: MockProxy<IndirectAchievementReader>;
   readonly goalReader: MockProxy<AttributeGoalReader>;
@@ -34,6 +36,7 @@ export function createResultsTestDoubles(): ResultsTestDoubles {
   const permissionChecker = mock<ResultsPermissionChecker>();
   const semesterReader = mock<ResultsSemesterReader>();
   const repository = mock<AttributeResultRepository>();
+  const attributeReader = mock<ResultsAttributeReader>();
   const directReader = mock<DirectAchievementReader>();
   const indirectReader = mock<IndirectAchievementReader>();
   const goalReader = mock<AttributeGoalReader>();
@@ -44,6 +47,8 @@ export function createResultsTestDoubles(): ResultsTestDoubles {
   repository.lockSemester.mockResolvedValue(undefined);
   repository.findCurrentVersion.mockResolvedValue(0);
   repository.listCurrent.mockResolvedValue([]);
+  repository.listHistory.mockResolvedValue([]);
+  attributeReader.findById.mockResolvedValue({ id: 'ag-1', code: 'AG-C01', name: 'Atributo 1' });
   repository.insertVersion.mockImplementation(async (input) =>
     input.items.map((item, index) =>
       storedRow({
@@ -86,6 +91,7 @@ export function createResultsTestDoubles(): ResultsTestDoubles {
     permissionChecker,
     semesterReader,
     repository,
+    attributeReader,
     directReader,
     indirectReader,
     goalReader,

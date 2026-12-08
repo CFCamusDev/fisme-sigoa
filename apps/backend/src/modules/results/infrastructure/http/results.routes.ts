@@ -1,4 +1,6 @@
 import {
+  attributeHistoryParamsSchema,
+  attributeHistoryQuerySchema,
   attributeResultsQuerySchema,
   attributesBelowTargetQuerySchema,
   recalculateAttributeResultsRequestSchema,
@@ -32,6 +34,15 @@ export function createResultsRouter(deps: ResultsRouterDependencies): Router {
     deps.requirePermission('resultado.ver', 'GLOBAL'),
     validateRequest({ query: attributesBelowTargetQuerySchema }),
     deps.controller.getAttributesBelowTarget,
+  );
+
+  // GET /results/graduate-attributes/:attributeId/history (HU-063, T-063-03, RF-063, RS-002, RNF-008)
+  router.get(
+    '/:attributeId/history',
+    deps.authenticate,
+    deps.requirePermission('resultado.ver', 'GLOBAL'),
+    validateRequest({ params: attributeHistoryParamsSchema, query: attributeHistoryQuerySchema }),
+    deps.controller.getAttributeHistory,
   );
 
   // POST /results/graduate-attributes/recalculate (HU-061, T-061-10, RF-061, RN-007, RS-002, RS-020)

@@ -8,6 +8,7 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  attributeHistoryResponseSchema,
   attributesBelowTargetResponseSchema,
   recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
@@ -4115,6 +4116,23 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         'null',
       ]);
       expect(schema.properties.general.properties.teacherName.type).toEqual(['string', 'null']);
+    });
+  });
+
+  describe('Histórico de resultados por AG (HU-063, T-063-04)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/results/graduate-attributes/{attributeId}/history']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      expect(op?.parameters[0]).toMatchObject({ name: 'attributeId', in: 'path', required: true });
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        attributeHistoryResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 

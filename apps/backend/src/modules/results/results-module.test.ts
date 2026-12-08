@@ -5,6 +5,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import {
   CalculateAttributeResultsUseCase,
   createResultsModule,
+  GetAttributeHistoryUseCase,
   RecalculateAttributeResultsUseCase,
   type ResultsParametersReader,
   type ResultsPermissionChecker,
@@ -22,5 +23,6 @@ describe('createResultsModule (HU-061, INC-2)', () => {
 
     expect(results.calculateAttributeResults).toBeInstanceOf(CalculateAttributeResultsUseCase);
     expect(results.recalculateAttributeResults).toBeInstanceOf(RecalculateAttributeResultsUseCase);
+    expect(results.getAttributeHistory).toBeInstanceOf(GetAttributeHistoryUseCase);
   });
 });
