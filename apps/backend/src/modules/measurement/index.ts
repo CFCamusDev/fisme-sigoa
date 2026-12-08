@@ -4,6 +4,7 @@ import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
+import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
 import { GetInstrumentUseCase } from './application/get-instrument.js';
 import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
@@ -235,6 +236,17 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     generateId: randomUUID,
   });
 
+  const copyInstrumentUseCase = new CopyInstrumentUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    courseReader,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    generateId: randomUUID,
+  });
+
   const getInstrumentUseCase = new GetInstrumentUseCase({
     instrumentRepository,
     criterionRepository,
@@ -245,6 +257,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   const controller = new InstrumentController({
     createInstrumentUseCase,
     saveInstrumentCriteriaUseCase,
+    copyInstrumentUseCase,
     getInstrumentUseCase,
   });
 

@@ -1,4 +1,5 @@
 import type {
+  CopyInstrumentRequestDto,
   CreateInstrumentRequestDto,
   InstrumentParamsDto,
   SaveInstrumentCriteriaRequestDto,
@@ -6,6 +7,7 @@ import type {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { CopyInstrumentUseCase } from '../../application/copy-instrument.js';
 import type { CreateInstrumentUseCase } from '../../application/create-instrument.js';
 import type { GetInstrumentUseCase } from '../../application/get-instrument.js';
 import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instrument-criteria.js';
@@ -13,6 +15,7 @@ import type { SaveInstrumentCriteriaUseCase } from '../../application/save-instr
 export interface InstrumentControllerDependencies {
   readonly createInstrumentUseCase: CreateInstrumentUseCase;
   readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
+  readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   readonly getInstrumentUseCase: GetInstrumentUseCase;
 }
 
@@ -20,11 +23,13 @@ export interface InstrumentControllerDependencies {
 export class InstrumentController {
   private readonly createInstrumentUseCase: CreateInstrumentUseCase;
   private readonly saveInstrumentCriteriaUseCase: SaveInstrumentCriteriaUseCase;
+  private readonly copyInstrumentUseCase: CopyInstrumentUseCase;
   private readonly getInstrumentUseCase: GetInstrumentUseCase;
 
   constructor(deps: InstrumentControllerDependencies) {
     this.createInstrumentUseCase = deps.createInstrumentUseCase;
     this.saveInstrumentCriteriaUseCase = deps.saveInstrumentCriteriaUseCase;
+    this.copyInstrumentUseCase = deps.copyInstrumentUseCase;
     this.getInstrumentUseCase = deps.getInstrumentUseCase;
   }
 
@@ -78,6 +83,25 @@ export class InstrumentController {
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  copyInstrument: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params, body } = getValidated<CopyInstrumentRequestDto, InstrumentParamsDto>(res);
+
+      const response = await this.copyInstrumentUseCase.execute({
+        actorId,
+        sourceInstrumentId: params.id,
+        courseOfferingId: body.courseOfferingId,
+        title: body.title,
+        ip,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(201).json(response);
     } catch (error) {
       next(error);
     }

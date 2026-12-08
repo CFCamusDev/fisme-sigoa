@@ -17700,6 +17700,73 @@
           }
         }
       }
+    },
+    "/instruments/{id}/copy": {
+      "post": {
+        "tags": ["Instrumentos"],
+        "summary": "Copiar un instrumento hacia un curso en borrador",
+        "description": "Crea una copia en estado DRAFT a partir de un ejemplo o una versión anterior aprobada u obsoleta del mismo curso (HU-055, T-055-15).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CopyInstrumentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Copia creada en estado DRAFT.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreateInstrumentResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.editar o sin acceso al curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Origen o curso destino no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Origen no permitido, curso sin docente o título duplicado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -24131,6 +24198,15 @@
         "properties": {
           "instrument": { "$ref": "#/components/schemas/InstrumentDto" },
           "changed": { "type": "boolean" }
+        }
+      },
+      "CopyInstrumentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["courseOfferingId"],
+        "properties": {
+          "courseOfferingId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 }
         }
       }
     },

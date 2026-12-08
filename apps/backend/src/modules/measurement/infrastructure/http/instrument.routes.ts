@@ -1,4 +1,5 @@
 import {
+  copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
   instrumentParamsSchema,
   saveInstrumentCriteriaRequestSchema,
@@ -48,6 +49,18 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: saveInstrumentCriteriaRequestSchema,
     }),
     deps.controller.saveInstrumentCriteria,
+  );
+
+  // POST /instruments/:id/copy (HU-055, T-055-15, RF-055, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/copy',
+    deps.authenticate,
+    deps.requirePermission('instrumento.editar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: copyInstrumentRequestSchema,
+    }),
+    deps.controller.copyInstrument,
   );
 
   return router;
