@@ -1,4 +1,5 @@
 import type {
+  ApproveInstrumentRequestDto,
   CopyInstrumentRequestDto,
   CreateInstrumentRequestDto,
   DefineIndicatorsRequestDto,
@@ -46,7 +47,7 @@ export class InstrumentController {
   private readonly listInstrumentsUseCase: ListInstrumentsUseCase;
   private readonly submitInstrumentUseCase: SubmitInstrumentUseCase;
   private readonly observeInstrumentUseCase: ObserveInstrumentUseCase;
-  protected readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
+  private readonly approveInstrumentUseCase: ApproveInstrumentUseCase;
 
   constructor(deps: InstrumentControllerDependencies) {
     this.createInstrumentUseCase = deps.createInstrumentUseCase;
@@ -213,6 +214,22 @@ export class InstrumentController {
         actorId,
         instrumentId: params.id,
         comment: body.comment,
+      });
+
+      res.setHeader('Cache-Control', 'no-store').status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  approveInstrument: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<ApproveInstrumentRequestDto, InstrumentParamsDto>(res);
+
+      const response = await this.approveInstrumentUseCase.execute({
+        actorId,
+        instrumentId: params.id,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(200).json(response);

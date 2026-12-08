@@ -1,4 +1,5 @@
 import {
+  approveInstrumentRequestSchema,
   copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
   defineIndicatorsRequestSchema,
@@ -119,6 +120,18 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: observeInstrumentRequestSchema,
     }),
     deps.controller.observeInstrument,
+  );
+
+  // POST /instruments/:id/approve (HU-057, T-057-08, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/approve',
+    deps.authenticate,
+    deps.requirePermission('instrumento.aprobar', 'GLOBAL'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: approveInstrumentRequestSchema,
+    }),
+    deps.controller.approveInstrument,
   );
 
   return router;
