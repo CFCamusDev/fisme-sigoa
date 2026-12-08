@@ -20,6 +20,15 @@ export interface InstrumentRouterDependencies {
 export function createInstrumentRouter(deps: InstrumentRouterDependencies): Router {
   const router = Router();
 
+  // GET /instruments/:id (HU-055, INC-4, RF-055, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('instrumento.ver', 'OWN'),
+    validateRequest({ params: instrumentParamsSchema }),
+    deps.controller.getInstrument,
+  );
+
   // POST /instruments (HU-055, T-055-13, RF-055, RS-002, RS-020, RNF-008, RNF-009)
   router.post(
     '/',
