@@ -607,4 +607,31 @@ describe('AppLayout Component', () => {
     const pendingLink = await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
     expect(pendingLink).toHaveAttribute('href', '/instrumentos-por-aprobar');
   });
+
+  it('renders Mediciones por revisar only when medicion.revisar GLOBAL is granted', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'medicion.revisar', scope: 'GLOBAL' }] },
+    );
+
+    const reviewLink = await screen.findByRole('link', { name: /Mediciones por revisar/i });
+    expect(reviewLink).toHaveAttribute('href', '/mediciones-por-revisar');
+    expect(
+      screen.queryByRole('link', { name: /Instrumentos por aprobar/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides Mediciones por revisar without medicion.revisar', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: /Mediciones por revisar/i })).not.toBeInTheDocument();
+  });
 });

@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -186,5 +186,214 @@ describe('MeasurementPage (HU-058, T-058-30)', () => {
 
     expect(await screen.findByText(/Medición: Rúbrica Proyecto/i)).toBeInTheDocument();
     expect(getCount).toBe(1);
+  });
+});
+
+describe('MeasurementPage review actions (HU-059, T-059-19)', () => {
+  const sentDetail = {
+    ...SAMPLE_DETAIL,
+    measurement: {
+      ...SAMPLE_DETAIL.measurement,
+      status: 'SENT' as const,
+      observations: null,
+      submittedAt: '2026-12-08T10:00:00.000Z',
+      reviewedAt: null,
+    },
+  };
+
+  function transition(status: 'SENT' | 'REVIEWED' | 'IN_PROGRESS') {
+    return {
+      id: 'meas-1',
+      courseOfferingId: 'co-1',
+      instrumentId: 'inst-1',
+      status,
+      observations: null,
+      submittedAt: '2026-12-08T10:00:00.000Z',
+      reviewedAt: null,
+      parametersUsed: null,
+    };
+  }
+
+  it('submits once after confirming and blocks the button while pending', async () => {
+    let postCount = 0;
+    const gate = createGate();
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(SAMPLE_DETAIL),
+      ),
+      http.post('*/measurements/meas-1/submit', async () => {
+        postCount += 1;
+        await gate.ready;
+        return HttpResponse.json(transition('SENT'));
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderMeasurementPage([
+      { code: 'medicion.ver', scope: 'OWN' },
+      { code: 'medicion.enviar', scope: 'OWN' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Enviar a revisión' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Enviar a revisión' });
+    await user.click(confirm);
+    await waitFor(() => expect(postCount).toBe(1));
+    expect(within(dialog).getByRole('button', { name: 'Enviando…' })).toBeDisabled();
+
+    gate.release();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(postCount).toBe(1);
+  });
+
+  it('lists the students still missing when the submit is rejected as incomplete', async () => {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(SAMPLE_DETAIL),
+      ),
+      http.post('*/measurements/meas-1/submit', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'No se puede enviar: faltan 1 estudiante(s).',
+              details: [
+                {
+                  path: 'records.20260001',
+                  message: 'Falta el puntaje o el motivo de «No evaluado» de Ana Prueba.',
+                },
+              ],
+              requestId: 'req-1',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderMeasurementPage([
+      { code: 'medicion.ver', scope: 'OWN' },
+      { code: 'medicion.enviar', scope: 'OWN' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Enviar a revisión' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar a revisión' }));
+
+    expect(await screen.findByText(/de Ana Prueba/)).toBeInTheDocument();
+  });
+
+  it('shows return and review for a sent measurement and hides submit', async () => {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(sentDetail),
+      ),
+    );
+
+    renderMeasurementPage([
+      { code: 'medicion.ver', scope: 'GLOBAL' },
+      { code: 'medicion.enviar', scope: 'OWN' },
+      { code: 'medicion.revisar', scope: 'GLOBAL' },
+      { code: 'medicion.devolver', scope: 'GLOBAL' },
+    ]);
+
+    expect(
+      await screen.findByRole('button', { name: 'Devolver con observaciones' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar como revisada' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar a revisión' })).not.toBeInTheDocument();
+    expect(screen.getByText('Medición enviada a revisión')).toBeInTheDocument();
+  });
+
+  it('hides the review actions without the review permissions', async () => {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(sentDetail),
+      ),
+    );
+
+    renderMeasurementPage([{ code: 'medicion.ver', scope: 'OWN' }]);
+
+    expect(await screen.findByText('Medición enviada a revisión')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Devolver/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Marcar como revisada/ })).not.toBeInTheDocument();
+  });
+
+  it('requires observations to return and sends them once', async () => {
+    let body: unknown = null;
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(sentDetail),
+      ),
+      http.post('*/measurements/meas-1/return', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(transition('IN_PROGRESS'));
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderMeasurementPage([
+      { code: 'medicion.ver', scope: 'GLOBAL' },
+      { code: 'medicion.devolver', scope: 'GLOBAL' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Devolver con observaciones' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Devolver' }));
+    expect(body).toBeNull();
+
+    await user.type(within(dialog).getByLabelText('Observaciones'), 'Revisa el criterio 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Devolver' }));
+
+    await waitFor(() => expect(body).toEqual({ observations: 'Revisa el criterio 2' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('shows the observations banner on a returned measurement', async () => {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json({
+          ...SAMPLE_DETAIL,
+          measurement: {
+            ...SAMPLE_DETAIL.measurement,
+            observations: 'Corrige los puntajes del criterio 2.',
+            submittedAt: null,
+            reviewedAt: null,
+          },
+        }),
+      ),
+    );
+
+    renderMeasurementPage([{ code: 'medicion.ver', scope: 'OWN' }]);
+
+    expect(await screen.findByText('Medición devuelta con observaciones')).toBeInTheDocument();
+    expect(screen.getByText('Corrige los puntajes del criterio 2.')).toBeInTheDocument();
+  });
+
+  it('marks a sent measurement as reviewed after confirming', async () => {
+    let postCount = 0;
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(sentDetail),
+      ),
+      http.post('*/measurements/meas-1/review', () => {
+        postCount += 1;
+        return HttpResponse.json(transition('REVIEWED'));
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderMeasurementPage([
+      { code: 'medicion.ver', scope: 'GLOBAL' },
+      { code: 'medicion.revisar', scope: 'GLOBAL' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar como revisada' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como revisada' }));
+
+    await waitFor(() => expect(postCount).toBe(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

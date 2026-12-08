@@ -1068,6 +1068,33 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'medicion.registrar',
     sampleBody: { reason: 'DID_NOT_SUBMIT' },
   },
+  {
+    method: 'post',
+    openApiPath: '/measurements/{id}/submit',
+    requestPath: '/measurements/meas-1/submit',
+    requiredPermission: 'medicion.enviar',
+    sampleBody: {},
+  },
+  {
+    method: 'post',
+    openApiPath: '/measurements/{id}/return',
+    requestPath: '/measurements/meas-1/return',
+    requiredPermission: 'medicion.devolver',
+    sampleBody: { observations: 'Revisar el criterio 2.' },
+  },
+  {
+    method: 'post',
+    openApiPath: '/measurements/{id}/review',
+    requestPath: '/measurements/meas-1/review',
+    requiredPermission: 'medicion.revisar',
+    sampleBody: {},
+  },
+  {
+    method: 'get',
+    openApiPath: '/measurements/pending-review',
+    requestPath: '/measurements/pending-review',
+    requiredPermission: 'medicion.revisar',
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

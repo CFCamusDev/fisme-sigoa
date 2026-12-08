@@ -1,10 +1,14 @@
+import type { Prisma } from '../../../../shared/prisma/generated/client.js';
 import type { CourseMeasurement as PrismaCourseMeasurementRow } from '../../../../shared/prisma/generated/client.js';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { CourseMeasurement } from '../../domain/entities/course-measurement.js';
+import { MeasurementInvalidTransitionError } from '../../domain/errors/measurement-errors.js';
 import type {
   CourseMeasurementRepository,
   CreateIfAbsentCourseMeasurementInput,
   CreateIfAbsentCourseMeasurementResult,
+  PaginatedPendingReviewMeasurements,
+  TransitionCourseMeasurementInput,
 } from '../../domain/ports/course-measurement-repository.js';
 import { mapPrismaCourseMeasurementRowToDomain } from './prisma-course-measurement-mapper.js';
 
@@ -65,6 +69,10 @@ export class PrismaCourseMeasurementRepository implements CourseMeasurementRepos
         "courseOfferingId",
         "instrumentId",
         "status",
+        "observations",
+        "parametersUsed",
+        "submittedAt",
+        "reviewedAt",
         "createdBy",
         "updatedBy",
         "createdAt",
@@ -101,5 +109,81 @@ export class PrismaCourseMeasurementRepository implements CourseMeasurementRepos
     });
 
     return row !== null;
+  }
+
+  async transition(input: TransitionCourseMeasurementInput): Promise<CourseMeasurement> {
+    const db = this.dbProvider.get();
+
+    const data: Prisma.CourseMeasurementUpdateManyMutationInput = {
+      status: input.to,
+      updatedBy: input.actorId,
+    };
+    if (input.observations !== undefined) {
+      data.observations = input.observations;
+    }
+    if (input.parametersUsed !== undefined) {
+      data.parametersUsed = input.parametersUsed ?? undefined;
+    }
+    if (input.submittedAt !== undefined) {
+      data.submittedAt = input.submittedAt;
+    }
+    if (input.reviewedAt !== undefined) {
+      data.reviewedAt = input.reviewedAt;
+    }
+
+    const result = await db.courseMeasurement.updateMany({
+      where: { id: input.id, status: input.from },
+      data,
+    });
+    if (result.count !== 1) {
+      throw new MeasurementInvalidTransitionError(input.from, input.to);
+    }
+
+    const row = await db.courseMeasurement.findUniqueOrThrow({ where: { id: input.id } });
+    return mapPrismaCourseMeasurementRowToDomain(row);
+  }
+
+  async listPendingReview(input: {
+    page: number;
+    pageSize: number;
+  }): Promise<PaginatedPendingReviewMeasurements> {
+    const db = this.dbProvider.get();
+    const where: Prisma.CourseMeasurementWhereInput = {
+      status: 'SENT',
+      submittedAt: { not: null },
+    };
+
+    const [rows, total] = await Promise.all([
+      db.courseMeasurement.findMany({
+        where,
+        orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+        include: {
+          courseOffering: {
+            select: {
+              course: { select: { name: true } },
+              semester: { select: { code: true } },
+            },
+          },
+          instrument: { select: { title: true, version: true } },
+        },
+      }),
+      db.courseMeasurement.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        courseOfferingId: row.courseOfferingId,
+        instrumentId: row.instrumentId,
+        courseName: row.courseOffering.course.name,
+        semesterCode: row.courseOffering.semester.code,
+        instrumentTitle: row.instrument.title,
+        instrumentVersion: row.instrument.version,
+        submittedAt: row.submittedAt as Date,
+      })),
+      total,
+    };
   }
 }

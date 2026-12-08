@@ -18550,6 +18550,609 @@
           }
         }
       }
+    },
+    "/measurements/{id}/submit": {
+      "post": {
+        "tags": ["Medición"],
+        "summary": "Enviar la medición a revisión",
+        "description": "Pasa la medición de En registro a Enviada cuando todos los estudiantes tienen puntaje o «No evaluado» con motivo; si faltan, responde 409 con la lista (HU-059, T-059-06, CA1).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Medición enviada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "courseOfferingId",
+                    "instrumentId",
+                    "status",
+                    "observations",
+                    "submittedAt",
+                    "reviewedAt",
+                    "parametersUsed"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "courseOfferingId": {
+                      "type": "string"
+                    },
+                    "instrumentId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["IN_PROGRESS", "SENT", "REVIEWED"]
+                    },
+                    "observations": {
+                      "type": ["string", "null"]
+                    },
+                    "submittedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "reviewedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "parametersUsed": {
+                      "type": ["object", "null"],
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo con campos desconocidos o identificador inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso medicion.enviar sobre el curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Medición no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La medición no está en registro o faltan estudiantes (details lista hasta 50).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/measurements/{id}/return": {
+      "post": {
+        "tags": ["Medición"],
+        "summary": "Devolver la medición con observaciones",
+        "description": "Devuelve una medición enviada a En registro con observaciones obligatorias (HU-059, T-059-07, CA2).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["observations"],
+                "additionalProperties": false,
+                "properties": {
+                  "observations": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Medición devuelta a En registro.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "courseOfferingId",
+                    "instrumentId",
+                    "status",
+                    "observations",
+                    "submittedAt",
+                    "reviewedAt",
+                    "parametersUsed"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "courseOfferingId": {
+                      "type": "string"
+                    },
+                    "instrumentId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["IN_PROGRESS", "SENT", "REVIEWED"]
+                    },
+                    "observations": {
+                      "type": ["string", "null"]
+                    },
+                    "submittedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "reviewedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "parametersUsed": {
+                      "type": ["object", "null"],
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Observaciones ausentes, vacías o de más de 1000 caracteres.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso medicion.devolver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Medición no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La medición no está en estado Enviada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/measurements/{id}/review": {
+      "post": {
+        "tags": ["Medición"],
+        "summary": "Marcar la medición como revisada",
+        "description": "Pasa la medición Enviada a Revisada y guarda el snapshot de los parámetros vigentes del semestre (HU-059, T-059-08, CA3, RS-054).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Medición revisada con su snapshot de parámetros.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "courseOfferingId",
+                    "instrumentId",
+                    "status",
+                    "observations",
+                    "submittedAt",
+                    "reviewedAt",
+                    "parametersUsed"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "courseOfferingId": {
+                      "type": "string"
+                    },
+                    "instrumentId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["IN_PROGRESS", "SENT", "REVIEWED"]
+                    },
+                    "observations": {
+                      "type": ["string", "null"]
+                    },
+                    "submittedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "reviewedAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time"
+                    },
+                    "parametersUsed": {
+                      "type": ["object", "null"],
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo con campos desconocidos o identificador inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso medicion.revisar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Medición no encontrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La medición no está en estado Enviada o falta un parámetro configurado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/measurements/pending-review": {
+      "get": {
+        "tags": ["Medición"],
+        "summary": "Listar mediciones por revisar",
+        "description": "Mediciones enviadas, de la más antigua a la más reciente, para la bandeja del Presidente del Comité (HU-059, INC-2).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de mediciones enviadas.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "total", "page", "pageSize"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "courseOfferingId",
+                          "instrumentId",
+                          "courseName",
+                          "semesterCode",
+                          "instrumentTitle",
+                          "instrumentVersion",
+                          "status",
+                          "submittedAt"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "courseOfferingId": {
+                            "type": "string"
+                          },
+                          "instrumentId": {
+                            "type": "string"
+                          },
+                          "courseName": {
+                            "type": "string"
+                          },
+                          "semesterCode": {
+                            "type": "string"
+                          },
+                          "instrumentTitle": {
+                            "type": "string"
+                          },
+                          "instrumentVersion": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["SENT"]
+                          },
+                          "submittedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Paginación fuera de rango o parámetros desconocidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso medicion.revisar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

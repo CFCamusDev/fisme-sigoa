@@ -1,4 +1,9 @@
-export type MeasurementPermission = 'medicion.registrar' | 'medicion.ver';
+export type MeasurementPermission =
+  | 'medicion.registrar'
+  | 'medicion.ver'
+  | 'medicion.enviar'
+  | 'medicion.revisar'
+  | 'medicion.devolver';
 
 export interface MeasurementPermissionChecker {
   assertAllowedOnResource(params: {
@@ -6,5 +11,11 @@ export interface MeasurementPermissionChecker {
     permission: MeasurementPermission;
     resource: { type: 'COURSE_OFFERING'; id: string };
     meta?: { method?: string; route?: string };
+  }): Promise<void>;
+
+  assertAllowed(params: {
+    actorId: string;
+    permission: MeasurementPermission;
+    scope: 'GLOBAL' | 'OWN';
   }): Promise<void>;
 }

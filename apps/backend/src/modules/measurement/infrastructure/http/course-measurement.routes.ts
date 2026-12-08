@@ -4,8 +4,13 @@ import {
   initiateMeasurementParamsSchema,
   initiateMeasurementRequestSchema,
   markNotEvaluatedRequestSchema,
+  measurementTransitionParamsSchema,
+  pendingReviewMeasurementsQuerySchema,
   registerScoresParamsSchema,
   registerScoresRequestSchema,
+  returnMeasurementRequestSchema,
+  reviewMeasurementRequestSchema,
+  submitMeasurementRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -56,6 +61,15 @@ export function createCourseOfferingMeasurementRouter(
 export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDependencies): Router {
   const router = Router();
 
+  // GET /measurements/pending-review (HU-059, INC-2, RF-059, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/pending-review',
+    deps.authenticate,
+    deps.requirePermission('medicion.revisar', 'GLOBAL'),
+    validateRequest({ query: pendingReviewMeasurementsQuerySchema }),
+    deps.controller.listPendingReview,
+  );
+
   // PUT /measurements/:id/records/:studentId (HU-058, T-058-14, RF-058, RS-002, RS-020, RNF-008, RNF-009)
   router.put(
     '/:id/records/:studentId',
@@ -78,6 +92,42 @@ export function createMeasurementRecordRouter(deps: CourseMeasurementRouterDepen
       body: markNotEvaluatedRequestSchema,
     }),
     deps.controller.markNotEvaluated,
+  );
+
+  // POST /measurements/:id/submit (HU-059, T-059-06, RF-059, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/submit',
+    deps.authenticate,
+    deps.requirePermission('medicion.enviar', 'OWN'),
+    validateRequest({
+      params: measurementTransitionParamsSchema,
+      body: submitMeasurementRequestSchema,
+    }),
+    deps.controller.submitMeasurement,
+  );
+
+  // POST /measurements/:id/return (HU-059, T-059-07, RF-059, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/return',
+    deps.authenticate,
+    deps.requirePermission('medicion.devolver', 'GLOBAL'),
+    validateRequest({
+      params: measurementTransitionParamsSchema,
+      body: returnMeasurementRequestSchema,
+    }),
+    deps.controller.returnMeasurement,
+  );
+
+  // POST /measurements/:id/review (HU-059, T-059-08, RF-059, RS-002, RS-020, RS-054, RNF-008, RNF-009)
+  router.post(
+    '/:id/review',
+    deps.authenticate,
+    deps.requirePermission('medicion.revisar', 'GLOBAL'),
+    validateRequest({
+      params: measurementTransitionParamsSchema,
+      body: reviewMeasurementRequestSchema,
+    }),
+    deps.controller.reviewMeasurement,
   );
 
   return router;

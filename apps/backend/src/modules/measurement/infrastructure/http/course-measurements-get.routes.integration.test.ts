@@ -177,6 +177,43 @@ describe('GET /course-offerings/:id/instruments/:instrumentId/measurement (Postg
     expect(adminRes.status).toBe(200);
   }, 5_000);
 
+  it('returns the review state, observations and dates of a returned measurement', async () => {
+    const teacher = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['TEACHER'],
+    });
+    const semester = await createSemesterFixture(prisma, { code: '2026-I' });
+    const offering = await createCourseOfferingFixture(prisma, {
+      teacherId: teacher.user.id,
+      semesterId: semester.semesterId,
+    });
+    const instrument = await createInstrumentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      status: 'APPROVED',
+      createdBy: teacher.user.id,
+    });
+    await createCourseMeasurementFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      instrumentId: instrument.id,
+      actorId: teacher.user.id,
+      observations: 'Revisa los puntajes del criterio 2.',
+    });
+
+    const res = await request(app)
+      .get(
+        `/course-offerings/${offering.courseOfferingId}/instruments/${instrument.id}/measurement`,
+      )
+      .set('Authorization', teacher.authHeader);
+
+    expect(res.status).toBe(200);
+    const parsed = courseMeasurementDetailResponseSchema.parse(res.body);
+    expect(parsed.measurement.status).toBe('IN_PROGRESS');
+    expect(parsed.measurement.observations).toBe('Revisa los puntajes del criterio 2.');
+    expect(parsed.measurement.submittedAt).toBeNull();
+    expect(parsed.measurement.reviewedAt).toBeNull();
+  }, 5_000);
+
   it('returns 400, 403 and 404 for invalid params/query, unauthorized actors or missing measurement', async () => {
     const owner = await createAuthenticatedActor({
       prisma,

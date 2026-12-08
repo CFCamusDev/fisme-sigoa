@@ -208,6 +208,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permission: 'instrumento.aprobar',
         scope: 'GLOBAL',
       },
+      {
+        title: 'Mediciones por revisar',
+        href: '/mediciones-por-revisar',
+        icon: ListChecks,
+        permission: 'medicion.revisar',
+        scope: 'GLOBAL',
+      },
     ],
   },
 ] as const;

@@ -1,3 +1,4 @@
+import { PARAMETER_DEFINITIONS, PARAMETER_KEYS } from '@sigoa/shared';
 import type {
   CourseMeasurement,
   CourseMeasurementStatus,
@@ -7,19 +8,24 @@ import type {
   StudentRecord,
   StudentRecordStatus,
 } from '../../shared/prisma/generated/client.js';
+import { createCourseFixture } from './courses.js';
+import { createStudyPlanFixture } from './study-plans.js';
 import { createCourseOfferingFixture } from './course-offerings.js';
 import {
   createCriterionLevelFixture,
   createInstrumentCriterionFixture,
   createInstrumentFixture,
 } from './instruments.js';
-import { createStudentFixture } from './students.js';
+import { createSemesterFixture } from './semesters.js';
+import { createEnrollmentFixture, createStudentFixture } from './students.js';
 
 export interface CourseMeasurementFixtureOptions {
   readonly id?: string;
   readonly courseOfferingId?: string;
   readonly instrumentId?: string;
   readonly status?: CourseMeasurementStatus;
+  readonly observations?: string | null;
+  readonly submittedAt?: Date | null;
   readonly actorId?: string;
 }
 
@@ -65,6 +71,8 @@ export async function createCourseMeasurementFixture(
       courseOfferingId,
       instrumentId,
       status: options.status ?? 'IN_PROGRESS',
+      observations: options.observations ?? null,
+      submittedAt: options.submittedAt ?? null,
       createdBy: options.actorId ?? 'SEED',
       updatedBy: null,
     },
@@ -162,4 +170,110 @@ export async function seedMeasurementParameters(
     ],
     skipDuplicates: true,
   });
+}
+
+/**
+ * Siembra todos los parámetros globales (necesarios para el snapshot de HU-059).
+ */
+export async function seedAllMeasurementParameters(
+  prisma: PrismaClient,
+  overrides: Readonly<Record<string, number>> = {},
+): Promise<void> {
+  await prisma.parameter.createMany({
+    data: PARAMETER_KEYS.map((key) => ({
+      key,
+      value: overrides[key] ?? PARAMETER_DEFINITIONS[key].defaultValue,
+      effectiveFromSemesterId: null,
+      createdBy: 'SEED',
+    })),
+    skipDuplicates: true,
+  });
+}
+
+export interface MeasurementScenarioOptions {
+  readonly teacherId: string;
+  readonly status?: CourseMeasurementStatus;
+  readonly recordStatuses?: readonly StudentRecordStatus[];
+  readonly observations?: string | null;
+  readonly submittedAt?: Date | null;
+  readonly semesterCode?: string;
+}
+
+export interface MeasurementScenario {
+  readonly courseOfferingId: string;
+  readonly instrumentId: string;
+  readonly semesterCode: string;
+  readonly measurement: CourseMeasurement;
+  readonly studentIds: readonly string[];
+}
+
+let scenarioSemesterCounter = 0;
+
+/**
+ * Crea un curso del semestre con su instrumento aprobado, una medición y un registro por
+ * estudiante matriculado en el estado pedido (HU-059).
+ */
+export async function createMeasurementScenarioFixture(
+  prisma: PrismaClient,
+  options: MeasurementScenarioOptions,
+): Promise<MeasurementScenario> {
+  scenarioSemesterCounter += 1;
+  const year = 2100 + scenarioSemesterCounter;
+  const semester = await createSemesterFixture(prisma, {
+    code: options.semesterCode ?? `${year}-I`,
+    startDate: new Date(`${year}-03-01T00:00:00.000Z`),
+    endDate: new Date(`${year}-07-31T00:00:00.000Z`),
+  });
+  const studyPlan = await createStudyPlanFixture(prisma, {
+    programId: `scenario-program-${scenarioSemesterCounter}`,
+    curriculumNumber: scenarioSemesterCounter,
+  });
+  const course = await createCourseFixture(prisma, {
+    studyPlanId: studyPlan.studyPlanId,
+    code: `SC-${scenarioSemesterCounter}`,
+  });
+  const offering = await createCourseOfferingFixture(prisma, {
+    courseId: course.courseId,
+    teacherId: options.teacherId,
+    semesterId: semester.semesterId,
+  });
+  const instrument = await createInstrumentFixture(prisma, {
+    courseOfferingId: offering.courseOfferingId,
+    status: 'APPROVED',
+    createdBy: options.teacherId,
+  });
+  const measurement = await createCourseMeasurementFixture(prisma, {
+    courseOfferingId: offering.courseOfferingId,
+    instrumentId: instrument.id,
+    status: options.status ?? 'IN_PROGRESS',
+    observations: options.observations ?? null,
+    submittedAt: options.submittedAt ?? null,
+    actorId: options.teacherId,
+  });
+
+  const studentIds: string[] = [];
+  for (const status of options.recordStatuses ?? ['EVALUATED', 'NOT_EVALUATED']) {
+    const student = await createStudentFixture(prisma);
+    await createEnrollmentFixture(prisma, {
+      courseOfferingId: offering.courseOfferingId,
+      studentId: student.studentId,
+      status: 'ACTIVE',
+    });
+    await createStudentRecordFixture(prisma, {
+      measurementId: measurement.id,
+      studentId: student.studentId,
+      status,
+      notEvaluatedReason: status === 'NOT_EVALUATED' ? 'DID_NOT_SUBMIT' : null,
+      actorId: options.teacherId,
+    });
+    studentIds.push(student.studentId);
+  }
+
+  return {
+    courseOfferingId: offering.courseOfferingId,
+    instrumentId: instrument.id,
+    semesterCode: semester.code,
+    measurement,
+    studentIds,
+  };
 }

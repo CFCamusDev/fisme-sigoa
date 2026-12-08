@@ -27,3 +27,9 @@ export { useCourseMeasurement } from './use-course-measurement';
 export { useInitiateMeasurement } from './use-initiate-measurement';
 export { useRegisterScores } from './use-register-scores';
 export { useMarkNotEvaluated } from './use-mark-not-evaluated';
+export {
+  usePendingReviewMeasurements,
+  useReturnMeasurement,
+  useReviewMeasurement,
+  useSubmitMeasurement,
+} from './use-measurement-transitions';

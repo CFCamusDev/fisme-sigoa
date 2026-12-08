@@ -6,8 +6,12 @@ import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApproveInstrumentUseCase } from './application/approve-instrument.js';
 import { GetCourseMeasurementUseCase } from './application/get-course-measurement.js';
 import { InitiateMeasurementUseCase } from './application/initiate-measurement.js';
+import { ListMeasurementsPendingReviewUseCase } from './application/list-measurements-pending-review.js';
 import { MarkNotEvaluatedUseCase } from './application/mark-not-evaluated.js';
 import { RegisterScoresUseCase } from './application/register-scores.js';
+import { ReturnMeasurementUseCase } from './application/return-measurement.js';
+import { ReviewMeasurementUseCase } from './application/review-measurement.js';
+import { SubmitMeasurementUseCase } from './application/submit-measurement.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
@@ -31,6 +35,7 @@ import type { AlignmentMatrixPdfGenerator } from './domain/ports/alignment-matri
 import type { AlignmentPermissionChecker } from './domain/ports/alignment-permission-checker.js';
 import type { InstrumentPermissionChecker } from './domain/ports/instrument-permission-checker.js';
 import type { MeasurementPermissionChecker } from './domain/ports/measurement-permission-checker.js';
+import type { MeasurementParametersReader } from './domain/ports/measurement-parameters-reader.js';
 import type { MeasurementThresholdReader } from './domain/ports/measurement-threshold-reader.js';
 import type { PlanAssessmentDefaultsReader } from './domain/ports/plan-assessment-defaults-reader.js';
 import type { PlanAssessmentPermissionChecker } from './domain/ports/plan-assessment-permission-checker.js';
@@ -379,6 +384,7 @@ export interface CourseMeasurementModuleDependencies {
   ) => RequestHandler;
   readonly permissionChecker: MeasurementPermissionChecker;
   readonly thresholdReader: MeasurementThresholdReader;
+  readonly parametersReader: MeasurementParametersReader;
 }
 
 export interface CourseMeasurementModuleRouters {
@@ -463,11 +469,45 @@ export function createCourseMeasurementModule(
     thresholdReader: deps.thresholdReader,
   });
 
+  const submitMeasurementUseCase = new SubmitMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    studentRecordRepository,
+    rosterReader,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const returnMeasurementUseCase = new ReturnMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const reviewMeasurementUseCase = new ReviewMeasurementUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+    courseReader,
+    parametersReader: deps.parametersReader,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const listMeasurementsPendingReviewUseCase = new ListMeasurementsPendingReviewUseCase({
+    permissionChecker: deps.permissionChecker,
+    courseMeasurementRepository,
+  });
+
   const controller = new CourseMeasurementController({
     initiateMeasurementUseCase,
     getCourseMeasurementUseCase,
     registerScoresUseCase,
     markNotEvaluatedUseCase,
+    submitMeasurementUseCase,
+    returnMeasurementUseCase,
+    reviewMeasurementUseCase,
+    listMeasurementsPendingReviewUseCase,
   });
 
   const routerDeps = {

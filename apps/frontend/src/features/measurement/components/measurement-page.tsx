@@ -11,6 +11,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useCourseMeasurement, useInitiateMeasurement } from '../hooks';
 import { getMeasurementErrorMessage } from '../lib/measurement-error-message';
+import { MeasurementActions } from './measurement-actions';
 import { MeasurementGrid } from './measurement-grid';
 import { NotEvaluatedDialog } from './not-evaluated-dialog';
 
@@ -110,9 +111,10 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
         description={`${data.courseOffering.courseName} · Semestre ${data.courseOffering.semesterCode} · Umbral de logro: ${data.threshold}/20`}
         actions={backLink}
       />
+      <MeasurementActions measurement={data.measurement} />
       <MeasurementGrid
         data={data}
-        canRegister={canRegister}
+        canRegister={canRegister && data.measurement.status === 'IN_PROGRESS'}
         onOpenNotEvaluated={(record) => setNotEvaluatedTarget(record)}
       />
       <NotEvaluatedDialog

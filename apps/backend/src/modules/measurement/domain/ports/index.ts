@@ -13,6 +13,7 @@ export * from './instrument-course-reader.js';
 export * from './instrument-criterion-repository.js';
 export * from './instrument-permission-checker.js';
 export * from './instrument-repository.js';
+export * from './measurement-parameters-reader.js';
 export * from './measurement-permission-checker.js';
 export * from './measurement-roster-reader.js';
 export * from './measurement-threshold-reader.js';

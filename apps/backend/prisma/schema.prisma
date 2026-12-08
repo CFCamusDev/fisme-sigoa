@@ -1715,6 +1715,8 @@ model InstrumentObservation {
 
 enum CourseMeasurementStatus {
   IN_PROGRESS
+  SENT
+  REVIEWED
 }
 
 model CourseMeasurement {
@@ -1722,6 +1724,10 @@ model CourseMeasurement {
   courseOfferingId String
   instrumentId     String
   status           CourseMeasurementStatus @default(IN_PROGRESS)
+  observations     String?
+  parametersUsed   Json?
+  submittedAt      DateTime?
+  reviewedAt       DateTime?
   createdBy        String
   updatedBy        String?
   createdAt        DateTime                @default(now())
@@ -1733,6 +1739,7 @@ model CourseMeasurement {
 
   @@unique([courseOfferingId, instrumentId])
   @@index([instrumentId])
+  @@index([status, submittedAt])
   @@map("course_measurements")
 }
 
