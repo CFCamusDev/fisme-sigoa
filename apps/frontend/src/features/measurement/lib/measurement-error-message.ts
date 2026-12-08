@@ -7,12 +7,15 @@ export const NOT_EVALUATED_REASON_LABELS = {
   OTHER: 'Otro',
 } as const;
 
-export function getMeasurementErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.message.trim().length > 0) {
-    return error.message;
-  }
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
+export function getMeasurementErrorMessage(
+  error: unknown,
+  fallback = 'Ocurrió un error al procesar la medición.',
+): string {
+  if (error instanceof ApiError || error instanceof Error) {
+    const msg = error.message.trim();
+    if (msg.length > 0 && !msg.startsWith('[') && !msg.startsWith('{')) {
+      return msg;
+    }
   }
   return fallback;
 }

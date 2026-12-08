@@ -36,8 +36,8 @@ test.describe('Measurement registration (HU-058, T-058-31)', () => {
     await page.getByRole('button', { name: 'Iniciar registro' }).click();
     expect((await startResponse).status()).toBe(201);
 
-    await expect(page.getByText(seeded.studentOneName)).toBeVisible();
-    await expect(page.getByText(seeded.studentTwoName)).toBeVisible();
+    await expect(page.getByText(seeded.studentOneName).first()).toBeVisible();
+    await expect(page.getByText(seeded.studentTwoName).first()).toBeVisible();
 
     // 1. Calificar al primer estudiante y guardar
     const studentOneSelect = page.getByRole('combobox', {
