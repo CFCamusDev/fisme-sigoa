@@ -3,6 +3,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { AttributeResultsCalculator } from './application/attribute-results-calculator.js';
 import { CalculateAttributeResultsUseCase } from './application/calculate-attribute-results.js';
+import { GetAttributeHistoryUseCase } from './application/get-attribute-history.js';
 import { ListAttributesBelowTargetUseCase } from './application/list-attributes-below-target.js';
 import { RecalculateAttributeResultsUseCase } from './application/recalculate-attribute-results.js';
 import type { ResultsParametersReader } from './domain/ports/results-parameters-reader.js';
@@ -11,6 +12,7 @@ import { PrismaAttributeGoalReader } from './infrastructure/prisma/prisma-attrib
 import { PrismaAttributeResultRepository } from './infrastructure/prisma/prisma-attribute-result-repository.js';
 import { PrismaDirectAchievementReader } from './infrastructure/prisma/prisma-direct-achievement-reader.js';
 import { PrismaIndirectAchievementReader } from './infrastructure/prisma/prisma-indirect-achievement-reader.js';
+import { PrismaResultsAttributeReader } from './infrastructure/prisma/prisma-results-attribute-reader.js';
 import { PrismaResultsSemesterReader } from './infrastructure/prisma/prisma-results-semester-reader.js';
 
 export interface ResultsModuleDependencies {
@@ -25,6 +27,7 @@ export interface ResultsModule {
   readonly calculateAttributeResults: CalculateAttributeResultsUseCase;
   readonly recalculateAttributeResults: RecalculateAttributeResultsUseCase;
   readonly listAttributesBelowTarget: ListAttributesBelowTargetUseCase;
+  readonly getAttributeHistory: GetAttributeHistoryUseCase;
 }
 
 /**
@@ -57,6 +60,11 @@ export function createResultsModule(deps: ResultsModuleDependencies): ResultsMod
       semesterReader,
       repository,
     }),
+    getAttributeHistory: new GetAttributeHistoryUseCase({
+      permissionChecker: deps.permissionChecker,
+      attributeReader: new PrismaResultsAttributeReader(deps.dbProvider),
+      repository,
+    }),
   };
 }
 
@@ -69,6 +77,11 @@ export type {
   AttributesBelowTargetDto,
 } from './application/attributes-below-target-dto.js';
 export type { CalculateAttributeResultsCommand } from './application/calculate-attribute-results.types.js';
+export type {
+  AttributeHistoryDto,
+  AttributeHistoryPointDto,
+  GetAttributeHistoryCommand,
+} from './application/get-attribute-history.types.js';
 export type { ListAttributesBelowTargetCommand } from './application/list-attributes-below-target.types.js';
 export type { RecalculateAttributeResultsCommand } from './application/recalculate-attribute-results.types.js';
 export type { ResultsParametersReader } from './domain/ports/results-parameters-reader.js';
@@ -78,6 +91,7 @@ export type {
 } from './domain/ports/results-permission-checker.js';
 export {
   CalculateAttributeResultsUseCase,
+  GetAttributeHistoryUseCase,
   ListAttributesBelowTargetUseCase,
   RecalculateAttributeResultsUseCase,
 };

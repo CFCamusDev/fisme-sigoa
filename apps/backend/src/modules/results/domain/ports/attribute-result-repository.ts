@@ -1,3 +1,4 @@
+import type { AttributeHistoryEntry } from '../entities/attribute-history.js';
 import type { AttributeResult, AttributeResultSnapshot } from '../entities/attribute-result.js';
 
 export interface NewAttributeResult {
@@ -26,6 +27,11 @@ export interface AttributeResultRepository {
   findCurrentVersion(semesterId: string): Promise<number>;
   /** Filas de la versión vigente, ordenadas por el orden del AG en el catálogo. */
   listCurrent(semesterId: string): Promise<readonly AttributeResult[]>;
+  /**
+   * Versión vigente de cada semestre del AG con ese código (une las versiones de catálogo), en
+   * orden cronológico ascendente y limitada a los últimos `limit` semestres (HU-063).
+   */
+  listHistory(attributeCode: string, limit: number): Promise<readonly AttributeHistoryEntry[]>;
   /**
    * Inserta las filas de una versión nueva; cada una referencia (`supersedesId`) la fila del mismo
    * AG en la versión anterior. Nunca actualiza una fila. Una versión repetida lanza

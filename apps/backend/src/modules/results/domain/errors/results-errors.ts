@@ -51,3 +51,9 @@ export class ResultsParameterMissingError extends ConflictError {
     super(`No hay un valor vigente del parámetro «${key}» para el semestre «${semesterCode}».`);
   }
 }
+
+export class ResultsAttributeNotFoundError extends NotFoundError {
+  constructor() {
+    super('No se encontró el Atributo del Graduado solicitado.');
+  }
+}
