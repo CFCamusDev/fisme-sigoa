@@ -240,19 +240,26 @@ describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)'
   }, 5_000);
 
   it('lists sent measurements oldest first', async () => {
-    const newer = await createCourseMeasurementFixture(prisma, {
-      status: 'SENT',
-      submittedAt: new Date('2026-05-12T10:00:00.000Z'),
-    });
-    const older = await createCourseMeasurementFixture(prisma, {
-      status: 'SENT',
-      submittedAt: new Date('2026-05-10T10:00:00.000Z'),
-    });
-    await createCourseMeasurementFixture(prisma, { status: 'IN_PROGRESS' });
-    await createCourseMeasurementFixture(prisma, {
-      status: 'REVIEWED',
-      submittedAt: new Date('2026-05-09T10:00:00.000Z'),
-    });
+    const offering = await createCourseOfferingFixture(prisma);
+    const create = async (
+      status: 'IN_PROGRESS' | 'SENT' | 'REVIEWED',
+      submittedAt: Date | null,
+    ) => {
+      const instrument = await createInstrumentFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        status: 'APPROVED',
+      });
+      return createCourseMeasurementFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        instrumentId: instrument.id,
+        status,
+        submittedAt,
+      });
+    };
+    const newer = await create('SENT', new Date('2026-05-12T10:00:00.000Z'));
+    const older = await create('SENT', new Date('2026-05-10T10:00:00.000Z'));
+    await create('IN_PROGRESS', null);
+    await create('REVIEWED', new Date('2026-05-09T10:00:00.000Z'));
 
     const page = await repository.listPendingReview({ page: 1, pageSize: 10 });
 

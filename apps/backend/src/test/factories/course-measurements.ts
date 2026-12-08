@@ -1,4 +1,4 @@
-import { PARAMETER_KEYS } from '@sigoa/shared';
+import { PARAMETER_DEFINITIONS, PARAMETER_KEYS } from '@sigoa/shared';
 import type {
   CourseMeasurement,
   CourseMeasurementStatus,
@@ -8,6 +8,8 @@ import type {
   StudentRecord,
   StudentRecordStatus,
 } from '../../shared/prisma/generated/client.js';
+import { createCourseFixture } from './courses.js';
+import { createStudyPlanFixture } from './study-plans.js';
 import { createCourseOfferingFixture } from './course-offerings.js';
 import {
   createCriterionLevelFixture,
@@ -180,7 +182,7 @@ export async function seedAllMeasurementParameters(
   await prisma.parameter.createMany({
     data: PARAMETER_KEYS.map((key) => ({
       key,
-      value: overrides[key] ?? (key === 'UMBRAL_LOGRADO' ? 14 : 50),
+      value: overrides[key] ?? PARAMETER_DEFINITIONS[key].defaultValue,
       effectiveFromSemesterId: null,
       createdBy: 'SEED',
     })),
@@ -205,6 +207,8 @@ export interface MeasurementScenario {
   readonly studentIds: readonly string[];
 }
 
+let scenarioSemesterCounter = 0;
+
 /**
  * Crea un curso del semestre con su instrumento aprobado, una medición y un registro por
  * estudiante matriculado en el estado pedido (HU-059).
@@ -213,10 +217,23 @@ export async function createMeasurementScenarioFixture(
   prisma: PrismaClient,
   options: MeasurementScenarioOptions,
 ): Promise<MeasurementScenario> {
+  scenarioSemesterCounter += 1;
+  const year = 2100 + scenarioSemesterCounter;
   const semester = await createSemesterFixture(prisma, {
-    ...(options.semesterCode ? { code: options.semesterCode } : {}),
+    code: options.semesterCode ?? `${year}-I`,
+    startDate: new Date(`${year}-03-01T00:00:00.000Z`),
+    endDate: new Date(`${year}-07-31T00:00:00.000Z`),
+  });
+  const studyPlan = await createStudyPlanFixture(prisma, {
+    programId: `scenario-program-${scenarioSemesterCounter}`,
+    curriculumNumber: scenarioSemesterCounter,
+  });
+  const course = await createCourseFixture(prisma, {
+    studyPlanId: studyPlan.studyPlanId,
+    code: `SC-${scenarioSemesterCounter}`,
   });
   const offering = await createCourseOfferingFixture(prisma, {
+    courseId: course.courseId,
     teacherId: options.teacherId,
     semesterId: semester.semesterId,
   });
