@@ -48,6 +48,7 @@ describe('PrismaInstrumentAttributeReader (PostgreSQL real, HU-056, INC-1, T-056
       semesterId: plan.semesterId,
     });
     const otherCourse = await createCourseFixture(prisma, {
+      programId: 'reader-other-program',
       code: 'SIS-OTHER',
       name: 'Otro curso',
     });
