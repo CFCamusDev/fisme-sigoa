@@ -90,7 +90,7 @@ export function InstrumentExamplePicker({
         </DialogHeader>
 
         {errorMessage ? (
-          <Alert variant="destructive" role="alert">
+          <Alert variant="danger" role="alert">
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         ) : null}
