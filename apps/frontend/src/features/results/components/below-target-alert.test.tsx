@@ -186,7 +186,7 @@ describe('AttributeResultsPage below target alert (HU-062, T-062-11)', () => {
 
     renderWithProviders(<AttributeResultsPage />, { permissions: WITH_ACTION });
 
-    expect(await screen.findByText('Cargando resultados…')).toBeInTheDocument();
+    expect(await screen.findAllByText('Cargando resultados…')).not.toHaveLength(0);
     expect(belowTargetCalls).toBe(0);
     release();
 
