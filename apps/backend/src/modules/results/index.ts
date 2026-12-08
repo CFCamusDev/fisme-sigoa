@@ -65,3 +65,5 @@ export type {
   ResultsPermissionChecker,
 } from './domain/ports/results-permission-checker.js';
 export { CalculateAttributeResultsUseCase, RecalculateAttributeResultsUseCase };
+export { ResultsController } from './infrastructure/http/results.controller.js';
+export { createResultsRouter } from './infrastructure/http/results.routes.js';
