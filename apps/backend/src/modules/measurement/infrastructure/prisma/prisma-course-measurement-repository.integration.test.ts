@@ -96,10 +96,12 @@ describe('PrismaCourseMeasurementRepository (PostgreSQL real, HU-058, T-058-24)'
   }, 10_000);
 
   it('creates exactly one measurement under concurrent starts', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+
     for (let round = 0; round < 3; round++) {
-      const offering = await createCourseOfferingFixture(prisma);
       const instrument = await createInstrumentFixture(prisma, {
         courseOfferingId: offering.courseOfferingId,
+        title: `Instrumento carrera ${round}`,
         status: 'APPROVED',
       });
 

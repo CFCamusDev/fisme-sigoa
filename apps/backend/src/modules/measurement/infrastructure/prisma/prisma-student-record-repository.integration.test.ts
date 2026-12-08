@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { createCourseMeasurementFixture } from '../../../../test/factories/course-measurements.js';
+import { createCourseOfferingFixture } from '../../../../test/factories/course-offerings.js';
+import { createInstrumentFixture } from '../../../../test/factories/instruments.js';
 import { createStudentFixture } from '../../../../test/factories/students.js';
 import { PrismaStudentRecordRepository } from './prisma-student-record-repository.js';
 
@@ -198,8 +200,18 @@ describe('PrismaStudentRecordRepository (PostgreSQL real, HU-058, T-058-25)', ()
   }, 10_000);
 
   it('creates each student record once under concurrent loads', async () => {
+    const offering = await createCourseOfferingFixture(prisma);
+
     for (let round = 0; round < 3; round++) {
-      const measurement = await createCourseMeasurementFixture(prisma);
+      const instrument = await createInstrumentFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        title: `Instrumento registro ${round}`,
+        status: 'APPROVED',
+      });
+      const measurement = await createCourseMeasurementFixture(prisma, {
+        courseOfferingId: offering.courseOfferingId,
+        instrumentId: instrument.id,
+      });
       const s1 = await createStudentFixture(prisma);
       const s2 = await createStudentFixture(prisma);
       const s3 = await createStudentFixture(prisma);
