@@ -24,6 +24,7 @@ function makeRubric(overrides: Record<string, unknown> = {}) {
     status: 'DRAFT' as const,
     maxScore: 4,
     sourceInstrumentId: null,
+    observation: null,
     criteria: [
       {
         id: 'crit-1',
@@ -52,6 +53,7 @@ function makeChecklist10() {
     status: 'DRAFT' as const,
     maxScore: 20,
     sourceInstrumentId: null,
+    observation: null,
     criteria: Array.from({ length: 10 }, (_, i) => ({
       id: `crit-${i + 1}`,
       order: i + 1,
@@ -339,5 +341,22 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
 
     gate.release();
     await waitFor(() => expect(saveBtn).toBeEnabled());
+  });
+
+  it('offers a new version when the instrument is approved', async () => {
+    server.use(
+      http.get('*/instruments/inst-1', () =>
+        HttpResponse.json({ instrument: makeRubric({ status: 'APPROVED' }) }),
+      ),
+    );
+
+    renderWithProviders(<InstrumentBuilderPage instrumentId="inst-1" />, {
+      permissions: EDIT_PERMISSIONS,
+    });
+
+    expect(await screen.findByRole('button', { name: 'Crear nueva versión' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/El instrumento ya no está en borrador ni observado/i),
+    ).toBeInTheDocument();
   });
 });

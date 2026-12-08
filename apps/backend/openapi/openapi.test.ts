@@ -4030,5 +4030,30 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(examples?.oneToOne).toBeDefined();
       expect(examples?.grouped).toBeDefined();
     });
+
+    it('documents instrument approval and pending inbox operations (HU-057, T-057-09)', () => {
+      const pendingOp = spec.paths['/instruments/pending-approval']?.get;
+      const submitOp = spec.paths['/instruments/{id}/submit']?.post;
+      const observeOp = spec.paths['/instruments/{id}/observe']?.post;
+      const approveOp = spec.paths['/instruments/{id}/approve']?.post;
+
+      expect(pendingOp).toBeDefined();
+      expect(submitOp).toBeDefined();
+      expect(observeOp).toBeDefined();
+      expect(approveOp).toBeDefined();
+
+      for (const op of [pendingOp, submitOp, observeOp, approveOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      for (const op of [submitOp, observeOp, approveOp]) {
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
   });
 });

@@ -1,4 +1,9 @@
-export type InstrumentPermission = 'instrumento.ver' | 'instrumento.editar';
+export type InstrumentPermission =
+  | 'instrumento.ver'
+  | 'instrumento.editar'
+  | 'instrumento.enviar'
+  | 'instrumento.observar'
+  | 'instrumento.aprobar';
 
 export interface InstrumentPermissionChecker {
   assertAllowed(params: {

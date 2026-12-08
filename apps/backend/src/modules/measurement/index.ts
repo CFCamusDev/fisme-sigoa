@@ -3,6 +3,7 @@ import { Router, type RequestHandler } from 'express';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ApproveInstrumentUseCase } from './application/approve-instrument.js';
 import { ApprovePlanAssessmentUseCase } from './application/approve-plan-assessment.js';
 import { CopyInstrumentUseCase } from './application/copy-instrument.js';
 import { CreateInstrumentUseCase } from './application/create-instrument.js';
@@ -10,7 +11,10 @@ import { DefineIndicatorsUseCase } from './application/define-indicators.js';
 import { GetIndicatorMappingUseCase } from './application/get-indicator-mapping.js';
 import { GetInstrumentUseCase } from './application/get-instrument.js';
 import { ListInstrumentsUseCase } from './application/list-instruments.js';
+import { ListPendingInstrumentsUseCase } from './application/list-pending-instruments.js';
+import { ObserveInstrumentUseCase } from './application/observe-instrument.js';
 import { SaveInstrumentCriteriaUseCase } from './application/save-instrument-criteria.js';
+import { SubmitInstrumentUseCase } from './application/submit-instrument.js';
 import { ExportAlignmentMatrixPdfUseCase } from './application/export-alignment-matrix-pdf.js';
 import { GetAlignmentMatrixUseCase } from './application/get-alignment-matrix.js';
 import { GetPlanAssessmentUseCase } from './application/get-plan-assessment.js';
@@ -38,6 +42,7 @@ import { PrismaIndicatorRepository } from './infrastructure/prisma/prisma-indica
 import { PrismaInstrumentAttributeReader } from './infrastructure/prisma/prisma-instrument-attribute-reader.js';
 import { PrismaInstrumentCourseReader } from './infrastructure/prisma/prisma-instrument-course-reader.js';
 import { PrismaInstrumentCriterionRepository } from './infrastructure/prisma/prisma-instrument-criterion-repository.js';
+import { PrismaInstrumentObservationRepository } from './infrastructure/prisma/prisma-instrument-observation-repository.js';
 import { PrismaCriterionLevelRepository } from './infrastructure/prisma/prisma-criterion-level-repository.js';
 import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instrument-repository.js';
 import { PrismaAlignmentMarkRepository } from './infrastructure/prisma/prisma-alignment-mark-repository.js';
@@ -222,6 +227,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
   const instrumentRepository = new PrismaInstrumentRepository(deps.dbProvider);
   const criterionRepository = new PrismaInstrumentCriterionRepository(deps.dbProvider);
   const levelRepository = new PrismaCriterionLevelRepository(deps.dbProvider);
+  const observationRepository = new PrismaInstrumentObservationRepository(deps.dbProvider);
   const indicatorRepository = new PrismaIndicatorRepository(deps.dbProvider);
   const indicatorCriterionRepository = new PrismaIndicatorCriterionRepository(deps.dbProvider);
   const attributeReader = new PrismaInstrumentAttributeReader(deps.dbProvider);
@@ -273,6 +279,7 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     instrumentRepository,
     criterionRepository,
     levelRepository,
+    observationRepository,
     permissionChecker: deps.permissionChecker,
   });
 
@@ -292,6 +299,37 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     permissionChecker: deps.permissionChecker,
   });
 
+  const listPendingInstrumentsUseCase = new ListPendingInstrumentsUseCase({
+    instrumentRepository,
+    permissionChecker: deps.permissionChecker,
+  });
+
+  const submitInstrumentUseCase = new SubmitInstrumentUseCase({
+    instrumentRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const observeInstrumentUseCase = new ObserveInstrumentUseCase({
+    instrumentRepository,
+    observationRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
+  const approveInstrumentUseCase = new ApproveInstrumentUseCase({
+    instrumentRepository,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
+
   const controller = new InstrumentController({
     createInstrumentUseCase,
     saveInstrumentCriteriaUseCase,
@@ -300,6 +338,10 @@ export function createInstrumentModule(deps?: InstrumentModuleDependencies): Rou
     copyInstrumentUseCase,
     getInstrumentUseCase,
     listInstrumentsUseCase,
+    listPendingInstrumentsUseCase,
+    submitInstrumentUseCase,
+    observeInstrumentUseCase,
+    approveInstrumentUseCase,
   });
 
   return createInstrumentRouter({

@@ -45,3 +45,24 @@ export class InstrumentCourseOfferingNotAssignedError extends ConflictError {
     super(`El curso del semestre «${courseOfferingId}» aún no tiene docente asignado.`);
   }
 }
+
+export class InvalidInstrumentTransitionError extends ConflictError {
+  constructor(from: string, to: string) {
+    super(`No es posible pasar el instrumento de estado ${from} a ${to}.`);
+  }
+}
+
+export class InstrumentNotSubmittableError extends ConflictError {
+  readonly reasons: readonly string[];
+
+  constructor(reasons: readonly string[]) {
+    super(`El instrumento no puede enviarse a aprobación: ${reasons.join(' ')}`);
+    this.reasons = reasons;
+  }
+}
+
+export class InstrumentObservationRequiredError extends ValidationError {
+  constructor(reason = 'Debes ingresar un comentario al observar el instrumento.') {
+    super(reason);
+  }
+}

@@ -17976,6 +17976,263 @@
           }
         }
       }
+    },
+    "/instruments/pending-approval": {
+      "get": {
+        "tags": ["Instrumentos"],
+        "summary": "Listar instrumentos pendientes de aprobación",
+        "description": "Lista paginada de instrumentos en estado PENDING_APPROVAL ordenados del más antiguo al más reciente para revisión del Presidente (HU-057, INC-3).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista paginada de instrumentos pendientes.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PendingInstrumentsResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.aprobar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/instruments/{id}/submit": {
+      "post": {
+        "tags": ["Instrumentos"],
+        "summary": "Enviar instrumento a aprobación",
+        "description": "Transiciona un instrumento en borrador u observado a PENDING_APPROVAL tras validar criterios e indicadores completos (HU-057, T-057-06).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmptyInstrumentActionRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Instrumento enviado a aprobación.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InstrumentTransitionResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros o cuerpo inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.enviar sobre el curso.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "Estado no enviable, ejemplo institucional, criterios inválidos o indicadores incompletos.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/instruments/{id}/observe": {
+      "post": {
+        "tags": ["Instrumentos"],
+        "summary": "Observar instrumento y devolverlo al docente",
+        "description": "Registra una observación obligatoria y transiciona el instrumento de PENDING_APPROVAL a RETURNED (HU-057, T-057-07).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ObserveInstrumentRequest" },
+              "example": { "comment": "Precisar los descriptores del criterio 2." }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Instrumento observado y devuelto.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InstrumentTransitionResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Comentario faltante, vacío o fuera de límites.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.observar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El instrumento no está en estado PENDING_APPROVAL.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/instruments/{id}/approve": {
+      "post": {
+        "tags": ["Instrumentos"],
+        "summary": "Aprobar instrumento",
+        "description": "Aprueba un instrumento PENDING_APPROVAL, bloquea su contenido para el semestre y marca como OBSOLETE versiones aprobadas previas del mismo curso y título (HU-057, T-057-08).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 64 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/EmptyInstrumentActionRequest" },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Instrumento aprobado.",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string" }, "example": "no-store" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InstrumentTransitionResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros o cuerpo inválido.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "403": {
+            "description": "Sin permiso instrumento.aprobar.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "404": {
+            "description": "Instrumento no encontrado.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          },
+          "409": {
+            "description": "El instrumento no está en estado PENDING_APPROVAL.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ApiErrorResponse" } }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -24329,6 +24586,7 @@
           "status",
           "maxScore",
           "sourceInstrumentId",
+          "observation",
           "criteria",
           "createdAt",
           "updatedAt"
@@ -24346,6 +24604,10 @@
           },
           "maxScore": { "type": "integer", "minimum": 0 },
           "sourceInstrumentId": { "type": "string", "nullable": true },
+          "observation": {
+            "allOf": [{ "$ref": "#/components/schemas/InstrumentObservationDto" }],
+            "nullable": true
+          },
           "criteria": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/InstrumentCriterionDto" }
@@ -24577,6 +24839,93 @@
         "properties": {
           "mapping": { "$ref": "#/components/schemas/IndicatorMappingDto" },
           "changed": { "type": "boolean" }
+        }
+      },
+      "InstrumentObservationDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "comment", "observedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "comment": { "type": "string" },
+          "observedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "InstrumentTransitionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "version", "updatedAt", "observation"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PENDING_APPROVAL", "RETURNED", "APPROVED", "OBSOLETE"]
+          },
+          "version": { "type": "integer", "minimum": 1 },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "observation": {
+            "allOf": [{ "$ref": "#/components/schemas/InstrumentObservationDto" }],
+            "nullable": true
+          }
+        }
+      },
+      "EmptyInstrumentActionRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ObserveInstrumentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["comment"],
+        "properties": {
+          "comment": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      },
+      "PendingInstrumentItemDto": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "courseOfferingId",
+          "courseName",
+          "semesterCode",
+          "type",
+          "title",
+          "version",
+          "status",
+          "maxScore",
+          "criteriaCount",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "courseOfferingId": { "type": "string" },
+          "courseName": { "type": "string" },
+          "semesterCode": { "type": "string" },
+          "type": { "type": "string", "enum": ["RUBRIC", "CHECKLIST", "OBSERVATION_GUIDE"] },
+          "title": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PENDING_APPROVAL", "RETURNED", "APPROVED", "OBSOLETE"]
+          },
+          "maxScore": { "type": "integer", "minimum": 0 },
+          "criteriaCount": { "type": "integer", "minimum": 0 },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PendingInstrumentsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "total", "page", "pageSize"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PendingInstrumentItemDto" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "pageSize": { "type": "integer", "minimum": 1 }
         }
       }
     },

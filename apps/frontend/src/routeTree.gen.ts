@@ -17,6 +17,7 @@ import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calid
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
 import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
+import { Route as AppInstrumentosPorAprobarRouteImport } from './routes/_app/instrumentos-por-aprobar'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
 import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
@@ -94,6 +95,12 @@ const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
   path: '/ejecuciones',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInstrumentosPorAprobarRoute =
+  AppInstrumentosPorAprobarRouteImport.update({
+    id: '/instrumentos-por-aprobar',
+    path: '/instrumentos-por-aprobar',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
   id: '/listas-constituyentes',
   path: '/listas-constituyentes',
@@ -307,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
+  '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
@@ -353,6 +361,7 @@ export interface FileRoutesByTo {
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
+  '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
@@ -401,6 +410,7 @@ export interface FileRoutesById {
   '/_app/constituyentes': typeof AppConstituyentesRoute
   '/_app/cursos-semestre': typeof AppCursosSemestreRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
+  '/_app/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/_app/mis-cursos': typeof AppMisCursosRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
@@ -450,6 +460,7 @@ export interface FileRouteTypes {
     | '/constituyentes'
     | '/cursos-semestre'
     | '/ejecuciones'
+    | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
     | '/mis-cursos'
     | '/planes-estudio'
@@ -496,6 +507,7 @@ export interface FileRouteTypes {
     | '/constituyentes'
     | '/cursos-semestre'
     | '/ejecuciones'
+    | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
     | '/mis-cursos'
     | '/planes-estudio'
@@ -543,6 +555,7 @@ export interface FileRouteTypes {
     | '/_app/constituyentes'
     | '/_app/cursos-semestre'
     | '/_app/ejecuciones'
+    | '/_app/instrumentos-por-aprobar'
     | '/_app/listas-constituyentes'
     | '/_app/mis-cursos'
     | '/_app/planes-estudio'
@@ -647,6 +660,13 @@ declare module '@tanstack/react-router' {
       path: '/ejecuciones'
       fullPath: '/ejecuciones'
       preLoaderRoute: typeof AppEjecucionesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/instrumentos-por-aprobar': {
+      id: '/_app/instrumentos-por-aprobar'
+      path: '/instrumentos-por-aprobar'
+      fullPath: '/instrumentos-por-aprobar'
+      preLoaderRoute: typeof AppInstrumentosPorAprobarRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/listas-constituyentes': {
@@ -924,6 +944,7 @@ interface AppRouteChildren {
   AppConstituyentesRoute: typeof AppConstituyentesRoute
   AppCursosSemestreRoute: typeof AppCursosSemestreRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
+  AppInstrumentosPorAprobarRoute: typeof AppInstrumentosPorAprobarRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
   AppMisCursosRoute: typeof AppMisCursosRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
@@ -965,6 +986,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConstituyentesRoute: AppConstituyentesRoute,
   AppCursosSemestreRoute: AppCursosSemestreRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
+  AppInstrumentosPorAprobarRoute: AppInstrumentosPorAprobarRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
   AppMisCursosRoute: AppMisCursosRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,

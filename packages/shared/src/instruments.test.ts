@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  approveInstrumentRequestSchema,
   copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
+  INSTRUMENT_ID_MAX_LENGTH,
   INSTRUMENT_MAX_CRITERIA,
+  INSTRUMENT_OBSERVATION_MAX_LENGTH,
   INSTRUMENT_RUBRIC_MAX_LEVELS,
   instrumentDtoSchema,
   instrumentParamsSchema,
+  instrumentTransitionResponseSchema,
+  observeInstrumentRequestSchema,
+  pendingInstrumentsQuerySchema,
+  pendingInstrumentsResponseSchema,
   saveInstrumentCriteriaRequestSchema,
+  submitInstrumentRequestSchema,
 } from './instruments.js';
 
 function makeRubricCriterion(index: number) {
@@ -191,5 +199,97 @@ describe('instruments shared schemas (HU-055, T-055-12)', () => {
     expect(parsed.courseOfferingId).toBeNull();
     expect(parsed.exampleCode).toBeNull();
     expect(parsed.sourceInstrumentId).toBeNull();
+    expect(parsed.observation).toBeNull();
+  });
+});
+
+describe('instrument approval shared schemas (HU-057, T-057-05)', () => {
+  it('accepts empty objects for submit and approve requests', () => {
+    expect(submitInstrumentRequestSchema.parse({})).toEqual({});
+    expect(approveInstrumentRequestSchema.parse({})).toEqual({});
+  });
+
+  it('rejects unknown fields in submit, approve and observe requests', () => {
+    expect(() => submitInstrumentRequestSchema.parse({ extra: true })).toThrow();
+    expect(() => approveInstrumentRequestSchema.parse({ force: true })).toThrow();
+    expect(() =>
+      observeInstrumentRequestSchema.parse({ comment: 'Ajustar criterio 2', extra: 1 }),
+    ).toThrow();
+  });
+
+  it('rejects empty or oversized ids in params', () => {
+    expect(() => instrumentParamsSchema.parse({ id: '' })).toThrow();
+    expect(() => instrumentParamsSchema.parse({ id: '   ' })).toThrow();
+    expect(() =>
+      instrumentParamsSchema.parse({ id: 'a'.repeat(INSTRUMENT_ID_MAX_LENGTH + 1) }),
+    ).toThrow();
+  });
+
+  it('trims valid comments and rejects missing, blank, wrong-type or oversized comments', () => {
+    const parsed = observeInstrumentRequestSchema.parse({
+      comment: '  Revisar el puntaje del criterio 1.  ',
+    });
+    expect(parsed.comment).toBe('Revisar el puntaje del criterio 1.');
+
+    const maxValid = 'a'.repeat(INSTRUMENT_OBSERVATION_MAX_LENGTH);
+    expect(observeInstrumentRequestSchema.parse({ comment: maxValid }).comment).toBe(maxValid);
+
+    expect(() => observeInstrumentRequestSchema.parse({})).toThrow();
+    expect(() => observeInstrumentRequestSchema.parse({ comment: '' })).toThrow();
+    expect(() => observeInstrumentRequestSchema.parse({ comment: '   ' })).toThrow();
+    expect(() => observeInstrumentRequestSchema.parse({ comment: 123 })).toThrow();
+    expect(() =>
+      observeInstrumentRequestSchema.parse({
+        comment: 'a'.repeat(INSTRUMENT_OBSERVATION_MAX_LENGTH + 1),
+      }),
+    ).toThrow();
+  });
+
+  it('parses transition responses with and without observation', () => {
+    const returned = instrumentTransitionResponseSchema.parse({
+      id: 'inst-1',
+      status: 'RETURNED',
+      version: 1,
+      updatedAt: '2026-12-07T10:00:00.000Z',
+      observation: {
+        id: 'obs-1',
+        comment: 'Precisar los niveles de desempeño.',
+        observedAt: '2026-12-07T10:00:00.000Z',
+      },
+    });
+    expect(returned.observation?.comment).toBe('Precisar los niveles de desempeño.');
+
+    const approved = instrumentTransitionResponseSchema.parse({
+      id: 'inst-1',
+      status: 'APPROVED',
+      version: 1,
+      updatedAt: '2026-12-07T10:05:00.000Z',
+      observation: null,
+    });
+    expect(approved.observation).toBeNull();
+  });
+
+  it('validates pending approval query bounds and rejects unknown query parameters', () => {
+    expect(pendingInstrumentsQuerySchema.parse({})).toEqual({
+      page: 1,
+      pageSize: 20,
+    });
+    expect(pendingInstrumentsQuerySchema.parse({ page: '2', pageSize: '50' })).toEqual({
+      page: 2,
+      pageSize: 50,
+    });
+
+    expect(() => pendingInstrumentsQuerySchema.parse({ page: 0 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ pageSize: 0 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ pageSize: 51 })).toThrow();
+    expect(() => pendingInstrumentsQuerySchema.parse({ extra: 'x' })).toThrow();
+
+    const emptyList = pendingInstrumentsResponseSchema.parse({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+    });
+    expect(emptyList.items).toEqual([]);
   });
 });

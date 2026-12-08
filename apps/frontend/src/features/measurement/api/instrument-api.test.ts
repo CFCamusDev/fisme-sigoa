@@ -19,6 +19,7 @@ const SAMPLE_INSTRUMENT = {
   status: 'DRAFT' as const,
   maxScore: 20,
   sourceInstrumentId: null,
+  observation: null,
   criteria: [
     {
       id: 'crit-1',

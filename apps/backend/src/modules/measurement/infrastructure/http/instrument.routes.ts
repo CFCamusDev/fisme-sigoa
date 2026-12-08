@@ -1,10 +1,14 @@
 import {
+  approveInstrumentRequestSchema,
   copyInstrumentRequestSchema,
   createInstrumentRequestSchema,
   defineIndicatorsRequestSchema,
   instrumentParamsSchema,
   listInstrumentsQuerySchema,
+  observeInstrumentRequestSchema,
+  pendingInstrumentsQuerySchema,
   saveInstrumentCriteriaRequestSchema,
+  submitInstrumentRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
@@ -30,6 +34,15 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
     deps.requirePermission('instrumento.ver', 'OWN'),
     validateRequest({ query: listInstrumentsQuerySchema }),
     deps.controller.listInstruments,
+  );
+
+  // GET /instruments/pending-approval (HU-057, INC-3, RF-057, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/pending-approval',
+    deps.authenticate,
+    deps.requirePermission('instrumento.aprobar', 'GLOBAL'),
+    validateRequest({ query: pendingInstrumentsQuerySchema }),
+    deps.controller.listPendingInstruments,
   );
 
   // GET /instruments/:id (HU-055, INC-4, RF-055, RS-002, RNF-008, RNF-009)
@@ -93,6 +106,42 @@ export function createInstrumentRouter(deps: InstrumentRouterDependencies): Rout
       body: copyInstrumentRequestSchema,
     }),
     deps.controller.copyInstrument,
+  );
+
+  // POST /instruments/:id/submit (HU-057, T-057-06, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/submit',
+    deps.authenticate,
+    deps.requirePermission('instrumento.enviar', 'OWN'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: submitInstrumentRequestSchema,
+    }),
+    deps.controller.submitInstrument,
+  );
+
+  // POST /instruments/:id/observe (HU-057, T-057-07, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/observe',
+    deps.authenticate,
+    deps.requirePermission('instrumento.observar', 'GLOBAL'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: observeInstrumentRequestSchema,
+    }),
+    deps.controller.observeInstrument,
+  );
+
+  // POST /instruments/:id/approve (HU-057, T-057-08, RF-057, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/approve',
+    deps.authenticate,
+    deps.requirePermission('instrumento.aprobar', 'GLOBAL'),
+    validateRequest({
+      params: instrumentParamsSchema,
+      body: approveInstrumentRequestSchema,
+    }),
+    deps.controller.approveInstrument,
   );
 
   return router;

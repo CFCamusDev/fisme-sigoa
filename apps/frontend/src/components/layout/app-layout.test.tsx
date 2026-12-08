@@ -591,5 +591,20 @@ describe('AppLayout Component', () => {
       'href',
       '/mis-cursos',
     );
+    expect(
+      screen.queryByRole('link', { name: /Instrumentos por aprobar/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders Instrumentos por aprobar only when instrumento.aprobar GLOBAL is granted', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    const pendingLink = await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(pendingLink).toHaveAttribute('href', '/instrumentos-por-aprobar');
   });
 });

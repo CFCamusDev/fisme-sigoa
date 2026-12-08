@@ -8,6 +8,7 @@ import type { Instrument } from '../domain/entities/instrument.js';
 import { InstrumentNotFoundError } from '../domain/errors/instrument-errors.js';
 import type { CriterionLevelRepository } from '../domain/ports/criterion-level-repository.js';
 import type { InstrumentCriterionRepository } from '../domain/ports/instrument-criterion-repository.js';
+import type { InstrumentObservationRepository } from '../domain/ports/instrument-observation-repository.js';
 import type { InstrumentPermissionChecker } from '../domain/ports/instrument-permission-checker.js';
 import type { InstrumentRepository } from '../domain/ports/instrument-repository.js';
 import { GetInstrumentUseCase } from './get-instrument.js';
@@ -16,6 +17,7 @@ describe('GetInstrumentUseCase (HU-055, INC-4)', () => {
   let instrumentRepository: MockProxy<InstrumentRepository>;
   let criterionRepository: MockProxy<InstrumentCriterionRepository>;
   let levelRepository: MockProxy<CriterionLevelRepository>;
+  let observationRepository: MockProxy<InstrumentObservationRepository>;
   let permissionChecker: MockProxy<InstrumentPermissionChecker>;
   let useCase: GetInstrumentUseCase;
 
@@ -86,6 +88,7 @@ describe('GetInstrumentUseCase (HU-055, INC-4)', () => {
     instrumentRepository = mock<InstrumentRepository>();
     criterionRepository = mock<InstrumentCriterionRepository>();
     levelRepository = mock<CriterionLevelRepository>();
+    observationRepository = mock<InstrumentObservationRepository>();
     permissionChecker = mock<InstrumentPermissionChecker>();
 
     permissionChecker.assertAllowed.mockResolvedValue(undefined);
@@ -93,11 +96,13 @@ describe('GetInstrumentUseCase (HU-055, INC-4)', () => {
     instrumentRepository.findById.mockResolvedValue(courseInstrument);
     criterionRepository.listByInstrument.mockResolvedValue(criteria);
     levelRepository.listByInstrument.mockResolvedValue(levels);
+    observationRepository.findLatest.mockResolvedValue(null);
 
     useCase = new GetInstrumentUseCase({
       instrumentRepository,
       criterionRepository,
       levelRepository,
+      observationRepository,
       permissionChecker,
     });
   });
@@ -170,5 +175,44 @@ describe('GetInstrumentUseCase (HU-055, INC-4)', () => {
         instrumentId: 'missing-id',
       }),
     ).rejects.toThrow(InstrumentNotFoundError);
+  });
+
+  it('includes the latest observation when the instrument is RETURNED and hides it otherwise', async () => {
+    instrumentRepository.findById.mockResolvedValue({
+      ...courseInstrument,
+      status: 'RETURNED',
+    });
+    observationRepository.findLatest.mockResolvedValue({
+      id: 'obs-1',
+      instrumentId: 'inst-1',
+      comment: 'Ajustar el nivel 2.',
+      observedBy: 'chair-1',
+      createdAt: NOW,
+    });
+
+    const returnedResult = await useCase.execute({
+      actorId: 'teacher-1',
+      instrumentId: 'inst-1',
+    });
+
+    expect(returnedResult.instrument.observation).toEqual({
+      id: 'obs-1',
+      comment: 'Ajustar el nivel 2.',
+      observedAt: NOW.toISOString(),
+    });
+
+    observationRepository.findLatest.mockClear();
+    instrumentRepository.findById.mockResolvedValue({
+      ...courseInstrument,
+      status: 'PENDING_APPROVAL',
+    });
+
+    const pendingResult = await useCase.execute({
+      actorId: 'teacher-1',
+      instrumentId: 'inst-1',
+    });
+
+    expect(pendingResult.instrument.observation).toBeNull();
+    expect(observationRepository.findLatest).not.toHaveBeenCalled();
   });
 });

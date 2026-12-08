@@ -18,6 +18,7 @@ function makeInstrument(criteriaCount = 5): InstrumentDto {
     status: 'DRAFT',
     maxScore: criteriaCount * 4,
     sourceInstrumentId: null,
+    observation: null,
     criteria: Array.from({ length: criteriaCount }, (_, index) => ({
       id: `crit-${index + 1}`,
       order: index + 1,

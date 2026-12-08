@@ -31,3 +31,5 @@ export {
   OfferingInstrumentsPage,
   type OfferingInstrumentsPageProps,
 } from './components/offering-instruments-page';
+export { PendingInstrumentsPage } from './components/pending-instruments-page';
+export { useApproveInstrument, useObserveInstrument, useSubmitInstrument } from './hooks';

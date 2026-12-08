@@ -14,6 +14,7 @@ export const INSTRUMENT_MAX_SCORE = 100;
 export const INSTRUMENT_LIST_DEFAULT_PAGE = 1;
 export const INSTRUMENT_LIST_DEFAULT_PAGE_SIZE = 20;
 export const INSTRUMENT_LIST_MAX_PAGE_SIZE = 50;
+export const INSTRUMENT_OBSERVATION_MAX_LENGTH = 1000;
 
 function hasControlCharacters(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
@@ -172,6 +173,15 @@ export const instrumentCriterionDtoSchema = z
   .strict();
 export type InstrumentCriterionDto = z.infer<typeof instrumentCriterionDtoSchema>;
 
+export const instrumentObservationDtoSchema = z
+  .object({
+    id: z.string(),
+    comment: z.string(),
+    observedAt: z.string(),
+  })
+  .strict();
+export type InstrumentObservationDto = z.infer<typeof instrumentObservationDtoSchema>;
+
 export const instrumentDtoSchema = z
   .object({
     id: z.string(),
@@ -183,6 +193,7 @@ export const instrumentDtoSchema = z
     status: instrumentStatusSchema,
     maxScore: z.number().int().min(0),
     sourceInstrumentId: z.string().nullable(),
+    observation: instrumentObservationDtoSchema.nullable().default(null),
     criteria: z.array(instrumentCriterionDtoSchema),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -271,3 +282,74 @@ export const listInstrumentsResponseSchema = z
   })
   .strict();
 export type ListInstrumentsResponseDto = z.infer<typeof listInstrumentsResponseSchema>;
+
+export const submitInstrumentRequestSchema = z.object({}).strict();
+export type SubmitInstrumentRequestDto = z.infer<typeof submitInstrumentRequestSchema>;
+
+export const approveInstrumentRequestSchema = z.object({}).strict();
+export type ApproveInstrumentRequestDto = z.infer<typeof approveInstrumentRequestSchema>;
+
+export const observeInstrumentRequestSchema = z
+  .object({
+    comment: requiredTextSchema('comentario', INSTRUMENT_OBSERVATION_MAX_LENGTH),
+  })
+  .strict();
+export type ObserveInstrumentRequestDto = z.infer<typeof observeInstrumentRequestSchema>;
+
+export const instrumentTransitionResponseSchema = z
+  .object({
+    id: z.string(),
+    status: instrumentStatusSchema,
+    version: z.number().int().min(1),
+    updatedAt: z.string(),
+    observation: instrumentObservationDtoSchema.nullable(),
+  })
+  .strict();
+export type InstrumentTransitionResponseDto = z.infer<typeof instrumentTransitionResponseSchema>;
+
+export const pendingInstrumentsQuerySchema = z
+  .object({
+    page: z.coerce
+      .number({ message: 'La página debe ser un número entero' })
+      .int('La página debe ser un número entero')
+      .min(1, 'La página mínima es 1')
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE),
+    pageSize: z.coerce
+      .number({ message: 'El tamaño de página debe ser un número entero' })
+      .int('El tamaño de página debe ser un número entero')
+      .min(1, 'El tamaño de página mínimo es 1')
+      .max(
+        INSTRUMENT_LIST_MAX_PAGE_SIZE,
+        `El tamaño de página máximo es ${INSTRUMENT_LIST_MAX_PAGE_SIZE}`,
+      )
+      .default(INSTRUMENT_LIST_DEFAULT_PAGE_SIZE),
+  })
+  .strict();
+export type PendingInstrumentsQueryDto = z.infer<typeof pendingInstrumentsQuerySchema>;
+
+export const pendingInstrumentItemDtoSchema = z
+  .object({
+    id: z.string(),
+    courseOfferingId: z.string(),
+    courseName: z.string(),
+    semesterCode: z.string(),
+    type: instrumentTypeSchema,
+    title: z.string(),
+    version: z.number().int().min(1),
+    status: instrumentStatusSchema,
+    maxScore: z.number().int().min(0),
+    criteriaCount: z.number().int().min(0),
+    updatedAt: z.string(),
+  })
+  .strict();
+export type PendingInstrumentItemDto = z.infer<typeof pendingInstrumentItemDtoSchema>;
+
+export const pendingInstrumentsResponseSchema = z
+  .object({
+    items: z.array(pendingInstrumentItemDtoSchema),
+    total: z.number().int().min(0),
+    page: z.number().int().min(1),
+    pageSize: z.number().int().min(1),
+  })
+  .strict();
+export type PendingInstrumentsResponseDto = z.infer<typeof pendingInstrumentsResponseSchema>;

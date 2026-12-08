@@ -21,6 +21,7 @@ export const RESET_TABLES = [
   'indicators',
   'criterion_levels',
   'instrument_criteria',
+  'instrument_observations',
   'instruments',
   'students',
   'course_offerings',
