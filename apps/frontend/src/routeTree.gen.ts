@@ -59,7 +59,7 @@ import { Route as AppSesionesSessionIdActaRouteImport } from './routes/_app/sesi
 import { Route as AppSesionesSessionIdEncuestasRouteImport } from './routes/_app/sesiones_.$sessionId.encuestas'
 import { Route as AppUsuariosUserIdEditarRouteImport } from './routes/_app/usuarios/$userId/editar'
 import { Route as AppCursosSemestreOfferingIdMedicionInstrumentIdRouteImport } from './routes/_app/cursos-semestre_.$offeringId.medicion.$instrumentId'
-import { Route as AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport } from './routes/_app/cursos-semestre_.$offeringId.medicion.$instrumentId.anexo-11'
+import { Route as AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport } from './routes/_app/cursos-semestre_.$offeringId.medicion.$instrumentId_.anexo-11'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -328,9 +328,9 @@ const AppCursosSemestreOfferingIdMedicionInstrumentIdRoute =
   } as any)
 const AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route =
   AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport.update({
-    id: '/anexo-11',
-    path: '/anexo-11',
-    getParentRoute: () => AppCursosSemestreOfferingIdMedicionInstrumentIdRoute,
+    id: '/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11',
+    path: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11',
+    getParentRoute: () => AppRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -381,7 +381,7 @@ export interface FileRoutesByFullPath {
   '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
-  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren
+  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
   '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRoutesByTo {
@@ -432,7 +432,7 @@ export interface FileRoutesByTo {
   '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
-  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren
+  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
   '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRoutesById {
@@ -486,8 +486,8 @@ export interface FileRoutesById {
   '/_app/sesiones_/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/_app/sesiones_/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/_app/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
-  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren
-  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
+  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -644,7 +644,7 @@ export interface FileRouteTypes {
     | '/_app/sesiones_/$sessionId/encuestas'
     | '/_app/usuarios/$userId/editar'
     | '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId'
-    | '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId/anexo-11'
+    | '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1006,30 +1006,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId/anexo-11': {
-      id: '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId/anexo-11'
-      path: '/anexo-11'
+    '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11': {
+      id: '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11'
+      path: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
       fullPath: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
       preLoaderRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport
-      parentRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+      parentRoute: typeof AppRoute
     }
   }
 }
-
-interface AppCursosSemestreOfferingIdMedicionInstrumentIdRouteChildren {
-  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
-}
-
-const AppCursosSemestreOfferingIdMedicionInstrumentIdRouteChildren: AppCursosSemestreOfferingIdMedicionInstrumentIdRouteChildren =
-  {
-    AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route:
-      AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route,
-  }
-
-const AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren =
-  AppCursosSemestreOfferingIdMedicionInstrumentIdRoute._addFileChildren(
-    AppCursosSemestreOfferingIdMedicionInstrumentIdRouteChildren,
-  )
 
 interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
@@ -1073,7 +1058,8 @@ interface AppRouteChildren {
   AppSesionesSessionIdActaRoute: typeof AppSesionesSessionIdActaRoute
   AppSesionesSessionIdEncuestasRoute: typeof AppSesionesSessionIdEncuestasRoute
   AppUsuariosUserIdEditarRoute: typeof AppUsuariosUserIdEditarRoute
-  AppCursosSemestreOfferingIdMedicionInstrumentIdRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren
+  AppCursosSemestreOfferingIdMedicionInstrumentIdRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1121,7 +1107,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSesionesSessionIdEncuestasRoute: AppSesionesSessionIdEncuestasRoute,
   AppUsuariosUserIdEditarRoute: AppUsuariosUserIdEditarRoute,
   AppCursosSemestreOfferingIdMedicionInstrumentIdRoute:
-    AppCursosSemestreOfferingIdMedicionInstrumentIdRouteWithChildren,
+    AppCursosSemestreOfferingIdMedicionInstrumentIdRoute,
+  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route:
+    AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
