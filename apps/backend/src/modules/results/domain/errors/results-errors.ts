@@ -39,9 +39,13 @@ export class ResultsClosedError extends ConflictError {
 }
 
 export class NoResultsDataError extends ConflictError {
-  constructor(semesterCode: string) {
+  constructor(semesterCode: string, pendingMeasurements = 0) {
     super(
-      `El semestre «${semesterCode}» aún no tiene mediciones revisadas ni encuestas indirectas cerradas para calcular resultados.`,
+      pendingMeasurements > 0
+        ? `El semestre «${semesterCode}» tiene ${pendingMeasurements} ${
+            pendingMeasurements === 1 ? 'medición revisada' : 'mediciones revisadas'
+          } sin Anexo 11 generado. Abre el Anexo 11 de cada una para generarlo y vuelve a recalcular.`
+        : `El semestre «${semesterCode}» aún no tiene mediciones revisadas ni encuestas indirectas cerradas para calcular resultados.`,
     );
   }
 }

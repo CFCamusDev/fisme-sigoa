@@ -8,7 +8,10 @@ import { createPrismaAuditServices } from '../../../../shared/prisma/create-pris
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { createReviewedAttributeScenario } from '../../../../test/factories/attribute-results.js';
-import { createSentMeasurementWithIndicatorFixture } from '../../../../test/factories/course-measurements.js';
+import {
+  createReviewedMeasurementFixture,
+  createSentMeasurementWithIndicatorFixture,
+} from '../../../../test/factories/course-measurements.js';
 import { createTeacherFixture } from '../../../../test/factories/course-offerings.js';
 import { seedDefaultParameters } from '../../../../test/factories/default-parameters.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
@@ -140,6 +143,8 @@ describe('POST /results/graduate-attributes/recalculate (PostgreSQL real, HU-061
     });
 
     expect(response.status).toBe(409);
+    expect(response.body.error.message).toContain('aún no tiene mediciones revisadas');
+    expect(response.body.error.message).not.toContain('Anexo 11');
   }, 5_000);
 
   it('recalculates right after reviewing a measurement without opening the annex 11', async () => {
@@ -166,6 +171,27 @@ describe('POST /results/graduate-attributes/recalculate (PostgreSQL real, HU-061
 
     expect(response.status).toBe(200);
     expect(attributeResultsResponseSchema.parse(response.body).version).toBe(1);
+  }, 5_000);
+
+  it('explains the reviewed measurements that have no annex 11 yet', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+    const teacher = await createTeacherFixture(prisma, { roleCode: null });
+    const fixture = await createReviewedMeasurementFixture(prisma, {
+      teacherId: teacher.teacherId,
+    });
+    const offering = await prisma.courseOffering.findUniqueOrThrow({
+      where: { id: fixture.courseOfferingId },
+      select: { semester: { select: { code: true } } },
+    });
+
+    const response = await recalculate(president.token, {
+      semester: offering.semester.code,
+      baseVersion: 0,
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.message).toContain('1 medición revisada sin Anexo 11 generado');
+    expect(await prisma.attributeResult.count()).toBe(0);
   }, 5_000);
 
   it('returns 404 for an unknown semester', async () => {

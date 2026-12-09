@@ -121,6 +121,40 @@ describe('RecalculateAttributeResultsUseCase (HU-061, T-061-17)', () => {
     expect(t.auditLogger.events).toHaveLength(0);
   });
 
+  it('explains the measurements pending annex 11 when there is nothing else to calculate', async () => {
+    const t = setup();
+    t.repository.listCurrent.mockResolvedValue([storedRow()]);
+    t.directReader.listBySemester.mockResolvedValue([
+      {
+        attributeId: 'attr-1',
+        achieved: 0,
+        evaluated: 0,
+        thresholds: [],
+        measurementsConsidered: 0,
+        pendingMeasurements: 2,
+      },
+    ]);
+    t.indirectReader.listBySemester.mockResolvedValue([]);
+
+    const failure = await t.useCase.execute(command).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(NoResultsDataError);
+    expect((failure as Error).message).toContain('2 mediciones revisadas sin Anexo 11 generado');
+    expect(t.repository.insertVersion).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic message when no measurement is reviewed', async () => {
+    const t = setup();
+    t.repository.listCurrent.mockResolvedValue([storedRow()]);
+    t.directReader.listBySemester.mockResolvedValue([]);
+    t.indirectReader.listBySemester.mockResolvedValue([]);
+
+    const failure = await t.useCase.execute(command).catch((error: unknown) => error);
+
+    expect((failure as Error).message).toContain('aún no tiene mediciones revisadas');
+    expect((failure as Error).message).not.toContain('Anexo 11');
+  });
+
   it('denies the request when the permission is missing', async () => {
     const t = setup();
     t.permissionChecker.assertAllowed.mockRejectedValue(new ForbiddenError());
