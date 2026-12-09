@@ -3,6 +3,35 @@
 Todos los cambios relevantes de FISME-SIGOA se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [0.4.0] - Medición
+
+Cuarto release: gestión académica (planes de estudio, cursos, cursos del semestre con docentes, estudiantes y matrícula), medición directa de AG (matriz de alineamiento del Anexo 8, Plan Assessment del Anexo 7, instrumentos de evaluación, indicadores, aprobación, registro y revisión de la medición por estudiante, y generación del Anexo 11 del curso) y resultados por AG (cálculo, comparación con la meta con acción sugerida e histórico).
+Incluye 15 historias de usuario y el cierre de release (`REL-040`).
+
+### EP-09 M09 Académico
+
+- HU-049 Gestionar planes de estudio.
+- HU-050 Gestionar cursos del plan.
+- HU-051 Asignar cursos del semestre a docentes.
+- HU-052 Gestionar estudiantes y matrícula.
+
+### EP-10 M10 Medición directa
+
+- HU-053 Gestionar la matriz de alineamiento (Anexo 8).
+- HU-054 Gestionar el Plan Assessment (Anexo 7).
+- HU-055 Construir instrumento de evaluación.
+- HU-056 Definir indicadores y mapear criterios.
+- HU-057 Aprobar u observar instrumento.
+- HU-058 Registrar medición por estudiante.
+- HU-059 Enviar y revisar la medición.
+- HU-060 Generar el Anexo 11 del curso.
+
+### EP-11 M11 Resultados de AG
+
+- HU-061 Calcular resultado por AG.
+- HU-062 Comparar con la meta y sugerir acción.
+- HU-063 Consultar histórico de resultados.
+
 ## [0.3.0] - Encuestas y actas
 
 Tercer release: construcción, publicación y cierre de encuestas desde plantilla, invitaciones con token, enlace y QR de la sesión, respuesta sin cuenta o como institución, avance de participación, resultados, evidencias de la sesión, convocatoria por correo, y el ciclo completo del acta (generación, edición, revisión, firma, corrección y descarga en PDF con evidencia fotográfica congelada).
