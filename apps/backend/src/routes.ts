@@ -73,6 +73,11 @@ import {
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
 import {
+  ImprovementController,
+  createImprovementModule,
+  createImprovementRouter,
+} from './modules/improvement/index.js';
+import {
   ResultsController,
   createResultsModule,
   createResultsRouter,
@@ -618,6 +623,24 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
         recalculateAttributeResultsUseCase: resultsModule.recalculateAttributeResults,
         listAttributesBelowTargetUseCase: resultsModule.listAttributesBelowTarget,
         getAttributeHistoryUseCase: resultsModule.getAttributeHistory,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const improvementModule = createImprovementModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+  });
+  app.use(
+    '/improvement-actions',
+    createImprovementRouter({
+      controller: new ImprovementController({
+        registerImprovementActionUseCase: improvementModule.registerImprovementAction,
+        listImprovementActionsUseCase: improvementModule.listImprovementActions,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
