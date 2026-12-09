@@ -1,5 +1,7 @@
 import {
+  listImprovementActionsResponseSchema,
   registerImprovementActionResponseSchema,
+  type ListImprovementActionsQueryDto,
   type RegisterImprovementActionRequestDto,
 } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
@@ -56,6 +58,30 @@ export class ImprovementController {
         .setHeader('Cache-Control', 'no-store')
         .status(201)
         .json(registerImprovementActionResponseSchema.parse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listImprovementActions: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { query } = getValidated<unknown, unknown, ListImprovementActionsQueryDto>(res);
+
+      const result = await this.listImprovementActionsUseCase.execute({
+        page: query.page,
+        pageSize: query.pageSize,
+        status: query.status,
+        attributeResultId: query.attributeResultId,
+        actorId,
+        meta: { method: req.method, route: ROUTE },
+      });
+
+      // Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar.
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .json(listImprovementActionsResponseSchema.parse(result));
     } catch (error) {
       next(error);
     }
