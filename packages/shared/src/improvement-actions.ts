@@ -28,10 +28,10 @@ const idSchema = (label: string) =>
 
 const textSchema = (label: string, max: number) =>
   z
-    .string({ message: `${label} debe ser texto` })
+    .string({ message: `Indica ${label}` })
     .trim()
-    .min(1, `${label} es obligatorio`)
-    .max(max, `${label} no puede superar ${max} caracteres`);
+    .min(1, `Indica ${label}`)
+    .max(max, `El texto de ${label} no puede superar ${max} caracteres`);
 
 /** Fecha calendario `AAAA-MM-DD` que existe de verdad (rechaza, p. ej., 2027-02-30). */
 export const improvementActionDateSchema = z
@@ -43,8 +43,8 @@ export const improvementActionDateSchema = z
   }, 'El plazo no es una fecha válida');
 
 const registrationFields = {
-  name: textSchema('El nombre', IMPROVEMENT_ACTION_NAME_MAX),
-  description: textSchema('La descripción', IMPROVEMENT_ACTION_DESCRIPTION_MAX),
+  name: textSchema('el nombre', IMPROVEMENT_ACTION_NAME_MAX),
+  description: textSchema('la descripción', IMPROVEMENT_ACTION_DESCRIPTION_MAX),
   attributeIds: z
     .array(idSchema('el Atributo del Graduado'))
     .min(1, 'Indica al menos un Atributo del Graduado')
@@ -60,8 +60,8 @@ const registrationFields = {
       `No puedes indicar más de ${IMPROVEMENT_ACTION_MAX_OBJECTIVES} Objetivos Educacionales`,
     ),
   deadline: improvementActionDateSchema,
-  resources: textSchema('Los recursos', IMPROVEMENT_ACTION_RESOURCES_MAX),
-  goals: textSchema('Las metas', IMPROVEMENT_ACTION_GOALS_MAX),
+  resources: textSchema('los recursos', IMPROVEMENT_ACTION_RESOURCES_MAX),
+  goals: textSchema('las metas', IMPROVEMENT_ACTION_GOALS_MAX),
   responsibleMemberId: idSchema('el responsable'),
 };
 
