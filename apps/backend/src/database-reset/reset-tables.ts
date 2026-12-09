@@ -72,6 +72,10 @@ export const RESET_TABLES = [
   'plan_assessments',
   'study_plans',
   'courses',
+  'improvement_action_sequences',
+  'improvement_action_attributes',
+  'improvement_action_objectives',
+  'improvement_actions',
 ] as const;
 
 const REGISTERED_TABLES = new Set<string>([
