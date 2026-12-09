@@ -352,13 +352,15 @@ model Program {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  catalogVersions   CatalogVersion[]
-  stakeholderLists  StakeholderList[]
-  processExecutions ProcessExecution[]
-  qualityCommittees QualityCommittee[]
-  minutes           Minutes[]
-  minutesSequences  MinutesSequence[]
-  studyPlans        StudyPlan[]
+  catalogVersions            CatalogVersion[]
+  stakeholderLists           StakeholderList[]
+  processExecutions          ProcessExecution[]
+  qualityCommittees          QualityCommittee[]
+  minutes                    Minutes[]
+  minutesSequences           MinutesSequence[]
+  improvementActions         ImprovementAction[]
+  improvementActionSequences ImprovementActionSequence[]
+  studyPlans                 StudyPlan[]
 
   @@map("programs")
 }
@@ -471,10 +473,10 @@ model CatalogVersion {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
 
-  program         Program                @relation(fields: [programId], references: [id], onDelete: Restrict)
-  basedOnVersion  CatalogVersion?        @relation("CatalogVersionOrigin", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
-  derivedVersions CatalogVersion[]       @relation("CatalogVersionOrigin")
-  objectives      EducationalObjective[]
+  program           Program                @relation(fields: [programId], references: [id], onDelete: Restrict)
+  basedOnVersion    CatalogVersion?        @relation("CatalogVersionOrigin", fields: [basedOnVersionId], references: [id], onDelete: Restrict)
+  derivedVersions   CatalogVersion[]       @relation("CatalogVersionOrigin")
+  objectives        EducationalObjective[]
   attributes        GraduateAttribute[]
   resolutions       Resolution[]
   processExecutions ProcessExecution[]
@@ -498,8 +500,9 @@ model EducationalObjective {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
-  surveyQuestions SurveyQuestion[]
+  version                     CatalogVersion               @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions             SurveyQuestion[]
+  improvementActionObjectives ImprovementActionObjective[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -519,12 +522,13 @@ model GraduateAttribute {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version             CatalogVersion       @relation(fields: [versionId], references: [id], onDelete: Restrict)
-  surveyQuestions     SurveyQuestion[]
-  alignmentMarks      AlignmentMark[]
-  planAssessmentItems PlanAssessmentItem[]
-  indicators          Indicator[]
-  attributeResults    AttributeResult[]
+  version                     CatalogVersion               @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions             SurveyQuestion[]
+  alignmentMarks              AlignmentMark[]
+  planAssessmentItems         PlanAssessmentItem[]
+  indicators                  Indicator[]
+  attributeResults            AttributeResult[]
+  improvementActionAttributes ImprovementActionAttribute[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -691,8 +695,8 @@ model StakeholderList {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
-  program Program                 @relation(fields: [programId], references: [id], onDelete: Restrict)
-  members StakeholderListMember[]
+  program  Program                 @relation(fields: [programId], references: [id], onDelete: Restrict)
+  members  StakeholderListMember[]
   sessions Session[]
 
   @@unique([programId, type, year])
@@ -701,30 +705,30 @@ model StakeholderList {
 }
 
 model StakeholderListMember {
-  id             String   @id @default(cuid())
-  listId         String
-  stakeholderId  String
-  fullName       String
-  institution    String?
-  ruc            String?
-  sector         String?
+  id                String   @id @default(cuid())
+  listId            String
+  stakeholderId     String
+  fullName          String
+  institution       String?
+  ruc               String?
+  sector            String?
   representative    String?
   representativeDni String?  @db.VarChar(8)
   activity          String?
-  email          String?
-  mobile         String?
-  position       String?
-  graduationYear Int?
-  cycle          String?
-  createdBy      String
-  createdAt      DateTime @default(now())
+  email             String?
+  mobile            String?
+  position          String?
+  graduationYear    Int?
+  cycle             String?
+  createdBy         String
+  createdAt         DateTime @default(now())
 
-  list        StakeholderList @relation(fields: [listId], references: [id], onDelete: Restrict)
-  stakeholder Stakeholder     @relation(fields: [stakeholderId], references: [id], onDelete: Restrict)
-  attendees   Attendee[]
-  invitations Invitation[]
+  list                  StakeholderList               @relation(fields: [listId], references: [id], onDelete: Restrict)
+  stakeholder           Stakeholder                   @relation(fields: [stakeholderId], references: [id], onDelete: Restrict)
+  attendees             Attendee[]
+  invitations           Invitation[]
   convocationRecipients SessionConvocationRecipient[]
-  responses   SurveyResponse[]
+  responses             SurveyResponse[]
 
   @@unique([listId, stakeholderId])
   @@unique([listId, representativeDni])
@@ -808,7 +812,7 @@ model Session {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
-  stakeholderList StakeholderList?   @relation(fields: [stakeholderListId], references: [id], onDelete: Restrict)
+  stakeholderList StakeholderList?     @relation(fields: [stakeholderListId], references: [id], onDelete: Restrict)
   executions      SessionExecution[]
   attendees       Attendee[]
   surveys         Survey[]
@@ -970,8 +974,9 @@ model CommitteeMember {
   createdBy   String
   createdAt   DateTime                @default(now())
 
-  committee QualityCommittee @relation(fields: [committeeId], references: [id], onDelete: Restrict)
-  user      User?            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  committee          QualityCommittee    @relation(fields: [committeeId], references: [id], onDelete: Restrict)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  improvementActions ImprovementAction[]
 
   @@unique([committeeId, userId])
   @@index([userId])
@@ -1037,7 +1042,7 @@ model Survey {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  session     Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  session     Session            @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   sections    SurveySection[]
   invitations Invitation[]
   sessionLink SurveySessionLink?
@@ -1279,14 +1284,15 @@ model Minutes {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  session          Session         @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  program          Program         @relation(fields: [programId], references: [id], onDelete: Restrict)
-  templateVersion  TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
-  signedFile       StoredFile?     @relation(fields: [signedFileId], references: [id], onDelete: Restrict)
-  correctedMinutes Minutes?        @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
-  corrections      Minutes[]             @relation("MinutesCorrection")
-  contributions    MinutesContribution[]
-  evidences        MinutesEvidence[]
+  session            Session               @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  program            Program               @relation(fields: [programId], references: [id], onDelete: Restrict)
+  templateVersion    TemplateVersion       @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  signedFile         StoredFile?           @relation(fields: [signedFileId], references: [id], onDelete: Restrict)
+  correctedMinutes   Minutes?              @relation("MinutesCorrection", fields: [correctedMinutesId], references: [id], onDelete: Restrict)
+  corrections        Minutes[]             @relation("MinutesCorrection")
+  contributions      MinutesContribution[]
+  evidences          MinutesEvidence[]
+  improvementActions ImprovementAction[]
 
   @@unique([programId, year, sequence])
   @@unique([programId, number])
@@ -1482,8 +1488,8 @@ model AlignmentMatrix {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  studyPlan      StudyPlan      @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
-  catalogVersion CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  studyPlan      StudyPlan       @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion  @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
   marks          AlignmentMark[]
 
   @@unique([studyPlanId, catalogVersionId])
@@ -1617,9 +1623,9 @@ model Instrument {
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
-  courseOffering   CourseOffering?       @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  sourceInstrument Instrument?           @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
-  copies           Instrument[]          @relation("InstrumentCopies")
+  courseOffering   CourseOffering?         @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  sourceInstrument Instrument?             @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
+  copies           Instrument[]            @relation("InstrumentCopies")
   criteria         InstrumentCriterion[]
   indicators       Indicator[]
   observations     InstrumentObservation[]
@@ -1639,7 +1645,7 @@ model InstrumentCriterion {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  instrument    Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  instrument    Instrument          @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
   levels        CriterionLevel[]
   indicatorLink IndicatorCriterion?
   scores        CriterionScore[]
@@ -1736,9 +1742,9 @@ model CourseMeasurement {
   createdAt        DateTime                @default(now())
   updatedAt        DateTime                @updatedAt
 
-  courseOffering CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
-  instrument     Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
-  studentRecords StudentRecord[]
+  courseOffering   CourseOffering    @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  instrument       Instrument        @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  studentRecords   StudentRecord[]
   indicatorResults IndicatorResult[]
 
   @@unique([courseOfferingId, instrumentId])
@@ -1844,13 +1850,106 @@ model AttributeResult {
   calculatedAt        DateTime
   createdAt           DateTime @default(now())
 
-  semester     Semester          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
-  attribute    GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
-  supersedes   AttributeResult?  @relation("AttributeResultSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
-  supersededBy AttributeResult?  @relation("AttributeResultSupersedes")
+  semester           Semester            @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  attribute          GraduateAttribute   @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  supersedes         AttributeResult?    @relation("AttributeResultSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy       AttributeResult?    @relation("AttributeResultSupersedes")
+  improvementActions ImprovementAction[]
 
   @@unique([semesterId, attributeId, version])
   @@index([semesterId, version])
   @@index([attributeId])
   @@map("attribute_results")
+}
+
+// ==============================================================================
+// ACCIONES DE MEJORA (HU-064, RF-064, RN-090, RN-091, RN-092)
+// ==============================================================================
+
+enum ImprovementActionSourceType {
+  ATTRIBUTE_RESULT
+  MINUTES
+}
+
+enum ImprovementActionStatus {
+  IDENTIFIED
+}
+
+/// Último correlativo asignado por programa y año (RN-091). Se incrementa de forma atómica dentro de
+/// la transacción que registra la acción: si esta revierte, el número no se consume.
+model ImprovementActionSequence {
+  programId  String
+  year       Int
+  lastNumber Int
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@id([programId, year])
+  @@map("improvement_action_sequences")
+}
+
+/// Acción de mejora (RN-090). Nace «Identificada» y referencia por id su origen: una fila versionada de
+/// `AttributeResult` o un acta (RN-007: nunca se modifica el origen). El `CHECK` de la migración
+/// («improvement_actions_source_check») exige que el origen coincida con `sourceType`.
+model ImprovementAction {
+  id                  String                      @id @default(cuid())
+  programId           String
+  year                Int
+  sequence            Int
+  code                String
+  sourceType          ImprovementActionSourceType
+  attributeResultId   String?
+  minutesId           String?
+  name                String
+  description         String                      @db.Text
+  deadline            DateTime                    @db.Date
+  resources           String                      @db.Text
+  goals               String                      @db.Text
+  responsibleMemberId String
+  status              ImprovementActionStatus     @default(IDENTIFIED)
+  createdBy           String
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  program           Program                      @relation(fields: [programId], references: [id], onDelete: Restrict)
+  attributeResult   AttributeResult?             @relation(fields: [attributeResultId], references: [id], onDelete: Restrict)
+  minutes           Minutes?                     @relation(fields: [minutesId], references: [id], onDelete: Restrict)
+  responsibleMember CommitteeMember              @relation(fields: [responsibleMemberId], references: [id], onDelete: Restrict)
+  attributes        ImprovementActionAttribute[]
+  objectives        ImprovementActionObjective[]
+
+  @@unique([programId, year, sequence])
+  @@unique([programId, code])
+  @@index([programId, year])
+  @@index([attributeResultId])
+  @@index([minutesId])
+  @@index([responsibleMemberId])
+  @@index([status])
+  @@map("improvement_actions")
+}
+
+/// AG relacionados con la acción (RN-090: uno o más).
+model ImprovementActionAttribute {
+  actionId    String
+  attributeId String
+
+  action    ImprovementAction @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+
+  @@id([actionId, attributeId])
+  @@index([attributeId])
+  @@map("improvement_action_attributes")
+}
+
+/// OE relacionados con la acción (RN-090: uno o más).
+model ImprovementActionObjective {
+  actionId    String
+  objectiveId String
+
+  action    ImprovementAction    @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  objective EducationalObjective @relation(fields: [objectiveId], references: [id], onDelete: Restrict)
+
+  @@id([actionId, objectiveId])
+  @@index([objectiveId])
+  @@map("improvement_action_objectives")
 }

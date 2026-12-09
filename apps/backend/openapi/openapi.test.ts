@@ -8,6 +8,9 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  improvementActionSchema,
+  listImprovementActionsResponseSchema,
+  registerImprovementActionRequestSchema,
   attributeHistoryResponseSchema,
   attributesBelowTargetResponseSchema,
   recalculateAttributeResultsRequestSchema,
@@ -4177,6 +4180,37 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         recalculateAttributeResultsRequestSchema.safeParse(
           recalculateOp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Acciones de mejora (HU-064, T-064-10)', () => {
+    it('documents both operations with examples valid against the shared schemas', () => {
+      const postOp = spec.paths['/improvement-actions']?.post;
+      const getOp = spec.paths['/improvement-actions']?.get;
+
+      expect(postOp?.security).toEqual([{ bearerAuth: [] }]);
+      expect(getOp?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['201', '400', '401', '403', '404']) {
+        expect(postOp?.responses[status], status).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403']) {
+        expect(getOp?.responses[status], status).toBeDefined();
+      }
+      expect(
+        registerImprovementActionRequestSchema.safeParse(
+          postOp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionSchema.safeParse(
+          postOp?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listImprovementActionsResponseSchema.safeParse(
+          getOp?.responses['200'].content['application/json'].example,
         ).success,
       ).toBe(true);
     });

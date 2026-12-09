@@ -29,6 +29,7 @@ import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRecuperarContrasenaRouteImport } from './routes/_auth/recuperar-contrasena'
 import { Route as EncuestaTokenRouteImport } from './routes/encuesta/$token'
+import { Route as AppAccionesMejoraNuevaRouteImport } from './routes/_app/acciones-mejora.nueva'
 import { Route as AppCatalogoHistorialRouteImport } from './routes/_app/catalogo/historial'
 import { Route as AppCatalogoVersionesRouteImport } from './routes/_app/catalogo/versiones'
 import { Route as AppConfiguracionEscalasRouteImport } from './routes/_app/configuracion/escalas'
@@ -159,6 +160,11 @@ const EncuestaTokenRoute = EncuestaTokenRouteImport.update({
   id: '/encuesta/$token',
   path: '/encuesta/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAccionesMejoraNuevaRoute = AppAccionesMejoraNuevaRouteImport.update({
+  id: '/acciones-mejora/nueva',
+  path: '/acciones-mejora/nueva',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCatalogoHistorialRoute = AppCatalogoHistorialRouteImport.update({
   id: '/catalogo/historial',
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -403,6 +410,7 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -457,6 +465,7 @@ export interface FileRoutesById {
   '/_auth/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/_app/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/_app/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/_app/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -510,6 +519,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/acciones-mejora/nueva'
     | '/catalogo/historial'
     | '/catalogo/versiones'
     | '/configuracion/escalas'
@@ -561,6 +571,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/acciones-mejora/nueva'
     | '/catalogo/historial'
     | '/catalogo/versiones'
     | '/configuracion/escalas'
@@ -614,6 +625,7 @@ export interface FileRouteTypes {
     | '/_auth/recuperar-contrasena'
     | '/encuesta/$token'
     | '/_app/'
+    | '/_app/acciones-mejora/nueva'
     | '/_app/catalogo/historial'
     | '/_app/catalogo/versiones'
     | '/_app/configuracion/escalas'
@@ -795,6 +807,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/encuesta/$token'
       preLoaderRoute: typeof EncuestaTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/acciones-mejora/nueva': {
+      id: '/_app/acciones-mejora/nueva'
+      path: '/acciones-mejora/nueva'
+      fullPath: '/acciones-mejora/nueva'
+      preLoaderRoute: typeof AppAccionesMejoraNuevaRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/catalogo/historial': {
       id: '/_app/catalogo/historial'
@@ -1032,6 +1051,7 @@ interface AppRouteChildren {
   AppResultadosRoute: typeof AppResultadosRoute
   AppSesionesRoute: typeof AppSesionesRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAccionesMejoraNuevaRoute: typeof AppAccionesMejoraNuevaRoute
   AppCatalogoHistorialRoute: typeof AppCatalogoHistorialRoute
   AppCatalogoVersionesRoute: typeof AppCatalogoVersionesRoute
   AppConfiguracionEscalasRoute: typeof AppConfiguracionEscalasRoute
@@ -1078,6 +1098,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppResultadosRoute: AppResultadosRoute,
   AppSesionesRoute: AppSesionesRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAccionesMejoraNuevaRoute: AppAccionesMejoraNuevaRoute,
   AppCatalogoHistorialRoute: AppCatalogoHistorialRoute,
   AppCatalogoVersionesRoute: AppCatalogoVersionesRoute,
   AppConfiguracionEscalasRoute: AppConfiguracionEscalasRoute,
