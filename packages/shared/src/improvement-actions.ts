@@ -20,10 +20,10 @@ const idSchema = (label: string) =>
   z
     .string({ message: `Indica ${label}` })
     .trim()
-    .min(1, `El identificador de ${label} es obligatorio`)
+    .min(1, `Indica ${label}`)
     .max(
       IMPROVEMENT_ACTION_ID_MAX_LENGTH,
-      `El identificador de ${label} no puede superar ${IMPROVEMENT_ACTION_ID_MAX_LENGTH} caracteres`,
+      `El identificador no puede superar ${IMPROVEMENT_ACTION_ID_MAX_LENGTH} caracteres (${label})`,
     );
 
 const textSchema = (label: string, max: number) =>
