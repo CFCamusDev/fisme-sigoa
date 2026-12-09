@@ -19397,6 +19397,252 @@
         }
       }
     },
+    "/improvement-actions": {
+      "post": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Registrar una acción de mejora",
+        "description": "Registra una acción de mejora que atiende un resultado de AG o un acta. El servidor asigna el código AM-EPIS-NN/AAAA (correlativo por programa y año), la deja Identificada y audita el alta en la misma transacción. El origen, los AG, los OE y el responsable deben pertenecer al mismo programa; el plazo no puede ser anterior a hoy (HU-064, T-064-08, RF-064, RN-090, RN-091, RS-002, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterImprovementActionRequest"
+              },
+              "example": {
+                "sourceType": "ATTRIBUTE_RESULT",
+                "attributeResultId": "res-1",
+                "name": "Reforzar el curso de bases de datos",
+                "description": "Actualizar el sílabo y las prácticas de laboratorio.",
+                "attributeIds": ["ag-1", "ag-2"],
+                "objectiveIds": ["oe-1"],
+                "deadline": "2027-06-30",
+                "resources": "Laboratorio y horas docentes",
+                "goals": "Subir el logro combinado al 70 %",
+                "responsibleMemberId": "member-1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Acción registrada con su código.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementAction"
+                },
+                "example": {
+                  "id": "action-1",
+                  "code": "AM-EPIS-01/2027",
+                  "year": 2027,
+                  "sequence": 1,
+                  "sourceType": "ATTRIBUTE_RESULT",
+                  "attributeResultId": "res-1",
+                  "minutesId": null,
+                  "name": "Reforzar el curso de bases de datos",
+                  "description": "Actualizar el sílabo y las prácticas de laboratorio.",
+                  "attributeIds": ["ag-1", "ag-2"],
+                  "objectiveIds": ["oe-1"],
+                  "deadline": "2027-06-30",
+                  "resources": "Laboratorio y horas docentes",
+                  "goals": "Subir el logro combinado al 70 %",
+                  "responsibleMemberId": "member-1",
+                  "status": "IDENTIFIED",
+                  "createdAt": "2027-03-10T15:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido, campos no permitidos, AG u OE repetidos o plazo anterior a hoy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El resultado o acta de origen, algún AG u OE, o el responsable no existen en el programa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Listar las acciones de mejora",
+        "description": "Lista paginada, de la más reciente a la más antigua. Es de solo lectura: no persiste ni audita (HU-064, T-064-09, RF-064, RS-002).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página (desde 1).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "Filas por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filtra por estado.",
+            "schema": {
+              "type": "string",
+              "enum": ["IDENTIFIED"]
+            }
+          },
+          {
+            "name": "attributeResultId",
+            "in": "query",
+            "required": false,
+            "description": "Filtra por el resultado de AG de origen.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de acciones.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementActionListResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "action-1",
+                      "code": "AM-EPIS-01/2027",
+                      "year": 2027,
+                      "sequence": 1,
+                      "sourceType": "ATTRIBUTE_RESULT",
+                      "attributeResultId": "res-1",
+                      "minutesId": null,
+                      "name": "Reforzar el curso de bases de datos",
+                      "description": "Actualizar el sílabo y las prácticas de laboratorio.",
+                      "attributeIds": ["ag-1", "ag-2"],
+                      "objectiveIds": ["oe-1"],
+                      "deadline": "2027-06-30",
+                      "resources": "Laboratorio y horas docentes",
+                      "goals": "Subir el logro combinado al 70 %",
+                      "responsibleMemberId": "member-1",
+                      "status": "IDENTIFIED",
+                      "createdAt": "2027-03-10T15:00:00.000Z"
+                    }
+                  ],
+                  "total": 1,
+                  "page": 1,
+                  "pageSize": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta inválidos o no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/results/graduate-attributes": {
       "get": {
         "tags": ["Resultados"],
@@ -26676,6 +26922,225 @@
                 }
               }
             }
+          }
+        }
+      },
+      "RegisterImprovementActionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceType",
+          "name",
+          "description",
+          "attributeIds",
+          "objectiveIds",
+          "deadline",
+          "resources",
+          "goals",
+          "responsibleMemberId"
+        ],
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "enum": ["ATTRIBUTE_RESULT", "MINUTES"]
+          },
+          "attributeResultId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Obligatorio (y exclusivo) cuando sourceType es ATTRIBUTE_RESULT."
+          },
+          "minutesId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Obligatorio (y exclusivo) cuando sourceType es MINUTES."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "attributeIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "objectiveIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "resources": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "goals": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "responsibleMemberId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "oneOf": [
+          {
+            "required": ["attributeResultId"],
+            "properties": {
+              "sourceType": {
+                "const": "ATTRIBUTE_RESULT"
+              }
+            },
+            "not": {
+              "required": ["minutesId"]
+            }
+          },
+          {
+            "required": ["minutesId"],
+            "properties": {
+              "sourceType": {
+                "const": "MINUTES"
+              }
+            },
+            "not": {
+              "required": ["attributeResultId"]
+            }
+          }
+        ]
+      },
+      "ImprovementAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "year",
+          "sequence",
+          "sourceType",
+          "attributeResultId",
+          "minutesId",
+          "name",
+          "description",
+          "attributeIds",
+          "objectiveIds",
+          "deadline",
+          "resources",
+          "goals",
+          "responsibleMemberId",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "AM-EPIS-NN/AAAA, generado por el servidor (RN-091)."
+          },
+          "year": {
+            "type": "integer"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": ["ATTRIBUTE_RESULT", "MINUTES"]
+          },
+          "attributeResultId": {
+            "type": ["string", "null"]
+          },
+          "minutesId": {
+            "type": ["string", "null"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "attributeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "objectiveIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "resources": {
+            "type": "string"
+          },
+          "goals": {
+            "type": "string"
+          },
+          "responsibleMemberId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["IDENTIFIED"]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImprovementActionListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "total", "page", "pageSize"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImprovementAction"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       },
