@@ -2596,7 +2596,7 @@ function runProcess(file, args, { shell, env, timeoutMs }) {
       clearTimeout(timer);
       const vitest = vitestObserver.summary();
       if (timedOut) {
-        resolve({ ok: false, error: `Tiempo agotado (${timeoutMs} ms).`, vitest });
+        resolve({ ok: false, error: `Tiempo agotado (${timeoutMs} ms).`, timedOut: true, vitest });
       } else if (code === 0) {
         resolve({ ok: true, vitest });
       } else {
@@ -2870,8 +2870,13 @@ async function runCli() {
         fixDiffFiles,
       });
       only = rerunPlan.onlyCheckIds;
-      changedFilesForScope = rerunPlan.fixDiffFiles;
-      selectionResult = fixSelection;
+      if (rerunPlan.sameSelection) {
+        // Tiempo agotado: no hubo corrección; la selección es la del informe base, no la del diff vacío.
+        selectionResult = runSelection({ base: baseReport.baseSha || baseBranch });
+      } else {
+        changedFilesForScope = rerunPlan.fixDiffFiles;
+        selectionResult = fixSelection;
+      }
       rerunContext = { baseReport, rerunPlan, declaredCauses: rerunArgs.causes, fixCommits };
       if (rerunArgs.explain) {
         console.log('Plan de repetición dirigida (--explain):');
@@ -3038,7 +3043,11 @@ async function runCli() {
         if (vitest) console.log(`    ${formatVitestLine(vitest)}`);
         return outcome.ok
           ? finish('ok', extra)
-          : finish('failed', { error: outcome.error, ...extra });
+          : finish('failed', {
+              error: outcome.error,
+              ...(outcome.timedOut ? { timedOut: true } : {}),
+              ...extra,
+            });
       } finally {
         listHandle?.cleanup();
       }
