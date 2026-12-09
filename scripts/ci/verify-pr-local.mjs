@@ -13,6 +13,7 @@ import {
   POSTGRES_TEST_START_HINT,
   evaluateTestPostgresStatus,
   probeTestPostgres,
+  resolveTestDatabaseUrl,
 } from './postgres-test-probe.mjs';
 import {
   buildCombinedLocalReport,
@@ -2357,6 +2358,17 @@ export async function runGroupsWithLimit(groups, jobs, runGroup, options = {}) {
 }
 
 /**
+ * Servidor del que salen las bases desechables. Un solo valor por defecto, el mismo de la sonda y de
+ * `docker-compose.yml` (`postgres-test`, puerto 5434): el 5433 es el servidor de desarrollo, con
+ * `fsync` activo, y hacía la integración entre 4 y 5 veces más lenta (HU-094, T-094-03).
+ * @param {NodeJS.ProcessEnv} [baseEnv]
+ * @returns {string}
+ */
+export function resolveBaseDatabaseUrl(baseEnv = process.env) {
+  return resolveTestDatabaseUrl(baseEnv);
+}
+
+/**
  * Entorno de un grupo. Los grupos con base de datos reciben su propia base desechable.
  * @param {string} groupId
  * @param {{ baseEnv?: NodeJS.ProcessEnv, dbName?: string }} [options]
@@ -2366,11 +2378,7 @@ export function buildGroupEnvironment(groupId, options = {}) {
   const baseEnv = options.baseEnv ?? process.env;
   const env = { ...baseEnv };
   if (DATABASE_PARALLEL_GROUPS.has(groupId) && options.dbName) {
-    const baseUrl =
-      baseEnv.TEST_DATABASE_URL ||
-      baseEnv.DATABASE_URL ||
-      'postgresql://postgres:postgres@localhost:5433/sigoa_test?schema=public';
-    const url = new URL(baseUrl);
+    const url = new URL(resolveBaseDatabaseUrl(baseEnv));
     url.pathname = `/${options.dbName}`;
     env.DATABASE_URL = url.toString();
     env.TEST_DATABASE_URL = url.toString();
@@ -2502,11 +2510,7 @@ export function planTemplatePreparation({ runDbName, groupDbNames }) {
 async function openAdminClient(baseEnv) {
   const require = createRequire(path.resolve('apps', 'backend', 'package.json'));
   const pg = require('pg');
-  const baseUrl =
-    baseEnv.TEST_DATABASE_URL ||
-    baseEnv.DATABASE_URL ||
-    'postgresql://postgres:postgres@localhost:5433/sigoa_test?schema=public';
-  const adminUrl = new URL(baseUrl);
+  const adminUrl = new URL(resolveBaseDatabaseUrl(baseEnv));
   adminUrl.pathname = '/postgres';
   const client = new pg.Client({
     connectionString: adminUrl.toString(),

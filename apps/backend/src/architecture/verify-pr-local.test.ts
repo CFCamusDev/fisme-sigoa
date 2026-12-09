@@ -3,6 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveWorkerCount } from '../test/db/worker-databases.js';
 // @ts-expect-error script sin archivo de declaraciones .d.ts
+import { resolveTestDatabaseUrl } from '../../../../scripts/ci/postgres-test-probe.mjs';
+// @ts-expect-error script sin archivo de declaraciones .d.ts
 import * as verifyPr from '../../../../scripts/ci/verify-pr-local.mjs';
 
 const {
@@ -36,6 +38,7 @@ const {
   parseRepeatMax,
   selectRepeatableTests,
   reportFileFor,
+  resolveBaseDatabaseUrl,
 } = verifyPr;
 
 describe('verify-pr-local pure logic (T-002-22 / G1)', () => {
@@ -1089,6 +1092,27 @@ describe('verify-pr-local parallel groups and scheduler (T-078-12)', () => {
       TEST_DATABASE_URL: 'postgresql://user:test@db.local:5433/sigoa_test?schema=public',
       OTHER: '1',
     };
+
+    it('creates the disposable databases on the postgres-test server when no URL is set', () => {
+      const dbName = generateDisposableDbName();
+      for (const groupId of ['integracion', 'e2e']) {
+        const env = buildGroupEnvironment(groupId, { baseEnv: {}, dbName });
+        const url = new URL(env.DATABASE_URL);
+        expect(url.host).toBe(new URL(resolveTestDatabaseUrl({})).host);
+        expect(url.host).toBe('localhost:5434');
+        expect(url.pathname).toBe(`/${dbName}`);
+        expect(env.TEST_DATABASE_URL).toBe(env.DATABASE_URL);
+      }
+    });
+
+    it('uses the same default server for the administration client and the probe', () => {
+      expect(resolveBaseDatabaseUrl({})).toBe(resolveTestDatabaseUrl({}));
+      const explicit = 'postgresql://user:test@db.local:5433/sigoa_test?schema=public';
+      expect(resolveBaseDatabaseUrl({ TEST_DATABASE_URL: explicit })).toBe(explicit);
+      expect(resolveBaseDatabaseUrl({ DATABASE_URL: 'postgresql://other.local:5555/x_test' })).toBe(
+        'postgresql://other.local:5555/x_test',
+      );
+    });
 
     it('gives each database group its own disposable database', () => {
       const integrationName = generateDisposableDbName();
