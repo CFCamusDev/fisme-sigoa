@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { resolveWorkerCount } from '../test/db/worker-databases.js';
 // @ts-expect-error script sin archivo de declaraciones .d.ts
 import * as verifyPr from '../../../../scripts/ci/verify-pr-local.mjs';
 
@@ -2544,5 +2545,93 @@ describe('verify-pr-local time budgets (T-078-17)', () => {
       );
       expect(badStatus.valid).toBe(false);
     });
+  });
+});
+
+describe('verify-pr-local vitest report fields (HU-094)', () => {
+  const {
+    createVitestOutputObserver,
+    resolveIntegrationWorkers,
+    buildVitestReport,
+    formatReportTable,
+    createReportJson,
+  } = verifyPr;
+
+  it('reports files, workers, vitest duration and process duration for vitest groups', () => {
+    const observer = createVitestOutputObserver();
+    // El resumen llega partido en trozos arbitrarios y con códigos de color.
+    observer.push('\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m281 passed\u001b[39m');
+    observer.push('\u001b[90m (281)\u001b[39m\n      Tests  1500 passed (1500)\n   Dur');
+    observer.push('ation  94.57s (transform 3.2s, tests 88s)\n');
+
+    const vitest = buildVitestReport({
+      summary: observer.summary(),
+      workers: 4,
+      processDurationMs: 96_572,
+      dbPrepMs: 11_500,
+    });
+
+    expect(vitest).toEqual({
+      files: 281,
+      workers: 4,
+      vitestDurationMs: 94_570,
+      processDurationMs: 96_572,
+      dbPrepMs: 11_500,
+    });
+    const report = createReportJson({
+      mode: 'local',
+      branch: 'feature/HU-094-x',
+      headSha: 'abc',
+      jobs: 3,
+      checks: [{ id: 'integration-tests', name: 'Integración', status: 'ok', vitest }],
+    });
+    expect(report.checks[0].vitest).toEqual(vitest);
+    const table = formatReportTable(report);
+    expect(table).toContain('281 archivos');
+    expect(table).toContain('4 workers');
+    expect(table).toContain('vitest 94.6s');
+    expect(table).toContain('proceso 96.6s');
+    expect(table).toContain('bases 11.5s');
+  });
+
+  it('adds up several vitest summaries of one command and reads milliseconds', () => {
+    const observer = createVitestOutputObserver();
+    observer.push(' Test Files  3 passed (3)\n   Duration  950ms (transform 1ms)\n');
+    observer.push(' Test Files  1 failed | 4 passed (5)\n   Duration  2.00s\n');
+    expect(observer.summary()).toEqual({ files: 8, vitestDurationMs: 2950 });
+  });
+
+  it('omits vitest fields for non-vitest checks', () => {
+    const observer = createVitestOutputObserver();
+    observer.push('All matched files use Prettier code style!\n');
+    expect(observer.summary()).toBeNull();
+    expect(
+      buildVitestReport({ summary: null, workers: null, processDurationMs: 10, dbPrepMs: null }),
+    ).toBeNull();
+    const report = createReportJson({
+      mode: 'local',
+      branch: 'b',
+      headSha: 'abc',
+      jobs: 3,
+      checks: [{ id: 'format', name: 'Formato', status: 'ok' }],
+    });
+    expect(formatReportTable(report)).not.toContain('archivos');
+  });
+
+  it('resolves the integration workers like the backend vitest configuration', () => {
+    const cases: Array<[NodeJS.ProcessEnv, number]> = [
+      [{}, 12],
+      [{}, 2],
+      [{}, 1],
+      [{ CI: 'true' }, 12],
+      [{ TEST_DB_WORKERS: '3' }, 12],
+      [{ TEST_DB_WORKERS: ' 2 ', CI: 'true' }, 12],
+    ];
+    for (const [env, cpus] of cases) {
+      expect(resolveIntegrationWorkers(env, cpus)).toBe(resolveWorkerCount(env, cpus));
+    }
+    expect(() => resolveIntegrationWorkers({ TEST_DB_WORKERS: '0' }, 12)).toThrow(
+      /TEST_DB_WORKERS/,
+    );
   });
 });

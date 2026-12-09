@@ -748,6 +748,24 @@ export function createReportJson(data) {
   };
 }
 
+/**
+ * Línea legible con los campos de Vitest de un paso (HU-094).
+ * @param {{ files: number, workers: number | null, vitestDurationMs: number, processDurationMs: number, dbPrepMs: number | null }} vitest
+ */
+export function formatVitestLine(vitest) {
+  const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
+  const parts = [`${vitest.files} archivos`];
+  if (vitest.workers !== null && vitest.workers !== undefined) {
+    parts.push(`${vitest.workers} workers`);
+  }
+  parts.push(`vitest ${seconds(vitest.vitestDurationMs)}`);
+  parts.push(`proceso ${seconds(vitest.processDurationMs)}`);
+  if (vitest.dbPrepMs !== null && vitest.dbPrepMs !== undefined) {
+    parts.push(`bases ${seconds(vitest.dbPrepMs)}`);
+  }
+  return `Vitest: ${parts.join(' · ')}`;
+}
+
 function formatActiveScopes(scopes) {
   if (!scopes || typeof scopes !== 'object') return [];
   const labels = [];
@@ -805,6 +823,9 @@ export function formatReportTable(report) {
 
     const dur = check.durationMs !== undefined ? `(${(check.durationMs / 1000).toFixed(1)}s)` : '';
     lines.push(` ${icon} [${check.status.toUpperCase()}] ${check.name} ${dur}`);
+    if (check.vitest) {
+      lines.push(`     ${formatVitestLine(check.vitest)}`);
+    }
     if (check.reason) {
       lines.push(`     Motivo: ${check.reason}`);
     }
@@ -1127,7 +1148,8 @@ function touchesAppOrPackageCode(changedFiles, selectionResult) {
   });
 }
 
-const BACKEND_COVERAGE_INCLUDE_REGEX = /^apps\/backend\/(src\/modules\/[^/]+\/(?:domain|application)\/.+\.ts)$/;
+const BACKEND_COVERAGE_INCLUDE_REGEX =
+  /^apps\/backend\/(src\/modules\/[^/]+\/(?:domain|application)\/.+\.ts)$/;
 const BACKEND_COVERAGE_EXCLUDE_REGEX =
   /(?:\.(?:test|spec|integration\.test)\.ts$|\/index\.ts$|\.d\.ts$|\/domain\/ports\/)/;
 
@@ -1267,7 +1289,8 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       if (selScopes.staticFull || selScopes.workflows) {
         return {
           ...step,
-          scopeReason: 'Configuración estática o de workflows modificada; formato verificado sobre todo el repositorio.',
+          scopeReason:
+            'Configuración estática o de workflows modificada; formato verificado sobre todo el repositorio.',
         };
       }
       const cmd = buildScopedFormatCommand(changedFiles, maxLen);
@@ -1289,7 +1312,8 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       if (selScopes.staticFull || selScopes.workflows) {
         return {
           ...step,
-          scopeReason: 'Configuración estática o de workflows modificada; lint verificado sobre todo el repositorio.',
+          scopeReason:
+            'Configuración estática o de workflows modificada; lint verificado sobre todo el repositorio.',
         };
       }
       const cmd = buildScopedLintCommand(changedFiles, maxLen);
@@ -1297,7 +1321,8 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         if (selScopes.frontend) {
           return {
             ...step,
-            scopeReason: 'Archivos de configuración o scripts del frontend modificados; lint completo.',
+            scopeReason:
+              'Archivos de configuración o scripts del frontend modificados; lint completo.',
           };
         }
         return {
@@ -1317,7 +1342,8 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       if (selScopes.prismaTypes) {
         return {
           ...step,
-          scopeReason: 'Migración o esquema de Prisma modificado; typecheck completo con db:generate.',
+          scopeReason:
+            'Migración o esquema de Prisma modificado; typecheck completo con db:generate.',
         };
       }
       const cmd = buildScopedTypecheckCommand(changedFiles);
@@ -1470,7 +1496,13 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
       const packagesFileList = {};
       let usesFileList = false;
       if (backendFiles.length > 0) {
-        const built = buildVitestScopedCommand('backend', ['--project', 'unit'], backendFiles, maxLen, 'apps/backend');
+        const built = buildVitestScopedCommand(
+          'backend',
+          ['--project', 'unit'],
+          backendFiles,
+          maxLen,
+          'apps/backend',
+        );
         subCommands.push(built.command);
         if (built.fileList) {
           usesFileList = true;
@@ -1478,7 +1510,13 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         }
       }
       if (frontendFiles.length > 0) {
-        const built = buildVitestScopedCommand('frontend', [], frontendFiles, maxLen, 'apps/frontend');
+        const built = buildVitestScopedCommand(
+          'frontend',
+          [],
+          frontendFiles,
+          maxLen,
+          'apps/frontend',
+        );
         subCommands.push(built.command);
         if (built.fileList) {
           usesFileList = true;
@@ -1486,7 +1524,13 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
         }
       }
       if (sharedFiles.length > 0) {
-        const built = buildVitestScopedCommand('@sigoa/shared', [], sharedFiles, maxLen, 'packages/shared');
+        const built = buildVitestScopedCommand(
+          '@sigoa/shared',
+          [],
+          sharedFiles,
+          maxLen,
+          'packages/shared',
+        );
         subCommands.push(built.command);
         if (built.fileList) {
           usesFileList = true;
@@ -1530,15 +1574,22 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
             ? sel.e2e.files
             : null;
         const normalizedChanged = changedFiles.map((f) => f.trim().replace(/\\/g, '/'));
-        const changedSpecs = normalizedChanged.filter((f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f));
+        const changedSpecs = normalizedChanged.filter((f) =>
+          /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f),
+        );
         const onlyChangedSpecs =
           changedSpecs.length > 0 &&
           normalizedChanged.every(
-            (f) => /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f) || f.startsWith('docs/') || f.endsWith('.md'),
+            (f) =>
+              /^apps\/frontend\/e2e\/.*\.spec\.ts$/.test(f) ||
+              f.startsWith('docs/') ||
+              f.endsWith('.md'),
           );
         const targetSpecs = explicitFiles ?? (onlyChangedSpecs ? changedSpecs : null);
         if (targetSpecs && targetSpecs.length > 0) {
-          const relSpecs = targetSpecs.map((f) => (f.startsWith('apps/frontend/') ? f.slice('apps/frontend/'.length) : f));
+          const relSpecs = targetSpecs.map((f) =>
+            f.startsWith('apps/frontend/') ? f.slice('apps/frontend/'.length) : f,
+          );
           const cmd = `pnpm --filter frontend test:e2e ${relSpecs.join(' ')}`;
           return {
             ...step,
@@ -2074,15 +2125,18 @@ export const WORKFLOW_EXCLUSIONS = [
   },
   {
     pattern: /check-perf-budget\.mjs/,
-    reason: 'Presupuesto por prueba sobre informes JSON del CI (el verificador local reporta presupuestos sin fallar).',
+    reason:
+      'Presupuesto por prueba sobre informes JSON del CI (el verificador local reporta presupuestos sin fallar).',
   },
   {
     pattern: /ALTER SYSTEM SET fsync=off/,
-    reason: 'Ajuste de durabilidad en el servicio PostgreSQL efímero del CI (el equivalente local es postgres-test).',
+    reason:
+      'Ajuste de durabilidad en el servicio PostgreSQL efímero del CI (el equivalente local es postgres-test).',
   },
   {
     pattern: /scripts\/ci\/image-scope\.mjs/,
-    reason: 'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
+    reason:
+      'Cálculo de alcance del job de imágenes en GitHub Actions (compartido con verify-pr-local).',
   },
   {
     pattern: /scripts\/ci\/job-pass-cache\.mjs/,
@@ -2339,6 +2393,90 @@ const IS_WINDOWS = os.type() === 'Windows_NT';
 /** Preparación única antes de los grupos paralelos (HU-078; T-078-13 la completa en el tramo 2). */
 export const PREPARATION_COMMAND = 'pnpm build:shared && pnpm db:generate';
 
+const MAX_INTEGRATION_WORKERS = 32;
+
+/**
+ * Workers de integración efectivos. Replica `resolveWorkerCount` de
+ * `apps/backend/src/test/db/worker-databases.ts` (una prueba comprueba que coinciden), porque este
+ * script es `.mjs` y no puede importar el módulo TypeScript.
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {number} [cpuCount]
+ * @returns {number}
+ */
+export function resolveIntegrationWorkers(env = process.env, cpuCount = os.availableParallelism()) {
+  const raw = env.TEST_DB_WORKERS;
+  if (raw !== undefined && raw.trim() !== '') {
+    const parsed = Number(raw);
+    if (!/^[0-9]+$/.test(raw.trim()) || parsed < 1 || parsed > MAX_INTEGRATION_WORKERS) {
+      throw new Error(
+        `TEST_DB_WORKERS debe ser un entero entre 1 y ${MAX_INTEGRATION_WORKERS} (recibido: '${raw}').`,
+      );
+    }
+    return parsed;
+  }
+  if (env.CI) return 1;
+  return Math.max(1, Math.min(4, Math.floor(cpuCount / 2)));
+}
+
+const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+
+/**
+ * Observa la salida de un proceso y acumula los resúmenes que imprime Vitest («Test Files … (N)» y
+ * «Duration …»). Recibe trozos arbitrarios: conserva la línea incompleta hasta que llega el resto.
+ * @returns {{ push: (chunk: string | Buffer) => void, summary: () => ({ files: number, vitestDurationMs: number } | null) }}
+ */
+export function createVitestOutputObserver() {
+  let carry = '';
+  let files = 0;
+  let durationMs = 0;
+  let found = false;
+  const readLine = (rawLine) => {
+    const line = rawLine.replace(ANSI_PATTERN, '');
+    const filesMatch = line.match(/^\s*Test Files\s+.*\((\d+)\)\s*$/);
+    if (filesMatch) {
+      files += Number(filesMatch[1]);
+      found = true;
+      return;
+    }
+    const durationMatch = line.match(/^\s*Duration\s+(\d+(?:\.\d+)?)(ms|s)\b/);
+    if (durationMatch) {
+      const value = Number(durationMatch[1]);
+      durationMs += Math.round(durationMatch[2] === 's' ? value * 1000 : value);
+      found = true;
+    }
+  };
+  return {
+    push(chunk) {
+      const lines = (carry + chunk).split(/\r?\n/);
+      carry = lines.pop() ?? '';
+      for (const line of lines) readLine(line);
+    },
+    summary() {
+      if (carry) {
+        readLine(carry);
+        carry = '';
+      }
+      return found ? { files, vitestDurationMs: durationMs } : null;
+    },
+  };
+}
+
+/**
+ * Campos de Vitest que se agregan a un paso del informe (HU-094). Devuelve `null` si el paso no
+ * ejecutó Vitest.
+ * @param {{ summary: ({ files: number, vitestDurationMs: number } | null), workers: number | null, processDurationMs: number, dbPrepMs: number | null }} input
+ */
+export function buildVitestReport({ summary, workers, processDurationMs, dbPrepMs }) {
+  if (!summary) return null;
+  return {
+    files: summary.files,
+    workers,
+    vitestDurationMs: summary.vitestDurationMs,
+    processDurationMs,
+    dbPrepMs,
+  };
+}
+
 /** Nombre de la plantilla de una base de pruebas (`x_test` → `x_tpl_test`). */
 export function templateNameFor(dbName) {
   return `${dbName.replace(/_test$/, '')}_tpl_test`;
@@ -2412,7 +2550,7 @@ async function cloneFromTemplate(steps, baseEnv) {
 
 /**
  * Ejecuta un proceso sin bloquear el ciclo de eventos. Termina el árbol de procesos si vence el plazo.
- * @returns {Promise<{ ok: boolean, error?: string }>}
+ * @returns {Promise<{ ok: boolean, error?: string, vitest: ({ files: number, vitestDurationMs: number } | null) }>}
  */
 function runProcess(file, args, { shell, env, timeoutMs }) {
   return new Promise((resolve) => {
@@ -2426,8 +2564,10 @@ function runProcess(file, args, { shell, env, timeoutMs }) {
     let stdout = '';
     let stderr = '';
     let timedOut = false;
+    const vitestObserver = createVitestOutputObserver();
     child.stdout.on('data', (chunk) => {
       stdout = (stdout + chunk).slice(-4000);
+      vitestObserver.push(chunk.toString());
     });
     child.stderr.on('data', (chunk) => {
       stderr = (stderr + chunk).slice(-4000);
@@ -2450,12 +2590,17 @@ function runProcess(file, args, { shell, env, timeoutMs }) {
     });
     child.on('close', (code) => {
       clearTimeout(timer);
+      const vitest = vitestObserver.summary();
       if (timedOut) {
-        resolve({ ok: false, error: `Tiempo agotado (${timeoutMs} ms).` });
+        resolve({ ok: false, error: `Tiempo agotado (${timeoutMs} ms).`, vitest });
       } else if (code === 0) {
-        resolve({ ok: true });
+        resolve({ ok: true, vitest });
       } else {
-        resolve({ ok: false, error: (stderr || stdout || `Código de salida ${code}`).slice(-500) });
+        resolve({
+          ok: false,
+          error: (stderr || stdout || `Código de salida ${code}`).slice(-500),
+          vitest,
+        });
       }
     });
   });
@@ -2514,7 +2659,9 @@ async function runCli() {
   const currentStatus = getGit('git status --porcelain');
   const isTreeClean = currentStatus === '';
 
-  const baseBranchForStatus = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'develop';
+  const baseBranchForStatus = args.includes('--base')
+    ? args[args.indexOf('--base') + 1]
+    : 'develop';
 
   // Modo Status Gate
   if (isStatus) {
@@ -2665,7 +2812,13 @@ async function runCli() {
   });
 
   if (rerunArgs.rerunFailed && mode === 'local') {
-    const baseReportPath = path.join(process.cwd(), 'node_modules', '.cache', 'sigoa-verify', 'last-report.json');
+    const baseReportPath = path.join(
+      process.cwd(),
+      'node_modules',
+      '.cache',
+      'sigoa-verify',
+      'last-report.json',
+    );
     let baseReport = null;
     if (fs.existsSync(baseReportPath)) {
       try {
@@ -2770,6 +2923,9 @@ async function runCli() {
       .map((group) => [group.id, generateDisposableDbName()]),
   );
 
+  // Tiempo de preparar las bases desechables (migrar la plantilla y clonarlas); lo llena la preparación.
+  const preparationTimings = { dbPrepMs: null };
+
   async function runStep(check, env) {
     const checkStart = Date.now();
     const finish = (status, extra = {}) => {
@@ -2862,12 +3018,23 @@ async function runCli() {
         : null;
       const stepEnv = listHandle ? { ...env, ...listHandle.env } : env;
       try {
+        const processStart = Date.now();
         const outcome = await runProcess(command, [], {
           shell: true,
           env: stepEnv,
           timeoutMs: check.timeoutMs || 120_000,
         });
-        return outcome.ok ? finish('ok') : finish('failed', { error: outcome.error });
+        const vitest = buildVitestReport({
+          summary: outcome.vitest,
+          workers: check.id === 'integration-tests' ? resolveIntegrationWorkers(stepEnv) : null,
+          processDurationMs: Date.now() - processStart,
+          dbPrepMs: check.id === 'integration-tests' ? preparationTimings.dbPrepMs : null,
+        });
+        const extra = vitest ? { vitest } : {};
+        if (vitest) console.log(`    ${formatVitestLine(vitest)}`);
+        return outcome.ok
+          ? finish('ok', extra)
+          : finish('failed', { error: outcome.error, ...extra });
       } finally {
         listHandle?.cleanup();
       }
@@ -2981,6 +3148,7 @@ async function runCli() {
         finishedAt: new Date().toISOString(),
         ...(error ? { error } : {}),
       };
+      preparationTimings.dbPrepMs = templatePreparation.durationMs;
       console.log(
         `${error ? '✖' : '✔'} [preparacion] ${check.name} (${(templatePreparation.durationMs / 1000).toFixed(1)}s)`,
       );
