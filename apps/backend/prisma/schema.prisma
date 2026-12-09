@@ -191,6 +191,7 @@ model User {
   activationTokens ActivationToken[]
   userPermissions  UserPermission[]
   committeeMembers CommitteeMember[]
+  courseOfferings  CourseOffering[]
 
   // Auditoría técnica de autoría
   createdBy String?
@@ -357,6 +358,7 @@ model Program {
   qualityCommittees QualityCommittee[]
   minutes           Minutes[]
   minutesSequences  MinutesSequence[]
+  studyPlans        StudyPlan[]
 
   @@map("programs")
 }
@@ -377,6 +379,9 @@ model Semester {
 
   parameters        Parameter[]
   processExecutions ProcessExecution[]
+  courseOfferings   CourseOffering[]
+  planAssessments   PlanAssessment[]
+  attributeResults  AttributeResult[]
 
   @@index([startDate])
   @@map("semesters")
@@ -474,6 +479,8 @@ model CatalogVersion {
   resolutions       Resolution[]
   processExecutions ProcessExecution[]
   surveySections    SurveySection[]
+  alignmentMatrices AlignmentMatrix[]
+  planAssessments   PlanAssessment[]
 
   @@unique([programId, number])
   @@index([programId, status])
@@ -512,8 +519,12 @@ model GraduateAttribute {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  version         CatalogVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
-  surveyQuestions SurveyQuestion[]
+  version             CatalogVersion       @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  surveyQuestions     SurveyQuestion[]
+  alignmentMarks      AlignmentMark[]
+  planAssessmentItems PlanAssessmentItem[]
+  indicators          Indicator[]
+  attributeResults    AttributeResult[]
 
   @@unique([versionId, code])
   @@unique([versionId, order])
@@ -764,6 +775,7 @@ model ProcessExecution {
   sessionLinks       SessionExecution[]
   scheduleActivities ScheduleActivity[]
   surveySections     SurveySection[]
+  planAssessment     PlanAssessment?
 
   @@index([type, year])
   @@index([status])
@@ -1334,4 +1346,511 @@ model MinutesEvidence {
   @@unique([minutesId, order])
   @@index([evidenceId])
   @@map("minutes_evidences")
+}
+
+// ==============================================================================
+// MÓDULO ACADÉMICO (HU-049)
+// ==============================================================================
+
+enum StudyPlanStatus {
+  CURRENT
+  HISTORICAL
+}
+
+/// Plan de estudios versionado por programa (HU-049, RF-049).
+/// Nota: la unicidad de un solo plan vigente (`status = 'CURRENT'`) por programa
+/// se garantiza mediante un índice único parcial en PostgreSQL (`study_plans_program_current_key`)
+/// que Prisma no expresa en schema.prisma.
+model StudyPlan {
+  id               String          @id @default(cuid())
+  programId        String
+  curriculumNumber Int
+  version          Int
+  status           StudyPlanStatus
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  program           Program           @relation(fields: [programId], references: [id], onDelete: Restrict)
+  courses           Course[]
+  alignmentMatrices AlignmentMatrix[]
+
+  @@unique([programId, curriculumNumber, version])
+  @@index([programId, status])
+  @@map("study_plans")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  studyPlanId String
+  cycle       Int
+  code        String
+  name        String
+  credits     Int
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  studyPlan                 StudyPlan                  @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  courseOfferings           CourseOffering[]
+  alignmentMarks            AlignmentMark[]
+  planAssessmentItemCourses PlanAssessmentItemCourse[]
+
+  @@unique([studyPlanId, code])
+  @@index([studyPlanId, cycle])
+  @@map("courses")
+}
+
+model CourseOffering {
+  id         String   @id @default(cuid())
+  courseId   String
+  semesterId String
+  group      String
+  teacherId  String?
+  createdBy  String
+  updatedBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  teacher  User?    @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+
+  enrollments  Enrollment[]
+  instruments  Instrument[]
+  measurements CourseMeasurement[]
+
+  @@unique([courseId, semesterId, group])
+  @@index([semesterId])
+  @@index([teacherId, semesterId])
+  @@map("course_offerings")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  DISABLED
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  fullName  String
+  dni       String?  @unique
+  email     String?
+  createdBy String
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrollments    Enrollment[]
+  studentRecords StudentRecord[]
+
+  @@map("students")
+}
+
+model Enrollment {
+  id               String           @id @default(cuid())
+  courseOfferingId String
+  studentId        String
+  status           EnrollmentStatus @default(ACTIVE)
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  student        Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([courseOfferingId, studentId])
+  @@index([studentId])
+  @@map("enrollments")
+}
+
+// ==============================================================================
+// MEDICIÓN DIRECTA: MATRIZ DE ALINEAMIENTO (HU-053, RF-053, RN-080)
+// ==============================================================================
+
+model AlignmentMatrix {
+  id               String   @id @default(cuid())
+  studyPlanId      String
+  catalogVersionId String
+  markScale        Json     @default("[\"X\"]")
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  studyPlan      StudyPlan      @relation(fields: [studyPlanId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  marks          AlignmentMark[]
+
+  @@unique([studyPlanId, catalogVersionId])
+  @@index([catalogVersionId])
+  @@map("alignment_matrices")
+}
+
+model AlignmentMark {
+  id          String   @id @default(cuid())
+  matrixId    String
+  courseId    String
+  attributeId String
+  mark        String
+  createdBy   String
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  matrix    AlignmentMatrix   @relation(fields: [matrixId], references: [id], onDelete: Restrict)
+  course    Course            @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+
+  @@unique([matrixId, courseId, attributeId])
+  @@index([courseId])
+  @@index([attributeId])
+  @@map("alignment_marks")
+}
+
+// ==============================================================================
+// MEDICIÓN DIRECTA: PLAN ASSESSMENT (HU-054, RF-054, RN-079, RN-086)
+// ==============================================================================
+
+enum PlanAssessmentStatus {
+  DRAFT
+  APPROVED
+  CLOSED
+}
+
+enum MeasurementType {
+  DIRECT
+  INDIRECT
+}
+
+model PlanAssessment {
+  id               String               @id @default(cuid())
+  executionId      String               @unique
+  semesterId       String
+  catalogVersionId String
+  status           PlanAssessmentStatus @default(DRAFT)
+  approvedBy       String?
+  approvedAt       DateTime?
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  execution      ProcessExecution     @relation(fields: [executionId], references: [id], onDelete: Restrict)
+  semester       Semester             @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  catalogVersion CatalogVersion       @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  items          PlanAssessmentItem[]
+
+  @@index([semesterId])
+  @@index([catalogVersionId])
+  @@map("plan_assessments")
+}
+
+model PlanAssessmentItem {
+  id              String          @id @default(cuid())
+  planId          String
+  attributeId     String
+  measurementType MeasurementType
+  focus           String
+  weight          Int
+  method          String
+  evidence        String
+  responsible     String
+  frequency       String
+  target          Int
+  createdBy       String
+  updatedBy       String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  plan      PlanAssessment             @relation(fields: [planId], references: [id], onDelete: Restrict)
+  attribute GraduateAttribute          @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  courses   PlanAssessmentItemCourse[]
+
+  @@unique([planId, attributeId, measurementType])
+  @@index([attributeId])
+  @@map("plan_assessment_items")
+}
+
+model PlanAssessmentItemCourse {
+  itemId   String
+  courseId String
+
+  item   PlanAssessmentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  course Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  @@id([itemId, courseId])
+  @@index([courseId])
+  @@map("plan_assessment_item_courses")
+}
+
+enum InstrumentType {
+  RUBRIC
+  CHECKLIST
+  OBSERVATION_GUIDE
+}
+
+enum InstrumentStatus {
+  DRAFT
+  PENDING_APPROVAL
+  RETURNED
+  APPROVED
+  OBSOLETE
+}
+
+model Instrument {
+  id                 String           @id @default(cuid())
+  courseOfferingId   String?
+  exampleCode        String?          @unique
+  type               InstrumentType
+  title              String
+  version            Int              @default(1)
+  status             InstrumentStatus @default(DRAFT)
+  maxScore           Int              @default(0)
+  sourceInstrumentId String?
+  createdBy          String?
+  updatedBy          String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  courseOffering   CourseOffering?       @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  sourceInstrument Instrument?           @relation("InstrumentCopies", fields: [sourceInstrumentId], references: [id], onDelete: Restrict)
+  copies           Instrument[]          @relation("InstrumentCopies")
+  criteria         InstrumentCriterion[]
+  indicators       Indicator[]
+  observations     InstrumentObservation[]
+  measurements     CourseMeasurement[]
+
+  @@unique([courseOfferingId, title, version])
+  @@index([courseOfferingId, type])
+  @@index([sourceInstrumentId])
+  @@map("instruments")
+}
+
+model InstrumentCriterion {
+  id           String   @id @default(cuid())
+  instrumentId String
+  order        Int
+  description  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  instrument    Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  levels        CriterionLevel[]
+  indicatorLink IndicatorCriterion?
+  scores        CriterionScore[]
+
+  @@unique([instrumentId, order])
+  @@map("instrument_criteria")
+}
+
+model CriterionLevel {
+  id          String   @id @default(cuid())
+  criterionId String
+  order       Int
+  label       String
+  descriptor  String   @default("")
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  scores    CriterionScore[]
+
+  @@unique([criterionId, order])
+  @@unique([criterionId, label])
+  @@map("criterion_levels")
+}
+
+enum IndicatorCalculationMode {
+  SUM
+  AVERAGE
+}
+
+model Indicator {
+  id              String                   @id @default(cuid())
+  instrumentId    String
+  attributeId     String
+  code            String
+  calculationMode IndicatorCalculationMode
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  instrument Instrument           @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  attribute  GraduateAttribute    @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  criteria   IndicatorCriterion[]
+  results    IndicatorResult[]
+
+  @@unique([instrumentId, code])
+  @@index([attributeId])
+  @@map("indicators")
+}
+
+model IndicatorCriterion {
+  indicatorId String
+  criterionId String
+
+  indicator Indicator           @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+
+  @@id([indicatorId, criterionId])
+  @@unique([criterionId])
+  @@index([indicatorId])
+  @@map("indicator_criteria")
+}
+
+model InstrumentObservation {
+  id           String   @id @default(cuid())
+  instrumentId String
+  comment      String
+  observedBy   String
+  createdAt    DateTime @default(now())
+
+  instrument Instrument @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+
+  @@index([instrumentId, createdAt])
+  @@map("instrument_observations")
+}
+
+enum CourseMeasurementStatus {
+  IN_PROGRESS
+  SENT
+  REVIEWED
+}
+
+model CourseMeasurement {
+  id               String                  @id @default(cuid())
+  courseOfferingId String
+  instrumentId     String
+  status           CourseMeasurementStatus @default(IN_PROGRESS)
+  observations     String?
+  parametersUsed   Json?
+  submittedAt      DateTime?
+  reviewedAt       DateTime?
+  createdBy        String
+  updatedBy        String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  courseOffering CourseOffering  @relation(fields: [courseOfferingId], references: [id], onDelete: Restrict)
+  instrument     Instrument      @relation(fields: [instrumentId], references: [id], onDelete: Restrict)
+  studentRecords StudentRecord[]
+  indicatorResults IndicatorResult[]
+
+  @@unique([courseOfferingId, instrumentId])
+  @@index([instrumentId])
+  @@index([status, submittedAt])
+  @@map("course_measurements")
+}
+
+enum StudentRecordStatus {
+  PENDING
+  EVALUATED
+  NOT_EVALUATED
+}
+
+enum NotEvaluatedReason {
+  DID_NOT_SUBMIT
+  DISABLED
+  WITHDRAWN
+  OTHER
+}
+
+model StudentRecord {
+  id                 String              @id @default(cuid())
+  measurementId      String
+  studentId          String
+  status             StudentRecordStatus @default(PENDING)
+  notEvaluatedReason NotEvaluatedReason?
+  notEvaluatedDetail String?
+  teacherComment     String?
+  createdBy          String
+  updatedBy          String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  scores      CriterionScore[]
+
+  @@unique([measurementId, studentId])
+  @@index([studentId])
+  @@map("student_records")
+}
+
+model CriterionScore {
+  recordId    String
+  criterionId String
+  levelId     String
+  score       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  record    StudentRecord       @relation(fields: [recordId], references: [id], onDelete: Restrict)
+  criterion InstrumentCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+  level     CriterionLevel      @relation(fields: [levelId], references: [id], onDelete: Restrict)
+
+  @@id([recordId, criterionId])
+  @@index([criterionId])
+  @@index([levelId])
+  @@map("criterion_scores")
+}
+
+model IndicatorResult {
+  id               String   @id @default(cuid())
+  measurementId    String
+  indicatorId      String
+  achievedCount    Int
+  notAchievedCount Int
+  evaluatedCount   Int
+  percentage       Decimal? @db.Decimal(5, 2)
+  threshold        Decimal  @db.Decimal(4, 2)
+  target           Int
+  createdAt        DateTime @default(now())
+
+  measurement CourseMeasurement @relation(fields: [measurementId], references: [id], onDelete: Restrict)
+  indicator   Indicator         @relation(fields: [indicatorId], references: [id], onDelete: Restrict)
+
+  @@unique([measurementId, indicatorId])
+  @@index([indicatorId])
+  @@map("indicator_results")
+}
+
+// ==============================================================================
+// RESULTADO POR AG (HU-061, RF-061, RS-060, RS-061)
+// ==============================================================================
+
+// Una fila por AG, semestre y versión; solo inserción (RN-007): el recálculo agrega la versión
+// siguiente con `supersedesId`. Los logros son opcionales porque el AG puede carecer de una
+// de las dos mediciones; el combinado siempre existe.
+model AttributeResult {
+  id                  String   @id @default(cuid())
+  semesterId          String
+  attributeId         String
+  version             Int
+  supersedesId        String?  @unique
+  directAchievement   Decimal? @db.Decimal(5, 2)
+  indirectAchievement Decimal? @db.Decimal(5, 2)
+  combinedAchievement Decimal  @db.Decimal(5, 2)
+  target              Int
+  meetsTarget         Boolean
+  incomplete          Boolean
+  parametersSnapshot  Json
+  calculatedBy        String
+  calculatedAt        DateTime
+  createdAt           DateTime @default(now())
+
+  semester     Semester          @relation(fields: [semesterId], references: [id], onDelete: Restrict)
+  attribute    GraduateAttribute @relation(fields: [attributeId], references: [id], onDelete: Restrict)
+  supersedes   AttributeResult?  @relation("AttributeResultSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy AttributeResult?  @relation("AttributeResultSupersedes")
+
+  @@unique([semesterId, attributeId, version])
+  @@index([semesterId, version])
+  @@index([attributeId])
+  @@map("attribute_results")
 }

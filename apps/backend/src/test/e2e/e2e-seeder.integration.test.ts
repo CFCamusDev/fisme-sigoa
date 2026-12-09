@@ -193,4 +193,16 @@ describe('createE2ESeeder (HU-080, T-080-16)', () => {
     ).toBe(1);
     expect(await prisma.stakeholderListMember.count()).toBe(3);
   });
+
+  it('seeds an instrument course and examples', async () => {
+    const s = getSeeder();
+    const teacherEmail = `docente-inst-${Date.now()}@example.test`;
+    await s.seedUser({ email: teacherEmail, roles: ['TEACHER'] });
+
+    const seeded = await s.seedInstrumentCourse({ teacherEmail });
+
+    expect(seeded.offeringId).toBeTruthy();
+    expect(seeded.courseName).toBe('Tesis II');
+    expect(await prisma.instrument.count({ where: { exampleCode: { not: null } } })).toBe(4);
+  });
 });

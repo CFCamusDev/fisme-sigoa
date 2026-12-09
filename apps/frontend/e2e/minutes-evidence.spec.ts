@@ -88,7 +88,9 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
 
     // 2. Ir a /sesiones, abrir el panel de evidencias y subir dos PNG
     await page.goto('/sesiones');
-    await page.getByRole('button', { name: 'Evidencias' }).first().click();
+    const evidencesButton = page.getByRole('button', { name: 'Evidencias' }).first();
+    await expect(evidencesButton).toBeVisible();
+    await evidencesButton.click();
     await expect(page.getByRole('region', { name: 'Evidencias de la sesión' })).toBeVisible();
 
     for (const [idx, desc] of ['Foto inicial E2E', 'Captura de acuerdos E2E'].entries()) {
@@ -138,13 +140,15 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
 
     // 4. Volver a /sesiones, verificar etiqueta En acta y botón Eliminar con aria-disabled
     await page.goto('/sesiones');
+    const evidencesButtonAfter = page.getByRole('button', { name: 'Evidencias' }).first();
+    await expect(evidencesButtonAfter).toBeVisible();
     const [listRes] = await Promise.all([
       page.waitForResponse(
         (res) =>
           res.url().includes(`/sessions/${sessionId}/evidences`) &&
           res.request().method() === 'GET',
       ),
-      page.getByRole('button', { name: 'Evidencias' }).first().click(),
+      evidencesButtonAfter.click(),
     ]);
     expect(listRes.status()).toBe(200);
 

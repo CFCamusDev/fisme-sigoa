@@ -1,6 +1,6 @@
-# Manual de usuario — FISME-SIGOA v0.3.0
+# Manual de usuario — FISME-SIGOA v0.4.0
 
-Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, encuestas, actas, resoluciones y generación de anexos en PDF. La medición de AG llega en versiones posteriores.
+Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, encuestas, actas, resoluciones, generación de anexos en PDF, gestión académica, medición directa de AG y resultados por AG. La medición indirecta y los planes de mejora llegan en versiones posteriores.
 
 ## 1. Acceso
 
@@ -79,14 +79,34 @@ Desde **Sesiones**, abre una sesión y entra a su acta. Cada sesión genera su a
 4. **Corregir:** un acta firmada no se edita; se corrige con un registro nuevo que referencia al anterior y conserva el original.
 5. **Descargar:** el PDF incluye las firmas y las evidencias fotográficas tal como estaban al firmar.
 
-## 11. Anexos en PDF
+## 11. Gestión académica
+
+Menú **Académico**.
+
+- **Planes de estudio:** crea y administra planes de estudio y los cursos de cada plan.
+- **Cursos del semestre:** abre los cursos de un semestre y asigna docentes.
+- **Matrícula:** desde un curso del semestre, gestiona los estudiantes y su matrícula.
+
+## 12. Medición directa de AG
+
+- **Matriz de alineamiento (Anexo 8):** desde un plan de estudios, marca qué cursos aportan a cada AG.
+- **Plan Assessment (Anexo 7):** desde una ejecución de proceso, define qué se mide y en qué curso.
+- **Instrumentos:** desde _Cursos del semestre_, construye el instrumento (rúbrica, lista de cotejo o guía de observación), define sus indicadores y mapea los criterios. Quien corresponde lo revisa en **Instrumentos por aprobar**, donde puede aprobarlo u observarlo.
+- **Medición:** el docente registra la medición por estudiante en **Mis cursos** y la envía. La revisión se hace en **Mediciones por revisar**.
+- **Anexo 11:** a partir de la medición revisada se genera el Anexo 11 del curso.
+
+## 13. Resultados por AG
+
+Menú **Resultados por AG**. Muestra el resultado de cada AG, lo compara con la meta vigente (_Logrado_ o _No logrado_), sugiere una acción cuando no se alcanza y permite consultar el histórico de resultados.
+
+## 14. Anexos en PDF
 
 Desde las pantallas de listas (Anexo 3), cronograma (Anexo 1) y reportes transversales puedes generar y descargar los anexos oficiales en formato PDF.
 
-## 12. Auditoría
+## 15. Auditoría
 
 Cada cambio queda registrado con quién, cuándo y qué. El registro no se puede modificar ni borrar.
 
-## 13. Ayuda
+## 16. Ayuda
 
 Si no ves una opción, tu rol no tiene el permiso. Solicítalo a un administrador.

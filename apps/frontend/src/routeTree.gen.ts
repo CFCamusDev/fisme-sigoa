@@ -15,10 +15,16 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
+import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
+import { Route as AppInstrumentosPorAprobarRouteImport } from './routes/_app/instrumentos-por-aprobar'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
+import { Route as AppMedicionesPorRevisarRouteImport } from './routes/_app/mediciones-por-revisar'
+import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
+import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
+import { Route as AppResultadosRouteImport } from './routes/_app/resultados'
 import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRecuperarContrasenaRouteImport } from './routes/_auth/recuperar-contrasena'
@@ -32,6 +38,8 @@ import { Route as AppConfiguracionSemestresRouteImport } from './routes/_app/con
 import { Route as AppConstituyentesStakeholderIdRouteImport } from './routes/_app/constituyentes_.$stakeholderId'
 import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cronograma.$executionId'
 import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
+import { Route as AppInstrumentosInstrumentIdRouteImport } from './routes/_app/instrumentos.$instrumentId'
+import { Route as AppPlanAssessmentExecutionIdRouteImport } from './routes/_app/plan-assessment.$executionId'
 import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles/index'
 import { Route as AppRolesNuevoRouteImport } from './routes/_app/roles/nuevo'
@@ -41,11 +49,17 @@ import { Route as AuthActivarTokenRouteImport } from './routes/_auth/activar.$to
 import { Route as AuthRestablecerTokenRouteImport } from './routes/_auth/restablecer.$token'
 import { Route as EncuestaSesionTokenRouteImport } from './routes/encuesta/sesion/$token'
 import { Route as AppCatalogoVersionesVersionIdRouteImport } from './routes/_app/catalogo/versiones_.$versionId'
+import { Route as AppCursosSemestreOfferingIdInstrumentosRouteImport } from './routes/_app/cursos-semestre_.$offeringId.instrumentos'
+import { Route as AppCursosSemestreOfferingIdMatriculaRouteImport } from './routes/_app/cursos-semestre_.$offeringId.matricula'
+import { Route as AppPlanesEstudioPlanIdCursosRouteImport } from './routes/_app/planes-estudio_.$planId.cursos'
+import { Route as AppPlanesEstudioPlanIdMatrizRouteImport } from './routes/_app/planes-estudio_.$planId.matriz'
 import { Route as AppRolesRoleIdEditarRouteImport } from './routes/_app/roles/$roleId/editar'
 import { Route as AppRolesRoleIdPermisosRouteImport } from './routes/_app/roles/$roleId/permisos'
 import { Route as AppSesionesSessionIdActaRouteImport } from './routes/_app/sesiones_.$sessionId.acta'
 import { Route as AppSesionesSessionIdEncuestasRouteImport } from './routes/_app/sesiones_.$sessionId.encuestas'
 import { Route as AppUsuariosUserIdEditarRouteImport } from './routes/_app/usuarios/$userId/editar'
+import { Route as AppCursosSemestreOfferingIdMedicionInstrumentIdRouteImport } from './routes/_app/cursos-semestre_.$offeringId.medicion.$instrumentId'
+import { Route as AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport } from './routes/_app/cursos-semestre_.$offeringId.medicion.$instrumentId_.anexo-11'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -75,14 +89,40 @@ const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
   path: '/constituyentes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCursosSemestreRoute = AppCursosSemestreRouteImport.update({
+  id: '/cursos-semestre',
+  path: '/cursos-semestre',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
   id: '/ejecuciones',
   path: '/ejecuciones',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInstrumentosPorAprobarRoute =
+  AppInstrumentosPorAprobarRouteImport.update({
+    id: '/instrumentos-por-aprobar',
+    path: '/instrumentos-por-aprobar',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppListasConstituyentesRoute = AppListasConstituyentesRouteImport.update({
   id: '/listas-constituyentes',
   path: '/listas-constituyentes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMedicionesPorRevisarRoute = AppMedicionesPorRevisarRouteImport.update({
+  id: '/mediciones-por-revisar',
+  path: '/mediciones-por-revisar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMisCursosRoute = AppMisCursosRouteImport.update({
+  id: '/mis-cursos',
+  path: '/mis-cursos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
+  id: '/planes-estudio',
+  path: '/planes-estudio',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlantillasRoute = AppPlantillasRouteImport.update({
@@ -93,6 +133,11 @@ const AppPlantillasRoute = AppPlantillasRouteImport.update({
 const AppResolucionesRoute = AppResolucionesRouteImport.update({
   id: '/resoluciones',
   path: '/resoluciones',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResultadosRoute = AppResultadosRouteImport.update({
+  id: '/resultados',
+  path: '/resultados',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSesionesRoute = AppSesionesRouteImport.update({
@@ -166,6 +211,18 @@ const AppEjecucionesExecutionIdRoute =
     path: '/ejecuciones/$executionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppInstrumentosInstrumentIdRoute =
+  AppInstrumentosInstrumentIdRouteImport.update({
+    id: '/instrumentos/$instrumentId',
+    path: '/instrumentos/$instrumentId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPlanAssessmentExecutionIdRoute =
+  AppPlanAssessmentExecutionIdRouteImport.update({
+    id: '/plan-assessment/$executionId',
+    path: '/plan-assessment/$executionId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPlantillasTemplateIdRoute = AppPlantillasTemplateIdRouteImport.update({
   id: '/plantillas_/$templateId',
   path: '/plantillas/$templateId',
@@ -212,6 +269,30 @@ const AppCatalogoVersionesVersionIdRoute =
     path: '/catalogo/versiones/$versionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppCursosSemestreOfferingIdInstrumentosRoute =
+  AppCursosSemestreOfferingIdInstrumentosRouteImport.update({
+    id: '/cursos-semestre_/$offeringId/instrumentos',
+    path: '/cursos-semestre/$offeringId/instrumentos',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppCursosSemestreOfferingIdMatriculaRoute =
+  AppCursosSemestreOfferingIdMatriculaRouteImport.update({
+    id: '/cursos-semestre_/$offeringId/matricula',
+    path: '/cursos-semestre/$offeringId/matricula',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPlanesEstudioPlanIdCursosRoute =
+  AppPlanesEstudioPlanIdCursosRouteImport.update({
+    id: '/planes-estudio_/$planId/cursos',
+    path: '/planes-estudio/$planId/cursos',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPlanesEstudioPlanIdMatrizRoute =
+  AppPlanesEstudioPlanIdMatrizRouteImport.update({
+    id: '/planes-estudio_/$planId/matriz',
+    path: '/planes-estudio/$planId/matriz',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRolesRoleIdEditarRoute = AppRolesRoleIdEditarRouteImport.update({
   id: '/roles/$roleId/editar',
   path: '/roles/$roleId/editar',
@@ -239,16 +320,34 @@ const AppUsuariosUserIdEditarRoute = AppUsuariosUserIdEditarRouteImport.update({
   path: '/usuarios/$userId/editar',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCursosSemestreOfferingIdMedicionInstrumentIdRoute =
+  AppCursosSemestreOfferingIdMedicionInstrumentIdRouteImport.update({
+    id: '/cursos-semestre_/$offeringId/medicion/$instrumentId',
+    path: '/cursos-semestre/$offeringId/medicion/$instrumentId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route =
+  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport.update({
+    id: '/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11',
+    path: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
+  '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
+  '/mis-cursos': typeof AppMisCursosRoute
+  '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
+  '/resultados': typeof AppResultadosRoute
   '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -262,6 +361,8 @@ export interface FileRoutesByFullPath {
   '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
+  '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -271,21 +372,33 @@ export interface FileRoutesByFullPath {
   '/roles/': typeof AppRolesIndexRoute
   '/usuarios/': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/cursos-semestre/$offeringId/instrumentos': typeof AppCursosSemestreOfferingIdInstrumentosRoute
+  '/cursos-semestre/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
+  '/planes-estudio/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
+  '/planes-estudio/$planId/matriz': typeof AppPlanesEstudioPlanIdMatrizRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
+  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
+  '/cursos-semestre': typeof AppCursosSemestreRoute
   '/ejecuciones': typeof AppEjecucionesRoute
+  '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
+  '/mis-cursos': typeof AppMisCursosRoute
+  '/planes-estudio': typeof AppPlanesEstudioRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
+  '/resultados': typeof AppResultadosRoute
   '/sesiones': typeof AppSesionesRoute
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -299,6 +412,8 @@ export interface FileRoutesByTo {
   '/constituyentes/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
+  '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -308,11 +423,17 @@ export interface FileRoutesByTo {
   '/roles': typeof AppRolesIndexRoute
   '/usuarios': typeof AppUsuariosIndexRoute
   '/catalogo/versiones/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/cursos-semestre/$offeringId/instrumentos': typeof AppCursosSemestreOfferingIdInstrumentosRoute
+  '/cursos-semestre/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
+  '/planes-estudio/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
+  '/planes-estudio/$planId/matriz': typeof AppPlanesEstudioPlanIdMatrizRoute
   '/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/sesiones/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/sesiones/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
+  '/cursos-semestre/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -321,10 +442,16 @@ export interface FileRoutesById {
   '/_app/anexos': typeof AppAnexosRoute
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
+  '/_app/cursos-semestre': typeof AppCursosSemestreRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
+  '/_app/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
+  '/_app/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
+  '/_app/mis-cursos': typeof AppMisCursosRoute
+  '/_app/planes-estudio': typeof AppPlanesEstudioRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
+  '/_app/resultados': typeof AppResultadosRoute
   '/_app/sesiones': typeof AppSesionesRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
@@ -339,6 +466,8 @@ export interface FileRoutesById {
   '/_app/constituyentes_/$stakeholderId': typeof AppConstituyentesStakeholderIdRoute
   '/_app/cronograma/$executionId': typeof AppCronogramaExecutionIdRoute
   '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
+  '/_app/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
+  '/_app/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
   '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
   '/_app/roles/nuevo': typeof AppRolesNuevoRoute
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -348,11 +477,17 @@ export interface FileRoutesById {
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/usuarios/': typeof AppUsuariosIndexRoute
   '/_app/catalogo/versiones_/$versionId': typeof AppCatalogoVersionesVersionIdRoute
+  '/_app/cursos-semestre_/$offeringId/instrumentos': typeof AppCursosSemestreOfferingIdInstrumentosRoute
+  '/_app/cursos-semestre_/$offeringId/matricula': typeof AppCursosSemestreOfferingIdMatriculaRoute
+  '/_app/planes-estudio_/$planId/cursos': typeof AppPlanesEstudioPlanIdCursosRoute
+  '/_app/planes-estudio_/$planId/matriz': typeof AppPlanesEstudioPlanIdMatrizRoute
   '/_app/roles/$roleId/editar': typeof AppRolesRoleIdEditarRoute
   '/_app/roles/$roleId/permisos': typeof AppRolesRoleIdPermisosRoute
   '/_app/sesiones_/$sessionId/acta': typeof AppSesionesSessionIdActaRoute
   '/_app/sesiones_/$sessionId/encuestas': typeof AppSesionesSessionIdEncuestasRoute
   '/_app/usuarios/$userId/editar': typeof AppUsuariosUserIdEditarRoute
+  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11': typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -361,10 +496,16 @@ export interface FileRouteTypes {
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
+    | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
+    | '/mediciones-por-revisar'
+    | '/mis-cursos'
+    | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
+    | '/resultados'
     | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
@@ -378,6 +519,8 @@ export interface FileRouteTypes {
     | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
+    | '/instrumentos/$instrumentId'
+    | '/plan-assessment/$executionId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -387,21 +530,33 @@ export interface FileRouteTypes {
     | '/roles/'
     | '/usuarios/'
     | '/catalogo/versiones/$versionId'
+    | '/cursos-semestre/$offeringId/instrumentos'
+    | '/cursos-semestre/$offeringId/matricula'
+    | '/planes-estudio/$planId/cursos'
+    | '/planes-estudio/$planId/matriz'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
     | '/sesiones/$sessionId/acta'
     | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
+    | '/cursos-semestre/$offeringId/medicion/$instrumentId'
+    | '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/anexos'
     | '/comite-calidad'
     | '/constituyentes'
+    | '/cursos-semestre'
     | '/ejecuciones'
+    | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
+    | '/mediciones-por-revisar'
+    | '/mis-cursos'
+    | '/planes-estudio'
     | '/plantillas'
     | '/resoluciones'
+    | '/resultados'
     | '/sesiones'
     | '/login'
     | '/recuperar-contrasena'
@@ -415,6 +570,8 @@ export interface FileRouteTypes {
     | '/constituyentes/$stakeholderId'
     | '/cronograma/$executionId'
     | '/ejecuciones/$executionId'
+    | '/instrumentos/$instrumentId'
+    | '/plan-assessment/$executionId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -424,11 +581,17 @@ export interface FileRouteTypes {
     | '/roles'
     | '/usuarios'
     | '/catalogo/versiones/$versionId'
+    | '/cursos-semestre/$offeringId/instrumentos'
+    | '/cursos-semestre/$offeringId/matricula'
+    | '/planes-estudio/$planId/cursos'
+    | '/planes-estudio/$planId/matriz'
     | '/roles/$roleId/editar'
     | '/roles/$roleId/permisos'
     | '/sesiones/$sessionId/acta'
     | '/sesiones/$sessionId/encuestas'
     | '/usuarios/$userId/editar'
+    | '/cursos-semestre/$offeringId/medicion/$instrumentId'
+    | '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
   id:
     | '__root__'
     | '/_app'
@@ -436,10 +599,16 @@ export interface FileRouteTypes {
     | '/_app/anexos'
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
+    | '/_app/cursos-semestre'
     | '/_app/ejecuciones'
+    | '/_app/instrumentos-por-aprobar'
     | '/_app/listas-constituyentes'
+    | '/_app/mediciones-por-revisar'
+    | '/_app/mis-cursos'
+    | '/_app/planes-estudio'
     | '/_app/plantillas'
     | '/_app/resoluciones'
+    | '/_app/resultados'
     | '/_app/sesiones'
     | '/_auth/login'
     | '/_auth/recuperar-contrasena'
@@ -454,6 +623,8 @@ export interface FileRouteTypes {
     | '/_app/constituyentes_/$stakeholderId'
     | '/_app/cronograma/$executionId'
     | '/_app/ejecuciones_/$executionId'
+    | '/_app/instrumentos/$instrumentId'
+    | '/_app/plan-assessment/$executionId'
     | '/_app/plantillas_/$templateId'
     | '/_app/roles/nuevo'
     | '/_app/usuarios/nuevo'
@@ -463,11 +634,17 @@ export interface FileRouteTypes {
     | '/_app/roles/'
     | '/_app/usuarios/'
     | '/_app/catalogo/versiones_/$versionId'
+    | '/_app/cursos-semestre_/$offeringId/instrumentos'
+    | '/_app/cursos-semestre_/$offeringId/matricula'
+    | '/_app/planes-estudio_/$planId/cursos'
+    | '/_app/planes-estudio_/$planId/matriz'
     | '/_app/roles/$roleId/editar'
     | '/_app/roles/$roleId/permisos'
     | '/_app/sesiones_/$sessionId/acta'
     | '/_app/sesiones_/$sessionId/encuestas'
     | '/_app/usuarios/$userId/editar'
+    | '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId'
+    | '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -521,6 +698,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConstituyentesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/cursos-semestre': {
+      id: '/_app/cursos-semestre'
+      path: '/cursos-semestre'
+      fullPath: '/cursos-semestre'
+      preLoaderRoute: typeof AppCursosSemestreRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ejecuciones': {
       id: '/_app/ejecuciones'
       path: '/ejecuciones'
@@ -528,11 +712,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEjecucionesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/instrumentos-por-aprobar': {
+      id: '/_app/instrumentos-por-aprobar'
+      path: '/instrumentos-por-aprobar'
+      fullPath: '/instrumentos-por-aprobar'
+      preLoaderRoute: typeof AppInstrumentosPorAprobarRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/listas-constituyentes': {
       id: '/_app/listas-constituyentes'
       path: '/listas-constituyentes'
       fullPath: '/listas-constituyentes'
       preLoaderRoute: typeof AppListasConstituyentesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mediciones-por-revisar': {
+      id: '/_app/mediciones-por-revisar'
+      path: '/mediciones-por-revisar'
+      fullPath: '/mediciones-por-revisar'
+      preLoaderRoute: typeof AppMedicionesPorRevisarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mis-cursos': {
+      id: '/_app/mis-cursos'
+      path: '/mis-cursos'
+      fullPath: '/mis-cursos'
+      preLoaderRoute: typeof AppMisCursosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-estudio': {
+      id: '/_app/planes-estudio'
+      path: '/planes-estudio'
+      fullPath: '/planes-estudio'
+      preLoaderRoute: typeof AppPlanesEstudioRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas': {
@@ -547,6 +759,13 @@ declare module '@tanstack/react-router' {
       path: '/resoluciones'
       fullPath: '/resoluciones'
       preLoaderRoute: typeof AppResolucionesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/resultados': {
+      id: '/_app/resultados'
+      path: '/resultados'
+      fullPath: '/resultados'
+      preLoaderRoute: typeof AppResultadosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sesiones': {
@@ -640,6 +859,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEjecucionesExecutionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/instrumentos/$instrumentId': {
+      id: '/_app/instrumentos/$instrumentId'
+      path: '/instrumentos/$instrumentId'
+      fullPath: '/instrumentos/$instrumentId'
+      preLoaderRoute: typeof AppInstrumentosInstrumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plan-assessment/$executionId': {
+      id: '/_app/plan-assessment/$executionId'
+      path: '/plan-assessment/$executionId'
+      fullPath: '/plan-assessment/$executionId'
+      preLoaderRoute: typeof AppPlanAssessmentExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/plantillas_/$templateId': {
       id: '/_app/plantillas_/$templateId'
       path: '/plantillas/$templateId'
@@ -703,6 +936,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCatalogoVersionesVersionIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/cursos-semestre_/$offeringId/instrumentos': {
+      id: '/_app/cursos-semestre_/$offeringId/instrumentos'
+      path: '/cursos-semestre/$offeringId/instrumentos'
+      fullPath: '/cursos-semestre/$offeringId/instrumentos'
+      preLoaderRoute: typeof AppCursosSemestreOfferingIdInstrumentosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cursos-semestre_/$offeringId/matricula': {
+      id: '/_app/cursos-semestre_/$offeringId/matricula'
+      path: '/cursos-semestre/$offeringId/matricula'
+      fullPath: '/cursos-semestre/$offeringId/matricula'
+      preLoaderRoute: typeof AppCursosSemestreOfferingIdMatriculaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-estudio_/$planId/cursos': {
+      id: '/_app/planes-estudio_/$planId/cursos'
+      path: '/planes-estudio/$planId/cursos'
+      fullPath: '/planes-estudio/$planId/cursos'
+      preLoaderRoute: typeof AppPlanesEstudioPlanIdCursosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-estudio_/$planId/matriz': {
+      id: '/_app/planes-estudio_/$planId/matriz'
+      path: '/planes-estudio/$planId/matriz'
+      fullPath: '/planes-estudio/$planId/matriz'
+      preLoaderRoute: typeof AppPlanesEstudioPlanIdMatrizRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/roles/$roleId/editar': {
       id: '/_app/roles/$roleId/editar'
       path: '/roles/$roleId/editar'
@@ -738,6 +999,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsuariosUserIdEditarRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId': {
+      id: '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId'
+      path: '/cursos-semestre/$offeringId/medicion/$instrumentId'
+      fullPath: '/cursos-semestre/$offeringId/medicion/$instrumentId'
+      preLoaderRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11': {
+      id: '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11'
+      path: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
+      fullPath: '/cursos-semestre/$offeringId/medicion/$instrumentId/anexo-11'
+      preLoaderRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11RouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -745,10 +1020,16 @@ interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
+  AppCursosSemestreRoute: typeof AppCursosSemestreRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
+  AppInstrumentosPorAprobarRoute: typeof AppInstrumentosPorAprobarRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
+  AppMedicionesPorRevisarRoute: typeof AppMedicionesPorRevisarRoute
+  AppMisCursosRoute: typeof AppMisCursosRoute
+  AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
+  AppResultadosRoute: typeof AppResultadosRoute
   AppSesionesRoute: typeof AppSesionesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppCatalogoHistorialRoute: typeof AppCatalogoHistorialRoute
@@ -760,27 +1041,41 @@ interface AppRouteChildren {
   AppConstituyentesStakeholderIdRoute: typeof AppConstituyentesStakeholderIdRoute
   AppCronogramaExecutionIdRoute: typeof AppCronogramaExecutionIdRoute
   AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
+  AppInstrumentosInstrumentIdRoute: typeof AppInstrumentosInstrumentIdRoute
+  AppPlanAssessmentExecutionIdRoute: typeof AppPlanAssessmentExecutionIdRoute
   AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
   AppRolesNuevoRoute: typeof AppRolesNuevoRoute
   AppUsuariosNuevoRoute: typeof AppUsuariosNuevoRoute
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppUsuariosIndexRoute: typeof AppUsuariosIndexRoute
   AppCatalogoVersionesVersionIdRoute: typeof AppCatalogoVersionesVersionIdRoute
+  AppCursosSemestreOfferingIdInstrumentosRoute: typeof AppCursosSemestreOfferingIdInstrumentosRoute
+  AppCursosSemestreOfferingIdMatriculaRoute: typeof AppCursosSemestreOfferingIdMatriculaRoute
+  AppPlanesEstudioPlanIdCursosRoute: typeof AppPlanesEstudioPlanIdCursosRoute
+  AppPlanesEstudioPlanIdMatrizRoute: typeof AppPlanesEstudioPlanIdMatrizRoute
   AppRolesRoleIdEditarRoute: typeof AppRolesRoleIdEditarRoute
   AppRolesRoleIdPermisosRoute: typeof AppRolesRoleIdPermisosRoute
   AppSesionesSessionIdActaRoute: typeof AppSesionesSessionIdActaRoute
   AppSesionesSessionIdEncuestasRoute: typeof AppSesionesSessionIdEncuestasRoute
   AppUsuariosUserIdEditarRoute: typeof AppUsuariosUserIdEditarRoute
+  AppCursosSemestreOfferingIdMedicionInstrumentIdRoute: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdRoute
+  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route: typeof AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnexosRoute: AppAnexosRoute,
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
+  AppCursosSemestreRoute: AppCursosSemestreRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
+  AppInstrumentosPorAprobarRoute: AppInstrumentosPorAprobarRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
+  AppMedicionesPorRevisarRoute: AppMedicionesPorRevisarRoute,
+  AppMisCursosRoute: AppMisCursosRoute,
+  AppPlanesEstudioRoute: AppPlanesEstudioRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
+  AppResultadosRoute: AppResultadosRoute,
   AppSesionesRoute: AppSesionesRoute,
   AppIndexRoute: AppIndexRoute,
   AppCatalogoHistorialRoute: AppCatalogoHistorialRoute,
@@ -792,17 +1087,29 @@ const AppRouteChildren: AppRouteChildren = {
   AppConstituyentesStakeholderIdRoute: AppConstituyentesStakeholderIdRoute,
   AppCronogramaExecutionIdRoute: AppCronogramaExecutionIdRoute,
   AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
+  AppInstrumentosInstrumentIdRoute: AppInstrumentosInstrumentIdRoute,
+  AppPlanAssessmentExecutionIdRoute: AppPlanAssessmentExecutionIdRoute,
   AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
   AppRolesNuevoRoute: AppRolesNuevoRoute,
   AppUsuariosNuevoRoute: AppUsuariosNuevoRoute,
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppUsuariosIndexRoute: AppUsuariosIndexRoute,
   AppCatalogoVersionesVersionIdRoute: AppCatalogoVersionesVersionIdRoute,
+  AppCursosSemestreOfferingIdInstrumentosRoute:
+    AppCursosSemestreOfferingIdInstrumentosRoute,
+  AppCursosSemestreOfferingIdMatriculaRoute:
+    AppCursosSemestreOfferingIdMatriculaRoute,
+  AppPlanesEstudioPlanIdCursosRoute: AppPlanesEstudioPlanIdCursosRoute,
+  AppPlanesEstudioPlanIdMatrizRoute: AppPlanesEstudioPlanIdMatrizRoute,
   AppRolesRoleIdEditarRoute: AppRolesRoleIdEditarRoute,
   AppRolesRoleIdPermisosRoute: AppRolesRoleIdPermisosRoute,
   AppSesionesSessionIdActaRoute: AppSesionesSessionIdActaRoute,
   AppSesionesSessionIdEncuestasRoute: AppSesionesSessionIdEncuestasRoute,
   AppUsuariosUserIdEditarRoute: AppUsuariosUserIdEditarRoute,
+  AppCursosSemestreOfferingIdMedicionInstrumentIdRoute:
+    AppCursosSemestreOfferingIdMedicionInstrumentIdRoute,
+  AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route:
+    AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

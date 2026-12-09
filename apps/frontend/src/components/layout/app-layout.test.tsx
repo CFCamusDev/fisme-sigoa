@@ -538,4 +538,129 @@ describe('AppLayout Component', () => {
 
     expect(screen.queryByRole('link', { name: /Anexos/i })).not.toBeInTheDocument();
   });
+
+  it('renders the Planes de estudio link with academico.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
+    );
+
+    const studyPlansLink = await screen.findByRole('link', { name: /Planes de estudio/i });
+    expect(studyPlansLink).toBeInTheDocument();
+    expect(studyPlansLink).toHaveAttribute('href', '/planes-estudio');
+  });
+
+  it('hides it without permission or with own scope only', async () => {
+    const first = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'catalogo.ver', scope: 'GLOBAL' }] },
+    );
+
+    expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+    first.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'OWN' }] },
+    );
+
+    const myCoursesLink = await screen.findByRole('link', { name: /Mis cursos/i });
+    expect(myCoursesLink).toHaveAttribute('href', '/mis-cursos');
+    expect(screen.queryByRole('link', { name: /Planes de estudio/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Cursos del semestre/i })).not.toBeInTheDocument();
+  });
+
+  it('renders the Cursos del semestre and Mis cursos links with academico.ver GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] },
+    );
+
+    const offeringsLink = await screen.findByRole('link', { name: /Cursos del semestre/i });
+    expect(offeringsLink).toBeInTheDocument();
+    expect(offeringsLink).toHaveAttribute('href', '/cursos-semestre');
+    expect(screen.getByRole('link', { name: /Mis cursos/i })).toHaveAttribute(
+      'href',
+      '/mis-cursos',
+    );
+    expect(
+      screen.queryByRole('link', { name: /Instrumentos por aprobar/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders Instrumentos por aprobar only when instrumento.aprobar GLOBAL is granted', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    const pendingLink = await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(pendingLink).toHaveAttribute('href', '/instrumentos-por-aprobar');
+  });
+
+  it('renders Mediciones por revisar only when medicion.revisar GLOBAL is granted', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'medicion.revisar', scope: 'GLOBAL' }] },
+    );
+
+    const reviewLink = await screen.findByRole('link', { name: /Mediciones por revisar/i });
+    expect(reviewLink).toHaveAttribute('href', '/mediciones-por-revisar');
+    expect(
+      screen.queryByRole('link', { name: /Instrumentos por aprobar/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides Mediciones por revisar without medicion.revisar', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: /Mediciones por revisar/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppLayout results menu item (HU-061, T-061-21)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Resultados por AG only with resultado.ver GLOBAL', async () => {
+    const view = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'resultado.ver', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: /Resultados por AG/i });
+    expect(link).toHaveAttribute('href', '/resultados');
+    view.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: /Resultados por AG/i })).not.toBeInTheDocument();
+  });
 });

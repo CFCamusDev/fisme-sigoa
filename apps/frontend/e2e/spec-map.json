@@ -211,20 +211,53 @@
       "routes": ["encuesta/sesion/$token", "_app/sesiones_.$sessionId.encuestas"],
       "modules": ["surveys", "stakeholders"],
       "transversal": false
+    },
+    "instrument-builder.spec.ts": {
+      "features": ["measurement"],
+      "routes": [
+        "_app/cursos-semestre_.$offeringId.instrumentos",
+        "_app/instrumentos.$instrumentId"
+      ],
+      "modules": ["measurement"],
+      "transversal": false
+    },
+    "measurement-registration.spec.ts": {
+      "features": ["measurement"],
+      "routes": [
+        "_app/cursos-semestre_.$offeringId.medicion.$instrumentId",
+        "_app/cursos-semestre_.$offeringId.instrumentos"
+      ],
+      "modules": ["measurement"],
+      "transversal": false
     }
   },
   "sinE2E": {
     "features": {
+      "academic": "Feature academic de planes de estudio, cursos del semestre y matrícula (HU-049, HU-050, HU-051, HU-052) cubierto por pruebas de componente, hooks y revisión en navegador; el backlog no pide E2E.",
       "annexes": "Pantalla placeholder de anexos sin flujo E2E aún; cubierta por pruebas unitarias y de rutas.",
+      "results": "Feature results (HU-061) cubierto por pruebas de componente, hooks y menú; el backlog de HU-061 no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún."
     },
     "routes": {
       "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
       "_app/comite-calidad": "Ruta del Comité de Calidad cubierta por pruebas de integración y unitarias sin spec E2E dedicado aún.",
       "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
-      "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E."
+      "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E.",
+      "_app/resultados": "Ruta de resultados por AG cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-061 no pide E2E.",
+      "_app/planes-estudio": "Ruta de planes de estudio cubierta por prueba de componente y de ruta; el backlog de HU-049 no pide E2E.",
+      "_app/planes-estudio_.$planId.cursos": "Ruta de cursos del plan cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-050 no pide E2E.",
+      "_app/planes-estudio_.$planId.matriz": "Ruta de la matriz de alineamiento cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-053 no pide E2E.",
+      "_app/plan-assessment.$executionId": "Ruta del Plan Assessment cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-054 no pide E2E.",
+      "_app/cursos-semestre": "Ruta de cursos del semestre cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-051 no pide E2E.",
+      "_app/cursos-semestre_.$offeringId.matricula": "Ruta de estudiantes y matrícula cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-052 no pide E2E.",
+      "_app/mis-cursos": "Ruta de mis cursos del docente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-051 no pide E2E.",
+      "_app/instrumentos-por-aprobar": "Ruta de instrumentos por aprobar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-057 no pide E2E.",
+      "_app/cursos-semestre_.$offeringId.medicion.$instrumentId_.anexo-11": "Ruta del Anexo 11 cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-060 no pide E2E.",
+      "_app/mediciones-por-revisar": "Ruta de mediciones por revisar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-059 no pide E2E."
     },
     "modules": {
+      "academic": "Módulo academic cubierto por pruebas Supertest de sus endpoints, repositorio y concurrencia; el backlog de HU-049, HU-050, HU-051 y HU-052 no pide E2E.",
+      "results": "Módulo results (HU-061) cubierto por pruebas unitarias, Supertest de sus endpoints, de repositorio y de concurrencia con PostgreSQL; el backlog de HU-061 no pide E2E.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }

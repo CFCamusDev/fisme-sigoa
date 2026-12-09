@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { Can } from '@/components/common/can';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
@@ -54,6 +55,15 @@ export function ExecutionBoardPage({ executionId }: ExecutionBoardPageProps) {
                 executionId={executionId}
                 status={query.data.execution.status}
               />
+            ) : null}
+            {query.data?.execution.type === 'P622' ? (
+              <Can permission="plan_assessment.ver">
+                <Button variant="outline" asChild>
+                  <Link to="/plan-assessment/$executionId" params={{ executionId }}>
+                    Plan Assessment
+                  </Link>
+                </Button>
+              </Can>
             ) : null}
             <Button variant="outline" asChild>
               <Link to="/ejecuciones">

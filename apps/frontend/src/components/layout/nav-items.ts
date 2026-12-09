@@ -1,14 +1,19 @@
+import type { PermissionScope } from '@sigoa/shared';
 import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
+  BarChart3,
   BookMarked,
+  BookOpen,
   Building2,
   CalendarClock,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   FileCheck,
   FileDown,
   FileText,
+  GraduationCap,
   LayoutDashboard,
   ListChecks,
   ShieldCheck,
@@ -23,6 +28,7 @@ export interface NavItem {
   readonly href: string;
   readonly icon?: LucideIcon;
   readonly permission?: string;
+  readonly scope?: PermissionScope;
   readonly activeMatch?: readonly string[];
 }
 
@@ -169,6 +175,53 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/sesiones',
         icon: CalendarClock,
         permission: 'sesion.ver',
+      },
+    ],
+  },
+  {
+    id: 'academico',
+    title: 'Académico',
+    icon: GraduationCap,
+    items: [
+      {
+        title: 'Planes de estudio',
+        href: '/planes-estudio',
+        icon: GraduationCap,
+        permission: 'academico.ver',
+      },
+      {
+        title: 'Cursos del semestre',
+        href: '/cursos-semestre',
+        icon: CalendarRange,
+        permission: 'academico.ver',
+      },
+      {
+        title: 'Mis cursos',
+        href: '/mis-cursos',
+        icon: BookOpen,
+        permission: 'academico.ver',
+        scope: 'OWN',
+      },
+      {
+        title: 'Instrumentos por aprobar',
+        href: '/instrumentos-por-aprobar',
+        icon: ClipboardCheck,
+        permission: 'instrumento.aprobar',
+        scope: 'GLOBAL',
+      },
+      {
+        title: 'Mediciones por revisar',
+        href: '/mediciones-por-revisar',
+        icon: ListChecks,
+        permission: 'medicion.revisar',
+        scope: 'GLOBAL',
+      },
+      {
+        title: 'Resultados por AG',
+        href: '/resultados',
+        icon: BarChart3,
+        permission: 'resultado.ver',
+        scope: 'GLOBAL',
       },
     ],
   },

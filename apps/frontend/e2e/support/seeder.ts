@@ -75,6 +75,19 @@ export interface E2ESeeder {
   seedSurveySession(): Promise<SeedSurveySessionResult>;
   seedMinutesSession(options?: { withCommittee?: boolean }): Promise<SeedSurveySessionResult>;
   seedPublicSurvey(options?: { institutions?: boolean }): Promise<SeedPublicSurveyResult>;
+  seedInstrumentCourse(options: { teacherEmail: string }): Promise<{
+    readonly offeringId: string;
+    readonly courseName: string;
+    readonly semesterCode: string;
+  }>;
+  seedMeasurementCourse(options: { teacherEmail: string }): Promise<{
+    readonly offeringId: string;
+    readonly instrumentId: string;
+    readonly instrumentTitle: string;
+    readonly studentOneName: string;
+    readonly studentTwoName: string;
+    readonly achievedLevelId: string;
+  }>;
   close(): Promise<void>;
 }
 

@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import { createSessionEvidenceFreezeChecker } from './session-evidence-freeze-adapter.js';
+import { AppError, ConflictError } from './shared/errors/app-error.js';
 import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
@@ -48,12 +49,34 @@ import {
 } from './modules/stakeholders/index.js';
 import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adapter.js';
 import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
+import { createAlignmentMatrixPdfGenerator } from './alignment-matrix-pdf-adapter.js';
+import { createAnnex11PdfGenerator } from './annex-11-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
   type ExecutionPreconditionProvider,
 } from './modules/processes/index.js';
 import { createQualityCommitteeModule } from './modules/quality-committee/index.js';
+import {
+  createAcademicModule,
+  createCourseOfferingModule,
+  createEnrollmentModule,
+} from './modules/academic/index.js';
+import {
+  createCourseMeasurementModule,
+  createInstrumentModule,
+  createMeasurementModule,
+  PrismaCourseOfferingOwnershipResolver,
+  createPlanAssessmentModule,
+  type MeasurementParametersReader,
+  type MeasurementThresholdReader,
+  type PlanAssessmentDefaultsReader,
+} from './modules/measurement/index.js';
+import {
+  ResultsController,
+  createResultsModule,
+  createResultsRouter,
+} from './modules/results/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -114,6 +137,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     auditLogger: deps.auditLogger,
     logger: deps.logger,
     permissionCache: deps.permissionCache,
+    ownershipResolvers: [new PrismaCourseOfferingOwnershipResolver(deps.dbProvider)],
   });
 
   const emailSender =
@@ -445,6 +469,158 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       requirePermission: authorizationServices.requirePermission,
       permissionChecker: authorizationServices.authorizer,
       clock: deps.clock,
+    }),
+  );
+  const academicDependencies = {
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  };
+  app.use('/study-plans', createAcademicModule(academicDependencies));
+  const { courseOfferingsRouter, myCoursesRouter } =
+    createCourseOfferingModule(academicDependencies);
+  const { courseOfferingEnrollmentsRouter, enrollmentsRouter } =
+    createEnrollmentModule(academicDependencies);
+  app.use('/course-offerings', courseOfferingsRouter);
+  app.use('/course-offerings', courseOfferingEnrollmentsRouter);
+  app.use('/enrollments', enrollmentsRouter);
+  app.use('/my-courses', myCoursesRouter);
+  const alignmentMatrixPdfGenerator = createAlignmentMatrixPdfGenerator(generateAnnexPdfUseCase);
+  app.use(
+    '/alignment-matrices',
+    createMeasurementModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      pdfGenerator: alignmentMatrixPdfGenerator,
+    }),
+  );
+
+  const planAssessmentDefaultsReader: PlanAssessmentDefaultsReader = {
+    async resolve(semesterCode) {
+      try {
+        const [directWeight, indirectWeight, target] = await Promise.all([
+          parameterResolver.resolve('PESO_DIRECTA', semesterCode),
+          parameterResolver.resolve('PESO_INDIRECTA', semesterCode),
+          parameterResolver.resolve('META_AG', semesterCode),
+        ]);
+        return {
+          directWeight,
+          indirectWeight,
+          target,
+        };
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron resolver los parámetros del Plan Assessment.',
+        );
+      }
+    },
+  };
+
+  app.use(
+    '/plan-assessments',
+    createPlanAssessmentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+      defaultsReader: planAssessmentDefaultsReader,
+    }),
+  );
+
+  app.use(
+    '/instruments',
+    createInstrumentModule({
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      dbProvider: deps.dbProvider,
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+      permissionChecker: authorizationServices.authorizer,
+    }),
+  );
+
+  const measurementThresholdReader: MeasurementThresholdReader = {
+    async resolve(semesterCode) {
+      try {
+        return await parameterResolver.resolve('UMBRAL_LOGRADO', semesterCode);
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudo resolver el umbral de logro vigente.',
+        );
+      }
+    },
+  };
+
+  const measurementParametersReader: MeasurementParametersReader = {
+    async resolveAll(semesterCode) {
+      try {
+        return await parameterResolver.resolveAll(semesterCode);
+      } catch (error) {
+        if (error instanceof AppError && error.httpStatus !== 500) {
+          throw error;
+        }
+        throw new ConflictError(
+          error instanceof Error
+            ? error.message
+            : 'No se pudieron resolver los parámetros vigentes del semestre.',
+        );
+      }
+    },
+  };
+
+  const courseMeasurementModule = createCourseMeasurementModule({
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    dbProvider: deps.dbProvider,
+    authenticate: authServices.authenticate,
+    requirePermission: authorizationServices.requirePermission,
+    permissionChecker: authorizationServices.authorizer,
+    thresholdReader: measurementThresholdReader,
+    parametersReader: measurementParametersReader,
+    annex11PdfGenerator: createAnnex11PdfGenerator(generateAnnexPdfUseCase),
+  });
+
+  app.use('/course-offerings', courseMeasurementModule.courseOfferingMeasurements);
+  app.use('/measurements', courseMeasurementModule.measurementRecords);
+
+  const resultsModule = createResultsModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+    parametersReader: measurementParametersReader,
+  });
+  app.use(
+    '/results/graduate-attributes',
+    createResultsRouter({
+      controller: new ResultsController({
+        calculateAttributeResultsUseCase: resultsModule.calculateAttributeResults,
+        recalculateAttributeResultsUseCase: resultsModule.recalculateAttributeResults,
+        listAttributesBelowTargetUseCase: resultsModule.listAttributesBelowTarget,
+        getAttributeHistoryUseCase: resultsModule.getAttributeHistory,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
     }),
   );
 }

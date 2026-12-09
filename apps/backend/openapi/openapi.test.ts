@@ -4,7 +4,39 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   activateAccountRequestSchema,
+  alignmentMatrixViewSchema,
+  approvePlanAssessmentRequestSchema,
+  approvePlanAssessmentResponseSchema,
+  attributeResultsResponseSchema,
+  attributeHistoryResponseSchema,
+  attributesBelowTargetResponseSchema,
+  recalculateAttributeResultsRequestSchema,
+  getPlanAssessmentResponseSchema,
+  openPlanAssessmentRequestSchema,
+  openPlanAssessmentResponseSchema,
+  savePlanAssessmentItemsRequestSchema,
+  savePlanAssessmentItemsResponseSchema,
+  assignableTeacherListResponseSchema,
+  markAlignmentCellsRequestSchema,
+  markAlignmentCellsResponseSchema,
+  openAlignmentMatrixRequestSchema,
+  openAlignmentMatrixResponseSchema,
+  updateAlignmentMarkScaleRequestSchema,
+  updateAlignmentMarkScaleResponseSchema,
+  assignTeacherRequestSchema,
+  changeEnrollmentStatusRequestSchema,
+  courseOfferingListResponseSchema,
+  courseOfferingSchema,
+  enrollmentListResponseSchema,
+  enrollmentSchema,
+  importEnrollmentResponseSchema,
+  myCoursesResponseSchema,
+  openCourseOfferingRequestSchema,
+  registerEnrollmentRequestSchema,
   publicSurveySchema,
+  registerStudyPlanRequestSchema,
+  studyPlanListResponseSchema,
+  studyPlanSchema,
   submitInvitationResponseRequestSchema,
   listSessionEvidencesResponseSchema,
   addSessionEvidenceLinkBodySchema,
@@ -3649,6 +3681,502 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         submitResponseResultSchema.safeParse(
           postBySession.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('OpenAPI Specification for study plans (HU-049, T-049-11, RF-049, RNF-032)', () => {
+    it('documents POST /study-plans, GET /study-plans and POST /study-plans/{id}/current with valid schemas', () => {
+      const registerOp = spec.paths['/study-plans']?.post;
+      const listOp = spec.paths['/study-plans']?.get;
+      const markCurrentOp = spec.paths['/study-plans/{id}/current']?.post;
+
+      for (const op of [registerOp, listOp, markCurrentOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      expect(registerOp.responses['409']).toBeDefined();
+      expect(markCurrentOp.responses['404']).toBeDefined();
+
+      expect(
+        registerStudyPlanRequestSchema.safeParse(
+          registerOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        studyPlanSchema.safeParse(registerOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        studyPlanListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        studyPlanSchema.safeParse(
+          markCurrentOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(spec.components.schemas.StudyPlanStatus).toBeDefined();
+      expect(spec.components.schemas.RegisterStudyPlanRequest).toBeDefined();
+      expect(spec.components.schemas.StudyPlan).toBeDefined();
+      expect(spec.components.schemas.StudyPlanListResponse).toBeDefined();
+    });
+  });
+
+  describe('OpenAPI Specification for course offerings (HU-051, T-051-10, RF-051, RNF-032)', () => {
+    it('documents the five course offering and my-courses endpoints with valid schemas', () => {
+      const openOp = spec.paths['/course-offerings']?.post;
+      const listOp = spec.paths['/course-offerings']?.get;
+      const assignOp = spec.paths['/course-offerings/{id}/teacher']?.patch;
+      const teachersOp = spec.paths['/course-offerings/teachers']?.get;
+      const myCoursesOp = spec.paths['/my-courses']?.get;
+
+      for (const op of [openOp, listOp, assignOp, teachersOp, myCoursesOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      expect(openOp.responses['404']).toBeDefined();
+      expect(openOp.responses['409']).toBeDefined();
+      expect(openOp.responses['422']).toBeDefined();
+      expect(assignOp.responses['404']).toBeDefined();
+      expect(assignOp.responses['422']).toBeDefined();
+      expect(listOp.responses['404']).toBeDefined();
+
+      expect(
+        openCourseOfferingRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingSchema.safeParse(openOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        assignTeacherRequestSchema.safeParse(
+          assignOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingSchema.safeParse(
+          assignOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        courseOfferingListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        assignableTeacherListResponseSchema.safeParse(
+          teachersOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        myCoursesResponseSchema.safeParse(
+          myCoursesOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+
+      expect(spec.components.schemas.OpenCourseOfferingRequest).toBeDefined();
+      expect(spec.components.schemas.AssignTeacherRequest).toBeDefined();
+      expect(spec.components.schemas.AssignableTeacher).toBeDefined();
+      expect(spec.components.schemas.AssignableTeacherListResponse).toBeDefined();
+      expect(spec.components.schemas.CourseOffering).toBeDefined();
+      expect(spec.components.schemas.CourseOfferingListResponse).toBeDefined();
+    });
+  });
+
+  describe('OpenAPI Specification for enrollments (HU-052, T-052-11, RF-052, RNF-032)', () => {
+    it('documents the five enrollment endpoints with valid schemas and without personal data in responses', () => {
+      const templateOp = spec.paths['/course-offerings/enrollments/excel-template']?.get;
+      const listOp = spec.paths['/course-offerings/{id}/enrollments']?.get;
+      const registerOp = spec.paths['/course-offerings/{id}/enrollments']?.post;
+      const importOp = spec.paths['/course-offerings/{id}/enrollments/import']?.post;
+      const statusOp = spec.paths['/enrollments/{id}/status']?.patch;
+
+      for (const op of [templateOp, listOp, registerOp, importOp, statusOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Academic']);
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      for (const op of [listOp, registerOp, importOp, statusOp]) {
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      expect(registerOp.responses['409']).toBeDefined();
+      expect(importOp.responses['422']).toBeDefined();
+
+      expect(
+        enrollmentListResponseSchema.safeParse(
+          listOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerEnrollmentRequestSchema.safeParse(
+          registerOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        enrollmentSchema.safeParse(registerOp.responses['201'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+      expect(
+        importEnrollmentResponseSchema.safeParse(
+          importOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        importEnrollmentResponseSchema.safeParse(
+          importOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        changeEnrollmentStatusRequestSchema.safeParse(
+          statusOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        enrollmentSchema.safeParse(statusOp.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+
+      const responseSchemas = [
+        spec.components.schemas.EnrollmentStudentSummary,
+        spec.components.schemas.Enrollment,
+        spec.components.schemas.EnrollmentList,
+        spec.components.schemas.EnrollmentImportRow,
+        spec.components.schemas.ImportEnrollmentResponse,
+      ];
+      for (const schema of responseSchemas) {
+        expect(schema).toBeDefined();
+        expect(schema.properties?.dni).toBeUndefined();
+        expect(schema.properties?.email).toBeUndefined();
+      }
+
+      expect(spec.components.schemas.RegisterEnrollmentRequest).toBeDefined();
+      expect(spec.components.schemas.ChangeEnrollmentStatusRequest).toBeDefined();
+    });
+
+    it('documents HU-053 alignment matrix endpoints under Measurement', () => {
+      const getOp = spec.paths['/alignment-matrices/{studyPlanId}']?.get;
+      const openOp = spec.paths['/alignment-matrices']?.post;
+      const markOp = spec.paths['/alignment-matrices/{id}/marks']?.put;
+      const scaleOp = spec.paths['/alignment-matrices/{id}/mark-scale']?.patch;
+      const pdfOp = spec.paths['/alignment-matrices/{id}/pdf']?.get;
+
+      for (const op of [getOp, openOp, markOp, scaleOp, pdfOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Measurement']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+
+      expect(
+        alignmentMatrixViewSchema.safeParse(
+          getOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openAlignmentMatrixRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openAlignmentMatrixResponseSchema.safeParse(
+          openOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        markAlignmentCellsRequestSchema.safeParse(
+          markOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        markAlignmentCellsResponseSchema.safeParse(
+          markOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        updateAlignmentMarkScaleRequestSchema.safeParse(
+          scaleOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        updateAlignmentMarkScaleResponseSchema.safeParse(
+          scaleOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(pdfOp.responses['200'].content['application/pdf']).toBeDefined();
+    });
+
+    it('documents HU-054 plan assessment endpoints under Measurement', () => {
+      const getOp = spec.paths['/plan-assessments']?.get;
+      const openOp = spec.paths['/plan-assessments']?.post;
+      const saveOp = spec.paths['/plan-assessments/{id}/items']?.put;
+      const approveOp = spec.paths['/plan-assessments/{id}/approve']?.post;
+
+      for (const op of [getOp, openOp, saveOp, approveOp]) {
+        expect(op).toBeDefined();
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.tags).toEqual(['Measurement']);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+
+      expect(
+        getPlanAssessmentResponseSchema.safeParse(
+          getOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openPlanAssessmentRequestSchema.safeParse(
+          openOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        openPlanAssessmentResponseSchema.safeParse(
+          openOp.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        savePlanAssessmentItemsRequestSchema.safeParse(
+          saveOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        savePlanAssessmentItemsResponseSchema.safeParse(
+          saveOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        approvePlanAssessmentRequestSchema.safeParse(
+          approveOp.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        approvePlanAssessmentResponseSchema.safeParse(
+          approveOp.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Instrumentos (HU-055, T-055-16)', () => {
+    it('documents the five instrument operations with their error responses', () => {
+      const listOp = spec.paths['/instruments']?.get;
+      const createOp = spec.paths['/instruments']?.post;
+      const getOp = spec.paths['/instruments/{id}']?.get;
+      const saveOp = spec.paths['/instruments/{id}/criteria']?.put;
+      const copyOp = spec.paths['/instruments/{id}/copy']?.post;
+
+      expect(listOp).toBeDefined();
+      expect(createOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(saveOp).toBeDefined();
+      expect(copyOp).toBeDefined();
+
+      for (const op of [listOp, createOp, getOp, saveOp, copyOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      for (const op of [createOp, saveOp, copyOp]) {
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
+
+    it('documents indicator mapping operations with one-to-one and grouped examples (HU-056, T-056-09)', () => {
+      const getIndicatorsOp = spec.paths['/instruments/{id}/indicators']?.get;
+      const putIndicatorsOp = spec.paths['/instruments/{id}/indicators']?.put;
+
+      expect(getIndicatorsOp).toBeDefined();
+      expect(putIndicatorsOp).toBeDefined();
+
+      for (const op of [getIndicatorsOp, putIndicatorsOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+      }
+
+      expect(putIndicatorsOp.responses['409']).toBeDefined();
+      const examples = putIndicatorsOp.requestBody?.content?.['application/json']?.examples;
+      expect(examples?.oneToOne).toBeDefined();
+      expect(examples?.grouped).toBeDefined();
+    });
+
+    it('documents instrument approval and pending inbox operations (HU-057, T-057-09)', () => {
+      const pendingOp = spec.paths['/instruments/pending-approval']?.get;
+      const submitOp = spec.paths['/instruments/{id}/submit']?.post;
+      const observeOp = spec.paths['/instruments/{id}/observe']?.post;
+      const approveOp = spec.paths['/instruments/{id}/approve']?.post;
+
+      expect(pendingOp).toBeDefined();
+      expect(submitOp).toBeDefined();
+      expect(observeOp).toBeDefined();
+      expect(approveOp).toBeDefined();
+
+      for (const op of [pendingOp, submitOp, observeOp, approveOp]) {
+        expect(op.tags).toContain('Instrumentos');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+      }
+
+      for (const op of [submitOp, observeOp, approveOp]) {
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
+
+    it('documents student measurement registration operations (HU-058, T-058-16)', () => {
+      const startOp = spec.paths['/course-offerings/{id}/measurements']?.post;
+      const getOp =
+        spec.paths['/course-offerings/{id}/instruments/{instrumentId}/measurement']?.get;
+      const putScoresOp = spec.paths['/measurements/{id}/records/{studentId}']?.put;
+      const notEvalOp = spec.paths['/measurements/{id}/records/{studentId}/not-evaluated']?.post;
+
+      expect(startOp).toBeDefined();
+      expect(getOp).toBeDefined();
+      expect(putScoresOp).toBeDefined();
+      expect(notEvalOp).toBeDefined();
+
+      expect(startOp.responses['201']).toBeDefined();
+      for (const op of [startOp, getOp, putScoresOp, notEvalOp]) {
+        expect(op.tags).toContain('Medición');
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        expect(op.responses['200']).toBeDefined();
+        expect(op.responses['400']).toBeDefined();
+        expect(op.responses['401']).toBeDefined();
+        expect(op.responses['403']).toBeDefined();
+        expect(op.responses['404']).toBeDefined();
+        expect(op.responses['409']).toBeDefined();
+      }
+    });
+  });
+
+  describe('Anexo 11 de la medición (HU-060, T-060-08)', () => {
+    it('documents the processing and its pdf export under Medición', () => {
+      const jsonOp = spec.paths['/measurements/{id}/annex-11']?.get;
+      const pdfOp = spec.paths['/measurements/{id}/annex-11/pdf']?.get;
+
+      expect(jsonOp).toBeDefined();
+      expect(pdfOp).toBeDefined();
+      for (const op of [jsonOp, pdfOp]) {
+        expect(op.tags).toEqual(['Medición']);
+        expect(op.security).toEqual([{ bearerAuth: [] }]);
+        for (const status of ['200', '400', '401', '403', '404', '409']) {
+          expect(op.responses[status]).toBeDefined();
+        }
+      }
+      expect(jsonOp.responses['200'].content['application/json']).toBeDefined();
+      expect(pdfOp.responses['200'].content['application/pdf']).toBeDefined();
+    });
+
+    it('describes the nullable fields of the processing response', () => {
+      const schema =
+        spec.paths['/measurements/{id}/annex-11'].get.responses['200'].content['application/json']
+          .schema;
+
+      expect(schema.additionalProperties).toBe(false);
+      expect(schema.properties.indirect.type).toEqual(['object', 'null']);
+      expect(schema.properties.indicators.items.properties.percentage.type).toEqual([
+        'number',
+        'null',
+      ]);
+      expect(schema.properties.general.properties.teacherName.type).toEqual(['string', 'null']);
+    });
+  });
+
+  describe('Histórico de resultados por AG (HU-063, T-063-04)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/results/graduate-attributes/{attributeId}/history']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      expect(op?.parameters[0]).toMatchObject({ name: 'attributeId', in: 'path', required: true });
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        attributeHistoryResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('AG bajo la meta (HU-062, T-062-05)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/results/graduate-attributes/below-target']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        attributesBelowTargetResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Resultados por AG (HU-061, T-061-11)', () => {
+    it('documents both operations with examples valid against the shared schemas', () => {
+      const getOp = spec.paths['/results/graduate-attributes']?.get;
+      const recalculateOp = spec.paths['/results/graduate-attributes/recalculate']?.post;
+
+      expect(getOp?.security).toEqual([{ bearerAuth: [] }]);
+      expect(recalculateOp?.security).toEqual([{ bearerAuth: [] }]);
+      for (const op of [getOp, recalculateOp]) {
+        for (const status of ['200', '400', '401', '403', '404', '409']) {
+          expect(op?.responses[status], status).toBeDefined();
+        }
+      }
+      expect(
+        attributeResultsResponseSchema.safeParse(
+          getOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        attributeResultsResponseSchema.safeParse(
+          recalculateOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        recalculateAttributeResultsRequestSchema.safeParse(
+          recalculateOp?.requestBody.content['application/json'].example,
         ).success,
       ).toBe(true);
     });
