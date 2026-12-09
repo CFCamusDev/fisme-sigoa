@@ -10,6 +10,7 @@ import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import {
   createMeasurementScenarioFixture,
+  createSentMeasurementWithIndicatorFixture,
   seedAllMeasurementParameters,
 } from '../../../../test/factories/course-measurements.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
@@ -199,5 +200,81 @@ describe('POST /measurements/:id/review (PostgreSQL real, HU-059, T-059-18)', ()
       where: { id: scenario.measurement.id },
     });
     expect(row.status).toBe('SENT');
+  }, 5_000);
+
+  it('creates the indicator results when the measurement is reviewed', async () => {
+    const teacher = await createActor('TEACHER');
+    const president = await createActor('COMMITTEE_PRESIDENT');
+    const fixture = await createSentMeasurementWithIndicatorFixture(prisma, {
+      teacherId: teacher.user.id,
+      evaluated: 20,
+      achieved: 15,
+      notEvaluated: 2,
+    });
+
+    const response = await request(app)
+      .post(`/measurements/${fixture.measurementId}/review`)
+      .set('Authorization', president.authHeader)
+      .send({});
+    expect(response.status).toBe(200);
+
+    const results = await prisma.indicatorResult.findMany({
+      where: { measurementId: fixture.measurementId },
+    });
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({
+      indicatorId: fixture.indicatorId,
+      achievedCount: 15,
+      notAchievedCount: 5,
+      evaluatedCount: 20,
+      target: 70,
+    });
+    expect(Number(results[0]?.threshold)).toBe(14);
+    expect(Number(results[0]?.percentage)).toBe(75);
+    const audits = await prisma.auditLog.findMany({
+      where: { entityId: fixture.measurementId },
+      select: { action: true, entity: true },
+    });
+    expect(audits).toEqual(
+      expect.arrayContaining([
+        { action: 'STATE_CHANGE', entity: 'CourseMeasurement' },
+        { action: 'CREATE', entity: 'IndicatorResult' },
+      ]),
+    );
+
+    const annex = await request(app)
+      .get(`/measurements/${fixture.measurementId}/annex-11`)
+      .set('Authorization', teacher.authHeader);
+    expect(annex.status).toBe(200);
+    expect(annex.body.indicators[0]).toMatchObject({
+      achievedCount: 15,
+      notAchievedCount: 5,
+      evaluatedCount: 20,
+      percentage: 75,
+    });
+    expect(
+      await prisma.indicatorResult.count({ where: { measurementId: fixture.measurementId } }),
+    ).toBe(1);
+    expect(
+      await prisma.auditLog.count({
+        where: { entity: 'IndicatorResult', entityId: fixture.measurementId },
+      }),
+    ).toBe(1);
+  }, 5_000);
+
+  it('reviews an instrument without indicators and creates no results', async () => {
+    const teacher = await createActor('TEACHER');
+    const president = await createActor('COMMITTEE_PRESIDENT');
+    const scenario = await createSentScenario(teacher.user.id);
+
+    const response = await request(app)
+      .post(`/measurements/${scenario.measurement.id}/review`)
+      .set('Authorization', president.authHeader)
+      .send({});
+
+    expect(response.status).toBe(200);
+    expect(
+      await prisma.indicatorResult.count({ where: { measurementId: scenario.measurement.id } }),
+    ).toBe(0);
   }, 5_000);
 });

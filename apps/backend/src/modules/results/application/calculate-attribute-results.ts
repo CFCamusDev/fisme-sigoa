@@ -50,7 +50,7 @@ export class CalculateAttributeResultsUseCase {
         return buildAttributeResultsDto(semester, stored);
       }
 
-      const items = await this.deps.calculator.calculate(semester);
+      const { items } = await this.deps.calculator.calculate(semester);
       if (items.length === 0) {
         return buildAttributeResultsDto(semester, []);
       }

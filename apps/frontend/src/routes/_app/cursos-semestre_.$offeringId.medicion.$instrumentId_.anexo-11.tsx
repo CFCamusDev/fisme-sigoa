@@ -3,7 +3,7 @@ import { Annex11View } from '@/features/measurement';
 import { guardPermission } from '@/lib/permission-guard';
 
 export const Route = createFileRoute(
-  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId/anexo-11',
+  '/_app/cursos-semestre_/$offeringId/medicion/$instrumentId_/anexo-11',
 )({
   beforeLoad: () => guardPermission('medicion.ver', 'OWN'),
   component: Annex11RouteComponent,

@@ -60,9 +60,9 @@ export class RecalculateAttributeResultsUseCase {
         throw new ResultsVersionConflictError(command.baseVersion, currentVersion);
       }
 
-      const items = await this.deps.calculator.calculate(semester);
+      const { items, pendingMeasurements } = await this.deps.calculator.calculate(semester);
       if (items.length === 0) {
-        throw new NoResultsDataError(semester.code);
+        throw new NoResultsDataError(semester.code, pendingMeasurements);
       }
 
       const inserted = await this.deps.repository.insertVersion({

@@ -1,4 +1,5 @@
 import { PARAMETER_DEFINITIONS, PARAMETER_KEYS } from '@sigoa/shared';
+import { Prisma } from '../../shared/prisma/generated/client.js';
 import type {
   CourseMeasurement,
   CourseMeasurementStatus,
@@ -388,4 +389,20 @@ export async function createReviewedMeasurementFixture(
     indicatorCode: indicator.code,
     studentIds,
   };
+}
+
+/**
+ * Igual que `createReviewedMeasurementFixture`, pero la medición queda Enviada y sin snapshot de
+ * parámetros, lista para revisarse; el instrumento tiene su indicador `ID01` (HU-063, COR-4).
+ */
+export async function createSentMeasurementWithIndicatorFixture(
+  prisma: PrismaClient,
+  options: ReviewedMeasurementOptions,
+): Promise<ReviewedMeasurementFixture> {
+  const fixture = await createReviewedMeasurementFixture(prisma, options);
+  await prisma.courseMeasurement.update({
+    where: { id: fixture.measurementId },
+    data: { status: 'SENT', reviewedAt: null, parametersUsed: Prisma.DbNull },
+  });
+  return fixture;
 }

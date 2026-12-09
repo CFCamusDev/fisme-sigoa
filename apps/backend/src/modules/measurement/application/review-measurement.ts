@@ -10,6 +10,7 @@ import type { CourseMeasurementRepository } from '../domain/ports/course-measure
 import type { InstrumentCourseReader } from '../domain/ports/instrument-course-reader.js';
 import type { MeasurementParametersReader } from '../domain/ports/measurement-parameters-reader.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
+import type { Annex11ResultsGenerator } from './annex-11-results-generator.js';
 import { buildMeasurementTransitionDto } from './measurement-transition-dto.js';
 import type {
   ReviewMeasurementCommand,
@@ -21,6 +22,7 @@ export interface ReviewMeasurementDependencies {
   readonly courseMeasurementRepository: CourseMeasurementRepository;
   readonly courseReader: InstrumentCourseReader;
   readonly parametersReader: MeasurementParametersReader;
+  readonly annexGenerator: Pick<Annex11ResultsGenerator, 'generateForReviewed'>;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
   readonly clock?: () => Date;
@@ -28,7 +30,9 @@ export interface ReviewMeasurementDependencies {
 
 /**
  * Marca la medición enviada como Revisada y guarda el snapshot de los parámetros vigentes del
- * semestre; un cambio posterior de parámetros no la altera (RF-059, CA3, RS-054, RS-020).
+ * semestre; un cambio posterior de parámetros no la altera (RF-059, CA3, RS-054, RS-020). En la
+ * misma transacción genera los resultados del Anexo 11 con ese snapshot (RN-077, RN-078): si falla,
+ * la revisión completa se revierte y la medición sigue Enviada.
  */
 export class ReviewMeasurementUseCase {
   constructor(private readonly deps: ReviewMeasurementDependencies) {}
@@ -68,6 +72,13 @@ export class ReviewMeasurementUseCase {
         actorId: command.actorId,
         parametersUsed,
         reviewedAt: (this.deps.clock ?? (() => new Date()))(),
+      });
+
+      // Falla rápida: sin resultados del Anexo 11 no hay revisión (se revierte toda la transacción).
+      await this.deps.annexGenerator.generateForReviewed({
+        measurement: updated,
+        actorId: command.actorId,
+        ip: command.ip ?? undefined,
       });
 
       await this.deps.auditLogger.log({

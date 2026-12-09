@@ -55,7 +55,11 @@ function getResultsErrorMessage(error: unknown): string {
 
 function getRecalculateErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) {
-    return 'Los resultados cambiaron o no se pueden recalcular; revísalos y recalcula de nuevo.';
+    // El servidor explica la causa en español (versión desactualizada, cerrado, sin Anexo 11…).
+    return (
+      error.message.trim() ||
+      'Los resultados cambiaron o no se pueden recalcular; revísalos y recalcula de nuevo.'
+    );
   }
   return 'No se pudo recalcular. Inténtalo nuevamente.';
 }

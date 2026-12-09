@@ -200,6 +200,56 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     expect(posts).toBe(1);
   });
 
+  it('shows the server message when the recalculation has nothing to calculate', async () => {
+    const user = userEvent.setup();
+    useHandlers(buildResultsResponse(), RECALCULATE);
+    server.use(
+      http.post('*/results/graduate-attributes/recalculate', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'CONFLICT',
+              message:
+                'El semestre «2026-I» tiene 2 mediciones revisadas sin Anexo 11 generado. Abre el Anexo 11 de cada una para generarlo y vuelve a recalcular.',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderWithProviders(<AttributeResultsPage />, { permissions: RECALCULATE });
+    const button = await screen.findByRole('button', { name: /Recalcular resultados/ });
+
+    await user.click(button);
+
+    expect(
+      await screen.findByText(/2 mediciones revisadas sin Anexo 11 generado/),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it('keeps the generic message for other failures', async () => {
+    const user = userEvent.setup();
+    useHandlers(buildResultsResponse(), RECALCULATE);
+    server.use(
+      http.post('*/results/graduate-attributes/recalculate', () =>
+        HttpResponse.json(
+          { error: { code: 'INTERNAL_ERROR', message: 'Error interno.' } },
+          { status: 500 },
+        ),
+      ),
+    );
+    renderWithProviders(<AttributeResultsPage />, { permissions: RECALCULATE });
+    const button = await screen.findByRole('button', { name: /Recalcular resultados/ });
+
+    await user.click(button);
+
+    expect(
+      await screen.findByText('No se pudo recalcular. Inténtalo nuevamente.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
   it('sends a single recalculation when the button is clicked twice while it is in flight', async () => {
     const user = userEvent.setup();
     let release!: () => void;

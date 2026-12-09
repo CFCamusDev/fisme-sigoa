@@ -32,10 +32,16 @@ function requireParameter(
  * (RS-060, RS-061, RN-086). Lo comparten el primer cálculo y el recálculo (DRY). Un AG sin
  * ninguna medición no genera resultado.
  */
+export interface AttributeResultsCalculation {
+  readonly items: readonly NewAttributeResult[];
+  /** Máximo por AG de las mediciones Revisadas aún sin Anexo 11 generado. */
+  readonly pendingMeasurements: number;
+}
+
 export class AttributeResultsCalculator {
   constructor(private readonly deps: AttributeResultsCalculatorDependencies) {}
 
-  async calculate(semester: ResultsSemester): Promise<readonly NewAttributeResult[]> {
+  async calculate(semester: ResultsSemester): Promise<AttributeResultsCalculation> {
     const [direct, indirect, goals, parameters] = await Promise.all([
       this.deps.directReader.listBySemester(semester.id),
       this.deps.indirectReader.listBySemester({ semesterId: semester.id, year: semester.year }),
@@ -110,6 +116,7 @@ export class AttributeResultsCalculator {
         parametersSnapshot: snapshot,
       });
     }
-    return items;
+    const pendingMeasurements = Math.max(0, ...direct.map((source) => source.pendingMeasurements));
+    return { items, pendingMeasurements };
   }
 }

@@ -252,7 +252,7 @@
       "_app/cursos-semestre_.$offeringId.matricula": "Ruta de estudiantes y matrícula cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-052 no pide E2E.",
       "_app/mis-cursos": "Ruta de mis cursos del docente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-051 no pide E2E.",
       "_app/instrumentos-por-aprobar": "Ruta de instrumentos por aprobar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-057 no pide E2E.",
-      "_app/cursos-semestre_.$offeringId.medicion.$instrumentId.anexo-11": "Ruta del Anexo 11 cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-060 no pide E2E.",
+      "_app/cursos-semestre_.$offeringId.medicion.$instrumentId_.anexo-11": "Ruta del Anexo 11 cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-060 no pide E2E.",
       "_app/mediciones-por-revisar": "Ruta de mediciones por revisar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-059 no pide E2E."
     },
     "modules": {
