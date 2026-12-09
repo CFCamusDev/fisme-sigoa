@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mock, type MockProxy } from 'vitest-mock-extended';
 import { InMemoryAuditLogger } from '../../../shared/audit/in-memory-audit-logger.js';
 import { ForbiddenError } from '../../../shared/errors/app-error.js';
@@ -27,6 +27,7 @@ import type { InstrumentRepository } from '../domain/ports/instrument-repository
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
 import type { MeasurementRosterReader } from '../domain/ports/measurement-roster-reader.js';
 import type { StudentRecordRepository } from '../domain/ports/student-record-repository.js';
+import { Annex11ResultsGenerator } from './annex-11-results-generator.js';
 import { GenerateAnnex11UseCase } from './generate-annex-11.js';
 
 const NOW = new Date('2026-12-08T10:00:00Z');
@@ -243,6 +244,10 @@ describe('GenerateAnnex11UseCase (HU-060, T-060-13)', () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('returns the indicator rows with the goal', async () => {
     const result = await useCase.execute({ measurementId: 'meas-1', actorId: 'teacher-1' });
 
@@ -387,5 +392,23 @@ describe('GenerateAnnex11UseCase (HU-060, T-060-13)', () => {
     await expect(
       useCase.execute({ measurementId: 'missing', actorId: 'teacher-1' }),
     ).rejects.toThrow(CourseMeasurementNotFoundError);
+  });
+
+  it('delegates the calculation to the shared generator', async () => {
+    const spy = vi.spyOn(Annex11ResultsGenerator.prototype, 'generateForReviewed');
+
+    const result = await useCase.execute({
+      measurementId: 'meas-1',
+      actorId: 'teacher-1',
+      ip: '203.0.113.9',
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({
+      measurement: expect.objectContaining({ id: 'meas-1', status: 'REVIEWED' }),
+      actorId: 'teacher-1',
+      ip: '203.0.113.9',
+    });
+    expect(result.measurement.id).toBe('meas-1');
   });
 });

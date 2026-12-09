@@ -7,11 +7,13 @@ import type { CourseMeasurement } from '../domain/entities/course-measurement.js
 import {
   CourseMeasurementNotFoundError,
   MeasurementInvalidTransitionError,
+  MeasurementSnapshotMissingError,
 } from '../domain/errors/measurement-errors.js';
 import type { CourseMeasurementRepository } from '../domain/ports/course-measurement-repository.js';
 import type { InstrumentCourseReader } from '../domain/ports/instrument-course-reader.js';
 import type { MeasurementParametersReader } from '../domain/ports/measurement-parameters-reader.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
+import type { Annex11ResultsGenerator } from './annex-11-results-generator.js';
 import { ReviewMeasurementUseCase } from './review-measurement.js';
 
 describe('ReviewMeasurementUseCase (HU-059, T-059-15)', () => {
@@ -19,6 +21,7 @@ describe('ReviewMeasurementUseCase (HU-059, T-059-15)', () => {
   let courseMeasurementRepository: MockProxy<CourseMeasurementRepository>;
   let courseReader: MockProxy<InstrumentCourseReader>;
   let parametersReader: MockProxy<MeasurementParametersReader>;
+  let annexGenerator: MockProxy<Pick<Annex11ResultsGenerator, 'generateForReviewed'>>;
   let unitOfWork: MockProxy<UnitOfWork>;
   let auditLogger: InMemoryAuditLogger;
   let useCase: ReviewMeasurementUseCase;
@@ -48,6 +51,7 @@ describe('ReviewMeasurementUseCase (HU-059, T-059-15)', () => {
     courseMeasurementRepository = mock<CourseMeasurementRepository>();
     courseReader = mock<InstrumentCourseReader>();
     parametersReader = mock<MeasurementParametersReader>();
+    annexGenerator = mock<Pick<Annex11ResultsGenerator, 'generateForReviewed'>>();
     unitOfWork = mock<UnitOfWork>();
     auditLogger = new InMemoryAuditLogger();
 
@@ -77,6 +81,7 @@ describe('ReviewMeasurementUseCase (HU-059, T-059-15)', () => {
       courseMeasurementRepository,
       courseReader,
       parametersReader,
+      annexGenerator,
       unitOfWork,
       auditLogger,
       clock: () => NOW,
@@ -157,5 +162,73 @@ describe('ReviewMeasurementUseCase (HU-059, T-059-15)', () => {
     expect(courseMeasurementRepository.findByIdForUpdate).not.toHaveBeenCalled();
     expect(courseMeasurementRepository.transition).not.toHaveBeenCalled();
     expect(auditLogger.events).toHaveLength(0);
+  });
+
+  it('generates the annex results after the transition inside the unit of work', async () => {
+    const order: string[] = [];
+    let insideUnitOfWork = false;
+    unitOfWork.run.mockImplementation(async (work) => {
+      insideUnitOfWork = true;
+      try {
+        return await work();
+      } finally {
+        insideUnitOfWork = false;
+      }
+    });
+    courseMeasurementRepository.transition.mockImplementation(async (input) => {
+      order.push('transition');
+      return makeMeasurement({
+        status: input.to,
+        parametersUsed: input.parametersUsed ?? null,
+        reviewedAt: input.reviewedAt ?? null,
+      });
+    });
+    annexGenerator.generateForReviewed.mockImplementation(async () => {
+      order.push(insideUnitOfWork ? 'generate-in-transaction' : 'generate-outside');
+      return {} as Awaited<ReturnType<Annex11ResultsGenerator['generateForReviewed']>>;
+    });
+
+    await useCase.execute({ measurementId: 'meas-1', actorId: 'president-1', ip: '203.0.113.9' });
+
+    expect(order).toEqual(['transition', 'generate-in-transaction']);
+    expect(annexGenerator.generateForReviewed).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the stored snapshot to the generator', async () => {
+    await useCase.execute({ measurementId: 'meas-1', actorId: 'president-1', ip: '203.0.113.9' });
+
+    expect(annexGenerator.generateForReviewed).toHaveBeenCalledWith({
+      measurement: expect.objectContaining({
+        id: 'meas-1',
+        status: 'REVIEWED',
+        parametersUsed: { META_AG: 70, UMBRAL_LOGRADO: 14 },
+      }),
+      actorId: 'president-1',
+      ip: '203.0.113.9',
+    });
+  });
+
+  it('reverts the review when the generation fails', async () => {
+    annexGenerator.generateForReviewed.mockRejectedValue(
+      new MeasurementSnapshotMissingError('meas-1', 'UMBRAL_LOGRADO'),
+    );
+
+    await expect(
+      useCase.execute({ measurementId: 'meas-1', actorId: 'president-1' }),
+    ).rejects.toThrow(MeasurementSnapshotMissingError);
+
+    expect(auditLogger.events).toHaveLength(0);
+  });
+
+  it('does not generate anything when the measurement was not sent', async () => {
+    courseMeasurementRepository.findByIdForUpdate.mockResolvedValue(
+      makeMeasurement({ status: 'IN_PROGRESS' }),
+    );
+
+    await expect(
+      useCase.execute({ measurementId: 'meas-1', actorId: 'president-1' }),
+    ).rejects.toThrow(MeasurementInvalidTransitionError);
+
+    expect(annexGenerator.generateForReviewed).not.toHaveBeenCalled();
   });
 });

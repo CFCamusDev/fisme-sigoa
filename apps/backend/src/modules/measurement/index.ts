@@ -66,6 +66,7 @@ import { PrismaInstrumentRepository } from './infrastructure/prisma/prisma-instr
 import { PrismaMeasurementRosterReader } from './infrastructure/prisma/prisma-measurement-roster-reader.js';
 import { PrismaStudentRecordRepository } from './infrastructure/prisma/prisma-student-record-repository.js';
 import { ExportAnnex11PdfUseCase } from './application/export-annex-11-pdf.js';
+import { Annex11ResultsGenerator } from './application/annex-11-results-generator.js';
 import { GenerateAnnex11UseCase } from './application/generate-annex-11.js';
 import { PrismaAnnex11SourceReader } from './infrastructure/prisma/prisma-annex-11-source-reader.js';
 import { PrismaIndicatorResultRepository } from './infrastructure/prisma/prisma-indicator-result-repository.js';
@@ -491,11 +492,27 @@ export function createCourseMeasurementModule(
     auditLogger: deps.auditLogger,
   });
 
+  const annex11ResultsGenerator = new Annex11ResultsGenerator({
+    courseReader,
+    instrumentRepository,
+    studentRecordRepository,
+    criterionScoreRepository,
+    criterionRepository,
+    levelRepository,
+    indicatorRepository,
+    indicatorCriterionRepository,
+    indicatorResultRepository: new PrismaIndicatorResultRepository(deps.dbProvider),
+    rosterReader,
+    sourceReader: new PrismaAnnex11SourceReader(deps.dbProvider),
+    auditLogger: deps.auditLogger,
+  });
+
   const reviewMeasurementUseCase = new ReviewMeasurementUseCase({
     permissionChecker: deps.permissionChecker,
     courseMeasurementRepository,
     courseReader,
     parametersReader: deps.parametersReader,
+    annexGenerator: annex11ResultsGenerator,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
   });
