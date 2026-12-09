@@ -260,6 +260,7 @@
     "modules": {
       "academic": "Módulo academic cubierto por pruebas Supertest de sus endpoints, repositorio y concurrencia; el backlog de HU-049, HU-050, HU-051 y HU-052 no pide E2E.",
       "results": "Módulo results (HU-061) cubierto por pruebas unitarias, Supertest de sus endpoints, de repositorio y de concurrencia con PostgreSQL; el backlog de HU-061 no pide E2E.",
+      "improvement": "Módulo improvement (HU-064) cubierto por pruebas unitarias, Supertest de sus endpoints, de repositorio y de concurrencia con PostgreSQL; el backlog de HU-064 no pide E2E.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción."
     }
   }
