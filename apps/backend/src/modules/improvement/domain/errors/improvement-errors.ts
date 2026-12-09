@@ -18,19 +18,23 @@ export class ImprovementSourceNotFoundError extends NotFoundError {
 
 export class ImprovementAttributeNotFoundError extends NotFoundError {
   constructor() {
-    super('Alguno de los Atributos del Graduado indicados no existe o no está vigente.');
+    super(
+      'Alguno de los Atributos del Graduado indicados no existe o no pertenece al programa de la acción.',
+    );
   }
 }
 
 export class ImprovementObjectiveNotFoundError extends NotFoundError {
   constructor() {
-    super('Alguno de los Objetivos Educacionales indicados no existe o no está vigente.');
+    super(
+      'Alguno de los Objetivos Educacionales indicados no existe o no pertenece al programa de la acción.',
+    );
   }
 }
 
 export class ImprovementResponsibleNotFoundError extends NotFoundError {
   constructor() {
-    super('El responsable indicado no es un miembro activo del Comité de Calidad.');
+    super('El responsable indicado no es miembro del Comité de Calidad vigente del programa.');
   }
 }
 
