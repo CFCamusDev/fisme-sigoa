@@ -50,6 +50,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/',
         icon: LayoutDashboard,
       },
+      {
+        title: 'Dashboard',
+        href: '/dashboard',
+        icon: BarChart3,
+        permission: 'reporte.ver',
+        scope: 'OWN',
+      },
     ],
   },
   {

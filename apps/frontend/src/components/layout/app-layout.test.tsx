@@ -686,3 +686,33 @@ describe('AppLayout results menu item (HU-061, T-061-21)', () => {
     expect(screen.queryByRole('link', { name: /Resultados por AG/i })).not.toBeInTheDocument();
   });
 });
+
+describe('AppLayout dashboard menu item (HU-069, T-069-09)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it.each(['GLOBAL', 'OWN'] as const)('shows Dashboard with reporte.ver %s', async (scope) => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'reporte.ver', scope }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Dashboard' });
+    expect(link).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('hides Dashboard without reporte.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
+  });
+});
