@@ -86,6 +86,7 @@ describe('GET /dashboard (PostgreSQL real, HU-069, T-069-11)', () => {
         responsible: 'Comité de Calidad',
         endDate,
         status,
+        actualEndDate: status === 'COMPLETED' ? dayOffset(-1) : null,
         createdBy: 'seed',
       },
     });
@@ -94,7 +95,10 @@ describe('GET /dashboard (PostgreSQL real, HU-069, T-069-11)', () => {
   it('returns executions by status and overdue and upcoming activities', async () => {
     const president = await createActor(['COMMITTEE_PRESIDENT']);
     const live = await createSessionFixture(prisma, { executionStatus: 'IN_PROGRESS' });
-    const closed = await createSessionFixture(prisma, { executionStatus: 'CLOSED' });
+    const closed = await createSessionFixture(prisma, {
+      executionStatus: 'CLOSED',
+      startTime: '11:00',
+    });
     await addActivity(live.processExecutionId, 1, dayOffset(-5));
     await addActivity(live.processExecutionId, 2, dayOffset(3), 'IN_PROGRESS');
     await addActivity(live.processExecutionId, 3, dayOffset(60));
