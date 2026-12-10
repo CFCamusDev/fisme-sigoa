@@ -4,6 +4,7 @@ export {
   useImprovementAction,
   useRegisterActionFollowUp,
 } from './use-improvement-action-detail';
+export { useEvaluateActionImpact, useRegisterActionReport } from './use-improvement-action-closure';
 export { useImprovementActions } from './use-improvement-actions';
 export { useRegisterImprovementAction } from './use-register-improvement-action';
 export {
