@@ -1877,6 +1877,8 @@ enum ImprovementActionStatus {
   IDENTIFIED
   APPROVED
   IN_PROGRESS
+  IMPLEMENTED
+  EVALUATED
 }
 
 enum ImprovementPlanStatus {
@@ -1957,6 +1959,8 @@ model ImprovementAction {
   attributes        ImprovementActionAttribute[]
   objectives        ImprovementActionObjective[]
   followUps         ActionFollowUp[]
+  report            ActionReport?
+  impactEvaluation  ActionImpactEvaluation?
 
   @@unique([programId, year, sequence])
   @@unique([programId, code])
@@ -1997,6 +2001,47 @@ model ActionFollowUpEvidence {
 
   @@index([followUpId])
   @@map("action_follow_up_evidences")
+}
+
+/// Informe de la acción implementada (RF-067, RN-092). Un solo informe por acción; inmutable (RN-007).
+model ActionReport {
+  id        String   @id @default(cuid())
+  actionId  String   @unique
+  summary   String   @db.Text
+  results   String   @db.Text
+  createdBy String
+  createdAt DateTime @default(now())
+
+  action    ImprovementAction      @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  evidences ActionReportEvidence[]
+
+  @@map("action_reports")
+}
+
+/// Evidencia del informe: enlace HTTPS con su descripción (HU-067, D2).
+model ActionReportEvidence {
+  id          String @id @default(cuid())
+  reportId    String
+  url         String
+  description String
+
+  report ActionReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@index([reportId])
+  @@map("action_report_evidences")
+}
+
+/// Evaluación del impacto por el Comité (RF-067). Una por acción; inmutable (RN-007).
+model ActionImpactEvaluation {
+  id         String   @id @default(cuid())
+  actionId   String   @unique
+  assessment String   @db.Text
+  createdBy  String
+  createdAt  DateTime @default(now())
+
+  action ImprovementAction @relation(fields: [actionId], references: [id], onDelete: Restrict)
+
+  @@map("action_impact_evaluations")
 }
 
 /// AG relacionados con la acción (RN-090: uno o más).
