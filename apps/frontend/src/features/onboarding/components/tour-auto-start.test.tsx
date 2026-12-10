@@ -7,7 +7,9 @@ import { renderWithProviders } from '@/test/render';
 import { markTourSeen } from '../lib/tour-storage';
 import { TourAutoStart } from './tour-auto-start';
 
-const { startTourMock } = vi.hoisted(() => ({ startTourMock: vi.fn(() => true) }));
+const { startTourMock } = vi.hoisted(() => ({
+  startTourMock: vi.fn((_steps: readonly { id: string }[]) => true),
+}));
 
 vi.mock('../lib/tour-runner', () => ({
   startTour: startTourMock,
@@ -31,8 +33,8 @@ describe('TourAutoStart', () => {
     renderWithProviders(<TourAutoStart />, { permissions: GRANTS, initialEntries: ['/dashboard'] });
 
     await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
-    const steps = startTourMock.mock.calls[0]?.[0] as unknown as { id: string }[];
-    expect(steps.map((step) => step.id)).toContain('group-procesos');
+    const steps = startTourMock.mock.calls[0]?.[0] ?? [];
+    expect(steps.map((step) => step.id)).toContain('group-inicio');
   });
 
   it('starts the tour on the home page too', async () => {
