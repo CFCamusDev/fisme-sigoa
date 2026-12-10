@@ -51,7 +51,7 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
   const detail = (token: string, actionId: string) =>
     request(app).get(`/improvement-actions/${actionId}`).set('Authorization', `Bearer ${token}`);
 
-  async function createAction(status: 'APPROVED' | 'IN_PROGRESS' = 'IN_PROGRESS') {
+  async function createAction(status: 'APPROVED' | 'IN_PROGRESS' | 'IMPLEMENTED' = 'IN_PROGRESS') {
     const teacher = await createActor(['TEACHER']);
     const scenario = await createImprovementScenario(prisma, { memberUserId: teacher.user.id });
     const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
@@ -107,6 +107,47 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
       status: 'APPROVED',
       startedAt: null,
       followUps: [],
+    });
+  }, 5_000);
+
+  it('returns the report and the impact evaluation once registered (INC-2)', async () => {
+    const { teacher, actionId } = await createAction('IMPLEMENTED');
+    await prisma.actionReport.create({
+      data: {
+        actionId,
+        summary: 'Se actualizó el sílabo',
+        results: 'Cobertura del 100 %',
+        createdBy: 'seed',
+        evidences: {
+          create: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+        },
+      },
+    });
+    await prisma.actionImpactEvaluation.create({
+      data: { actionId, assessment: 'El indicador mejoró', createdBy: 'seed' },
+    });
+
+    const response = await detail(teacher.token, actionId);
+
+    expect(response.status).toBe(200);
+    const dto = improvementActionDetailSchema.parse(response.body);
+    expect(dto.report).toMatchObject({
+      actionId,
+      summary: 'Se actualizó el sílabo',
+      evidences: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+    });
+    expect(dto.impactEvaluation).toMatchObject({ actionId, assessment: 'El indicador mejoró' });
+  }, 5_000);
+
+  it('returns a null report and a null evaluation for an action without them (INC-2)', async () => {
+    const { teacher, actionId } = await createAction('IN_PROGRESS');
+
+    const response = await detail(teacher.token, actionId);
+
+    expect(response.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(response.body)).toMatchObject({
+      report: null,
+      impactEvaluation: null,
     });
   }, 5_000);
 
