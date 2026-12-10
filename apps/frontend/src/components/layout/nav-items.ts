@@ -70,13 +70,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ShieldCheck,
         permission: 'rol.ver',
       },
-      {
-        title: 'Auditoría',
-        href: '/auditoria',
-        icon: ScrollText,
-        permission: 'auditoria.ver',
-        scope: 'GLOBAL',
-      },
     ],
   },
   {
@@ -171,6 +164,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: BarChart3,
         permission: 'reporte.ver',
         scope: 'OWN',
+      },
+      {
+        title: 'Auditoría',
+        href: '/auditoria',
+        icon: ScrollText,
+        permission: 'auditoria.ver',
+        scope: 'GLOBAL',
       },
       {
         title: 'Comité de Calidad',
