@@ -69,6 +69,7 @@ export const STATUS = {
 
   // Planes y acciones de mejora
   IDENTIFIED: { label: 'Identificada', tone: 'neutral' },
+  IN_FOLLOW_UP: { label: 'En seguimiento', tone: 'info' },
   IMPLEMENTED: { label: 'Implementada', tone: 'success' },
   EVALUATED: { label: 'Evaluada', tone: 'closed' },
 

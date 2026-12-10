@@ -28,6 +28,7 @@ const GLOSSARY_STATUSES = [
   'RETURNED',
   'REVIEWED',
   'IDENTIFIED',
+  'IN_FOLLOW_UP',
   'IMPLEMENTED',
   'EVALUATED',
   'CURRENT',
@@ -42,9 +43,9 @@ const GLOSSARY_STATUSES = [
 ] as const;
 
 describe('StatusBadge and status coverage', () => {
-  it('covers all 30 glossary statuses plus MET, NOT_MET, FAILED and MISSING_DATA in STATUS map', () => {
+  it('covers all 31 glossary statuses plus MET, NOT_MET, FAILED and MISSING_DATA in STATUS map', () => {
     expectStatusCoverage(GLOSSARY_STATUSES);
-    expect(Object.keys(STATUS)).toHaveLength(34);
+    expect(Object.keys(STATUS)).toHaveLength(35);
   });
 
   it('renders the failed delivery status with icon and text, never color alone', () => {

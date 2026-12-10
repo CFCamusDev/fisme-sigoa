@@ -23,6 +23,7 @@ const row: ImprovementActionProps = {
   responsibleMemberId: 'member-1',
   status: 'IDENTIFIED',
   planId: null,
+  startedAt: null,
   createdBy: 'user-1',
   createdAt: new Date('2027-03-10T15:00:00.000Z'),
   updatedAt: new Date('2027-03-10T15:00:00.000Z'),
