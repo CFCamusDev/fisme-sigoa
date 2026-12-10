@@ -7,6 +7,7 @@ import { CreateImprovementPlanUseCase } from './application/create-improvement-p
 import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
 import { ListImprovementActionsUseCase } from './application/list-improvement-actions.js';
 import { ListImprovementPlansUseCase } from './application/list-improvement-plans.js';
+import { RegisterActionFollowUpUseCase } from './application/register-action-follow-up.js';
 import { RegisterImprovementActionUseCase } from './application/register-improvement-action.js';
 import { SubmitImprovementPlanForApprovalUseCase } from './application/submit-improvement-plan.js';
 import type { ImprovementPermissionChecker } from './domain/ports/improvement-permission-checker.js';
@@ -14,6 +15,7 @@ import {
   createImprovementResolutionApprovedSubscriber,
   type ImprovementResolutionApprovedEvent,
 } from './infrastructure/events/improvement-resolution-approved-subscriber.js';
+import { PrismaActionFollowUpRepository } from './infrastructure/prisma/prisma-action-follow-up-repository.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
 import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
 import { PrismaImprovementReferenceReader } from './infrastructure/prisma/prisma-improvement-reference-reader.js';
@@ -32,6 +34,7 @@ export interface ImprovementModule {
   readonly registerImprovementAction: RegisterImprovementActionUseCase;
   readonly listImprovementActions: ListImprovementActionsUseCase;
   readonly advanceImprovementAction: AdvanceImprovementActionUseCase;
+  readonly registerActionFollowUp: RegisterActionFollowUpUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
   readonly listImprovementPlans: ListImprovementPlansUseCase;
@@ -73,6 +76,14 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository,
       planRepository,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    registerActionFollowUp: new RegisterActionFollowUpUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository,
+      followUpRepository: new PrismaActionFollowUpRepository(deps.dbProvider),
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),
