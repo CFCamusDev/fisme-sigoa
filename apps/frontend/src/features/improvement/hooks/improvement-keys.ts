@@ -5,6 +5,7 @@ export const improvementKeys = {
   all: ['improvement-actions'] as const,
   list: (params: ListImprovementActionsParams = {}) =>
     ['improvement-actions', 'list', params] as const,
+  detail: (actionId: string) => ['improvement-actions', 'detail', actionId] as const,
 };
 
 export const improvementPlanKeys = {
