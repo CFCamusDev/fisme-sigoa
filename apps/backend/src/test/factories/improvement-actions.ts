@@ -32,7 +32,7 @@ export async function createImprovementScenario(
 ): Promise<ImprovementScenario> {
   scenarioSequence += 1;
   const catalog = await createCatalogFixture(prisma, {
-    programId: `improvement-program-${scenarioSequence}`,
+    programId: `improvement-program-${randomUUID().slice(0, 8)}`,
     attributeCount: 3,
     objectiveCount: 2,
   });
