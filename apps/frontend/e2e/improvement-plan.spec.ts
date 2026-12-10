@@ -139,16 +139,14 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
       mimeType: 'application/pdf',
       buffer: PDF_BYTES,
     });
-    await Promise.all([
+    const [approveRes] = await Promise.all([
       page.waitForResponse(
-        (res) =>
-          res.url().includes('/approve') &&
-          res.request().method() === 'POST' &&
-          res.status() === 200,
+        (res) => res.url().includes('/approve') && res.request().method() === 'POST',
         { timeout: 30_000 },
       ),
       approveForm.getByRole('button', { name: 'Aprobar resolución' }).click(),
     ]);
+    expect(approveRes.status()).toBe(200);
 
     // 5. Verificar el plan y sus acciones Aprobados (CA2)
     await Promise.all([
