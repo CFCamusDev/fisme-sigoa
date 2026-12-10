@@ -29,3 +29,18 @@ export function assertImprovementPlanTransition(
     throw new InvalidImprovementPlanTransitionError(from, to);
   }
 }
+
+/**
+ * Un plan En seguimiento puede cerrarse cuando todas sus acciones están Evaluadas (LS 5.12,
+ * RF-067, CA3). Un plan sin acciones no se considera cerrable.
+ */
+export function isImprovementPlanClosable(
+  planStatus: ImprovementPlanStatus,
+  actionStatuses: readonly string[],
+): boolean {
+  return (
+    planStatus === 'IN_FOLLOW_UP' &&
+    actionStatuses.length > 0 &&
+    actionStatuses.every((status) => status === 'EVALUATED')
+  );
+}

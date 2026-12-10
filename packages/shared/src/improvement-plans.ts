@@ -72,6 +72,8 @@ export type ImprovementPlanDto = z.infer<typeof improvementPlanSchema>;
 export const improvementPlanDetailSchema = improvementPlanSchema
   .extend({
     actions: z.array(improvementActionSchema),
+    /** El plan En seguimiento con todas sus acciones Evaluadas puede cerrarse (LS 5.12, HU-067 CA3). */
+    canClose: z.boolean(),
   })
   .strict();
 export type ImprovementPlanDetailDto = z.infer<typeof improvementPlanDetailSchema>;

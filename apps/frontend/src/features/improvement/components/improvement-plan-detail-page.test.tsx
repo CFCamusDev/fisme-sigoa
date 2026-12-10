@@ -17,6 +17,7 @@ const DETAIL: ImprovementPlanDetailDto = {
   approvedAt: null,
   actionCount: 1,
   createdAt: '2027-04-01T10:00:00.000Z',
+  canClose: false,
   actions: [
     {
       id: 'action-1',

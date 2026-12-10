@@ -33,6 +33,8 @@ const BASE: ImprovementActionDetailDto = {
   startedAt: null,
   createdAt: '2027-03-10T15:00:00.000Z',
   followUps: [],
+  report: null,
+  impactEvaluation: null,
 };
 
 const STARTED: ImprovementActionDetailDto = {

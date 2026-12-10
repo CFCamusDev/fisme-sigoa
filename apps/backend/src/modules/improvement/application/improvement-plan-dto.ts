@@ -1,5 +1,6 @@
 import type { ImprovementPlanDetailDto, ImprovementPlanDto } from '@sigoa/shared';
 import type { ImprovementPlanProps } from '../domain/entities/improvement-plan.js';
+import { isImprovementPlanClosable } from '../domain/policies/improvement-plan-transitions.js';
 import type { ImprovementPlanDetail } from '../domain/ports/improvement-plan-repository.js';
 import { toImprovementActionDto } from './improvement-action-dto.js';
 
@@ -27,5 +28,9 @@ export function toImprovementPlanDetailDto(
   return {
     ...toImprovementPlanDto(detail.plan, detail.actions.length),
     actions: detail.actions.map((action) => toImprovementActionDto(action)),
+    canClose: isImprovementPlanClosable(
+      detail.plan.status,
+      detail.actions.map((action) => action.status),
+    ),
   };
 }
