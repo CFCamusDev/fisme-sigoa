@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../../../app.js';
+import { setupAppRoutes } from '../../../../routes.js';
+import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
 import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-storage.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
 import {
@@ -10,47 +15,46 @@ import {
 } from '../../../../test/factories/improvement-actions.js';
 import { createRegisteredResolution } from '../../../../test/factories/resolutions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
-import { ApproveResolutionUseCase } from '../../../resolutions/application/approve-resolution.js';
-import type { ResolutionPdfStorage } from '../../../resolutions/domain/ports/resolution-pdf-storage.js';
-import type { ResolutionPermissionChecker } from '../../../resolutions/domain/ports/resolution-permission-checker.js';
-import { InProcessResolutionEventPublisher } from '../../../resolutions/infrastructure/events/in-process-resolution-event-publisher.js';
-import { PrismaResolutionRepository } from '../../../resolutions/infrastructure/prisma/prisma-resolution-repository.js';
-import { ApproveImprovementPlanUseCase } from '../../application/approve-improvement-plan.js';
+import { createTestEnv } from '../../../../test/test-env.js';
 import { ImprovementPlan } from '../../domain/entities/improvement-plan.js';
 import { PrismaImprovementPlanRepository } from '../prisma/prisma-improvement-plan-repository.js';
-import { createImprovementResolutionApprovedSubscriber } from './improvement-resolution-approved-subscriber.js';
 
 const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
-
-function createInMemoryPdfStorage(): ResolutionPdfStorage {
-  return {
-    upload: async () => ({
-      provider: 'memory',
-      publicId: `resolutions/${randomUUID()}`,
-      url: 'https://storage.example.test/resolution.pdf',
-      mimeType: 'application/pdf',
-      sizeBytes: PDF_BYTES.length,
-      sha256: '0'.repeat(64),
-    }),
-    discard: async () => undefined,
-  };
-}
-
-const allowAllChecker: ResolutionPermissionChecker = {
-  assertAllowed: async () => undefined,
-};
 
 describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, T-065-06)', () => {
   const { getPrisma } = useTestDatabase();
   const prisma = getPrisma();
+  const env = createTestEnv({
+    AUTH_JWT_SECRET: 'test-secret-at-least-32-chars-long-improvement-subscriber',
+  });
   const unitOfWork = new PrismaUnitOfWork(prisma);
   const { auditLogger } = createPrismaAuditServices(unitOfWork);
   const planRepository = new PrismaImprovementPlanRepository(unitOfWork);
-  const resolutionRepository = new PrismaResolutionRepository(unitOfWork);
+
+  const app = createApp({
+    env,
+    setupRoutes: (instance) => {
+      setupAppRoutes(instance, {
+        env,
+        unitOfWork,
+        auditLogger,
+        dbProvider: unitOfWork,
+        emailSender: new InMemoryEmailSender(),
+        fileStorage: new InMemoryFileStorage(),
+      });
+    },
+  });
+
+  beforeEach(async () => {
+    await seedAuthorizationFast(prisma);
+  });
 
   it('approves the plan and its actions when the resolution is approved', async () => {
-    await seedAuthorizationFast(prisma);
-    const actor = await createAuthenticatedActor({ prisma, roles: ['COMMITTEE_PRESIDENT'] });
+    const actor = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['DEAN', 'COMMITTEE_PRESIDENT'],
+    });
     const scenario = await createImprovementScenario(prisma);
     const actionA = await createImprovementActionFixture(prisma, scenario, 1);
     const actionB = await createImprovementActionFixture(prisma, scenario, 2);
@@ -79,32 +83,12 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
       await planRepository.submitForApproval(pending);
     });
 
-    const approvePlanUseCase = new ApproveImprovementPlanUseCase({
-      repository: planRepository,
-      unitOfWork,
-      auditLogger,
-    });
-
-    const approveResolutionUseCase = new ApproveResolutionUseCase({
-      resolutionRepository,
-      pdfStorage: createInMemoryPdfStorage(),
-      eventPublisher: new InProcessResolutionEventPublisher([
-        createImprovementResolutionApprovedSubscriber(approvePlanUseCase),
-      ]),
-      permissionChecker: allowAllChecker,
-      unitOfWork,
-      auditLogger,
-    });
-
-    await approveResolutionUseCase.execute({
-      resolutionId,
-      actorId: actor.user.id,
-      file: {
-        content: PDF_BYTES,
-        originalName: 'resolucion.pdf',
-        mimeType: 'application/pdf',
-      },
-    });
+    const res = await request(app)
+      .post(`/resolutions/${resolutionId}/approve`)
+      .set('Authorization', actor.authHeader)
+      .set('Content-Type', 'application/pdf')
+      .send(PDF_BYTES);
+    expect(res.status).toBe(200);
 
     const detail = await planRepository.findDetailById(plan.id);
     expect(detail?.plan.status).toBe('APPROVED');
@@ -122,41 +106,24 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
   }, 5_000);
 
   it('ignores an improvement plan resolution with no linked plan', async () => {
-    await seedAuthorizationFast(prisma);
-    const actor = await createAuthenticatedActor({ prisma, roles: ['COMMITTEE_PRESIDENT'] });
+    const actor = await createAuthenticatedActor({
+      prisma,
+      jwtSecret: env.AUTH_JWT_SECRET,
+      roles: ['DEAN', 'COMMITTEE_PRESIDENT'],
+    });
     const resolutionId = await createRegisteredResolution(prisma, null, {
       type: 'IMPROVEMENT_PLAN',
       number: `RD-PM-UNLINKED-${randomUUID().slice(0, 6)}/2027`,
       createdBy: actor.user.id,
     });
 
-    const approvePlanUseCase = new ApproveImprovementPlanUseCase({
-      repository: planRepository,
-      unitOfWork,
-      auditLogger,
-    });
+    const res = await request(app)
+      .post(`/resolutions/${resolutionId}/approve`)
+      .set('Authorization', actor.authHeader)
+      .set('Content-Type', 'application/pdf')
+      .send(PDF_BYTES);
 
-    const approveResolutionUseCase = new ApproveResolutionUseCase({
-      resolutionRepository,
-      pdfStorage: createInMemoryPdfStorage(),
-      eventPublisher: new InProcessResolutionEventPublisher([
-        createImprovementResolutionApprovedSubscriber(approvePlanUseCase),
-      ]),
-      permissionChecker: allowAllChecker,
-      unitOfWork,
-      auditLogger,
-    });
-
-    const result = await approveResolutionUseCase.execute({
-      resolutionId,
-      actorId: actor.user.id,
-      file: {
-        content: PDF_BYTES,
-        originalName: 'resolucion.pdf',
-        mimeType: 'application/pdf',
-      },
-    });
-
-    expect(result.status).toBe('APPROVED');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('APPROVED');
   }, 5_000);
 });
