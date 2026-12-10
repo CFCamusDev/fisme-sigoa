@@ -156,7 +156,11 @@ describe('POST /backups (PostgreSQL real, HU-072, T-072-19)', () => {
     });
     expect(logs.map((log) => log.action)).toEqual(['CREATE', 'STATE_CHANGE']);
     expect(logs[0]?.actor).toBe(admin.user.id);
-    expect(JSON.stringify(logs)).not.toMatch(/PGPASSWORD|postgres:\/\//);
+    expect(
+      JSON.stringify(logs, (_key, value: unknown) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      ),
+    ).not.toMatch(/PGPASSWORD|postgres:\/\//);
   }, 5000);
 
   it('rejects unknown body fields with 400 and creates nothing', async () => {
