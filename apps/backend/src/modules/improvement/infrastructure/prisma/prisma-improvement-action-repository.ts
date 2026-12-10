@@ -127,6 +127,11 @@ export class PrismaImprovementActionRepository implements ImprovementActionRepos
     const where = {
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.attributeResultId ? { attributeResultId: filter.attributeResultId } : {}),
+      ...(filter.withoutPlan === true
+        ? { planId: null }
+        : filter.withoutPlan === false
+          ? { planId: { not: null } }
+          : {}),
     };
     const client = this.dbProvider.get();
     const [rows, total] = await Promise.all([

@@ -67,4 +67,24 @@ describe('ListImprovementActionsUseCase (HU-064, T-064-09)', () => {
 
     expect(t.repository.list).not.toHaveBeenCalled();
   });
+
+  it('lists only actions without a plan', async () => {
+    const t = setup();
+
+    await t.useCase.execute({
+      page: 1,
+      pageSize: 20,
+      status: 'IDENTIFIED',
+      withoutPlan: true,
+      actorId: 'user-1',
+    });
+
+    expect(t.repository.list).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 20,
+      status: 'IDENTIFIED',
+      attributeResultId: undefined,
+      withoutPlan: true,
+    });
+  });
 });

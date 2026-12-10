@@ -9,6 +9,7 @@ export interface ListImprovementActionsFilter {
   readonly pageSize: number;
   readonly status?: ImprovementActionStatus | undefined;
   readonly attributeResultId?: string | undefined;
+  readonly withoutPlan?: boolean | undefined;
 }
 
 export interface ImprovementActionPage {
