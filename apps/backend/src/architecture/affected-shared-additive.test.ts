@@ -92,8 +92,8 @@ function select(
 const additiveBase = { [BARREL]: BASE_BARREL };
 const additiveHead = {
   [BARREL]: HEAD_BARREL,
-  [NEW_FILE]: files[NEW_FILE],
-  [NEW_TEST]: files[NEW_TEST],
+  [NEW_FILE]: files[NEW_FILE] as string,
+  [NEW_TEST]: files[NEW_TEST] as string,
 };
 const additiveChanged = [BARREL, NEW_FILE, NEW_TEST];
 
