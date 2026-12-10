@@ -1,0 +1,119 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import type { ImprovementPlanDetailDto, ResolutionDto } from '@sigoa/shared';
+import { server } from '@/test/msw/server';
+import { renderWithProviders } from '@/test/render';
+import { ImprovementPlanDetailPage } from './improvement-plan-detail-page';
+
+const DETAIL: ImprovementPlanDetailDto = {
+  id: 'plan-1',
+  programId: 'prog-1',
+  year: 2027,
+  status: 'DRAFT',
+  resolutionId: null,
+  submittedAt: null,
+  approvedAt: null,
+  actionCount: 1,
+  createdAt: '2027-04-01T10:00:00.000Z',
+  actions: [
+    {
+      id: 'action-1',
+      code: 'AM-EPIS-01/2027',
+      year: 2027,
+      sequence: 1,
+      sourceType: 'ATTRIBUTE_RESULT',
+      attributeResultId: 'res-1',
+      minutesId: null,
+      name: 'Reforzar bases de datos',
+      description: 'Actualizar sílabo',
+      attributeIds: ['ag-1'],
+      objectiveIds: ['oe-1'],
+      deadline: '2027-06-30',
+      resources: 'Laboratorio',
+      goals: 'Subir al 70 %',
+      responsibleMemberId: 'member-1',
+      status: 'IDENTIFIED',
+      planId: 'plan-1',
+      createdAt: '2027-03-10T15:00:00.000Z',
+    },
+  ],
+};
+
+const RESOLUTION: ResolutionDto = {
+  id: 'res-1',
+  type: 'IMPROVEMENT_PLAN',
+  number: 'RD-PM-01/2027',
+  issuedOn: '2027-04-02',
+  status: 'REGISTERED',
+  catalogVersionId: null,
+  pdfFileId: null,
+  approvedAt: null,
+  approvedBy: null,
+  createdAt: '2027-04-02T10:00:00.000Z',
+};
+
+describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
+  it('renders plan actions and submits for approval with a registered resolution', async () => {
+    const user = userEvent.setup();
+    let currentDetail = DETAIL;
+
+    server.use(
+      http.get('*/improvement-plans/plan-1', () => HttpResponse.json(currentDetail)),
+      http.get('*/resolutions', () =>
+        HttpResponse.json({ items: [RESOLUTION], total: 1, page: 1, pageSize: 100 }),
+      ),
+      http.post('*/improvement-plans/plan-1/approval', () => {
+        currentDetail = {
+          ...DETAIL,
+          status: 'PENDING_APPROVAL',
+          resolutionId: 'res-1',
+          submittedAt: '2027-04-05T12:00:00.000Z',
+        };
+        return HttpResponse.json({
+          id: 'plan-1',
+          programId: 'prog-1',
+          year: 2027,
+          status: 'PENDING_APPROVAL',
+          resolutionId: 'res-1',
+          submittedAt: '2027-04-05T12:00:00.000Z',
+          approvedAt: null,
+          actionCount: 1,
+          createdAt: '2027-04-01T10:00:00.000Z',
+        });
+      }),
+    );
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      withRouter: false,
+      permissions: [
+        { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+        { code: 'plan_mejora.editar', scope: 'GLOBAL' },
+      ],
+    });
+
+    expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+    expect(screen.getByText('AM-EPIS-01/2027')).toBeInTheDocument();
+
+    const select = await screen.findByLabelText('Resolución de Plan de mejora');
+    await user.selectOptions(select, 'res-1');
+    await user.click(screen.getByRole('button', { name: 'Enviar a aprobación' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Plan de mejora enviado a aprobación.')).toBeInTheDocument();
+    });
+  });
+
+  it('hides submit form without plan_mejora.editar', async () => {
+    server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      withRouter: false,
+      permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar a aprobación' })).not.toBeInTheDocument();
+  });
+});
