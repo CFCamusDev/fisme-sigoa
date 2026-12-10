@@ -4,27 +4,24 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
+import * as tourRunner from '../lib/tour-runner';
 import { markTourSeen } from '../lib/tour-storage';
 import { TourAutoStart } from './tour-auto-start';
-
-const { startTourMock } = vi.hoisted(() => ({
-  startTourMock: vi.fn((_steps: readonly { id: string }[]) => true),
-}));
-
-vi.mock('../lib/tour-runner', () => ({
-  startTour: startTourMock,
-  resetTourForTests: vi.fn(),
-}));
 
 const DEFAULT_USER_ID = 'usr-test-default';
 const GRANTS = [{ code: 'ejecucion.ver', scope: 'GLOBAL' }] as const;
 
+const startTourMock = vi.fn<typeof tourRunner.startTour>(() => true);
+
 beforeEach(() => {
   startTourMock.mockClear();
+  vi.spyOn(tourRunner, 'startTour').mockImplementation(startTourMock);
   localStorage.clear();
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  tourRunner.resetTourForTests();
   localStorage.clear();
 });
 

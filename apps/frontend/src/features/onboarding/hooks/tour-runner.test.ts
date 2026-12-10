@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Config, Driver } from 'driver.js';
+import {
+  isTourRunning,
+  resetTourForTests,
+  setDriverFactoryForTests,
+  startTour,
+} from '../lib/tour-runner';
 
 const drive = vi.fn();
 const destroy = vi.fn();
 let onDestroyed: (() => void) | undefined;
-const driverFactory = vi.fn((config: { onDestroyed?: () => void }) => {
-  onDestroyed = config.onDestroyed;
-  return { drive, destroy };
+const driverFactory = vi.fn((config: Config = {}) => {
+  onDestroyed = config.onDestroyed as (() => void) | undefined;
+  return { drive, destroy } as unknown as Driver;
 });
-
-vi.mock('driver.js', () => ({ driver: (config: never) => driverFactory(config) }));
-vi.mock('driver.js/dist/driver.css', () => ({}));
-
-import { isTourRunning, resetTourForTests, startTour } from '../lib/tour-runner';
 
 const steps = [
   { id: 'welcome', title: 'Bienvenida', description: 'Hola' },
@@ -22,10 +24,13 @@ beforeEach(() => {
   drive.mockClear();
   destroy.mockClear();
   driverFactory.mockClear();
+  onDestroyed = undefined;
+  setDriverFactoryForTests(driverFactory);
 });
 
 afterEach(() => {
   resetTourForTests();
+  setDriverFactoryForTests(null);
   document.body.innerHTML = '';
 });
 

@@ -1,16 +1,14 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Driver } from 'driver.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
+import { resetTourForTests, setDriverFactoryForTests } from '../lib/tour-runner';
 import { markTourSeen } from '../lib/tour-storage';
 import { HelpMenu } from './help-menu';
 
-const { drive, destroy } = vi.hoisted(() => ({ drive: vi.fn(), destroy: vi.fn() }));
-
-vi.mock('driver.js', () => ({ driver: () => ({ drive, destroy }) }));
-vi.mock('driver.js/dist/driver.css', () => ({}));
-
-import { resetTourForTests } from '../lib/tour-runner';
+const drive = vi.fn();
+const destroy = vi.fn();
 
 const GRANTS = [{ code: 'ejecucion.ver', scope: 'GLOBAL' }] as const;
 
@@ -18,10 +16,12 @@ beforeEach(() => {
   drive.mockClear();
   destroy.mockClear();
   localStorage.clear();
+  setDriverFactoryForTests(() => ({ drive, destroy }) as unknown as Driver);
 });
 
 afterEach(() => {
   resetTourForTests();
+  setDriverFactoryForTests(null);
   localStorage.clear();
 });
 

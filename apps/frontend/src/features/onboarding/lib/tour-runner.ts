@@ -3,6 +3,7 @@ import 'driver.js/dist/driver.css';
 import type { TourStep } from '../types/tour.types';
 
 let activeDriver: Driver | null = null;
+let driverFactory: typeof driver = driver;
 
 function isVisible(element: Element | null): element is HTMLElement {
   if (!(element instanceof HTMLElement)) {
@@ -33,7 +34,7 @@ export function startTour(steps: readonly TourStep[]): boolean {
     return false;
   }
 
-  const instance = driver({
+  const instance = driverFactory({
     steps: steps.map(toDriveStep),
     popoverClass: 'sigoa-tour',
     showProgress: true,
@@ -58,7 +59,12 @@ export function isTourRunning(): boolean {
   return activeDriver !== null;
 }
 
-/** Reinicia el estado de módulo; solo para pruebas. */
+/** Inyecta una fábrica de Driver en pruebas sin contaminar otros archivos bajo `isolate: false`. */
+export function setDriverFactoryForTests(factory: typeof driver | null): void {
+  driverFactory = factory ?? driver;
+}
+
+/** Reinicia el tour activo; solo para pruebas. */
 export function resetTourForTests(): void {
   activeDriver?.destroy();
   activeDriver = null;
