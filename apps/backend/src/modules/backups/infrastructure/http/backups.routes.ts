@@ -1,4 +1,4 @@
-import { backupListQuerySchema, executeBackupBodySchema } from '@sigoa/shared';
+import { backupIdParamSchema, backupListQuerySchema, executeBackupBodySchema } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { BackupsController } from './backups.controller.js';
@@ -28,6 +28,15 @@ export function createBackupsRouter(deps: BackupsRouterDependencies): Router {
     deps.requirePermission('backup.descargar', 'GLOBAL'),
     validateRequest({ query: backupListQuerySchema }),
     deps.controller.listBackups,
+  );
+
+  // GET /backups/:id/descarga (HU-072, T-072-11, RF-072 CA2). Solo con `backup.descargar` Global.
+  router.get(
+    '/:id/descarga',
+    deps.authenticate,
+    deps.requirePermission('backup.descargar', 'GLOBAL'),
+    validateRequest({ params: backupIdParamSchema }),
+    deps.controller.downloadBackup,
   );
 
   return router;

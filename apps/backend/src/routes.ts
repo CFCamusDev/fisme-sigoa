@@ -735,6 +735,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new BackupsController({
         executeManualBackupUseCase: backupsModule.executeManualBackup,
         listBackupsUseCase: backupsModule.listBackups,
+        downloadBackupUseCase: backupsModule.downloadBackup,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
