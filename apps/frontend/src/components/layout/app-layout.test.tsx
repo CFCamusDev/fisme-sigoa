@@ -763,3 +763,55 @@ describe('AppLayout audit menu item (HU-071, T-071-10)', () => {
     expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
   });
 });
+
+describe('AppLayout backups menu item (HU-072, T-072-14)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Backups with backup.descargar GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'backup.descargar', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Backups' });
+    expect(link).toHaveAttribute('href', '/backups');
+  });
+
+  it('hides Backups without backup.descargar, even with backup.ejecutar', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'backup.ejecutar', scope: 'GLOBAL' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument();
+  });
+
+  it('hides Backups when the permission is not Global', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'backup.descargar', scope: 'OWN' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument();
+  });
+});
