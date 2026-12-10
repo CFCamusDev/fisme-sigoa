@@ -21972,6 +21972,206 @@
         }
       }
     },
+    "/dashboard": {
+      "get": {
+        "tags": ["Reportes"],
+        "summary": "Ver el dashboard general",
+        "description": "Resumen del estado del sistema: ejecuciones por estado, actividades vencidas y próximas, participación por encuesta, % de logro por AG frente a la meta y acciones de mejora por estado. El alcance sale de las concesiones de reporte.ver: con alcance Global se informa todo el programa; con alcance Propio (Docente) solo sus cursos del semestre y las acciones a su cargo, y las demás secciones llegan en null. Sin semestre indicado usa el más reciente con resultados de AG. Es de solo lectura: no persiste ni audita (HU-069, T-069-07, CA1, CA2, CA3, RF-069, RS-064, RS-002).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "semester",
+            "in": "query",
+            "required": false,
+            "description": "Código del semestre, por ejemplo 2026-II. Por defecto, el más reciente con resultados de AG.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(I|II)$"
+            }
+          },
+          {
+            "name": "upcomingDays",
+            "in": "query",
+            "required": false,
+            "description": "Días hacia adelante que cuentan como actividades próximas.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 14
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dashboard del actor según su alcance.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                },
+                "example": {
+                  "scope": "GLOBAL",
+                  "generatedAt": "2026-12-10T15:00:00.000Z",
+                  "semester": {
+                    "code": "2026-II"
+                  },
+                  "upcomingDays": 14,
+                  "executionsByStatus": [
+                    {
+                      "status": "PLANNED",
+                      "count": 0
+                    },
+                    {
+                      "status": "IN_PROGRESS",
+                      "count": 2
+                    },
+                    {
+                      "status": "CONSOLIDATING",
+                      "count": 0
+                    },
+                    {
+                      "status": "PENDING_APPROVAL",
+                      "count": 0
+                    },
+                    {
+                      "status": "CLOSED",
+                      "count": 0
+                    },
+                    {
+                      "status": "VOIDED",
+                      "count": 0
+                    }
+                  ],
+                  "activities": {
+                    "overdue": 1,
+                    "upcoming": 1,
+                    "items": [
+                      {
+                        "id": "act-1",
+                        "executionId": "exec-1",
+                        "executionName": "Medición anual de OE 2026",
+                        "number": 3,
+                        "activity": "Aplicar la encuesta a empleadores",
+                        "responsible": "Comité de Calidad",
+                        "endDate": "2026-12-01",
+                        "kind": "OVERDUE"
+                      },
+                      {
+                        "id": "act-2",
+                        "executionId": "exec-1",
+                        "executionName": "Medición anual de OE 2026",
+                        "number": 4,
+                        "activity": "Consolidar resultados",
+                        "responsible": "Comité de Calidad",
+                        "endDate": "2026-12-15",
+                        "kind": "UPCOMING"
+                      }
+                    ]
+                  },
+                  "surveyParticipation": [
+                    {
+                      "surveyId": "survey-1",
+                      "title": "Encuesta a empleadores 2026",
+                      "status": "PUBLISHED",
+                      "invited": 12,
+                      "answered": 5,
+                      "percentage": 41.7
+                    }
+                  ],
+                  "attributeAchievement": [
+                    {
+                      "attributeId": "ag-1",
+                      "code": "AG-C01",
+                      "name": "Análisis de problemas",
+                      "combinedAchievement": 72.5,
+                      "target": 70,
+                      "meetsTarget": true,
+                      "incomplete": false
+                    }
+                  ],
+                  "improvementActionsByStatus": [
+                    {
+                      "status": "IDENTIFIED",
+                      "count": 3
+                    },
+                    {
+                      "status": "APPROVED",
+                      "count": 0
+                    },
+                    {
+                      "status": "IN_PROGRESS",
+                      "count": 0
+                    },
+                    {
+                      "status": "IMPLEMENTED",
+                      "count": 0
+                    },
+                    {
+                      "status": "EVALUATED",
+                      "count": 0
+                    }
+                  ],
+                  "myCourses": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Semestre mal formado, ventana fuera de 1 a 90 o parámetros no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso reporte.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Semestre no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/results/graduate-attributes": {
       "get": {
         "tags": ["Resultados"],
@@ -30970,6 +31170,326 @@
                 }
               }
             }
+          }
+        }
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "generatedAt",
+          "semester",
+          "upcomingDays",
+          "executionsByStatus",
+          "activities",
+          "surveyParticipation",
+          "attributeAchievement",
+          "improvementActionsByStatus",
+          "myCourses"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": ["GLOBAL", "OWN"],
+            "description": "Alcance efectivo de reporte.ver; con OWN solo se informan improvementActionsByStatus y myCourses."
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "semester": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code"],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-(I|II)$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upcomingDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "executionsByStatus": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["status", "count"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PLANNED",
+                        "IN_PROGRESS",
+                        "CONSOLIDATING",
+                        "PENDING_APPROVAL",
+                        "CLOSED",
+                        "VOIDED"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activities": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["overdue", "upcoming", "items"],
+                "properties": {
+                  "overdue": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "upcoming": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "items": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "executionId",
+                        "executionName",
+                        "number",
+                        "activity",
+                        "responsible",
+                        "endDate",
+                        "kind"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "executionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "executionName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "activity": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "responsible": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": ["OVERDUE", "UPCOMING"]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "surveyParticipation": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["surveyId", "title", "status", "invited", "answered", "percentage"],
+                  "properties": {
+                    "surveyId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": ["DRAFT", "PUBLISHED", "CLOSED"]
+                    },
+                    "invited": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "answered": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "percentage": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attributeAchievement": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 50,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "attributeId",
+                    "code",
+                    "name",
+                    "combinedAchievement",
+                    "target",
+                    "meetsTarget",
+                    "incomplete"
+                  ],
+                  "properties": {
+                    "attributeId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "combinedAchievement": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "target": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "meetsTarget": {
+                      "type": "boolean"
+                    },
+                    "incomplete": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "improvementActionsByStatus": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "count"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["IDENTIFIED", "APPROVED", "IN_PROGRESS", "IMPLEMENTED", "EVALUATED"]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "myCourses": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["offeringCount", "measurementsByStatus"],
+                "properties": {
+                  "offeringCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "measurementsByStatus": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["status", "count"],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": ["IN_PROGRESS", "SENT", "REVIEWED"]
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

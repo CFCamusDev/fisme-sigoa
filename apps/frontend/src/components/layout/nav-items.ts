@@ -158,6 +158,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: Workflow,
     items: [
       {
+        title: 'Dashboard',
+        href: '/dashboard',
+        icon: BarChart3,
+        permission: 'reporte.ver',
+        scope: 'OWN',
+      },
+      {
         title: 'Comité de Calidad',
         href: '/comite-calidad',
         icon: BadgeCheck,

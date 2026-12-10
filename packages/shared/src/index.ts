@@ -50,3 +50,4 @@ export * from './attribute-results.js';
 export * from './improvement-actions.js';
 export * from './improvement-plans.js';
 export * from './improvement-plan-annex.js';
+export * from './dashboard.js';

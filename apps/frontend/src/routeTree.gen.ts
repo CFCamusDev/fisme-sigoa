@@ -16,6 +16,7 @@ import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
 import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppInstrumentosPorAprobarRouteImport } from './routes/_app/instrumentos-por-aprobar'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
@@ -96,6 +97,11 @@ const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
 const AppCursosSemestreRoute = AppCursosSemestreRouteImport.update({
   id: '/cursos-semestre',
   path: '/cursos-semestre',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
@@ -364,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
+  '/dashboard': typeof AppDashboardRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
+  '/dashboard': typeof AppDashboardRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
@@ -476,6 +484,7 @@ export interface FileRoutesById {
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
   '/_app/cursos-semestre': typeof AppCursosSemestreRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
+    | '/dashboard'
     | '/ejecuciones'
     | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
@@ -589,6 +599,7 @@ export interface FileRouteTypes {
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
+    | '/dashboard'
     | '/ejecuciones'
     | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
     | '/_app/cursos-semestre'
+    | '/_app/dashboard'
     | '/_app/ejecuciones'
     | '/_app/instrumentos-por-aprobar'
     | '/_app/listas-constituyentes'
@@ -752,6 +764,13 @@ declare module '@tanstack/react-router' {
       path: '/cursos-semestre'
       fullPath: '/cursos-semestre'
       preLoaderRoute: typeof AppCursosSemestreRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ejecuciones': {
@@ -1098,6 +1117,7 @@ interface AppRouteChildren {
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
   AppCursosSemestreRoute: typeof AppCursosSemestreRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppInstrumentosPorAprobarRoute: typeof AppInstrumentosPorAprobarRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
@@ -1148,6 +1168,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
   AppCursosSemestreRoute: AppCursosSemestreRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppInstrumentosPorAprobarRoute: AppInstrumentosPorAprobarRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
