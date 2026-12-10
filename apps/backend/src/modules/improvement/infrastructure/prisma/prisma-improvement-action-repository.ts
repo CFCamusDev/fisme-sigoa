@@ -24,7 +24,8 @@ interface ImprovementActionRow {
   resources: string;
   goals: string;
   responsibleMemberId: string;
-  status: 'IDENTIFIED';
+  status: 'IDENTIFIED' | 'APPROVED';
+  planId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -63,6 +64,7 @@ function toProps(row: ImprovementActionRow): ImprovementActionProps {
     goals: row.goals,
     responsibleMemberId: row.responsibleMemberId,
     status: row.status,
+    planId: row.planId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

@@ -1,7 +1,7 @@
 import { InvalidImprovementActionError } from '../errors/improvement-errors.js';
 import type { ImprovementActionCode } from '../value-objects/improvement-action-code.js';
 
-export type ImprovementActionStatus = 'IDENTIFIED';
+export type ImprovementActionStatus = 'IDENTIFIED' | 'APPROVED';
 
 /** Origen de la acción (RN-090): una fila versionada de resultado de AG o un acta. Nunca se modifica (RN-007). */
 export type ImprovementActionSource =
@@ -25,6 +25,7 @@ export interface ImprovementActionProps {
   readonly goals: string;
   readonly responsibleMemberId: string;
   readonly status: ImprovementActionStatus;
+  readonly planId: string | null;
   readonly createdBy: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -117,6 +118,7 @@ export class ImprovementAction {
       goals: requireText(input.goals, 'Las metas'),
       responsibleMemberId: requireText(input.responsibleMemberId, 'El responsable'),
       status: 'IDENTIFIED',
+      planId: null,
       createdBy: input.createdBy,
       createdAt: input.now,
       updatedAt: input.now,
@@ -138,5 +140,13 @@ export class ImprovementAction {
 
   get code(): string {
     return this.props.code;
+  }
+
+  get status(): ImprovementActionStatus {
+    return this.props.status;
+  }
+
+  get planId(): string | null {
+    return this.props.planId;
   }
 }
