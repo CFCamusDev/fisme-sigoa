@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { ImprovementActionDetailDto } from '@sigoa/shared';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
@@ -51,11 +51,19 @@ const FOLLOW_UP = {
   createdAt: '2027-04-20T16:00:00.000Z',
 };
 
+function servePermissions(permissions: readonly { code: string; scope: string }[]) {
+  server.use(http.get('*/me/permissions', () => HttpResponse.json({ permissions })));
+}
+
 function serveAction(detail: ImprovementActionDetailDto) {
   server.use(http.get('*/improvement-actions/action-1', () => HttpResponse.json(detail)));
 }
 
 describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
+  beforeEach(() => {
+    servePermissions(OWN_PERMISSIONS);
+  });
+
   it('shows the follow-up history with its evidence links', async () => {
     serveAction({ ...STARTED, followUps: [FOLLOW_UP] });
 
@@ -86,12 +94,13 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
 
     expect(await screen.findByText('Aún no hay seguimientos registrados.')).toBeInTheDocument();
     expect(screen.getByText('Aún no iniciada')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Iniciar ejecución' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Iniciar ejecución' })).toBeEnabled();
     expect(screen.queryByRole('form', { name: 'Registrar seguimiento' })).not.toBeInTheDocument();
   });
 
   it('hides the start button and the follow-up form without the advance permission', async () => {
     serveAction(BASE);
+    servePermissions([{ code: 'accion_mejora.ver', scope: 'OWN' }]);
 
     renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
       permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
@@ -133,7 +142,8 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
         posts += 1;
         await gate;
         current = STARTED;
-        return HttpResponse.json({ ...STARTED });
+        const { followUps: _followUps, ...action } = STARTED;
+        return HttpResponse.json(action);
       }),
     );
 
