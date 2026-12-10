@@ -39,6 +39,15 @@ export function createImprovementRouter(deps: ImprovementRouterDependencies): Ro
     deps.controller.listImprovementActions,
   );
 
+  // GET /improvement-actions/:id (HU-066, INC-2, RF-066, CA2, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('accion_mejora.ver', 'OWN'),
+    validateRequest({ params: improvementActionIdParamSchema, query: emptyQuerySchema }),
+    deps.controller.getImprovementAction,
+  );
+
   // POST /improvement-actions/:id/advance (HU-066, T-066-07, RF-066, CA1, CA3, RS-002, RS-020, RNF-008, RNF-009)
   // El permiso Propio se completa en el caso de uso: el actor debe ser el responsable de la acción.
   router.post(

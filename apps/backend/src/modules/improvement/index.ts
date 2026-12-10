@@ -5,6 +5,7 @@ import { AdvanceImprovementActionUseCase } from './application/advance-improveme
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
 import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
+import { GetImprovementActionUseCase } from './application/get-improvement-action.js';
 import { ListImprovementActionsUseCase } from './application/list-improvement-actions.js';
 import { ListImprovementPlansUseCase } from './application/list-improvement-plans.js';
 import { RegisterActionFollowUpUseCase } from './application/register-action-follow-up.js';
@@ -34,6 +35,7 @@ export interface ImprovementModule {
   readonly registerImprovementAction: RegisterImprovementActionUseCase;
   readonly listImprovementActions: ListImprovementActionsUseCase;
   readonly advanceImprovementAction: AdvanceImprovementActionUseCase;
+  readonly getImprovementAction: GetImprovementActionUseCase;
   readonly registerActionFollowUp: RegisterActionFollowUpUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
@@ -51,6 +53,7 @@ export interface ImprovementModule {
 export function createImprovementModule(deps: ImprovementModuleDependencies): ImprovementModule {
   const repository = new PrismaImprovementActionRepository(deps.dbProvider);
   const planRepository = new PrismaImprovementPlanRepository(deps.dbProvider);
+  const followUpRepository = new PrismaActionFollowUpRepository(deps.dbProvider);
   const resolutionReader = new PrismaImprovementResolutionReader(deps.dbProvider);
   const approveImprovementPlan = new ApproveImprovementPlanUseCase({
     repository: planRepository,
@@ -80,10 +83,15 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),
     }),
+    getImprovementAction: new GetImprovementActionUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository,
+      followUpRepository,
+    }),
     registerActionFollowUp: new RegisterActionFollowUpUseCase({
       permissionChecker: deps.permissionChecker,
       repository,
-      followUpRepository: new PrismaActionFollowUpRepository(deps.dbProvider),
+      followUpRepository,
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),

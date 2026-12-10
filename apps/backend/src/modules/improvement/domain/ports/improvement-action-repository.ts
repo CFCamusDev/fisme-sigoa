@@ -26,6 +26,9 @@ export interface ImprovementActionRepository {
 
   create(action: ImprovementAction): Promise<void>;
 
+  /** Lee la acción sin bloquearla (consulta, HU-066). */
+  findById(id: string): Promise<ImprovementAction | null>;
+
   /** Bloquea la fila de la acción con `FOR UPDATE` dentro de una transacción (HU-066). */
   findByIdForUpdate(id: string): Promise<ImprovementAction | null>;
 

@@ -126,6 +126,10 @@ export class PrismaImprovementActionRepository implements ImprovementActionRepos
     });
   }
 
+  async findById(id: string): Promise<ImprovementAction | null> {
+    return this.restore(id);
+  }
+
   async findByIdForUpdate(id: string): Promise<ImprovementAction | null> {
     const client = this.dbProvider.get();
     const locked = await client.$queryRaw<{ id: string }[]>`

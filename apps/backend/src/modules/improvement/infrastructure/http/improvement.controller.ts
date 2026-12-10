@@ -1,5 +1,6 @@
 import {
   advanceImprovementActionResponseSchema,
+  improvementActionDetailSchema,
   listImprovementActionsResponseSchema,
   registerActionFollowUpResponseSchema,
   registerImprovementActionResponseSchema,
@@ -13,6 +14,7 @@ import { resolveRequestActor } from '../../../../shared/middleware/resolve-reque
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { AdvanceImprovementActionUseCase } from '../../application/advance-improvement-action.js';
 import type { RegisterActionFollowUpUseCase } from '../../application/register-action-follow-up.js';
+import type { GetImprovementActionUseCase } from '../../application/get-improvement-action.js';
 import type { ListImprovementActionsUseCase } from '../../application/list-improvement-actions.js';
 import type { RegisterImprovementActionUseCase } from '../../application/register-improvement-action.js';
 import type { ImprovementActionSource } from '../../domain/entities/improvement-action.js';
@@ -22,6 +24,7 @@ export interface ImprovementControllerDependencies {
   readonly listImprovementActionsUseCase: ListImprovementActionsUseCase;
   readonly advanceImprovementActionUseCase: AdvanceImprovementActionUseCase;
   readonly registerActionFollowUpUseCase: RegisterActionFollowUpUseCase;
+  readonly getImprovementActionUseCase: GetImprovementActionUseCase;
 }
 
 const ROUTE = '/improvement-actions';
@@ -41,7 +44,10 @@ export class ImprovementController {
 
   private readonly registerActionFollowUpUseCase: RegisterActionFollowUpUseCase;
 
+  private readonly getImprovementActionUseCase: GetImprovementActionUseCase;
+
   constructor(deps: ImprovementControllerDependencies) {
+    this.getImprovementActionUseCase = deps.getImprovementActionUseCase;
     this.registerActionFollowUpUseCase = deps.registerActionFollowUpUseCase;
     this.advanceImprovementActionUseCase = deps.advanceImprovementActionUseCase;
     this.registerImprovementActionUseCase = deps.registerImprovementActionUseCase;
@@ -147,6 +153,27 @@ export class ImprovementController {
         .setHeader('Cache-Control', 'no-store')
         .status(201)
         .json(registerActionFollowUpResponseSchema.parse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getImprovementAction: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, ImprovementActionIdParamDto>(res);
+
+      const result = await this.getImprovementActionUseCase.execute({
+        actionId: params.id,
+        actorId,
+        meta: { method: req.method, route: `${ROUTE}/:id` },
+      });
+
+      // Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar.
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .json(improvementActionDetailSchema.parse(result));
     } catch (error) {
       next(error);
     }
