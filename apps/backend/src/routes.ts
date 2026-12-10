@@ -685,7 +685,10 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
   app.use(
     '/auditoria',
     createAuditRouter({
-      controller: new AuditController({ queryAuditUseCase: auditoriaModule.queryAudit }),
+      controller: new AuditController({
+        queryAuditUseCase: auditoriaModule.queryAudit,
+        verifyAuditIntegrityUseCase: auditoriaModule.verifyAuditIntegrity,
+      }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
     }),

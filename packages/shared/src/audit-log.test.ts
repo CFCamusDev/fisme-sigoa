@@ -91,6 +91,7 @@ describe('auditLogPageSchema', () => {
 describe('audit verification contracts', () => {
   it('accepts only an empty body', () => {
     expect(auditVerifyBodySchema.safeParse({}).success).toBe(true);
+    expect(auditVerifyBodySchema.safeParse(undefined).success).toBe(true);
     expect(auditVerifyBodySchema.safeParse({ force: true }).success).toBe(false);
   });
 

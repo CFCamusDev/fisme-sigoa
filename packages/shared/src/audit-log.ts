@@ -108,8 +108,11 @@ export const auditLogPageSchema = z
   .strict();
 export type AuditLogPageDto = z.infer<typeof auditLogPageSchema>;
 
-/** Cuerpo de `POST /auditoria/verificar`: vacío; cualquier campo se rechaza. */
-export const auditVerifyBodySchema = z.object({}).strict();
+/** Cuerpo de `POST /auditoria/verificar`: vacío (o ausente); cualquier campo se rechaza. */
+export const auditVerifyBodySchema = z.preprocess(
+  (value) => (value === undefined ? {} : value),
+  z.object({}).strict(),
+);
 export type AuditVerifyBodyDto = z.infer<typeof auditVerifyBodySchema>;
 
 export const auditVerificationSchema = z
