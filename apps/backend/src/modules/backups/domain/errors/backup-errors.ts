@@ -33,3 +33,14 @@ export class InvalidBackupFileNameError extends ValidationError {
     super('El nombre del archivo de backup no es válido.');
   }
 }
+
+/** Fallo del volcado: lleva un motivo cerrado; el detalle técnico se registra, no se expone. */
+export class BackupRunFailedError extends Error {
+  constructor(
+    readonly reason: 'DUMP_FAILED' | 'TIMEOUT',
+    options?: { cause?: unknown },
+  ) {
+    super(`Backup run failed: ${reason}`, options);
+    this.name = 'BackupRunFailedError';
+  }
+}
