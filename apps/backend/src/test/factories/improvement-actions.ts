@@ -145,7 +145,7 @@ export function buildImprovementAction(
 
 /** Persiste una acción de mejora en BD para pruebas que requieren acciones ya creadas. */
 export interface ImprovementActionStateOverrides {
-  readonly status?: 'IDENTIFIED' | 'APPROVED' | 'IN_PROGRESS';
+  readonly status?: 'IDENTIFIED' | 'APPROVED' | 'IN_PROGRESS' | 'IMPLEMENTED' | 'EVALUATED';
   readonly planId?: string | null;
   readonly startedAt?: Date | null;
 }
@@ -180,7 +180,9 @@ export async function createImprovementActionFixture(
       planId: state.planId === undefined ? props.planId : state.planId,
       startedAt:
         state.startedAt === undefined
-          ? state.status === 'IN_PROGRESS'
+          ? state.status === 'IN_PROGRESS' ||
+            state.status === 'IMPLEMENTED' ||
+            state.status === 'EVALUATED'
             ? new Date('2027-04-05T14:00:00.000Z')
             : props.startedAt
           : state.startedAt,
