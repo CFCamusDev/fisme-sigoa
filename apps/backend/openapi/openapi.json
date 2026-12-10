@@ -23516,6 +23516,314 @@
         }
       }
     },
+    "/backups": {
+      "post": {
+        "tags": ["Backups"],
+        "summary": "Ejecutar un backup manual",
+        "description": "Inicia un backup manual de la base de datos y responde de inmediato 202 con el registro en curso; el volcado (pg_dump comprimido) sigue en segundo plano y el registro pasa a COMPLETED o FAILED (con motivo cerrado) al terminar. Solo puede haber un backup en curso: otro intento responde 409. Exige backup.ejecutar con alcance Global (Administrador por defecto). Audita la creación y el cierre en la misma transacción (HU-072, T-072-09, CA1, RF-072, RS-075, RS-020). El cuerpo es vacío; cualquier campo se rechaza.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteBackupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Backup aceptado; el registro queda en curso.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                },
+                "example": {
+                  "id": "clx0backup0000000000000001",
+                  "type": "MANUAL",
+                  "status": "IN_PROGRESS",
+                  "fileName": "sigoa-manual-20261210-150000-clx0backup0000000000000001.sql.gz",
+                  "sizeBytes": null,
+                  "sha256": null,
+                  "startedAt": "2026-12-10T15:00:00.000Z",
+                  "completedAt": null,
+                  "requestedByName": "Alba Prueba Ficticia",
+                  "failureReason": null,
+                  "fileAvailable": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo con campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso backup.ejecutar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya hay un backup en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Backups"],
+        "summary": "Consultar el historial de backups",
+        "description": "Lista paginada del historial de backups, del más reciente al más antiguo, con tipo (manual o automático), estado, tamaño, huella SHA-256, solicitante (solo nombres y apellidos) y si el archivo sigue disponible. Antes de responder registra los backups automáticos que aún no figuran. Exige backup.descargar con alcance Global (HU-072, T-072-10, CA1, RF-072, RS-075, RS-002). Se responde con Cache-Control no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página, desde 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "Registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página del historial de backups.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "clx0backup0000000000000001",
+                      "type": "MANUAL",
+                      "status": "COMPLETED",
+                      "fileName": "sigoa-manual-20261210-150000-clx0backup0000000000000001.sql.gz",
+                      "sizeBytes": 2048,
+                      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                      "startedAt": "2026-12-10T15:00:00.000Z",
+                      "completedAt": "2026-12-10T15:02:10.000Z",
+                      "requestedByName": "Alba Prueba Ficticia",
+                      "failureReason": null,
+                      "fileAvailable": true
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Paginación fuera de límites o parámetros no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso backup.descargar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/backups/{id}/descarga": {
+      "get": {
+        "tags": ["Backups"],
+        "summary": "Descargar un backup",
+        "description": "Transmite el archivo comprimido (.sql.gz) de un backup completo sin cargarlo en memoria. Exige backup.descargar con alcance Global. La descarga se audita (DOWNLOAD) antes de entregar el primer byte; el nombre del archivo sale del registro, nunca del cliente. Un backup en curso o fallido responde 409; uno cuyo archivo ya no existe (retención), 404 (HU-072, T-072-11, CA2, RF-072, RS-075, RS-002).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador del backup.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Archivo del backup.",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "attachment; filename=\"sigoa-manual-20261210-150000-clx0backup0000000000000001.sql.gz\""
+              },
+              "Content-Length": {
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/gzip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador mal formado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso backup.descargar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El backup no existe o su archivo ya no está disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El backup aún no está completo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auditoria": {
       "get": {
         "tags": ["Auditoría"],
@@ -32903,6 +33211,106 @@
           },
           "action": {
             "$ref": "#/components/schemas/ImprovementAction"
+          }
+        }
+      },
+      "ExecuteBackupRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "description": "Cuerpo vacío; cualquier campo se rechaza."
+      },
+      "Backup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "status",
+          "fileName",
+          "sizeBytes",
+          "sha256",
+          "startedAt",
+          "completedAt",
+          "requestedByName",
+          "failureReason",
+          "fileAvailable"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "type": {
+            "type": "string",
+            "enum": ["AUTOMATIC", "MANUAL"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["IN_PROGRESS", "COMPLETED", "FAILED"]
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sizeBytes": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "sha256": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "requestedByName": {
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Solo nombres y apellidos; nunca correo ni DNI."
+          },
+          "failureReason": {
+            "type": ["string", "null"],
+            "enum": ["DUMP_FAILED", "TIMEOUT", "INTERRUPTED", null]
+          },
+          "fileAvailable": {
+            "type": "boolean",
+            "description": "false si el archivo ya no existe en disco."
+          }
+        }
+      },
+      "BackupPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page", "pageSize", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },
