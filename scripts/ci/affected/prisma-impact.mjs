@@ -16,10 +16,8 @@ const ADD_COLUMN_RE =
   /^ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(?!CONSTRAINT\b|PRIMARY\b|UNIQUE\b|FOREIGN\b|CHECK\b|EXCLUDE\b)(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)\s+([\s\S]+)$/i;
 const ADD_FK_RE =
   /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+FOREIGN\s+KEY\b[\s\S]*?\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/i;
-const ADD_UNIQUE_RE =
-  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+UNIQUE\b/i;
-const ADD_CHECK_RE =
-  /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+CHECK\s*\(/i;
+const ADD_UNIQUE_RE = /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+UNIQUE\b/i;
+const ADD_CHECK_RE = /^ADD\s+CONSTRAINT\s+(?:"[^"]+"|[a-zA-Z_][a-zA-Z0-9_]*)\s+CHECK\s*\(/i;
 const REFERENCES_RE = /\bREFERENCES\s+(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)/gi;
 
 /**
@@ -264,9 +262,11 @@ function recordTable(tableName, schemaInfo, tablesSet, modelsSet) {
  * Analiza una migración SQL contra la lista blanca estricta de sentencias aditivas.
  * @param {string} sql
  * @param {ReturnType<typeof parsePrismaSchema>} schemaInfo
- * @returns {{ additive: boolean, models: string[], tables: string[], reason?: string }}
+ * @param {{ exemptNewTableReferences?: boolean }} [options] con `exemptNewTableReferences` las tablas
+ *   referenciadas por una tabla creada en la misma migración no cuentan como tocadas (HU-094, CA4).
+ * @returns {{ additive: boolean, models: string[], tables: string[], createdTables: string[], reason?: string }}
  */
-export function analyzeMigrationSql(sql, schemaInfo) {
+export function analyzeMigrationSql(sql, schemaInfo, options = {}) {
   const { statements, hasDollarQuote } = splitSqlStatements(sql);
   if (hasDollarQuote) {
     return {
@@ -280,6 +280,13 @@ export function analyzeMigrationSql(sql, schemaInfo) {
   const tablesSet = new Set();
   const modelsSet = new Set();
   const createdTables = new Set();
+  const exempt = options.exemptNewTableReferences === true;
+  if (exempt) {
+    for (const stmt of statements) {
+      const created = PRISMA_ADDITIVE_CREATE_TABLE_RE.exec(stmt);
+      if (created) createdTables.add(created[1] || created[2]);
+    }
+  }
 
   for (const stmt of statements) {
     let m = PRISMA_ADDITIVE_CREATE_TABLE_RE.exec(stmt);
@@ -287,10 +294,12 @@ export function analyzeMigrationSql(sql, schemaInfo) {
       const table = m[1] || m[2];
       createdTables.add(table);
       recordTable(table, schemaInfo, tablesSet, modelsSet);
-      REFERENCES_RE.lastIndex = 0;
-      let refMatch;
-      while ((refMatch = REFERENCES_RE.exec(stmt)) !== null) {
-        recordTable(refMatch[1] || refMatch[2], schemaInfo, tablesSet, modelsSet);
+      if (!exempt) {
+        REFERENCES_RE.lastIndex = 0;
+        let refMatch;
+        while ((refMatch = REFERENCES_RE.exec(stmt)) !== null) {
+          recordTable(refMatch[1] || refMatch[2], schemaInfo, tablesSet, modelsSet);
+        }
       }
       continue;
     }
@@ -329,7 +338,12 @@ export function analyzeMigrationSql(sql, schemaInfo) {
       const table = m[1] || m[2];
       const actions = splitTopLevelComma(m[3]);
       if (actions.length === 0) {
-        return { additive: false, models: [], tables: [], reason: `ALTER TABLE vacío: ${stmt.slice(0, 80)}` };
+        return {
+          additive: false,
+          models: [],
+          tables: [],
+          reason: `ALTER TABLE vacío: ${stmt.slice(0, 80)}`,
+        };
       }
 
       recordTable(table, schemaInfo, tablesSet, modelsSet);
@@ -358,7 +372,9 @@ export function analyzeMigrationSql(sql, schemaInfo) {
 
         const addFkMatch = ADD_FK_RE.exec(action);
         if (addFkMatch) {
-          recordTable(addFkMatch[1] || addFkMatch[2], schemaInfo, tablesSet, modelsSet);
+          if (!(exempt && createdTables.has(table))) {
+            recordTable(addFkMatch[1] || addFkMatch[2], schemaInfo, tablesSet, modelsSet);
+          }
           continue;
         }
 
@@ -392,7 +408,100 @@ export function analyzeMigrationSql(sql, schemaInfo) {
     additive: true,
     models: Array.from(modelsSet).sort(),
     tables: Array.from(tablesSet).sort(),
+    createdTables: Array.from(createdTables).sort(),
   };
+}
+
+const INVERSE_RELATION_RE =
+  /^[A-Za-z_][A-Za-z0-9_]*\s+([A-Za-z_][A-Za-z0-9_]*)(?:\[\]|\?)(?:\s+@relation\("[^"]*"\))?$/;
+
+function normalizeSchemaLine(rawLine) {
+  return rawLine
+    .replace(/\/\/.*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitSchemaBlocks(schemaContent) {
+  const models = new Map();
+  const rest = [];
+  let current = null;
+  for (const rawLine of schemaContent.split(/\r?\n/)) {
+    const line = normalizeSchemaLine(rawLine);
+    if (!line) continue;
+    if (!current) {
+      const m = /^model ([A-Za-z_][A-Za-z0-9_]*) \{$/.exec(line);
+      if (m) {
+        current = { name: m[1], lines: [] };
+      } else {
+        rest.push(line);
+      }
+      continue;
+    }
+    if (line === '}') {
+      models.set(current.name, current.lines);
+      current = null;
+    } else {
+      current.lines.push(line);
+    }
+  }
+  return { models, rest, closed: current === null };
+}
+
+function countLines(lines) {
+  const counts = new Map();
+  for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Compara `schema.prisma` base y head por modelo (HU-094, CA4). Un modelo existente solo queda «sin
+ * tocar» si únicamente ganó campos inversos de relación hacia modelos nuevos; cualquier otra línea
+ * agregada, eliminada o modificada lo marca como tocado. Un cambio fuera de los bloques `model`
+ * (generator, datasource, enums), un modelo eliminado o un bloque ilegible devuelve `ok: false`.
+ * @param {string | null} baseContent
+ * @param {string | null} headContent
+ * @returns {{ ok: true, touchedModels: string[] } | { ok: false, reason: string }}
+ */
+export function analyzeSchemaDiff(baseContent, headContent) {
+  if (typeof baseContent !== 'string' || typeof headContent !== 'string') {
+    return { ok: false, reason: 'no se pudo leer el esquema base o el actual' };
+  }
+  const base = splitSchemaBlocks(baseContent);
+  const head = splitSchemaBlocks(headContent);
+  if (!base.closed || !head.closed) {
+    return { ok: false, reason: 'bloque de modelo sin cerrar en schema.prisma' };
+  }
+  if (base.rest.join('\n') !== head.rest.join('\n')) {
+    return {
+      ok: false,
+      reason: 'cambió algo fuera de los modelos (generator, datasource o enums)',
+    };
+  }
+  for (const name of base.models.keys()) {
+    if (!head.models.has(name)) return { ok: false, reason: `el modelo ${name} fue eliminado` };
+  }
+  const touched = [];
+  for (const [name, headLines] of head.models) {
+    const baseLines = base.models.get(name);
+    if (!baseLines) continue;
+    const baseCounts = countLines(baseLines);
+    const headCounts = countLines(headLines);
+    let modified = false;
+    for (const [line, count] of baseCounts) {
+      if ((headCounts.get(line) ?? 0) < count) modified = true;
+    }
+    for (const [line, count] of headCounts) {
+      const extra = count - (baseCounts.get(line) ?? 0);
+      if (extra <= 0) continue;
+      const inverse = INVERSE_RELATION_RE.exec(line);
+      const isNewModelInverse =
+        inverse && head.models.has(inverse[1]) && !base.models.has(inverse[1]);
+      if (!isNewModelInverse) modified = true;
+    }
+    if (modified) touched.push(name);
+  }
+  return { ok: true, touchedModels: touched.sort() };
 }
 
 function resolveModelFromPrismaType(typeIdent, knownModels) {
@@ -480,7 +589,13 @@ export function findPrismaSeedFiles(touchedModels, touchedTables, schemaInfo, gr
  * Evalúa el impacto de los archivos Prisma cambiados (`schema.prisma` y `migration.sql`).
  * @param {{ prismaFiles: string[], schemaPath: string, contentReader?: { readHead: (f: string) => string | null } | null, graph: any }} params
  */
-export function analyzePrismaImpact({ prismaFiles, schemaPath, contentReader, graph }) {
+export function analyzePrismaImpact({
+  prismaFiles,
+  schemaPath,
+  contentReader,
+  graph,
+  newTableTests = [],
+}) {
   const normalizedSchema = toPosixPath(schemaPath || 'apps/backend/prisma/schema.prisma');
   const migrations = prismaFiles.filter((f) => path.posix.basename(f) === 'migration.sql');
   const schemaChanged = prismaFiles.includes(normalizedSchema);
@@ -525,6 +640,19 @@ export function analyzePrismaImpact({ prismaFiles, schemaPath, contentReader, gr
   }
 
   const schemaInfo = parsePrismaSchema(schemaContent);
+  let exemptNewTableReferences = false;
+  let schemaDiff = null;
+  const testsAvailable =
+    newTableTests.length > 0 && newTableTests.every((testFile) => graph?.nodes?.has(testFile));
+  if (testsAvailable && schemaChanged) {
+    try {
+      schemaDiff = analyzeSchemaDiff(contentReader.readBase(normalizedSchema), schemaContent);
+    } catch {
+      schemaDiff = null;
+    }
+    exemptNewTableReferences = schemaDiff?.ok === true;
+  }
+  const createdModels = new Set();
   const allTouchedModels = new Set();
   const allTouchedTables = new Set();
 
@@ -550,7 +678,7 @@ export function analyzePrismaImpact({ prismaFiles, schemaPath, contentReader, gr
       };
     }
 
-    const analysis = analyzeMigrationSql(sql, schemaInfo);
+    const analysis = analyzeMigrationSql(sql, schemaInfo, { exemptNewTableReferences });
     if (!analysis.additive) {
       return {
         mode: 'all',
@@ -562,11 +690,30 @@ export function analyzePrismaImpact({ prismaFiles, schemaPath, contentReader, gr
 
     for (const model of analysis.models) allTouchedModels.add(model);
     for (const table of analysis.tables) allTouchedTables.add(table);
+    for (const table of analysis.createdTables ?? []) {
+      createdModels.add(schemaInfo.tableToModel.get(table) ?? table);
+    }
+  }
+
+  if (exemptNewTableReferences) {
+    for (const model of schemaDiff.touchedModels) {
+      allTouchedModels.add(model);
+      const table = schemaInfo.modelToTable.get(model);
+      if (table) allTouchedTables.add(table);
+    }
   }
 
   const touchedModels = Array.from(allTouchedModels).sort();
   const touchedTables = Array.from(allTouchedTables).sort();
   const seedFiles = findPrismaSeedFiles(touchedModels, touchedTables, schemaInfo, graph);
+  if (exemptNewTableReferences && createdModels.size > 0) {
+    const known = new Set(seedFiles.map((seed) => seed.file));
+    const [firstModel] = Array.from(createdModels).sort();
+    for (const testFile of newTableTests) {
+      if (!known.has(testFile)) seedFiles.push({ file: testFile, matchedModel: firstModel });
+    }
+    seedFiles.sort((a, b) => a.file.localeCompare(b.file));
+  }
 
   return {
     mode: 'affected',

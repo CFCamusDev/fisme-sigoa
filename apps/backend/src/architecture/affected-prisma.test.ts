@@ -13,6 +13,7 @@ import {
 } from '../../../../scripts/ci/affected/graph.mjs';
 import {
   analyzeMigrationSql,
+  analyzeSchemaDiff,
   parsePrismaSchema,
   // @ts-expect-error script ESM sin declaraciones .d.ts
 } from '../../../../scripts/ci/affected/prisma-impact.mjs';
@@ -368,5 +369,233 @@ describe('affected prisma rules (T-086-07b, CA5)', () => {
     );
     const grantRes = analyzeMigrationSql(grantSql, schemaInfo);
     expect(grantRes.additive).toBe(false);
+  });
+});
+
+describe('affected prisma additive migrations with inverse relations (HU-094, CA4)', () => {
+  const ACTION_SCHEMA_BASE = `
+model Program {
+  id   String @id
+  code String
+  @@map("programs")
+}
+
+model Semester {
+  id   String @id
+  code String
+  @@map("semesters")
+}
+`;
+  const ACTION_MODEL = `
+model ImprovementAction {
+  id        String   @id
+  programId String
+  program   Program  @relation(fields: [programId], references: [id])
+  @@map("improvement_actions")
+}
+`;
+  const ACTION_SCHEMA_HEAD = ACTION_SCHEMA_BASE.replace(
+    '  code String\n  @@map("programs")',
+    '  code String\n  improvementActions ImprovementAction[]\n  @@map("programs")',
+  ).concat(ACTION_MODEL);
+  const ACTION_MIGRATION = `
+CREATE TABLE "improvement_actions" (
+  "id" TEXT NOT NULL,
+  "programId" TEXT NOT NULL,
+  CONSTRAINT "improvement_actions_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "improvement_actions_check" CHECK ("id" <> '')
+);
+CREATE INDEX "improvement_actions_programId_idx" ON "improvement_actions"("programId");
+ALTER TABLE "improvement_actions" ADD CONSTRAINT "improvement_actions_programId_fkey" FOREIGN KEY ("programId") REFERENCES "programs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+`;
+  const MIGRATION_FILE =
+    'apps/backend/prisma/migrations/20261209000000_create_action/migration.sql';
+  const SCHEMA_FILE = 'apps/backend/prisma/schema.prisma';
+  const RESET_UNIT = 'apps/backend/src/database-reset/reset-tables.test.ts';
+  const RESET_INTEGRATION =
+    'apps/backend/src/database-reset/run-database-reset.integration.test.ts';
+
+  function buildGraphWithActions() {
+    const files = {
+      'apps/backend/src/modules/programs/program.repository.ts': `
+        import type { Program } from '../../shared/prisma/generated/client';
+        export const p = (prisma: any): Promise<Program[]> => prisma.program.findMany();
+      `,
+      'apps/backend/src/modules/programs/program.repository.test.ts': `
+        import { p } from './program.repository';
+        export const t = p;
+      `,
+      'apps/backend/src/modules/improvement/action.repository.ts': `
+        export const a = (prisma: any) => prisma.improvementAction.findMany();
+      `,
+      'apps/backend/src/modules/improvement/action.repository.test.ts': `
+        import { a } from './action.repository';
+        export const t = a;
+      `,
+      [RESET_UNIT]: `export const tables = ['programs'];`,
+      [RESET_INTEGRATION]: `export const sql = 'TRUNCATE';`,
+    };
+    return buildGraph({
+      root: '/repo',
+      files: Object.keys(files),
+      host: createVirtualHost(files),
+    });
+  }
+
+  const rules = {
+    ...loadRules(),
+    prisma: { ...loadRules().prisma, newTableTests: [RESET_UNIT, RESET_INTEGRATION] },
+  };
+
+  function select(baseSchema: string, headSchema: string, sql: string) {
+    return selectAffected({
+      changedFiles: [SCHEMA_FILE, MIGRATION_FILE],
+      graph: buildGraphWithActions(),
+      rules,
+      contentReader: createVirtualContentReader({
+        base: { [SCHEMA_FILE]: baseSchema },
+        head: { [SCHEMA_FILE]: headSchema, [MIGRATION_FILE]: sql },
+      }),
+    });
+  }
+
+  it('ignores inverse relation fields of existing models in an additive migration', () => {
+    const res = select(ACTION_SCHEMA_BASE, ACTION_SCHEMA_HEAD, ACTION_MIGRATION);
+
+    expect(res.mode).toBe('affected');
+    expect(res.scopes.prismaTypes).toBe(true);
+    expect(res.selection.backendUnit).toEqual([
+      'apps/backend/src/database-reset/reset-tables.test.ts',
+      'apps/backend/src/modules/improvement/action.repository.test.ts',
+    ]);
+    expect(res.selection.backendUnit).not.toContain(
+      'apps/backend/src/modules/programs/program.repository.test.ts',
+    );
+    expect(res.selection.backendIntegration).toEqual([RESET_INTEGRATION]);
+  });
+
+  it('keeps the current rule for scalar fields, ALTER TABLE and non-additive statements', () => {
+    const scalar = ACTION_SCHEMA_HEAD.replace(
+      '  code String\n  improvementActions',
+      '  code String\n  note String?\n  improvementActions',
+    );
+    const withScalar = select(ACTION_SCHEMA_BASE, scalar, ACTION_MIGRATION);
+    expect(withScalar.selection.backendUnit).toContain(
+      'apps/backend/src/modules/programs/program.repository.test.ts',
+    );
+
+    const withAlter = select(
+      ACTION_SCHEMA_BASE,
+      ACTION_SCHEMA_HEAD,
+      `${ACTION_MIGRATION}ALTER TABLE "programs" ADD COLUMN "note" TEXT;`,
+    );
+    expect(withAlter.selection.backendUnit).toContain(
+      'apps/backend/src/modules/programs/program.repository.test.ts',
+    );
+
+    const fkFromExisting = select(
+      ACTION_SCHEMA_BASE,
+      ACTION_SCHEMA_HEAD,
+      `${ACTION_MIGRATION}ALTER TABLE "semesters" ADD CONSTRAINT "semesters_x_fkey" FOREIGN KEY ("id") REFERENCES "programs"("id");`,
+    );
+    expect(fkFromExisting.selection.backendUnit).toContain(
+      'apps/backend/src/modules/programs/program.repository.test.ts',
+    );
+
+    const destructive = select(
+      ACTION_SCHEMA_BASE,
+      ACTION_SCHEMA_HEAD,
+      `${ACTION_MIGRATION}ALTER TABLE "programs" DROP COLUMN "code";`,
+    );
+    expect(destructive.mode).toBe('all');
+  });
+
+  it('keeps the current rule when the base schema cannot be read', () => {
+    const res = selectAffected({
+      changedFiles: [SCHEMA_FILE, MIGRATION_FILE],
+      graph: buildGraphWithActions(),
+      rules,
+      contentReader: createVirtualContentReader({
+        head: { [SCHEMA_FILE]: ACTION_SCHEMA_HEAD, [MIGRATION_FILE]: ACTION_MIGRATION },
+      }),
+    });
+    expect(res.selection.backendUnit).toContain(
+      'apps/backend/src/modules/programs/program.repository.test.ts',
+    );
+  });
+
+  it('classifies schema changes by model and field', () => {
+    const virtual = analyzeSchemaDiff(ACTION_SCHEMA_BASE, ACTION_SCHEMA_HEAD);
+    expect(virtual).toEqual({ ok: true, touchedModels: [] });
+
+    const cases: Array<{ name: string; head: string; models: string[] }> = [
+      {
+        name: 'a scalar field',
+        head: ACTION_SCHEMA_HEAD.replace(
+          '  code String\n  improvementActions',
+          '  code String\n  note String?\n  improvementActions',
+        ),
+        models: ['Program'],
+      },
+      {
+        name: 'a removed field',
+        head: ACTION_SCHEMA_HEAD.replace('  code String\n', ''),
+        models: ['Program'],
+      },
+      {
+        name: 'a mapped column',
+        head: ACTION_SCHEMA_HEAD.replace(
+          '  code String\n  improvementActions',
+          '  code String\n  label String @map("lbl")\n  improvementActions',
+        ),
+        models: ['Program'],
+      },
+      {
+        name: 'a model attribute',
+        head: ACTION_SCHEMA_HEAD.replace(
+          '  @@map("programs")',
+          '  @@index([code])\n  @@map("programs")',
+        ),
+        models: ['Program'],
+      },
+      {
+        name: 'a changed field line',
+        head: ACTION_SCHEMA_HEAD.replace('  code String\n', '  code String @unique\n'),
+        models: ['Program'],
+      },
+      {
+        name: 'a forward relation with fields',
+        head: ACTION_SCHEMA_HEAD.replace(
+          '  code String\n  improvementActions ImprovementAction[]\n',
+          '  code String\n  parent Program? @relation("tree", fields: [id], references: [id])\n',
+        ),
+        models: ['Program'],
+      },
+    ];
+    for (const { name, head, models } of cases) {
+      const result = analyzeSchemaDiff(ACTION_SCHEMA_BASE, head);
+      expect(result.ok, name).toBe(true);
+      expect(result.touchedModels, name).toEqual(models);
+    }
+
+    const generator = analyzeSchemaDiff(
+      `generator client {\n  provider = "prisma-client-js"\n}\n${ACTION_SCHEMA_BASE}`,
+      `generator client {\n  provider = "prisma-client"\n}\n${ACTION_SCHEMA_BASE}`,
+    );
+    expect(generator.ok).toBe(false);
+  });
+
+  it('does not record the tables referenced by a new table', () => {
+    const schemaInfo = parsePrismaSchema(ACTION_SCHEMA_HEAD);
+    const current = analyzeMigrationSql(ACTION_MIGRATION, schemaInfo);
+    expect(current.tables).toContain('programs');
+
+    const exempt = analyzeMigrationSql(ACTION_MIGRATION, schemaInfo, {
+      exemptNewTableReferences: true,
+    });
+    expect(exempt.additive).toBe(true);
+    expect(exempt.tables).toEqual(['improvement_actions']);
+    expect(exempt.models).toEqual(['ImprovementAction']);
+    expect(exempt.createdTables).toEqual(['improvement_actions']);
   });
 });

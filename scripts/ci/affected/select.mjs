@@ -612,6 +612,7 @@ export function selectAffected({
       schemaPath: rules.prisma?.schema ?? 'apps/backend/prisma/schema.prisma',
       contentReader,
       graph,
+      newTableTests: rules.prisma?.newTableTests ?? [],
     });
     if (prismaImpact.mode === 'all') {
       const selection = {

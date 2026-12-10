@@ -103,7 +103,11 @@
   ],
   "prisma": {
     "schema": "apps/backend/prisma/schema.prisma",
-    "migrations": "apps/backend/prisma/migrations/*/migration.sql"
+    "migrations": "apps/backend/prisma/migrations/*/migration.sql",
+    "newTableTests": [
+      "apps/backend/src/database-reset/reset-tables.test.ts",
+      "apps/backend/src/database-reset/run-database-reset.integration.test.ts"
+    ]
   },
   "packageRules": {
     "manifestPatterns": ["package.json", "apps/*/package.json", "packages/*/package.json"],
