@@ -1,6 +1,7 @@
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { DownloadBackupUseCase } from './application/download-backup.js';
 import { ExecuteManualBackupUseCase } from './application/execute-manual-backup.js';
 import { ListBackupsUseCase } from './application/list-backups.js';
 import type { BackupAccessChecker } from './domain/ports/backup-access-checker.js';
@@ -30,6 +31,7 @@ export interface BackupsModuleDependencies {
 export interface BackupsModule {
   readonly executeManualBackup: ExecuteManualBackupUseCase;
   readonly listBackups: ListBackupsUseCase;
+  readonly downloadBackup: DownloadBackupUseCase;
 }
 
 /**
@@ -58,6 +60,13 @@ export function createBackupsModule(deps: BackupsModuleDependencies): BackupsMod
       auditLogger: deps.auditLogger,
       logger: deps.logger,
     }),
+    downloadBackup: new DownloadBackupUseCase({
+      accessChecker: deps.accessChecker,
+      repository,
+      fileStore: deps.fileStore,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+    }),
   };
 }
 
@@ -70,5 +79,11 @@ export type {
   ExecuteManualBackupCommand,
   ExecuteManualBackupResult,
 } from './application/execute-manual-backup.js';
+export type { DownloadBackupCommand, DownloadBackupResult } from './application/download-backup.js';
 export type { ListBackupsCommand, ListBackupsResult } from './application/list-backups.js';
-export { ExecuteManualBackupUseCase, InProcessBackupJobScheduler, ListBackupsUseCase };
+export {
+  DownloadBackupUseCase,
+  ExecuteManualBackupUseCase,
+  InProcessBackupJobScheduler,
+  ListBackupsUseCase,
+};
