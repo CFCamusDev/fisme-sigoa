@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CircleAlert } from 'lucide-react';
 import {
@@ -53,11 +53,14 @@ export function RegisterResolutionForm({
     handleSubmit,
     setFocus,
     setValue,
+    unregister,
     setError,
     getValues,
+    control,
     formState: { errors },
   } = useForm<RegisterResolutionRequest>({
     resolver: zodResolver(registerResolutionRequestSchema),
+    shouldUnregister: true,
     defaultValues: {
       type: 'EDUCATIONAL_OBJECTIVE',
       number: '',
@@ -66,16 +69,22 @@ export function RegisterResolutionForm({
     },
   });
 
+  const selectedType = useWatch({ control, name: 'type' });
+  const requiresCatalogVersion = selectedType !== 'IMPROVEMENT_PLAN';
+
   useEffect(() => {
     setFocus('number');
   }, [setFocus]);
 
-  // Con una sola versión En validación (lo habitual) se preselecciona.
   useEffect(() => {
+    if (!requiresCatalogVersion) {
+      unregister('catalogVersionId');
+      return;
+    }
     if (versions.length === 1 && !getValues('catalogVersionId')) {
       setValue('catalogVersionId', versions[0]?.id ?? '');
     }
-  }, [versions, getValues, setValue]);
+  }, [requiresCatalogVersion, versions, getValues, setValue, unregister]);
 
   useEffect(() => {
     if (formError) {
@@ -118,7 +127,8 @@ export function RegisterResolutionForm({
   }
 
   const noVersions = !versionsLoading && !versionsDenied && versions.length === 0;
-  const blocked = versionsLoading || versionsDenied || noVersions;
+  const blocked = requiresCatalogVersion && (versionsLoading || versionsDenied || noVersions);
+  const catalogVersionError = 'catalogVersionId' in errors ? errors.catalogVersionId : undefined;
   const typeId = `${uid}-type`;
   const numberId = `${uid}-number`;
   const dateId = `${uid}-date`;
@@ -205,46 +215,48 @@ export function RegisterResolutionForm({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor={versionId}>Versión del catálogo</Label>
-          <Select
-            id={versionId}
-            disabled={blocked}
-            aria-invalid={!!errors.catalogVersionId}
-            aria-describedby={
-              [
-                versionHelp ? versionHelpId : null,
-                errors.catalogVersionId ? `${versionId}-error` : null,
-              ]
-                .filter(Boolean)
-                .join(' ') || undefined
-            }
-            className={cn(
-              errors.catalogVersionId && 'border-destructive focus-visible:ring-destructive',
-            )}
-            {...register('catalogVersionId')}
-          >
-            <option value="">
-              {versionsLoading ? 'Cargando versiones…' : 'Selecciona una versión'}
-            </option>
-            {versions.map((version) => (
-              <option key={version.id} value={version.id}>
-                {formatVersionLabel(version.number)} (En validación)
+        {requiresCatalogVersion && (
+          <div className="space-y-1.5">
+            <Label htmlFor={versionId}>Versión del catálogo</Label>
+            <Select
+              id={versionId}
+              disabled={blocked}
+              aria-invalid={!!catalogVersionError}
+              aria-describedby={
+                [
+                  versionHelp ? versionHelpId : null,
+                  catalogVersionError ? `${versionId}-error` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
+              className={cn(
+                catalogVersionError && 'border-destructive focus-visible:ring-destructive',
+              )}
+              {...register('catalogVersionId')}
+            >
+              <option value="">
+                {versionsLoading ? 'Cargando versiones…' : 'Selecciona una versión'}
               </option>
-            ))}
-          </Select>
-          {versionHelp && (
-            <p id={versionHelpId} className="text-xs text-muted-foreground">
-              {versionHelp}
-            </p>
-          )}
-          {errors.catalogVersionId && (
-            <p id={`${versionId}-error`} role="alert" className="text-xs text-destructive">
-              {errors.catalogVersionId.message ||
-                'Selecciona la versión del catálogo que aprueba la resolución.'}
-            </p>
-          )}
-        </div>
+              {versions.map((version) => (
+                <option key={version.id} value={version.id}>
+                  {formatVersionLabel(version.number)} (En validación)
+                </option>
+              ))}
+            </Select>
+            {versionHelp && (
+              <p id={versionHelpId} className="text-xs text-muted-foreground">
+                {versionHelp}
+              </p>
+            )}
+            {catalogVersionError && (
+              <p id={`${versionId}-error`} role="alert" className="text-xs text-destructive">
+                {catalogVersionError.message ||
+                  'Selecciona la versión del catálogo que aprueba la resolución.'}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap justify-end gap-2 pt-2">

@@ -168,4 +168,53 @@ describe('RegisterResolutionForm (HU-081, T-081-21)', () => {
       expect(screen.getByRole('button', { name: 'Registrar resolución' })).toBeEnabled();
     });
   });
+
+  it('registers an improvement plan resolution without catalog version even with no versions', async () => {
+    const user = userEvent.setup();
+    const onRegistered = vi.fn();
+    let capturedBody: unknown = null;
+
+    server.use(
+      http.post('*/resolutions', async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json(
+          buildResolution({
+            id: 'res-pm',
+            type: 'IMPROVEMENT_PLAN',
+            number: 'RD-PM-01/2027',
+            catalogVersionId: null,
+          }),
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(
+      <RegisterResolutionForm
+        versions={[]}
+        versionsLoading={false}
+        versionsDenied={false}
+        onCancel={vi.fn()}
+        onRegistered={onRegistered}
+      />,
+      { withRouter: false },
+    );
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'IMPROVEMENT_PLAN');
+
+    expect(screen.queryByLabelText('Versión del catálogo')).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Número de resolución'), 'RD-PM-01/2027');
+    await user.type(screen.getByLabelText('Fecha de la resolución'), '2026-11-10');
+    await user.click(screen.getByRole('button', { name: 'Registrar resolución' }));
+
+    await waitFor(() => {
+      expect(onRegistered).toHaveBeenCalledTimes(1);
+    });
+    expect(capturedBody).toEqual({
+      type: 'IMPROVEMENT_PLAN',
+      number: 'RD-PM-01/2027',
+      issuedOn: '2026-11-10',
+    });
+  });
 });
