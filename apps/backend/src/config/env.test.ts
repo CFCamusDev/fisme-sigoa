@@ -463,4 +463,49 @@ describe('env configuration', () => {
       expect(parsed.AUTH_LOCKOUT_MINUTES).toBe(30);
     });
   });
+
+  describe('backup settings (HU-072)', () => {
+    const base = { DATABASE_URL: 'postgresql://user:secret@localhost:5432/test_db' };
+
+    it('defaults the backup settings', () => {
+      const parsed = parseEnv(base);
+
+      expect(parsed.BACKUP_DIR).toBe('./backups');
+      expect(parsed.BACKUP_PG_DUMP_PATH).toBe('pg_dump');
+      expect(parsed.BACKUP_TIMEOUT_SECONDS).toBe(900);
+      expect(parsed.BACKUP_STALE_AFTER_SECONDS).toBe(1800);
+    });
+
+    it('reads custom backup settings', () => {
+      const parsed = parseEnv({
+        ...base,
+        BACKUP_DIR: '/data/backups',
+        BACKUP_TIMEOUT_SECONDS: '120',
+        BACKUP_STALE_AFTER_SECONDS: '300',
+      });
+
+      expect(parsed.BACKUP_DIR).toBe('/data/backups');
+      expect(parsed.BACKUP_TIMEOUT_SECONDS).toBe(120);
+      expect(parsed.BACKUP_STALE_AFTER_SECONDS).toBe(300);
+    });
+
+    it('rejects a stale threshold not greater than the timeout', () => {
+      expect(() =>
+        parseEnv({ ...base, BACKUP_TIMEOUT_SECONDS: '600', BACKUP_STALE_AFTER_SECONDS: '600' }),
+      ).toThrow(/BACKUP_STALE_AFTER_SECONDS/);
+      expect(() =>
+        parseEnv({ ...base, BACKUP_TIMEOUT_SECONDS: '900', BACKUP_STALE_AFTER_SECONDS: '300' }),
+      ).toThrow(/BACKUP_STALE_AFTER_SECONDS/);
+    });
+
+    it('rejects out-of-range timeouts and an empty directory', () => {
+      expect(() => parseEnv({ ...base, BACKUP_TIMEOUT_SECONDS: '5' })).toThrow(
+        /BACKUP_TIMEOUT_SECONDS/,
+      );
+      expect(() =>
+        parseEnv({ ...base, BACKUP_TIMEOUT_SECONDS: '99999', BACKUP_STALE_AFTER_SECONDS: '7200' }),
+      ).toThrow(/BACKUP_TIMEOUT_SECONDS/);
+      expect(() => parseEnv({ ...base, BACKUP_DIR: '   ' })).toThrow(/BACKUP_DIR/);
+    });
+  });
 });

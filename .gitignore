@@ -16,6 +16,9 @@ playwright-report/
 test-results/
 blob-report/
 
+# Backups locales de desarrollo (HU-072)
+/apps/backend/backups/
+
 # Entorno
 .env
 .env.*
