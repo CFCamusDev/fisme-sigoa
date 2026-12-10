@@ -104,6 +104,7 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     expect(screen.getByText('AM-EPIS-01/2027')).toBeInTheDocument();
 
     const select = await screen.findByLabelText('Resolución de Plan de mejora');
+    await screen.findByRole('option', { name: /RD-PM-01\/2027/ });
     await user.selectOptions(select, 'res-1');
     await user.click(screen.getByRole('button', { name: 'Enviar a aprobación' }));
 
