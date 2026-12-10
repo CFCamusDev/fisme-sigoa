@@ -272,7 +272,8 @@
       "reportes": "Módulo reportes (HU-069) cubierto por pruebas unitarias y Supertest de su endpoint; el backlog de HU-069 no pide E2E.",
       "results": "Módulo results (HU-061) cubierto por pruebas unitarias, Supertest de sus endpoints, de repositorio y de concurrencia con PostgreSQL; el backlog de HU-061 no pide E2E.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción.",
-      "auditoria": "Módulo auditoria (HU-071) cubierto por pruebas unitarias e de integración (Supertest); el backlog no pide E2E."
+      "auditoria": "Módulo auditoria (HU-071) cubierto por pruebas unitarias e de integración (Supertest); el backlog no pide E2E.",
+      "backups": "Módulo backups (HU-072) cubierto por pruebas unitarias, de repositorio y de concurrencia con PostgreSQL y por Supertest de sus endpoints; el backlog de HU-072 no pide E2E."
     }
   }
 }
