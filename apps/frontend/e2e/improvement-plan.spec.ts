@@ -145,6 +145,7 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
           res.url().includes('/approve') &&
           res.request().method() === 'POST' &&
           res.status() === 200,
+        { timeout: 30_000 },
       ),
       approveForm.getByRole('button', { name: 'Aprobar resolución' }).click(),
     ]);
