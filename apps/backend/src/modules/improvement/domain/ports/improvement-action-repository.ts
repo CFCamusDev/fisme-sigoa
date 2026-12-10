@@ -41,6 +41,18 @@ export interface ImprovementActionRepository {
    */
   markStarted(action: ImprovementAction): Promise<boolean>;
 
+  /**
+   * Pasa la acción de `IN_PROGRESS` a `IMPLEMENTED` con actualización condicional. Devuelve `false`
+   * si otra ejecución cambió el estado antes (RF-067, CA1).
+   */
+  markImplemented(action: ImprovementAction): Promise<boolean>;
+
+  /**
+   * Pasa la acción de `IMPLEMENTED` a `EVALUATED` con actualización condicional. Devuelve `false`
+   * si otra ejecución cambió el estado antes (RF-067, CA2).
+   */
+  markEvaluated(action: ImprovementAction): Promise<boolean>;
+
   /** Más recientes primero (año y correlativo descendentes). */
   list(filter: ListImprovementActionsFilter): Promise<ImprovementActionPage>;
 }
