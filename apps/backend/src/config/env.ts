@@ -64,6 +64,11 @@ export const envSchema = z
       z.string().email('EMAIL_FROM must be a valid email address').optional(),
     ),
     FILE_STORAGE_PROVIDER: z.enum(['cloudinary', 'memory']).default('memory'),
+    // Backups (HU-072, RS-075). El volcado manual y la lectura de los automáticos usan estas rutas.
+    BACKUP_DIR: z.string().trim().min(1).max(500).default('./backups'),
+    BACKUP_PG_DUMP_PATH: z.string().trim().min(1).max(500).default('pg_dump'),
+    BACKUP_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(900),
+    BACKUP_STALE_AFTER_SECONDS: z.coerce.number().int().min(60).max(7200).default(1800),
     CLOUDINARY_CLOUD_NAME: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
       z.string().min(1).optional(),
@@ -95,6 +100,14 @@ export const envSchema = z
     AUTH_COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
   })
   .superRefine((data, ctx) => {
+    // El volcado debe morir por tiempo antes de declararse interrumpido: así no se solapan dos `pg_dump`.
+    if (data.BACKUP_STALE_AFTER_SECONDS <= data.BACKUP_TIMEOUT_SECONDS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['BACKUP_STALE_AFTER_SECONDS'],
+        message: 'BACKUP_STALE_AFTER_SECONDS must be greater than BACKUP_TIMEOUT_SECONDS',
+      });
+    }
     if (data.AUTH_COOKIE_SAMESITE === 'none' && data.NODE_ENV !== 'production') {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

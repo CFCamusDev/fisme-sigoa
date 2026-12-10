@@ -52,3 +52,4 @@ export * from './improvement-plans.js';
 export * from './improvement-plan-annex.js';
 export * from './audit-log.js';
 export * from './dashboard.js';
+export * from './backups.js';

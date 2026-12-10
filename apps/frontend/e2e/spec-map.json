@@ -244,7 +244,8 @@
       "reportes": "Feature reportes (HU-069) cubierto por pruebas de componente, hooks y menú; el backlog de HU-069 no pide E2E.",
       "results": "Feature results (HU-061) cubierto por pruebas de componente, hooks y menú; el backlog de HU-061 no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún.",
-      "auditoria": "Feature auditoria (HU-071) cubierto por pruebas de componente, hooks y menú; el backlog de HU-071 no pide E2E."
+      "auditoria": "Feature auditoria (HU-071) cubierto por pruebas de componente, hooks y menú; el backlog de HU-071 no pide E2E.",
+      "backups": "Feature backups (HU-072) cubierto por pruebas de componente, hooks y menú; el backlog de HU-072 no pide E2E."
     },
     "routes": {
       "_app/anexos": "Ruta de anexos sin spec E2E dedicado; pendiente de HUs de anexos.",
@@ -265,14 +266,16 @@
       "_app/instrumentos-por-aprobar": "Ruta de instrumentos por aprobar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-057 no pide E2E.",
       "_app/cursos-semestre_.$offeringId.medicion.$instrumentId_.anexo-11": "Ruta del Anexo 11 cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-060 no pide E2E.",
       "_app/mediciones-por-revisar": "Ruta de mediciones por revisar del Presidente cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-059 no pide E2E.",
-      "_app/auditoria": "Ruta de auditoría (HU-071) cubierta por pruebas de componente y revisión en navegador; el backlog no pide E2E."
+      "_app/auditoria": "Ruta de auditoría (HU-071) cubierta por pruebas de componente y revisión en navegador; el backlog no pide E2E.",
+      "_app/backups": "Ruta de backups (HU-072) cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-072 no pide E2E."
     },
     "modules": {
       "academic": "Módulo academic cubierto por pruebas Supertest de sus endpoints, repositorio y concurrencia; el backlog de HU-049, HU-050, HU-051 y HU-052 no pide E2E.",
       "reportes": "Módulo reportes (HU-069) cubierto por pruebas unitarias y Supertest de su endpoint; el backlog de HU-069 no pide E2E.",
       "results": "Módulo results (HU-061) cubierto por pruebas unitarias, Supertest de sus endpoints, de repositorio y de concurrencia con PostgreSQL; el backlog de HU-061 no pide E2E.",
       "reference-module": "Módulo plantilla de referencia arquitectónica sin endpoints ni pantallas en producción.",
-      "auditoria": "Módulo auditoria (HU-071) cubierto por pruebas unitarias e de integración (Supertest); el backlog no pide E2E."
+      "auditoria": "Módulo auditoria (HU-071) cubierto por pruebas unitarias e de integración (Supertest); el backlog no pide E2E.",
+      "backups": "Módulo backups (HU-072) cubierto por pruebas unitarias, de repositorio y de concurrencia con PostgreSQL y por Supertest de sus endpoints; el backlog de HU-072 no pide E2E."
     }
   }
 }

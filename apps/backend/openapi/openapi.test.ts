@@ -26,6 +26,9 @@ import {
   submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
   auditLogPageSchema,
+  backupPageSchema,
+  backupSchema,
+  executeBackupBodySchema,
   auditVerificationSchema,
   auditVerifyBodySchema,
   attributesBelowTargetResponseSchema,
@@ -4184,6 +4187,44 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         expect(auditVerificationSchema.safeParse(example.value).success).toBe(true);
       }
       expect(auditVerifyBodySchema.safeParse({}).success).toBe(true);
+    });
+  });
+
+  describe('Backups (HU-072, T-072-12)', () => {
+    it('documents the manual backup operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/backups']?.post;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['202', '400', '401', '403', '409']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        backupSchema.safeParse(op?.responses['202'].content['application/json'].example).success,
+      ).toBe(true);
+      expect(executeBackupBodySchema.safeParse({}).success).toBe(true);
+    });
+
+    it('documents the history operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/backups']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        backupPageSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+
+    it('documents the download operation as a binary gzip response', () => {
+      const op = spec.paths['/backups/{id}/descarga']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(op?.responses['200'].content['application/gzip']).toBeDefined();
     });
   });
 

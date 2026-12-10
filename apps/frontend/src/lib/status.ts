@@ -85,6 +85,9 @@ export const STATUS = {
   MET: { label: 'Logrado', tone: 'success' },
   NOT_MET: { label: 'No logrado', tone: 'danger' },
 
+  // Backups de la base de datos (HU-072)
+  COMPLETED: { label: 'Completado', tone: 'success' },
+
   // Datos faltantes en registros migrados o previos
   MISSING_DATA: { label: 'Datos faltantes', tone: 'warning' },
 } as const satisfies Record<string, StatusDescriptor>;

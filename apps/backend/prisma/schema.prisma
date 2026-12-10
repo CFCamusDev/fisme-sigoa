@@ -192,6 +192,7 @@ model User {
   userPermissions  UserPermission[]
   committeeMembers CommitteeMember[]
   courseOfferings  CourseOffering[]
+  backupRecords    BackupRecord[]
 
   // Auditoría técnica de autoría
   createdBy String?
@@ -2069,4 +2070,48 @@ model ImprovementActionObjective {
   @@id([actionId, objectiveId])
   @@index([objectiveId])
   @@map("improvement_action_objectives")
+}
+
+// ------------------------------------------------------------------------------
+// Backups (HU-072, RF-072, RS-075)
+// ------------------------------------------------------------------------------
+
+enum BackupType {
+  AUTOMATIC
+  MANUAL
+}
+
+enum BackupStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum BackupFailureReason {
+  DUMP_FAILED
+  TIMEOUT
+  INTERRUPTED
+}
+
+/// Registro de un backup de la base de datos (RF-072, RS-075). La migración agrega a mano un índice
+/// único parcial (un solo backup `IN_PROGRESS`) y `CHECK` de coherencia por estado: Prisma no los
+/// expresa y una migración futura no debe descartarlos (prueba en el repositorio).
+model BackupRecord {
+  id            String               @id @default(cuid())
+  type          BackupType
+  status        BackupStatus
+  fileName      String               @unique
+  sizeBytes     BigInt?
+  sha256        String?
+  startedAt     DateTime
+  completedAt   DateTime?
+  requestedById String?
+  failureReason BackupFailureReason?
+  createdAt     DateTime             @default(now())
+
+  requestedBy User? @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@index([startedAt(sort: Desc)])
+  @@index([status])
+  @@map("backup_records")
 }

@@ -1120,6 +1120,24 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'auditoria.ver',
   },
   {
+    method: 'post',
+    openApiPath: '/backups',
+    requestPath: '/backups',
+    requiredPermission: 'backup.ejecutar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/backups',
+    requestPath: '/backups',
+    requiredPermission: 'backup.descargar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/backups/{id}/descarga',
+    requestPath: '/backups/backup-1/descarga',
+    requiredPermission: 'backup.descargar',
+  },
+  {
     method: 'get',
     openApiPath: '/dashboard',
     requestPath: '/dashboard',
