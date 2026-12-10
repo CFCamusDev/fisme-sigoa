@@ -13,6 +13,7 @@ export const PRESERVED_TABLES = [
 export const RESET_TABLES = [
   'audit_logs',
   'audit_chain_heads',
+  'backup_records',
   'stored_files',
   'refresh_tokens',
   'programs',
