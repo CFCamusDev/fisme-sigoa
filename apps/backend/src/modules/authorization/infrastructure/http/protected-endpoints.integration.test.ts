@@ -1182,6 +1182,24 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/improvement-actions/{id}/report',
+    requestPath: '/improvement-actions/action-1/report',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: {
+      summary: 'Se actualizó el sílabo',
+      results: 'Cobertura del 100 %',
+      evidences: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/impact-evaluation',
+    requestPath: '/improvement-actions/action-1/impact-evaluation',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: { assessment: 'El indicador mejoró en el semestre' },
+  },
+  {
+    method: 'post',
     openApiPath: '/improvement-plans',
     requestPath: '/improvement-plans',
     requiredPermission: 'plan_mejora.editar',
