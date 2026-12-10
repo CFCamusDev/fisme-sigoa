@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { AuditLogItemDto } from '@sigoa/shared';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
@@ -14,6 +13,7 @@ import {
 import { AuditDetailDialog } from './audit-detail-dialog';
 import { AuditFiltersForm } from './audit-filters-form';
 import { AuditTable } from './audit-table';
+import { VerifyIntegritySection } from './verify-integrity-section';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -29,11 +29,21 @@ function getErrorMessage(error: unknown): string {
 export function AuditPage() {
   const [filters, setFilters] = useState<AppliedAuditFilters>({});
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<AuditLogItemDto | null>(null);
+  // El detalle se abre por secuencia: al ir al registro alterado se filtra por ella y el detalle
+  // aparece cuando el registro llega, sin efectos que escriban estado.
+  const [selectedSequence, setSelectedSequence] = useState<string | null>(null);
   const query = useAuditLog({ ...filters, page });
   const data = query.data;
+  const selected = data?.items.find((item) => item.sequence === selectedSequence) ?? null;
+
+  const viewRecord = (sequence: string) => {
+    setFilters({ sequence });
+    setPage(1);
+    setSelectedSequence(sequence);
+  };
 
   const applyFilters = (values: AuditFiltersFormValues) => {
+    setSelectedSequence(null);
     setFilters(toAppliedFilters(values));
     setPage(1);
   };
@@ -45,10 +55,29 @@ export function AuditPage() {
         description="Bitácora inalterable de los cambios del sistema, con el estado antes y después de cada uno."
       />
 
+      <VerifyIntegritySection onViewRecord={viewRecord} />
+
+      {filters.sequence && (
+        <p className="text-sm text-muted-foreground">
+          {`Mostrando solo el registro ${filters.sequence}. `}
+          <button
+            type="button"
+            className="text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            onClick={() => {
+              setFilters({});
+              setPage(1);
+            }}
+          >
+            Quitar filtro
+          </button>
+        </p>
+      )}
+
       <AuditFiltersForm
         disabled={query.isPending}
         onApply={applyFilters}
         onClear={() => {
+          setSelectedSequence(null);
           setFilters({});
           setPage(1);
         }}
@@ -71,12 +100,16 @@ export function AuditPage() {
         <AuditTable
           data={data}
           isFetching={query.isFetching}
-          onPageChange={setPage}
-          onSelect={setSelected}
+          highlightSequence={filters.sequence}
+          onPageChange={(next) => {
+            setSelectedSequence(null);
+            setPage(next);
+          }}
+          onSelect={(item) => setSelectedSequence(item.sequence)}
         />
       )}
 
-      <AuditDetailDialog item={selected} onClose={() => setSelected(null)} />
+      <AuditDetailDialog item={selected} onClose={() => setSelectedSequence(null)} />
     </div>
   );
 }
