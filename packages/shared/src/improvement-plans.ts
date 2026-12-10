@@ -8,7 +8,12 @@ export const IMPROVEMENT_PLAN_ID_MAX_LENGTH = 64;
 export const IMPROVEMENT_PLAN_PAGE_SIZE_DEFAULT = 20;
 export const IMPROVEMENT_PLAN_PAGE_SIZE_MAX = 100;
 
-export const improvementPlanStatusSchema = z.enum(['DRAFT', 'PENDING_APPROVAL', 'APPROVED']);
+export const improvementPlanStatusSchema = z.enum([
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'IN_FOLLOW_UP',
+]);
 export type ImprovementPlanStatusDto = z.infer<typeof improvementPlanStatusSchema>;
 
 const idSchema = (label: string) =>

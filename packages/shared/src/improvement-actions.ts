@@ -9,11 +9,15 @@ export const IMPROVEMENT_ACTION_MAX_ATTRIBUTES = 12;
 export const IMPROVEMENT_ACTION_MAX_OBJECTIVES = 4;
 export const IMPROVEMENT_ACTION_PAGE_SIZE_DEFAULT = 20;
 export const IMPROVEMENT_ACTION_PAGE_SIZE_MAX = 100;
+export const ACTION_FOLLOW_UP_COMMENT_MAX = 2000;
+export const ACTION_FOLLOW_UP_MAX_EVIDENCES = 5;
+export const ACTION_FOLLOW_UP_EVIDENCE_URL_MAX = 500;
+export const ACTION_FOLLOW_UP_EVIDENCE_DESCRIPTION_MAX = 200;
 
 export const improvementActionSourceTypeSchema = z.enum(['ATTRIBUTE_RESULT', 'MINUTES']);
 export type ImprovementActionSourceTypeDto = z.infer<typeof improvementActionSourceTypeSchema>;
 
-export const improvementActionStatusSchema = z.enum(['IDENTIFIED', 'APPROVED']);
+export const improvementActionStatusSchema = z.enum(['IDENTIFIED', 'APPROVED', 'IN_PROGRESS']);
 export type ImprovementActionStatusDto = z.infer<typeof improvementActionStatusSchema>;
 
 const idSchema = (label: string) =>
@@ -108,6 +112,7 @@ export const improvementActionSchema = z
     responsibleMemberId: z.string(),
     status: improvementActionStatusSchema,
     planId: z.string().nullable(),
+    startedAt: z.string().datetime().nullable(),
     createdAt: z.string().datetime(),
   })
   .strict();
@@ -154,3 +159,96 @@ export const listImprovementActionsResponseSchema = z
 export type ListImprovementActionsResponseDto = z.infer<
   typeof listImprovementActionsResponseSchema
 >;
+
+/** Parámetro de ruta `:id` de las acciones de mejora (longitud acotada). */
+export const improvementActionIdParamSchema = z
+  .object({ id: idSchema('la acción de mejora') })
+  .strict();
+export type ImprovementActionIdParamDto = z.infer<typeof improvementActionIdParamSchema>;
+
+/**
+ * Cuerpo de `POST /improvement-actions/:id/advance` (RF-066, CA1). En esta HU solo se acepta pasar
+ * a En ejecución; las transiciones a Implementada y Evaluada llegan con HU-067.
+ */
+export const advanceImprovementActionRequestSchema = z
+  .object({
+    targetStatus: z.literal('IN_PROGRESS', { message: 'El estado de destino no es válido' }),
+  })
+  .strict();
+export type AdvanceImprovementActionRequestDto = z.infer<
+  typeof advanceImprovementActionRequestSchema
+>;
+
+/** Respuesta `200` de `POST /improvement-actions/:id/advance`. */
+export const advanceImprovementActionResponseSchema = improvementActionSchema;
+export type AdvanceImprovementActionResponseDto = ImprovementActionDto;
+
+const httpsUrlSchema = z
+  .string({ message: 'Indica el enlace de la evidencia' })
+  .trim()
+  .min(1, 'Indica el enlace de la evidencia')
+  .max(
+    ACTION_FOLLOW_UP_EVIDENCE_URL_MAX,
+    `El enlace no puede superar ${ACTION_FOLLOW_UP_EVIDENCE_URL_MAX} caracteres`,
+  )
+  .refine((value) => {
+    try {
+      return new URL(value).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'El enlace de la evidencia debe ser una dirección https válida');
+
+export const actionFollowUpEvidenceSchema = z
+  .object({
+    url: httpsUrlSchema,
+    description: textSchema(
+      'la descripción de la evidencia',
+      ACTION_FOLLOW_UP_EVIDENCE_DESCRIPTION_MAX,
+    ),
+  })
+  .strict();
+export type ActionFollowUpEvidenceDto = z.infer<typeof actionFollowUpEvidenceSchema>;
+
+/** Cuerpo de `POST /improvement-actions/:id/follow-ups` (RF-066, CA2): avance, comentario y evidencias. */
+export const registerActionFollowUpRequestSchema = z
+  .object({
+    progressPercent: z
+      .number({ message: 'Indica el avance' })
+      .int('El avance debe ser un número entero')
+      .min(0, 'El avance no puede ser menor que 0')
+      .max(100, 'El avance no puede superar 100'),
+    comment: textSchema('el comentario', ACTION_FOLLOW_UP_COMMENT_MAX),
+    evidences: z
+      .array(actionFollowUpEvidenceSchema, { message: 'Indica las evidencias' })
+      .min(1, 'Indica al menos una evidencia')
+      .max(
+        ACTION_FOLLOW_UP_MAX_EVIDENCES,
+        `No puedes indicar más de ${ACTION_FOLLOW_UP_MAX_EVIDENCES} evidencias`,
+      ),
+  })
+  .strict();
+export type RegisterActionFollowUpRequestDto = z.infer<typeof registerActionFollowUpRequestSchema>;
+
+export const actionFollowUpSchema = z
+  .object({
+    id: z.string(),
+    actionId: z.string(),
+    progressPercent: z.number().int().min(0).max(100),
+    comment: z.string(),
+    evidences: z.array(z.object({ url: z.string(), description: z.string() }).strict()),
+    createdBy: z.string(),
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+export type ActionFollowUpDto = z.infer<typeof actionFollowUpSchema>;
+
+/** Respuesta `201` de `POST /improvement-actions/:id/follow-ups`. */
+export const registerActionFollowUpResponseSchema = actionFollowUpSchema;
+export type RegisterActionFollowUpResponseDto = ActionFollowUpDto;
+
+/** Respuesta `200` de `GET /improvement-actions/:id`: la acción y su historial, el más reciente primero. */
+export const improvementActionDetailSchema = improvementActionSchema
+  .extend({ followUps: z.array(actionFollowUpSchema) })
+  .strict();
+export type ImprovementActionDetailDto = z.infer<typeof improvementActionDetailSchema>;

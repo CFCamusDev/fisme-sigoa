@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACTION_FOLLOW_UP_COMMENT_MAX,
+  ACTION_FOLLOW_UP_MAX_EVIDENCES,
   IMPROVEMENT_ACTION_MAX_ATTRIBUTES,
   IMPROVEMENT_ACTION_NAME_MAX,
   IMPROVEMENT_ACTION_PAGE_SIZE_MAX,
+  advanceImprovementActionRequestSchema,
+  improvementActionDetailSchema,
+  improvementActionIdParamSchema,
   improvementActionSchema,
   listImprovementActionsQuerySchema,
   listImprovementActionsResponseSchema,
+  registerActionFollowUpRequestSchema,
   registerImprovementActionRequestSchema,
 } from './improvement-actions.js';
 
@@ -117,6 +123,7 @@ describe('improvementActionSchema', () => {
     ...common,
     status: 'IDENTIFIED',
     planId: null,
+    startedAt: null,
     createdAt: '2027-01-10T10:00:00.000Z',
   };
 
@@ -129,6 +136,114 @@ describe('improvementActionSchema', () => {
         page: 1,
         pageSize: 20,
       }).success,
+    ).toBe(true);
+  });
+});
+
+describe('advanceImprovementActionRequestSchema (HU-066)', () => {
+  it('accepts only the in progress target and rejects unknown fields', () => {
+    expect(
+      advanceImprovementActionRequestSchema.safeParse({ targetStatus: 'IN_PROGRESS' }).success,
+    ).toBe(true);
+    expect(
+      advanceImprovementActionRequestSchema.safeParse({ targetStatus: 'EVALUATED' }).success,
+    ).toBe(false);
+    expect(advanceImprovementActionRequestSchema.safeParse({}).success).toBe(false);
+    expect(
+      advanceImprovementActionRequestSchema.safeParse({ targetStatus: 'IN_PROGRESS', extra: 1 })
+        .success,
+    ).toBe(false);
+  });
+
+  it('bounds the action id parameter', () => {
+    expect(improvementActionIdParamSchema.safeParse({ id: 'a'.repeat(65) }).success).toBe(false);
+    expect(improvementActionIdParamSchema.safeParse({ id: 'a1' }).success).toBe(true);
+  });
+});
+
+describe('registerActionFollowUpRequestSchema (HU-066)', () => {
+  const valid = {
+    progressPercent: 40,
+    comment: 'Se actualizó el sílabo',
+    evidences: [{ url: 'https://example.com/silabo', description: 'Sílabo actualizado' }],
+  };
+
+  it('accepts progress, comment and evidence links', () => {
+    expect(registerActionFollowUpRequestSchema.safeParse(valid).success).toBe(true);
+    expect(
+      registerActionFollowUpRequestSchema.safeParse({ ...valid, progressPercent: 0 }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ['progress above 100', { ...valid, progressPercent: 101 }],
+    ['negative progress', { ...valid, progressPercent: -1 }],
+    ['fractional progress', { ...valid, progressPercent: 10.5 }],
+    ['blank comment', { ...valid, comment: '   ' }],
+    ['oversized comment', { ...valid, comment: 'a'.repeat(ACTION_FOLLOW_UP_COMMENT_MAX + 1) }],
+    ['no evidences', { ...valid, evidences: [] }],
+    [
+      'too many evidences',
+      {
+        ...valid,
+        evidences: Array.from(
+          { length: ACTION_FOLLOW_UP_MAX_EVIDENCES + 1 },
+          () => valid.evidences[0],
+        ),
+      },
+    ],
+    ['http link', { ...valid, evidences: [{ url: 'http://example.com', description: 'x' }] }],
+    [
+      'javascript link',
+      { ...valid, evidences: [{ url: 'javascript:alert(1)', description: 'x' }] },
+    ],
+    [
+      'blank description',
+      { ...valid, evidences: [{ url: 'https://example.com', description: ' ' }] },
+    ],
+    ['unknown field', { ...valid, extra: true }],
+  ])('rejects %s', (_label, body) => {
+    expect(registerActionFollowUpRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('improvementActionDetailSchema (HU-066)', () => {
+  const action = {
+    id: 'a1',
+    code: 'AM-EPIS-01/2027',
+    year: 2027,
+    sequence: 1,
+    sourceType: 'MINUTES',
+    attributeResultId: null,
+    minutesId: 'm1',
+    ...common,
+    status: 'IN_PROGRESS',
+    planId: 'p1',
+    startedAt: '2027-02-01T10:00:00.000Z',
+    createdAt: '2027-01-10T10:00:00.000Z',
+  };
+
+  it('accepts an action without follow-ups and rejects unknown fields', () => {
+    expect(improvementActionDetailSchema.safeParse({ ...action, followUps: [] }).success).toBe(
+      true,
+    );
+    expect(
+      improvementActionDetailSchema.safeParse({ ...action, followUps: [], extra: 1 }).success,
+    ).toBe(false);
+  });
+
+  it('accepts a follow-up with its evidences', () => {
+    const followUp = {
+      id: 'f1',
+      actionId: 'a1',
+      progressPercent: 50,
+      comment: 'Avance',
+      evidences: [{ url: 'https://example.com/a', description: 'Evidencia' }],
+      createdBy: 'u1',
+      createdAt: '2027-02-02T10:00:00.000Z',
+    };
+    expect(
+      improvementActionDetailSchema.safeParse({ ...action, followUps: [followUp] }).success,
     ).toBe(true);
   });
 });
