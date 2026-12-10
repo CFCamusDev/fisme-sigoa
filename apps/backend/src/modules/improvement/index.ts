@@ -1,6 +1,8 @@
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { EvaluateActionImpactUseCase } from './application/evaluate-action-impact.js';
+import { RegisterActionReportUseCase } from './application/register-action-report.js';
 import { AdvanceImprovementActionUseCase } from './application/advance-improvement-action.js';
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
@@ -16,6 +18,8 @@ import {
   createImprovementResolutionApprovedSubscriber,
   type ImprovementResolutionApprovedEvent,
 } from './infrastructure/events/improvement-resolution-approved-subscriber.js';
+import { PrismaActionImpactEvaluationRepository } from './infrastructure/prisma/prisma-action-impact-evaluation-repository.js';
+import { PrismaActionReportRepository } from './infrastructure/prisma/prisma-action-report-repository.js';
 import { PrismaActionFollowUpRepository } from './infrastructure/prisma/prisma-action-follow-up-repository.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
 import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
@@ -37,6 +41,8 @@ export interface ImprovementModule {
   readonly advanceImprovementAction: AdvanceImprovementActionUseCase;
   readonly getImprovementAction: GetImprovementActionUseCase;
   readonly registerActionFollowUp: RegisterActionFollowUpUseCase;
+  readonly registerActionReport: RegisterActionReportUseCase;
+  readonly evaluateActionImpact: EvaluateActionImpactUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
   readonly listImprovementPlans: ListImprovementPlansUseCase;
@@ -54,6 +60,8 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
   const repository = new PrismaImprovementActionRepository(deps.dbProvider);
   const planRepository = new PrismaImprovementPlanRepository(deps.dbProvider);
   const followUpRepository = new PrismaActionFollowUpRepository(deps.dbProvider);
+  const reportRepository = new PrismaActionReportRepository(deps.dbProvider);
+  const evaluationRepository = new PrismaActionImpactEvaluationRepository(deps.dbProvider);
   const resolutionReader = new PrismaImprovementResolutionReader(deps.dbProvider);
   const approveImprovementPlan = new ApproveImprovementPlanUseCase({
     repository: planRepository,
@@ -87,11 +95,29 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository,
       followUpRepository,
+      reportRepository,
+      evaluationRepository,
     }),
     registerActionFollowUp: new RegisterActionFollowUpUseCase({
       permissionChecker: deps.permissionChecker,
       repository,
       followUpRepository,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    registerActionReport: new RegisterActionReportUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository,
+      reportRepository,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    evaluateActionImpact: new EvaluateActionImpactUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository,
+      evaluationRepository,
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),
