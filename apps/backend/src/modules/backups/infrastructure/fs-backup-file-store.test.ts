@@ -55,8 +55,8 @@ describe('FsBackupFileStore', () => {
 
     expect(files.map((file) => file.fileName).sort()).toEqual([
       'sigoa-202612.sql.gz',
-      'sigoa-202649.sql.gz',
       'sigoa-20261201-020000.sql.gz',
+      'sigoa-202649.sql.gz',
     ]);
     const daily = files.find((file) => file.fileName === 'sigoa-20261201-020000.sql.gz');
     expect(daily).toMatchObject({ sizeBytes: 5 });
