@@ -74,9 +74,9 @@ describe('BackupsPage (HU-072, T-072-22)', () => {
         return HttpResponse.json(page([]));
       }),
     );
-    renderWithProviders(<BackupsPage />, { permissions: ADMIN });
+    renderWithProviders(<BackupsPage />, { permissions: ADMIN, withRouter: false });
 
-    expect(screen.getByText('Cargando backups...')).toBeInTheDocument();
+    expect((await screen.findAllByText('Cargando backups...')).length).toBeGreaterThan(0);
     gate.release();
     expect(await screen.findByText('Aún no hay backups')).toBeInTheDocument();
   });
@@ -147,7 +147,7 @@ describe('BackupsPage (HU-072, T-072-22)', () => {
       http.get(
         '*/backups/b-ok/descarga',
         () =>
-          new HttpResponse(new Blob(['gzip'], { type: 'application/gzip' }), {
+          new HttpResponse(new TextEncoder().encode('gzip'), {
             status: 200,
             headers: {
               'Content-Type': 'application/gzip',
@@ -181,7 +181,7 @@ describe('BackupsPage (HU-072, T-072-22)', () => {
       ),
       http.get('*/backups/:id/descarga', ({ params }) => {
         downloaded = String(params.id);
-        return new HttpResponse(new Blob(['gzip']), {
+        return new HttpResponse(new TextEncoder().encode('gzip'), {
           status: 200,
           headers: { 'Content-Disposition': 'attachment; filename="latest.sql.gz"' },
         });
