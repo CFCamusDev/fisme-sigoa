@@ -8,9 +8,14 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  createImprovementPlanRequestSchema,
   improvementActionSchema,
+  improvementPlanDetailSchema,
+  improvementPlanSchema,
   listImprovementActionsResponseSchema,
+  listImprovementPlansResponseSchema,
   registerImprovementActionRequestSchema,
+  submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
   attributesBelowTargetResponseSchema,
   recalculateAttributeResultsRequestSchema,
@@ -2409,9 +2414,10 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(dto.properties.status.enum).toEqual(['REGISTERED', 'APPROVED']);
 
       const request = spec.components.schemas['RegisterResolutionRequest'];
-      expect(Object.keys(request.properties).sort()).toEqual(
-        Object.keys(registerResolutionRequestSchema.shape).sort(),
-      );
+      const unionKeys = Array.from(
+        new Set(registerResolutionRequestSchema.options.flatMap((opt) => Object.keys(opt.shape))),
+      ).sort();
+      expect(Object.keys(request.properties).sort()).toEqual(unionKeys);
       expect(request.additionalProperties).toBe(false);
       expect(request.properties.number.maxLength).toBe(40);
 
@@ -4211,6 +4217,55 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         listImprovementActionsResponseSchema.safeParse(
           getOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Planes de mejora (HU-065, T-065-10)', () => {
+    it('documents all four endpoints with examples valid against the shared schemas', () => {
+      const postPlan = spec.paths['/improvement-plans']?.post;
+      const listPlans = spec.paths['/improvement-plans']?.get;
+      const getPlan = spec.paths['/improvement-plans/{id}']?.get;
+      const submitPlan = spec.paths['/improvement-plans/{id}/approval']?.post;
+
+      for (const op of [postPlan, listPlans, getPlan, submitPlan]) {
+        expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const status of ['201', '400', '401', '403', '409']) {
+        expect(postPlan?.responses[status], status).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(submitPlan?.responses[status], status).toBeDefined();
+      }
+      expect(
+        createImprovementPlanRequestSchema.safeParse(
+          postPlan?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanSchema.safeParse(
+          postPlan?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listImprovementPlansResponseSchema.safeParse(
+          listPlans?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanDetailSchema.safeParse(
+          getPlan?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitImprovementPlanRequestSchema.safeParse(
+          submitPlan?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanSchema.safeParse(
+          submitPlan?.responses['200'].content['application/json'].example,
         ).success,
       ).toBe(true);
     });
