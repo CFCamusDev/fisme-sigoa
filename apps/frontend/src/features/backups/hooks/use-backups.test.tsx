@@ -201,7 +201,7 @@ describe('useDownloadBackup (HU-072, T-072-13)', () => {
       http.get('*/backups/b-1/descarga', async () => {
         gets += 1;
         await gate.opened;
-        return new HttpResponse(new Blob(['gzip-bytes'], { type: 'application/gzip' }), {
+        return new HttpResponse(new TextEncoder().encode('gzip-bytes'), {
           status: 200,
           headers: {
             'Content-Type': 'application/gzip',
