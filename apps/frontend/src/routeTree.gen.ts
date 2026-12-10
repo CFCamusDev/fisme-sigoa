@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
+import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
 import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
@@ -82,6 +83,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAnexosRoute = AppAnexosRouteImport.update({
   id: '/anexos',
   path: '/anexos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
   getParentRoute: () => AppRoute,
 } as any)
 const AppComiteCalidadRoute = AppComiteCalidadRouteImport.update({
@@ -367,6 +373,7 @@ const AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
+  '/auditoria': typeof AppAuditoriaRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
@@ -423,6 +430,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
+  '/auditoria': typeof AppAuditoriaRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
@@ -481,6 +489,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/anexos': typeof AppAnexosRoute
+  '/_app/auditoria': typeof AppAuditoriaRoute
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
   '/_app/cursos-semestre': typeof AppCursosSemestreRoute
@@ -540,6 +549,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/anexos'
+    | '/auditoria'
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
@@ -596,6 +606,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anexos'
+    | '/auditoria'
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_app/anexos'
+    | '/_app/auditoria'
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
     | '/_app/cursos-semestre'
@@ -743,6 +755,13 @@ declare module '@tanstack/react-router' {
       path: '/anexos'
       fullPath: '/anexos'
       preLoaderRoute: typeof AppAnexosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/auditoria': {
+      id: '/_app/auditoria'
+      path: '/auditoria'
+      fullPath: '/auditoria'
+      preLoaderRoute: typeof AppAuditoriaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/comite-calidad': {
@@ -1114,6 +1133,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
+  AppAuditoriaRoute: typeof AppAuditoriaRoute
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
   AppCursosSemestreRoute: typeof AppCursosSemestreRoute
@@ -1165,6 +1185,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnexosRoute: AppAnexosRoute,
+  AppAuditoriaRoute: AppAuditoriaRoute,
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
   AppCursosSemestreRoute: AppCursosSemestreRoute,
