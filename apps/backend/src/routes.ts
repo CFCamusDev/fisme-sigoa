@@ -74,7 +74,9 @@ import {
 } from './modules/measurement/index.js';
 import {
   ImprovementController,
+  ImprovementPlansController,
   createImprovementModule,
+  createImprovementPlansRouter,
   createImprovementRouter,
 } from './modules/improvement/index.js';
 import {
@@ -643,6 +645,16 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new ImprovementController({
         registerImprovementActionUseCase: improvementModule.registerImprovementAction,
         listImprovementActionsUseCase: improvementModule.listImprovementActions,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+  app.use(
+    '/improvement-plans',
+    createImprovementPlansRouter({
+      controller: new ImprovementPlansController({
+        createImprovementPlanUseCase: improvementModule.createImprovementPlan,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

@@ -85,4 +85,6 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
 
 export { ImprovementController } from './infrastructure/http/improvement.controller.js';
 export { createImprovementRouter } from './infrastructure/http/improvement.routes.js';
+export { ImprovementPlansController } from './infrastructure/http/improvement-plans.controller.js';
+export { createImprovementPlansRouter } from './infrastructure/http/improvement-plans.routes.js';
 export * from './domain/errors/improvement-errors.js';

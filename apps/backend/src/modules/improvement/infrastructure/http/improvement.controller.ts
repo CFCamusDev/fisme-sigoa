@@ -73,6 +73,7 @@ export class ImprovementController {
         pageSize: query.pageSize,
         status: query.status,
         attributeResultId: query.attributeResultId,
+        withoutPlan: query.withoutPlan,
         actorId,
         meta: { method: req.method, route: ROUTE },
       });
