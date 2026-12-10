@@ -5,7 +5,7 @@ import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
 import type { Env } from './config/env.js';
-import type { Logger } from './shared/logger/logger.js';
+import { createLogger, type Logger } from './shared/logger/logger.js';
 import { createRateLimiter } from './shared/middleware/rate-limit.js';
 import { createFileStorage } from './shared/storage/create-file-storage.js';
 import type { FileStorage } from './shared/storage/file-storage.js';
@@ -101,6 +101,16 @@ import {
   createResultsRouter,
 } from './modules/results/index.js';
 import {
+  BackupsController,
+  FsBackupFileStore,
+  PgDumpBackupRunner,
+  createBackupsModule,
+  createBackupsRouter,
+  type BackupFileStore,
+  type BackupJobScheduler,
+  type BackupRunner,
+} from './modules/backups/index.js';
+import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
 } from './modules/sessions/index.js';
@@ -138,6 +148,10 @@ export interface AppRoutesDependencies {
   detachedTaskRunner?: DetachedTaskRunner;
   /** Verificador de la cadena de auditoría (HU-071); por defecto se arma sobre `dbProvider`. */
   auditChainVerifier?: AuditChainVerifierPort;
+  /** Adaptadores de backups (HU-072); por defecto `pg_dump` y el sistema de archivos de `BACKUP_DIR`. */
+  backupRunner?: BackupRunner;
+  backupFileStore?: BackupFileStore;
+  backupJobScheduler?: BackupJobScheduler;
   permissionCache?: {
     ttlMs?: number;
     maxEntries?: number;
@@ -688,6 +702,38 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new AuditController({
         queryAuditUseCase: auditoriaModule.queryAudit,
         verifyAuditIntegrityUseCase: auditoriaModule.verifyAuditIntegrity,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const backupLogger = deps.logger ?? createLogger(deps.env);
+  const backupsModule = createBackupsModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    accessChecker: authorizationServices.authorizer,
+    runner:
+      deps.backupRunner ??
+      new PgDumpBackupRunner({
+        databaseUrl: deps.env.DATABASE_URL,
+        backupDir: deps.env.BACKUP_DIR,
+        pgDumpPath: deps.env.BACKUP_PG_DUMP_PATH,
+        timeoutMs: deps.env.BACKUP_TIMEOUT_SECONDS * 1000,
+        logger: backupLogger,
+      }),
+    fileStore: deps.backupFileStore ?? new FsBackupFileStore(deps.env.BACKUP_DIR),
+    logger: backupLogger,
+    staleAfterMs: deps.env.BACKUP_STALE_AFTER_SECONDS * 1000,
+    ...(deps.backupJobScheduler ? { scheduler: deps.backupJobScheduler } : {}),
+    ...(deps.clock ? { clock: deps.clock } : {}),
+  });
+  app.use(
+    '/backups',
+    createBackupsRouter({
+      controller: new BackupsController({
+        executeManualBackupUseCase: backupsModule.executeManualBackup,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

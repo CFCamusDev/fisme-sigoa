@@ -117,9 +117,12 @@ describe('PgDumpBackupRunner', () => {
   it('never puts stderr in the error message', async () => {
     const error = await createRunner('fail')
       .run({ fileName: FILE_NAME })
-      .catch((caught: unknown) => caught as Error);
+      .then(
+        () => null,
+        (caught: unknown) => caught as Error,
+      );
 
-    expect(error.message).toBe('Backup run failed: DUMP_FAILED');
+    expect(error?.message).toBe('Backup run failed: DUMP_FAILED');
     // El detalle técnico sí va al registro, acotado.
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({ reason: 'DUMP_FAILED', exitCode: 2 }),

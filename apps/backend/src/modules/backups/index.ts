@@ -87,3 +87,7 @@ export {
   InProcessBackupJobScheduler,
   ListBackupsUseCase,
 };
+export { FsBackupFileStore } from './infrastructure/fs-backup-file-store.js';
+export { PgDumpBackupRunner } from './infrastructure/pg-dump-backup-runner.js';
+export { BackupsController } from './infrastructure/http/backups.controller.js';
+export { createBackupsRouter } from './infrastructure/http/backups.routes.js';
