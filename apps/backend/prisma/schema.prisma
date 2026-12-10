@@ -1015,6 +1015,7 @@ model ScheduleActivity {
   processExecution ProcessExecution @relation(fields: [processExecutionId], references: [id], onDelete: Restrict)
 
   @@unique([processExecutionId, number])
+  @@index([status, endDate])
   @@map("schedule_activities")
 }
 
