@@ -21399,6 +21399,7 @@
                   "goals": "Subir el logro combinado al 70 %",
                   "responsibleMemberId": "member-1",
                   "status": "IDENTIFIED",
+                  "startedAt": null,
                   "createdAt": "2027-03-10T15:00:00.000Z",
                   "planId": null
                 }
@@ -21547,6 +21548,7 @@
                       "goals": "Subir el logro combinado al 70 %",
                       "responsibleMemberId": "member-1",
                       "status": "IDENTIFIED",
+                      "startedAt": null,
                       "createdAt": "2027-03-10T15:00:00.000Z",
                       "planId": null
                     }
@@ -21580,6 +21582,383 @@
           },
           "403": {
             "description": "Sin permiso accion_mejora.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/improvement-actions/{id}": {
+      "get": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Obtener una acción de mejora con su historial de seguimiento",
+        "description": "Devuelve la acción y sus seguimientos, el más reciente primero. Con alcance Propio solo puede consultar el responsable de la acción; el Comité y la Dirección la consultan con alcance Global (HU-066, INC-2, RF-066, RS-002).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Acción con su historial.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementActionDetail"
+                },
+                "example": {
+                  "id": "action-1",
+                  "code": "AM-EPIS-01/2027",
+                  "year": 2027,
+                  "sequence": 1,
+                  "sourceType": "ATTRIBUTE_RESULT",
+                  "attributeResultId": "res-1",
+                  "minutesId": null,
+                  "name": "Reforzar el curso de bases de datos",
+                  "description": "Actualizar el sílabo y las prácticas de laboratorio.",
+                  "attributeIds": ["ag-1", "ag-2"],
+                  "objectiveIds": ["oe-1"],
+                  "deadline": "2027-06-30",
+                  "resources": "Laboratorio y horas docentes",
+                  "goals": "Subir el logro combinado al 70 %",
+                  "responsibleMemberId": "member-1",
+                  "status": "IN_PROGRESS",
+                  "planId": "plan-1",
+                  "startedAt": "2027-04-05T14:00:00.000Z",
+                  "createdAt": "2027-03-10T15:00:00.000Z",
+                  "followUps": [
+                    {
+                      "id": "followup-1",
+                      "actionId": "action-1",
+                      "progressPercent": 40,
+                      "comment": "Se actualizó el sílabo del curso.",
+                      "evidences": [
+                        {
+                          "url": "https://example.com/silabo-2027",
+                          "description": "Sílabo actualizado"
+                        }
+                      ],
+                      "createdBy": "user-1",
+                      "createdAt": "2027-04-20T16:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido o parámetros de consulta no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.ver o la acción es de otro responsable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La acción no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/improvement-actions/{id}/advance": {
+      "post": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Iniciar la ejecución de una acción de mejora",
+        "description": "Pasa una acción Aprobada a En ejecución y registra la fecha de inicio; si es la primera acción de su plan, el plan pasa a En seguimiento. Con alcance Propio solo el responsable puede iniciarla. Una acción que ya fue iniciada responde 409 y no cambia nada. Audita en la misma transacción (HU-066, T-066-07, RF-066, RS-002, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvanceImprovementActionRequest"
+              },
+              "example": {
+                "targetStatus": "IN_PROGRESS"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Acción En ejecución con su fecha de inicio.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementAction"
+                },
+                "example": {
+                  "id": "action-1",
+                  "code": "AM-EPIS-01/2027",
+                  "year": 2027,
+                  "sequence": 1,
+                  "sourceType": "ATTRIBUTE_RESULT",
+                  "attributeResultId": "res-1",
+                  "minutesId": null,
+                  "name": "Reforzar el curso de bases de datos",
+                  "description": "Actualizar el sílabo y las prácticas de laboratorio.",
+                  "attributeIds": ["ag-1", "ag-2"],
+                  "objectiveIds": ["oe-1"],
+                  "deadline": "2027-06-30",
+                  "resources": "Laboratorio y horas docentes",
+                  "goals": "Subir el logro combinado al 70 %",
+                  "responsibleMemberId": "member-1",
+                  "status": "IN_PROGRESS",
+                  "planId": "plan-1",
+                  "startedAt": "2027-04-05T14:00:00.000Z",
+                  "createdAt": "2027-03-10T15:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador inválido, estado de destino no permitido o campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.avanzar o la acción es de otro responsable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La acción no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La acción no está Aprobada o ya fue iniciada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/improvement-actions/{id}/follow-ups": {
+      "post": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Registrar un seguimiento de una acción de mejora",
+        "description": "Agrega al historial un seguimiento con avance, comentario y de 1 a 5 evidencias (enlaces https). Solo una acción En ejecución admite seguimientos; con alcance Propio solo el responsable los registra. Los seguimientos no se editan ni se eliminan (HU-066, T-066-08, RF-066, RN-007, RS-002, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterActionFollowUpRequest"
+              },
+              "example": {
+                "progressPercent": 40,
+                "comment": "Se actualizó el sílabo del curso.",
+                "evidences": [
+                  {
+                    "url": "https://example.com/silabo-2027",
+                    "description": "Sílabo actualizado"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seguimiento registrado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionFollowUp"
+                },
+                "example": {
+                  "id": "followup-1",
+                  "actionId": "action-1",
+                  "progressPercent": 40,
+                  "comment": "Se actualizó el sílabo del curso.",
+                  "evidences": [
+                    {
+                      "url": "https://example.com/silabo-2027",
+                      "description": "Sílabo actualizado"
+                    }
+                  ],
+                  "createdBy": "user-1",
+                  "createdAt": "2027-04-20T16:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Avance fuera de 0 a 100, comentario vacío, evidencias fuera de límite, enlaces que no son https o campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.avanzar o la acción es de otro responsable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La acción no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La acción no está En ejecución.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22375,6 +22754,7 @@
                       "goals": "Subir el logro combinado al 70 %",
                       "responsibleMemberId": "member-1",
                       "status": "IDENTIFIED",
+                      "startedAt": null,
                       "createdAt": "2027-03-10T15:00:00.000Z",
                       "planId": null
                     }
@@ -30408,6 +30788,7 @@
           "goals",
           "responsibleMemberId",
           "status",
+          "startedAt",
           "createdAt",
           "planId"
         ],
@@ -30468,7 +30849,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["IDENTIFIED", "APPROVED"]
+            "enum": ["IDENTIFIED", "APPROVED", "IN_PROGRESS"]
+          },
+          "startedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Fecha en que el responsable inició la ejecución (HU-066); nula antes de iniciar."
           },
           "createdAt": {
             "type": "string",
@@ -30840,7 +31226,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
           },
           "resolutionId": {
             "type": ["string", "null"]
@@ -30941,6 +31327,215 @@
           "pageSize": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "AdvanceImprovementActionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["targetStatus"],
+        "properties": {
+          "targetStatus": {
+            "type": "string",
+            "enum": ["IN_PROGRESS"],
+            "description": "En esta HU solo se admite pasar a En ejecución."
+          }
+        }
+      },
+      "RegisterActionFollowUpRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["progressPercent", "comment", "evidences"],
+        "properties": {
+          "progressPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "evidences": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "description"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "pattern": "^https://",
+                  "description": "Enlace https a la evidencia."
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            }
+          }
+        }
+      },
+      "ActionFollowUp": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "actionId",
+          "progressPercent",
+          "comment",
+          "evidences",
+          "createdBy",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actionId": {
+            "type": "string"
+          },
+          "progressPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "comment": {
+            "type": "string"
+          },
+          "evidences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "description"],
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ImprovementActionDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "year",
+          "sequence",
+          "sourceType",
+          "attributeResultId",
+          "minutesId",
+          "name",
+          "description",
+          "attributeIds",
+          "objectiveIds",
+          "deadline",
+          "resources",
+          "goals",
+          "responsibleMemberId",
+          "status",
+          "startedAt",
+          "createdAt",
+          "planId",
+          "followUps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "AM-EPIS-NN/AAAA, generado por el servidor (RN-091)."
+          },
+          "year": {
+            "type": "integer"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": ["ATTRIBUTE_RESULT", "MINUTES"]
+          },
+          "attributeResultId": {
+            "type": ["string", "null"]
+          },
+          "minutesId": {
+            "type": ["string", "null"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "attributeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "objectiveIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "resources": {
+            "type": "string"
+          },
+          "goals": {
+            "type": "string"
+          },
+          "responsibleMemberId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["IDENTIFIED", "APPROVED", "IN_PROGRESS"]
+          },
+          "startedAt": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Fecha en que el responsable inició la ejecución (HU-066); nula antes de iniciar."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planId": {
+            "type": ["string", "null"]
+          },
+          "followUps": {
+            "type": "array",
+            "description": "Historial de seguimientos, el más reciente primero.",
+            "items": {
+              "$ref": "#/components/schemas/ActionFollowUp"
+            }
           }
         }
       }
