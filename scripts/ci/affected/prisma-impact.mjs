@@ -424,28 +424,29 @@ function normalizeSchemaLine(rawLine) {
 
 function splitSchemaBlocks(schemaContent) {
   const models = new Map();
+  const enums = new Map();
   const rest = [];
   let current = null;
   for (const rawLine of schemaContent.split(/\r?\n/)) {
     const line = normalizeSchemaLine(rawLine);
     if (!line) continue;
     if (!current) {
-      const m = /^model ([A-Za-z_][A-Za-z0-9_]*) \{$/.exec(line);
+      const m = /^(model|enum) ([A-Za-z_][A-Za-z0-9_]*) \{$/.exec(line);
       if (m) {
-        current = { name: m[1], lines: [] };
+        current = { kind: m[1], name: m[2], lines: [] };
       } else {
         rest.push(line);
       }
       continue;
     }
     if (line === '}') {
-      models.set(current.name, current.lines);
+      (current.kind === 'model' ? models : enums).set(current.name, current.lines);
       current = null;
     } else {
       current.lines.push(line);
     }
   }
-  return { models, rest, closed: current === null };
+  return { models, enums, rest, closed: current === null };
 }
 
 function countLines(lines) {
@@ -475,11 +476,17 @@ export function analyzeSchemaDiff(baseContent, headContent) {
   if (base.rest.join('\n') !== head.rest.join('\n')) {
     return {
       ok: false,
-      reason: 'cambió algo fuera de los modelos (generator, datasource o enums)',
+      reason: 'cambió algo fuera de los modelos y enums (generator o datasource)',
     };
   }
   for (const name of base.models.keys()) {
     if (!head.models.has(name)) return { ok: false, reason: `el modelo ${name} fue eliminado` };
+  }
+  for (const [name, baseLines] of base.enums) {
+    const headLines = head.enums.get(name);
+    if (!headLines || headLines.join(' | ') !== baseLines.join(' | ')) {
+      return { ok: false, reason: `el enum ${name} fue modificado o eliminado` };
+    }
   }
   const touched = [];
   for (const [name, headLines] of head.models) {

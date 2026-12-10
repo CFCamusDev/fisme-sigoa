@@ -578,6 +578,31 @@ ALTER TABLE "improvement_actions" ADD CONSTRAINT "improvement_actions_programId_
       expect(result.touchedModels, name).toEqual(models);
     }
 
+    const withNewEnum = analyzeSchemaDiff(
+      ACTION_SCHEMA_BASE,
+      `${ACTION_SCHEMA_HEAD}
+enum ActionKind {
+  A
+  B
+}
+`,
+    );
+    expect(withNewEnum).toEqual({ ok: true, touchedModels: [] });
+    const changedEnum = analyzeSchemaDiff(
+      `${ACTION_SCHEMA_BASE}
+enum ActionKind {
+  A
+}
+`,
+      `${ACTION_SCHEMA_HEAD}
+enum ActionKind {
+  A
+  B
+}
+`,
+    );
+    expect(changedEnum.ok).toBe(false);
+
     const generator = analyzeSchemaDiff(
       `generator client {\n  provider = "prisma-client-js"\n}\n${ACTION_SCHEMA_BASE}`,
       `generator client {\n  provider = "prisma-client"\n}\n${ACTION_SCHEMA_BASE}`,
