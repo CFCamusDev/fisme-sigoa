@@ -1,0 +1,176 @@
+import { improvementActionDetailSchema } from '@sigoa/shared';
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../../../app.js';
+import { setupAppRoutes } from '../../../../routes.js';
+import { InMemoryEmailSender } from '../../../../shared/email/in-memory-email-sender.js';
+import { createPrismaAuditServices } from '../../../../shared/prisma/create-prisma-audit-services.js';
+import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { useTestDatabase } from '../../../../test/db/use-test-database.js';
+import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
+import {
+  createImprovementActionFixture,
+  createImprovementPlanFixture,
+  createImprovementScenario,
+} from '../../../../test/factories/improvement-actions.js';
+import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
+import { expectForbiddenWithoutPermission } from '../../../../test/http/expect-forbidden-without-permission.js';
+import { createTestEnv } from '../../../../test/test-env.js';
+
+describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => {
+  const { getPrisma } = useTestDatabase();
+  const prisma = getPrisma();
+
+  const env = createTestEnv({
+    AUTH_JWT_SECRET: 'test-secret-at-least-32-chars-long-improvement-detail-http',
+  });
+  const emailSender = new InMemoryEmailSender();
+  const unitOfWork = new PrismaUnitOfWork(prisma);
+  const auditServices = createPrismaAuditServices(unitOfWork);
+
+  const app = createApp({
+    env,
+    setupRoutes: (instance) => {
+      setupAppRoutes(instance, {
+        env,
+        unitOfWork,
+        auditLogger: auditServices.auditLogger,
+        dbProvider: unitOfWork,
+        emailSender,
+      });
+    },
+  });
+
+  beforeEach(async () => {
+    await seedAuthorizationFast(prisma);
+  });
+
+  const createActor = (roles: string[]) =>
+    createAuthenticatedActor({ prisma, jwtSecret: env.AUTH_JWT_SECRET, roles });
+
+  const detail = (token: string, actionId: string) =>
+    request(app).get(`/improvement-actions/${actionId}`).set('Authorization', `Bearer ${token}`);
+
+  async function createAction(status: 'APPROVED' | 'IN_PROGRESS' = 'IN_PROGRESS') {
+    const teacher = await createActor(['TEACHER']);
+    const scenario = await createImprovementScenario(prisma, { memberUserId: teacher.user.id });
+    const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
+    const actionId = await createImprovementActionFixture(
+      prisma,
+      scenario,
+      1,
+      {},
+      { status, planId },
+    );
+    return { teacher, actionId };
+  }
+
+  async function addFollowUp(actionId: string, progressPercent: number, createdAt: Date) {
+    await prisma.actionFollowUp.create({
+      data: {
+        actionId,
+        progressPercent,
+        comment: `Avance al ${progressPercent} %`,
+        createdBy: 'seed',
+        createdAt,
+        evidences: {
+          create: [{ url: `https://example.com/${progressPercent}`, description: 'Evidencia' }],
+        },
+      },
+    });
+  }
+
+  it('returns the action with its follow-ups, newest first, to the responsible', async () => {
+    const { teacher, actionId } = await createAction();
+    await addFollowUp(actionId, 20, new Date('2027-04-10T10:00:00.000Z'));
+    await addFollowUp(actionId, 70, new Date('2027-04-25T10:00:00.000Z'));
+
+    const response = await detail(teacher.token, actionId);
+
+    expect(response.status).toBe(200);
+    const dto = improvementActionDetailSchema.parse(response.body);
+    expect(dto).toMatchObject({ id: actionId, status: 'IN_PROGRESS' });
+    expect(dto.startedAt).not.toBeNull();
+    expect(dto.followUps.map((item) => item.progressPercent)).toEqual([70, 20]);
+    expect(dto.followUps[0]?.evidences).toEqual([
+      { url: 'https://example.com/70', description: 'Evidencia' },
+    ]);
+  }, 5_000);
+
+  it('returns an empty history and a null start date for an action that was not started', async () => {
+    const { teacher, actionId } = await createAction('APPROVED');
+
+    const response = await detail(teacher.token, actionId);
+
+    expect(response.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(response.body)).toMatchObject({
+      status: 'APPROVED',
+      startedAt: null,
+      followUps: [],
+    });
+  }, 5_000);
+
+  it.each([['COMMITTEE_PRESIDENT'], ['ADMINISTRATOR'], ['PROGRAM_DIRECTOR']])(
+    'lets %s read the action of any responsible with global scope',
+    async (role) => {
+      const { actionId } = await createAction();
+      const reader = await createActor([role]);
+
+      const response = await detail(reader.token, actionId);
+
+      expect(response.status).toBe(200);
+    },
+    5_000,
+  );
+
+  it('answers 403 for an action of another responsible', async () => {
+    const { actionId } = await createAction();
+    const stranger = await createActor(['TEACHER']);
+
+    const response = await detail(stranger.token, actionId);
+
+    expect(response.status).toBe(403);
+    expect(JSON.stringify(response.body)).not.toContain('Reforzar');
+  }, 5_000);
+
+  it('answers 403 and audits the denial for an actor with no roles', async () => {
+    const { actionId } = await createAction();
+    const actor = await createActor([]);
+
+    await expectForbiddenWithoutPermission({
+      app,
+      prisma,
+      method: 'get',
+      path: `/improvement-actions/${actionId}`,
+      authHeader: actor.authHeader,
+      actorId: actor.user.id,
+      expectedPermission: 'accion_mejora.ver',
+    });
+  }, 5_000);
+
+  it('answers 401 without a token', async () => {
+    const response = await request(app).get('/improvement-actions/action-1');
+
+    expect(response.status).toBe(401);
+  }, 5_000);
+
+  it('answers 400 for an identifier over the limit and for query parameters', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+
+    const longId = await detail(president.token, 'a'.repeat(65));
+    const withQuery = await request(app)
+      .get('/improvement-actions/action-1?expand=all')
+      .set('Authorization', `Bearer ${president.token}`);
+
+    expect(longId.status).toBe(400);
+    expect(withQuery.status).toBe(400);
+  }, 5_000);
+
+  it('answers 404 for an unknown action when the actor has global scope', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+
+    const response = await detail(president.token, 'missing-action');
+
+    expect(response.status).toBe(404);
+  }, 5_000);
+});
