@@ -319,3 +319,30 @@ Medición con `node scripts/perf/profile-integration.mjs` (`--counts 1,82,174`, 
 - `scripts/ci/job-pass-cache.mjs` calcula un SHA-256 estable con `git ls-files -s` y usa `actions/cache/restore@v4` / `save@v4` con clave `pass-<job>[-shard]-<hash>`.
 - Si un run anterior en verde del mismo PR tuvo el mismo hash, el job termina en verde publicando `aprobado por caché (run #id, hash H)` y restaurando los blobs requeridos por `calidad` y `e2e`.
 - **Desactivación obligatoria:** nunca se usa en `push` a `develop`/`main`, en ramas `release/*` ni cuando el PR tiene la etiqueta `force-all`.
+
+## Puerta local selectiva y sin sobrecosto del script (HU-094)
+
+### Causa del sobrecosto y su corrección
+
+Sin `TEST_DATABASE_URL`, el script creaba las bases desechables en el puerto 5433 (servidor de desarrollo, `fsync=on`) mientras la sonda y `docker-compose.yml` hablan del 5434 (`postgres-test`, tmpfs, `fsync=off`). La sonda informaba `fsync=off` y ocultaba el problema: la integración tardaba ~4 veces más dentro del script (507–555 s frente a ~111 s). El valor por defecto es ahora el 5434 (`resolveBaseDatabaseUrl`). Mediciones y experimentos: `baseline-2026-12-09.json`; resultado final: `final-2026-12-09.json`.
+
+### Informe y repetición
+
+- Cada grupo de Vitest registra `files`, `workers`, `vitestSeconds`, `processSeconds` y `dbPrepSeconds` (campos opcionales, retrocompatibles) y los imprime en una línea `Vitest: …`.
+- `rerun-failed` separa el «Tiempo agotado» de la infraestructura: un grupo cortado por tiempo con la base accesible se repite solo (`timeout-rerun`); base caída, puerto ocupado o proceso terminado siguen siendo infraestructura.
+
+### Reglas aditivas del selector (todas con salida segura)
+
+Cada regla reconoce formas exactas del diff; ante cualquier duda se mantiene la regla anterior y `--explain` dice por qué.
+
+- `routes.ts` (`additiveRoutes` en `rules.json`, `routes-diff.mjs`): solo un `import` de `./modules/<m>/index.js` y un montaje `app.use('/ruta', create<M>Router({…}))` nuevos, sin líneas eliminadas ni rutas solapadas. Selecciona las pruebas del módulo más las de humo y de referencia declaradas; el E2E sale de los specs que el mapa asocia al módulo.
+- Migraciones Prisma (`prisma.newTableTests`, `analyzeSchemaDiff`): tablas nuevas con FK a tablas existentes y campos inversos de relación (y enums nuevos) no marcan a los modelos padre como tocados; se agregan las pruebas del reinicio de base.
+- `packages/shared` (`shared-additive.mjs`): solo archivos nuevos y líneas `export … from './<nuevo>.js'` en el barril; se eligen los importadores de los símbolos nuevos y los specs de sus features.
+
+### Arnés de fallos inyectados
+
+`node scripts/perf/affected-harness.mjs --mode additive` evalúa, sobre repositorios sintéticos, los casos a–d (cero omisiones) y un caso con un spec mal asociado que debe verse como omisión. Lo ejecuta la prueba `affected-harness-additive.test.ts` en el CI.
+
+### Resultado sobre HU-064
+
+Integración 281 → 8 archivos (132,5 s → 23,1 s dentro del script). El total pasó de 262 s a 222 s: no llega a 180 s porque ese diff modifica `spec-map.json`, que fuerza el E2E completo (125 s). Es el siguiente cuello de botella.

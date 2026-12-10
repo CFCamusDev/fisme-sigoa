@@ -335,3 +335,157 @@ describe('rerun-failed (HU-090, CA2, CA3, CA4)', () => {
     }
   });
 });
+
+describe('rerun-failed timeout apart from infra (HU-094, CA2)', () => {
+  const common = {
+    currentHeadSha: 'aaa1111',
+    currentBranch: 'feature/HU-090-test',
+    fixDiffFiles: [] as string[],
+    fixCommits: [] as string[],
+    declaredCauses: 1,
+  };
+  const timedOutCheck = (id: string, group: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    group,
+    parallelGroup: group,
+    status: 'failed',
+    timedOut: true,
+    error: 'Tiempo agotado (600000 ms).',
+    ...extra,
+  });
+
+  it('classifies a timed out group with a reachable database as timeout and repeats only that group', () => {
+    const baseReport = makeBaseReport({
+      checks: [timedOutCheck('integration-tests', 'integracion')],
+    });
+    const threshold = evaluateRerunThreshold({ ...common, baseReport });
+
+    expect(threshold.decision).toBe('partial');
+    expect(threshold.thresholdRule).toBe('timeout-rerun');
+    expect(threshold.summary.infraFailure).toBe(false);
+    expect(threshold.summary.timeoutChecks).toEqual(['integration-tests']);
+
+    const plan = buildRerunPlan({
+      baseReport,
+      thresholdResult: threshold,
+      selectionResult: { mode: 'affected', selection: { backendUnit: ['x.test.ts'] } },
+      fixDiffFiles: [],
+    });
+    expect(plan.onlyCheckIds).toEqual(['integration-tests']);
+    expect(plan.explain.join('\n')).toContain('Tiempo agotado');
+    expect(plan.explain.join('\n')).toContain('integration-tests');
+  });
+
+  it('recognizes the timeout from the error text when the flag is missing', () => {
+    const { timedOut: _timedOut, ...withoutFlag } = timedOutCheck('e2e', 'e2e');
+    const threshold = evaluateRerunThreshold({
+      ...common,
+      baseReport: makeBaseReport({ checks: [withoutFlag] }),
+    });
+    expect(threshold.thresholdRule).toBe('timeout-rerun');
+  });
+
+  it('repeats only the timed out groups even when two groups were cut', () => {
+    const threshold = evaluateRerunThreshold({
+      ...common,
+      baseReport: makeBaseReport({
+        checks: [timedOutCheck('integration-tests', 'integracion'), timedOutCheck('e2e', 'e2e')],
+      }),
+    });
+    expect(threshold.decision).toBe('partial');
+    expect(threshold.summary.timeoutChecks).toEqual(['e2e', 'integration-tests']);
+  });
+
+  it('keeps database down, busy port and killed process as infra', () => {
+    const cases: Array<Record<string, unknown>> = [
+      makeBaseReport({
+        testDatabase: { reachable: false },
+        checks: [timedOutCheck('integration-tests', 'integracion')],
+      }),
+      makeBaseReport({
+        checks: [
+          {
+            id: 'e2e',
+            parallelGroup: 'e2e',
+            status: 'failed',
+            error: 'listen EADDRINUSE: address already in use :::3000',
+          },
+        ],
+      }),
+      makeBaseReport({
+        checks: [
+          {
+            id: 'integration-tests',
+            parallelGroup: 'integracion',
+            status: 'failed',
+            error: 'Command was killed with SIGKILL',
+          },
+        ],
+      }),
+      makeBaseReport({
+        checks: [
+          {
+            id: 'integration-tests',
+            parallelGroup: 'integracion',
+            status: 'failed',
+            error: 'connect ETIMEDOUT 127.0.0.1:5434',
+          },
+        ],
+      }),
+    ];
+    for (const baseReport of cases) {
+      const threshold = evaluateRerunThreshold({
+        ...common,
+        fixDiffFiles: ['apps/backend/src/a.ts'],
+        fixCommits: ['fix(users): retry'],
+        baseReport,
+      });
+      expect(threshold.decision).toBe('full');
+      expect(threshold.thresholdRule).toBe('condition-5-infra');
+    }
+  });
+
+  it('lets infra win when a timeout and an infra failure coexist', () => {
+    const threshold = evaluateRerunThreshold({
+      ...common,
+      baseReport: makeBaseReport({
+        checks: [
+          timedOutCheck('integration-tests', 'integracion'),
+          { id: 'e2e', parallelGroup: 'e2e', status: 'failed', error: 'EADDRINUSE' },
+        ],
+      }),
+    });
+    expect(threshold.decision).toBe('full');
+    expect(threshold.thresholdRule).toBe('condition-5-infra');
+  });
+
+  it('does not use the timeout shortcut when a real test failure or a fix is present', () => {
+    const withFailure = evaluateRerunThreshold({
+      ...common,
+      fixDiffFiles: ['apps/backend/src/modules/users/application/create-user.ts'],
+      fixCommits: ['fix(users): handle empty email'],
+      baseReport: makeBaseReport({
+        checks: [
+          timedOutCheck('integration-tests', 'integracion'),
+          {
+            id: 'unit-tests',
+            parallelGroup: 'cobertura',
+            status: 'failed',
+            error: 'apps/backend/src/modules/users/application/create-user.test.ts failed',
+          },
+        ],
+      }),
+    });
+    expect(withFailure.thresholdRule).not.toBe('timeout-rerun');
+
+    const withFix = evaluateRerunThreshold({
+      ...common,
+      fixDiffFiles: ['apps/backend/src/a.ts'],
+      fixCommits: ['fix(users): speed up'],
+      baseReport: makeBaseReport({
+        checks: [timedOutCheck('integration-tests', 'integracion')],
+      }),
+    });
+    expect(withFix.thresholdRule).not.toBe('timeout-rerun');
+  });
+});

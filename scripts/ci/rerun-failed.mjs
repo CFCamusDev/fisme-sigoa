@@ -3,11 +3,28 @@ import path from 'node:path';
 
 export const FIX_COMMIT_RE = /^fix(\([^)]+\))?:/;
 
+// «Tiempo agotado» de un grupo con la base accesible no es infraestructura (HU-094): se clasifica
+// aparte como `timeout`. Aquí solo quedan los fallos de red, de puerto y de proceso terminado.
 const INFRA_ERROR_RE =
-  /timeout|timed\s*out|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|EADDRINUSE|database.*down|base de datos.*caída|puerto ocupado|SIGTERM|SIGKILL|killed/i;
+  /ETIMEDOUT|ECONNREFUSED|ENOTFOUND|EADDRINUSE|database.*down|base de datos.*caída|puerto ocupado|SIGTERM|SIGKILL|killed/i;
+
+const TIMEOUT_ERROR_RE = /^\s*Tiempo agotado/i;
+
+/**
+ * Un paso cortado por el plazo del script (`timedOut` o su mensaje «Tiempo agotado»).
+ * @param {{ timedOut?: boolean, error?: unknown }} check
+ */
+export function isTimedOutCheck(check) {
+  return (
+    check?.timedOut === true ||
+    (typeof check?.error === 'string' && TIMEOUT_ERROR_RE.test(check.error))
+  );
+}
 
 function toPosix(p) {
-  return String(p ?? '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return String(p ?? '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '');
 }
 
 /**
@@ -91,6 +108,8 @@ export function extractBaseFailureSummary(baseReport) {
       failedGroups: [],
       failedFiles: [],
       infraFailure: false,
+      timeoutChecks: [],
+      onlyTimeouts: false,
       round: 0,
     };
   }
@@ -101,12 +120,15 @@ export function extractBaseFailureSummary(baseReport) {
   const groupSet = new Set();
   const fileSet = new Set();
   let infraFailure = baseReport.testDatabase?.reachable === false;
+  const timeoutChecks = [];
 
   for (const check of failedChecks) {
     const grp = check.parallelGroup || check.group;
     if (grp) groupSet.add(grp);
-    if (check.timedOut) infraFailure = true;
-    if (typeof check.error === 'string' && INFRA_ERROR_RE.test(check.error)) {
+    if (isTimedOutCheck(check)) {
+      // Con la base accesible es lentitud del grupo, no infraestructura (HU-094).
+      if (check.id) timeoutChecks.push(check.id);
+    } else if (typeof check.error === 'string' && INFRA_ERROR_RE.test(check.error)) {
       infraFailure = true;
     }
     if (Array.isArray(check.failedFiles)) {
@@ -127,17 +149,20 @@ export function extractBaseFailureSummary(baseReport) {
   }
 
   const round =
-    typeof baseReport.round === 'number'
-      ? baseReport.round
-      : baseReport.combined === true
-        ? 2
-        : 1;
+    typeof baseReport.round === 'number' ? baseReport.round : baseReport.combined === true ? 2 : 1;
+
+  const onlyTimeouts =
+    failedChecks.length > 0 &&
+    failedChecks.every((check) => isTimedOutCheck(check) && check.id) &&
+    fileSet.size === 0;
 
   return {
     failedChecks,
     failedGroups: Array.from(groupSet).sort(),
     failedFiles: Array.from(fileSet).sort(),
     infraFailure,
+    timeoutChecks: timeoutChecks.sort(),
+    onlyTimeouts,
     round,
   };
 }
@@ -231,7 +256,19 @@ export function evaluateRerunThreshold({
     return {
       decision: 'full',
       thresholdRule: 'condition-5-infra',
-      reason: 'Fallo de infraestructura en el informe base (timeout, base caída o proceso terminado).',
+      reason:
+        'Fallo de infraestructura en el informe base (base caída, puerto ocupado o proceso terminado).',
+      summary,
+    };
+  }
+
+  // Tiempo agotado con la base accesible (HU-094): se repiten solo esos grupos con su misma selección
+  // (no hay corrección que cambie lo afectado) y nunca una ejecución completa.
+  if (summary.onlyTimeouts && fixDiffFiles.length === 0) {
+    return {
+      decision: 'partial',
+      thresholdRule: 'timeout-rerun',
+      reason: `Tiempo agotado con la base accesible en ${summary.timeoutChecks.join(', ')}: se repite solo ese grupo con su selección.`,
       summary,
     };
   }
@@ -316,23 +353,43 @@ export function evaluateRerunThreshold({
 /**
  * Construye el plan de ejecución parcial para `--rerun-failed`.
  */
-export function buildRerunPlan({ baseReport, thresholdResult, selectionResult, fixDiffFiles = [] }) {
+export function buildRerunPlan({
+  baseReport,
+  thresholdResult,
+  selectionResult,
+  fixDiffFiles = [],
+}) {
   const summary = thresholdResult?.summary ?? extractBaseFailureSummary(baseReport);
+  if (thresholdResult?.thresholdRule === 'timeout-rerun') {
+    return {
+      onlyCheckIds: [...summary.timeoutChecks],
+      failedTestFiles: [],
+      affectedTests: [],
+      fixDiffFiles: [],
+      sameSelection: true,
+      explain: [
+        `Decisión: ${thresholdResult.decision} (${thresholdResult.reason})`,
+        `Tiempo agotado: se repite solo ${summary.timeoutChecks.join(', ')} con la misma selección del informe base.`,
+      ],
+    };
+  }
   const onlyIds = new Set(summary.failedChecks.map((c) => c.id).filter(Boolean));
   const sel = selectionResult?.selection ?? {};
 
-  const affectedUnit = [
-    ...(sel.backendUnit ?? []),
-    ...(sel.frontend ?? []),
-    ...(sel.shared ?? []),
-  ];
+  const affectedUnit = [...(sel.backendUnit ?? []), ...(sel.frontend ?? []), ...(sel.shared ?? [])];
   const affectedIntegration = [...(sel.backendIntegration ?? [])];
   const failedTestFiles = [...summary.failedFiles];
 
-  if (affectedUnit.length > 0 || failedTestFiles.some((f) => /\.test\.tsx?$/.test(f) && !f.includes('.integration.'))) {
+  if (
+    affectedUnit.length > 0 ||
+    failedTestFiles.some((f) => /\.test\.tsx?$/.test(f) && !f.includes('.integration.'))
+  ) {
     onlyIds.add('unit-tests');
   }
-  if (affectedIntegration.length > 0 || failedTestFiles.some((f) => f.includes('.integration.test.'))) {
+  if (
+    affectedIntegration.length > 0 ||
+    failedTestFiles.some((f) => f.includes('.integration.test.'))
+  ) {
     onlyIds.add('integration-tests');
   }
   if (
@@ -402,10 +459,17 @@ export function buildCombinedLocalReport({
 /**
  * Valida si un informe combinado es aceptado por `verify:pr:status --require local` (CA4).
  */
-export function validateCombinedLocalEvidence(report, currentContext, fixCommitsBetweenBaseAndRerun = []) {
+export function validateCombinedLocalEvidence(
+  report,
+  currentContext,
+  fixCommitsBetweenBaseAndRerun = [],
+) {
   const errors = [];
   if (!report?.combined || !report?.base || !report?.rerun) {
-    return { valid: false, errors: ['El informe no contiene estructura combinada base/rerun válida.'] };
+    return {
+      valid: false,
+      errors: ['El informe no contiene estructura combinada base/rerun válida.'],
+    };
   }
   if (report.rerun.headSha !== currentContext.currentHeadSha) {
     errors.push(
@@ -421,7 +485,9 @@ export function validateCombinedLocalEvidence(report, currentContext, fixCommits
       : (report.rerun.fixCommits ?? []);
   const nonFix = commitsToCheck.filter((msg) => !FIX_COMMIT_RE.test(String(msg ?? '').trim()));
   if (nonFix.length > 0) {
-    errors.push('El diff entre el informe base y la repetición incluye commits que no son fix(...).');
+    errors.push(
+      'El diff entre el informe base y la repetición incluye commits que no son fix(...).',
+    );
   }
   if (report.overallStatus !== 'ok') {
     errors.push('La repetición dirigida aún tiene fallos pendientes.');

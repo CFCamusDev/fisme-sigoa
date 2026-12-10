@@ -4,6 +4,15 @@
     "apps/backend/src/app.ts",
     "apps/backend/src/server.ts"
   ],
+  "additiveRoutes": {
+    "file": "apps/backend/src/routes.ts",
+    "modulesPrefix": "apps/backend/src/modules/",
+    "smokeTests": ["apps/backend/src/app.integration.test.ts"],
+    "referenceTests": [
+      "apps/backend/src/modules/authorization/infrastructure/http/protected-endpoints.integration.test.ts",
+      "apps/backend/openapi/openapi.test.ts"
+    ]
+  },
   "compositionChain": [
     "apps/backend/src/routes.ts",
     "apps/backend/src/app.ts",
@@ -94,7 +103,11 @@
   ],
   "prisma": {
     "schema": "apps/backend/prisma/schema.prisma",
-    "migrations": "apps/backend/prisma/migrations/*/migration.sql"
+    "migrations": "apps/backend/prisma/migrations/*/migration.sql",
+    "newTableTests": [
+      "apps/backend/src/database-reset/reset-tables.test.ts",
+      "apps/backend/src/database-reset/run-database-reset.integration.test.ts"
+    ]
   },
   "packageRules": {
     "manifestPatterns": ["package.json", "apps/*/package.json", "packages/*/package.json"],
