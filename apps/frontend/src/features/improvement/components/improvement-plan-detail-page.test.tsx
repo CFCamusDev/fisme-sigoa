@@ -52,6 +52,7 @@ const RESOLUTION: ResolutionDto = {
   approvedAt: null,
   approvedBy: null,
   createdAt: '2027-04-02T10:00:00.000Z',
+  updatedAt: '2027-04-02T10:00:00.000Z',
 };
 
 describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
@@ -70,7 +71,13 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
       ),
       http.get('*/improvement-plans/plan-1', () => HttpResponse.json(currentDetail)),
       http.get('*/resolutions', () =>
-        HttpResponse.json({ items: [RESOLUTION], total: 1, page: 1, pageSize: 100 }),
+        HttpResponse.json({
+          items: [RESOLUTION],
+          total: 1,
+          totalPages: 1,
+          page: 1,
+          pageSize: 100,
+        }),
       ),
       http.post('*/improvement-plans/plan-1/approval', () => {
         currentDetail = {
