@@ -1,19 +1,23 @@
 import { InvalidImprovementActionTransitionError } from '../errors/improvement-errors.js';
 
-export type ImprovementActionStatus = 'IDENTIFIED' | 'APPROVED' | 'IN_PROGRESS';
+export type ImprovementActionStatus =
+  'IDENTIFIED' | 'APPROVED' | 'IN_PROGRESS' | 'IMPLEMENTED' | 'EVALUATED';
 
 /**
  * Transiciones de la acción de mejora (sistema.md 5.13, RS-020).
  * `IDENTIFIED → APPROVED` la hace el sistema al aprobarse el plan (HU-065) y
- * `APPROVED → IN_PROGRESS` la hace el responsable (HU-066). Las transiciones a Implementada y
- * Evaluada exigen informe y evaluación de impacto y se agregan en HU-067.
+ * `APPROVED → IN_PROGRESS` la hace el responsable (HU-066). `IN_PROGRESS → IMPLEMENTED` exige el
+ * informe con evidencia (responsable) e `IMPLEMENTED → EVALUATED` la evaluación del impacto del
+ * Comité (HU-067).
  */
 export const IMPROVEMENT_ACTION_TRANSITIONS: Readonly<
   Record<ImprovementActionStatus, readonly ImprovementActionStatus[]>
 > = {
   IDENTIFIED: ['APPROVED'],
   APPROVED: ['IN_PROGRESS'],
-  IN_PROGRESS: [],
+  IN_PROGRESS: ['IMPLEMENTED'],
+  IMPLEMENTED: ['EVALUATED'],
+  EVALUATED: [],
 };
 
 /** Indica si una transición de estado de la acción de mejora está permitida. */

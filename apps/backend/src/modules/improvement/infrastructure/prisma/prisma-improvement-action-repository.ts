@@ -153,6 +153,24 @@ export class PrismaImprovementActionRepository implements ImprovementActionRepos
     return updated.count === 1;
   }
 
+  async markImplemented(action: ImprovementAction): Promise<boolean> {
+    const props = action.toProps();
+    const updated = await this.dbProvider.get().improvementAction.updateMany({
+      where: { id: props.id, status: 'IN_PROGRESS' },
+      data: { status: 'IMPLEMENTED', updatedAt: props.updatedAt },
+    });
+    return updated.count === 1;
+  }
+
+  async markEvaluated(action: ImprovementAction): Promise<boolean> {
+    const props = action.toProps();
+    const updated = await this.dbProvider.get().improvementAction.updateMany({
+      where: { id: props.id, status: 'IMPLEMENTED' },
+      data: { status: 'EVALUATED', updatedAt: props.updatedAt },
+    });
+    return updated.count === 1;
+  }
+
   private async restore(id: string): Promise<ImprovementAction | null> {
     const row = await this.dbProvider
       .get()

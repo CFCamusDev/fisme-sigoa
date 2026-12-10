@@ -17,6 +17,7 @@ const DETAIL: ImprovementPlanDetailDto = {
   approvedAt: null,
   actionCount: 1,
   createdAt: '2027-04-01T10:00:00.000Z',
+  canClose: false,
   actions: [
     {
       id: 'action-1',
@@ -130,5 +131,38 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
 
     expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar a aprobación' })).not.toBeInTheDocument();
+  });
+
+  it('shows the plan can be closed when every action is evaluated', async () => {
+    server.use(
+      http.get('*/improvement-plans/plan-1', () =>
+        HttpResponse.json({ ...DETAIL, status: 'IN_FOLLOW_UP', canClose: true }),
+      ),
+    );
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText(
+        'Todas las acciones están evaluadas: el plan de mejora puede cerrarse.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('does not say the plan can be closed while an action is pending', async () => {
+    server.use(
+      http.get('*/improvement-plans/plan-1', () =>
+        HttpResponse.json({ ...DETAIL, status: 'IN_FOLLOW_UP', canClose: false }),
+      ),
+    );
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+    expect(screen.queryByText(/puede cerrarse/)).not.toBeInTheDocument();
   });
 });

@@ -21666,7 +21666,9 @@
                       "createdBy": "user-1",
                       "createdAt": "2027-04-20T16:00:00.000Z"
                     }
-                  ]
+                  ],
+                  "report": null,
+                  "impactEvaluation": null
                 }
               }
             }
@@ -22758,7 +22760,8 @@
                       "createdAt": "2027-03-10T15:00:00.000Z",
                       "planId": null
                     }
-                  ]
+                  ],
+                  "canClose": false
                 }
               }
             }
@@ -22913,6 +22916,294 @@
           },
           "409": {
             "description": "El plan no está en Borrador o la resolución no es elegible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/improvement-actions/{id}/report": {
+      "post": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Registrar el informe de una acción de mejora",
+        "description": "Registra el informe con de 1 a 5 evidencias (enlaces https) de una acción En ejecución y la pasa a Implementada. Con alcance Propio solo el responsable lo registra; el Comité (Global) también. Una acción admite un solo informe, que no se edita ni se elimina (HU-067, T-067-07, RF-067, RN-007, RS-002, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterActionReportRequest"
+              },
+              "example": {
+                "summary": "Se actualizó el sílabo y se dictó el taller.",
+                "results": "Cobertura del 100 % de las unidades.",
+                "evidences": [
+                  {
+                    "url": "https://example.com/informe-final",
+                    "description": "Informe final"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Informe registrado; la acción pasa a Implementada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterActionReportResponse"
+                },
+                "example": {
+                  "report": {
+                    "id": "report-1",
+                    "actionId": "action-1",
+                    "summary": "Se actualizó el sílabo y se dictó el taller.",
+                    "results": "Cobertura del 100 % de las unidades.",
+                    "evidences": [
+                      {
+                        "url": "https://example.com/informe-final",
+                        "description": "Informe final"
+                      }
+                    ],
+                    "createdBy": "user-1",
+                    "createdAt": "2027-06-20T16:00:00.000Z"
+                  },
+                  "action": {
+                    "id": "action-1",
+                    "code": "AM-EPIS-01/2027",
+                    "year": 2027,
+                    "sequence": 1,
+                    "sourceType": "ATTRIBUTE_RESULT",
+                    "attributeResultId": "result-1",
+                    "minutesId": null,
+                    "name": "Reforzar bases de datos",
+                    "description": "Actualizar el sílabo del curso.",
+                    "attributeIds": ["ag-1"],
+                    "objectiveIds": ["oe-1"],
+                    "deadline": "2027-06-30",
+                    "resources": "Laboratorio",
+                    "goals": "Subir al 70 %",
+                    "responsibleMemberId": "member-1",
+                    "status": "IMPLEMENTED",
+                    "planId": "plan-1",
+                    "startedAt": "2027-04-05T14:00:00.000Z",
+                    "createdAt": "2027-03-10T15:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Resumen o resultados vacíos o demasiado largos, evidencias fuera de 1 a 5, enlaces que no son https o campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.avanzar o la acción es de otro responsable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La acción no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La acción no está En ejecución o ya tiene un informe (también ante registros simultáneos).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/improvement-actions/{id}/impact-evaluation": {
+      "post": {
+        "tags": ["Acciones de mejora"],
+        "summary": "Registrar la evaluación del impacto de una acción de mejora",
+        "description": "Registra la valoración del impacto de una acción Implementada y la pasa a Evaluada. Solo el Comité (permiso accion_mejora.avanzar con alcance Global): el responsable no evalúa su propia acción. Una acción admite una sola evaluación, que no se edita ni se elimina (HU-067, T-067-08, RF-067, RN-007, RS-002, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluateActionImpactRequest"
+              },
+              "example": {
+                "assessment": "El indicador del AG mejoró respecto al semestre anterior."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evaluación registrada; la acción pasa a Evaluada.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluateActionImpactResponse"
+                },
+                "example": {
+                  "evaluation": {
+                    "id": "evaluation-1",
+                    "actionId": "action-1",
+                    "assessment": "El indicador del AG mejoró respecto al semestre anterior.",
+                    "createdBy": "user-2",
+                    "createdAt": "2027-07-05T16:00:00.000Z"
+                  },
+                  "action": {
+                    "id": "action-1",
+                    "code": "AM-EPIS-01/2027",
+                    "year": 2027,
+                    "sequence": 1,
+                    "sourceType": "ATTRIBUTE_RESULT",
+                    "attributeResultId": "result-1",
+                    "minutesId": null,
+                    "name": "Reforzar bases de datos",
+                    "description": "Actualizar el sílabo del curso.",
+                    "attributeIds": ["ag-1"],
+                    "objectiveIds": ["oe-1"],
+                    "deadline": "2027-06-30",
+                    "resources": "Laboratorio",
+                    "goals": "Subir al 70 %",
+                    "responsibleMemberId": "member-1",
+                    "status": "EVALUATED",
+                    "planId": "plan-1",
+                    "startedAt": "2027-04-05T14:00:00.000Z",
+                    "createdAt": "2027-03-10T15:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Valoración vacía, demasiado larga o campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso accion_mejora.avanzar con alcance Global.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La acción no existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La acción no está Implementada o ya tiene una evaluación (también ante registros simultáneos).",
             "content": {
               "application/json": {
                 "schema": {
@@ -30849,7 +31140,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["IDENTIFIED", "APPROVED", "IN_PROGRESS"]
+            "enum": ["IDENTIFIED", "APPROVED", "IN_PROGRESS", "IMPLEMENTED", "EVALUATED"]
           },
           "startedAt": {
             "type": ["string", "null"],
@@ -31262,7 +31553,8 @@
           "approvedAt",
           "actionCount",
           "createdAt",
-          "actions"
+          "actions",
+          "canClose"
         ],
         "properties": {
           "id": {
@@ -31276,7 +31568,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
           },
           "resolutionId": {
             "type": ["string", "null"]
@@ -31302,6 +31594,10 @@
             "items": {
               "$ref": "#/components/schemas/ImprovementAction"
             }
+          },
+          "canClose": {
+            "type": "boolean",
+            "description": "El plan En seguimiento con todas sus acciones Evaluadas puede cerrarse (LS 5.12, HU-067 CA3)."
           }
         }
       },
@@ -31457,7 +31753,9 @@
           "startedAt",
           "createdAt",
           "planId",
-          "followUps"
+          "followUps",
+          "report",
+          "impactEvaluation"
         ],
         "properties": {
           "id": {
@@ -31536,6 +31834,169 @@
             "items": {
               "$ref": "#/components/schemas/ActionFollowUp"
             }
+          },
+          "report": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ActionReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Informe de la acción; nulo mientras no se registre (HU-067)."
+          },
+          "impactEvaluation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ActionImpactEvaluation"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Evaluación del impacto del Comité; nula mientras no se registre (HU-067)."
+          }
+        }
+      },
+      "RegisterActionReportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "results", "evidences"],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "results": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "evidences": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "description"],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            }
+          }
+        }
+      },
+      "ActionReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "actionId", "summary", "results", "evidences", "createdBy", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actionId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "results": {
+            "type": "string"
+          },
+          "evidences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "description"],
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RegisterActionReportResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report", "action"],
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ActionReport"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ImprovementAction"
+          }
+        }
+      },
+      "EvaluateActionImpactRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assessment"],
+        "properties": {
+          "assessment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        }
+      },
+      "ActionImpactEvaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "actionId", "assessment", "createdBy", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "actionId": {
+            "type": "string"
+          },
+          "assessment": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EvaluateActionImpactResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evaluation", "action"],
+        "properties": {
+          "evaluation": {
+            "$ref": "#/components/schemas/ActionImpactEvaluation"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ImprovementAction"
           }
         }
       }

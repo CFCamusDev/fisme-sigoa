@@ -13,11 +13,21 @@ export const ACTION_FOLLOW_UP_COMMENT_MAX = 2000;
 export const ACTION_FOLLOW_UP_MAX_EVIDENCES = 5;
 export const ACTION_FOLLOW_UP_EVIDENCE_URL_MAX = 500;
 export const ACTION_FOLLOW_UP_EVIDENCE_DESCRIPTION_MAX = 200;
+export const ACTION_REPORT_SUMMARY_MAX = 2000;
+export const ACTION_REPORT_RESULTS_MAX = 2000;
+export const ACTION_REPORT_MAX_EVIDENCES = 5;
+export const ACTION_IMPACT_ASSESSMENT_MAX = 2000;
 
 export const improvementActionSourceTypeSchema = z.enum(['ATTRIBUTE_RESULT', 'MINUTES']);
 export type ImprovementActionSourceTypeDto = z.infer<typeof improvementActionSourceTypeSchema>;
 
-export const improvementActionStatusSchema = z.enum(['IDENTIFIED', 'APPROVED', 'IN_PROGRESS']);
+export const improvementActionStatusSchema = z.enum([
+  'IDENTIFIED',
+  'APPROVED',
+  'IN_PROGRESS',
+  'IMPLEMENTED',
+  'EVALUATED',
+]);
 export type ImprovementActionStatusDto = z.infer<typeof improvementActionStatusSchema>;
 
 const idSchema = (label: string) =>
@@ -247,8 +257,73 @@ export type ActionFollowUpDto = z.infer<typeof actionFollowUpSchema>;
 export const registerActionFollowUpResponseSchema = actionFollowUpSchema;
 export type RegisterActionFollowUpResponseDto = ActionFollowUpDto;
 
-/** Respuesta `200` de `GET /improvement-actions/:id`: la acción y su historial, el más reciente primero. */
+/** Cuerpo de `POST /improvement-actions/:id/report` (RF-067, CA1): resumen, resultados y de 1 a 5 evidencias. */
+export const registerActionReportRequestSchema = z
+  .object({
+    summary: textSchema('el resumen', ACTION_REPORT_SUMMARY_MAX),
+    results: textSchema('los resultados', ACTION_REPORT_RESULTS_MAX),
+    evidences: z
+      .array(actionFollowUpEvidenceSchema, { message: 'Indica las evidencias' })
+      .min(1, 'Indica al menos una evidencia')
+      .max(
+        ACTION_REPORT_MAX_EVIDENCES,
+        `No puedes indicar más de ${ACTION_REPORT_MAX_EVIDENCES} evidencias`,
+      ),
+  })
+  .strict();
+export type RegisterActionReportRequestDto = z.infer<typeof registerActionReportRequestSchema>;
+
+export const actionReportSchema = z
+  .object({
+    id: z.string(),
+    actionId: z.string(),
+    summary: z.string(),
+    results: z.string(),
+    evidences: z.array(z.object({ url: z.string(), description: z.string() }).strict()),
+    createdBy: z.string(),
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+export type ActionReportDto = z.infer<typeof actionReportSchema>;
+
+/** Respuesta `201` de `POST /improvement-actions/:id/report`: el informe y la acción ya Implementada. */
+export const registerActionReportResponseSchema = z
+  .object({ report: actionReportSchema, action: improvementActionSchema })
+  .strict();
+export type RegisterActionReportResponseDto = z.infer<typeof registerActionReportResponseSchema>;
+
+/** Cuerpo de `POST /improvement-actions/:id/impact-evaluation` (RF-067, CA2): valoración del Comité. */
+export const evaluateActionImpactRequestSchema = z
+  .object({ assessment: textSchema('la valoración del impacto', ACTION_IMPACT_ASSESSMENT_MAX) })
+  .strict();
+export type EvaluateActionImpactRequestDto = z.infer<typeof evaluateActionImpactRequestSchema>;
+
+export const actionImpactEvaluationSchema = z
+  .object({
+    id: z.string(),
+    actionId: z.string(),
+    assessment: z.string(),
+    createdBy: z.string(),
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+export type ActionImpactEvaluationDto = z.infer<typeof actionImpactEvaluationSchema>;
+
+/** Respuesta `201` de `POST /improvement-actions/:id/impact-evaluation`. */
+export const evaluateActionImpactResponseSchema = z
+  .object({ evaluation: actionImpactEvaluationSchema, action: improvementActionSchema })
+  .strict();
+export type EvaluateActionImpactResponseDto = z.infer<typeof evaluateActionImpactResponseSchema>;
+
+/**
+ * Respuesta `200` de `GET /improvement-actions/:id`: la acción, su historial (el más reciente
+ * primero), su informe y su evaluación del impacto (nulos mientras no existan).
+ */
 export const improvementActionDetailSchema = improvementActionSchema
-  .extend({ followUps: z.array(actionFollowUpSchema) })
+  .extend({
+    followUps: z.array(actionFollowUpSchema),
+    report: actionReportSchema.nullable(),
+    impactEvaluation: actionImpactEvaluationSchema.nullable(),
+  })
   .strict();
 export type ImprovementActionDetailDto = z.infer<typeof improvementActionDetailSchema>;

@@ -651,6 +651,8 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
         listImprovementActionsUseCase: improvementModule.listImprovementActions,
         advanceImprovementActionUseCase: improvementModule.advanceImprovementAction,
         registerActionFollowUpUseCase: improvementModule.registerActionFollowUp,
+        registerActionReportUseCase: improvementModule.registerActionReport,
+        evaluateActionImpactUseCase: improvementModule.evaluateActionImpact,
         getImprovementActionUseCase: improvementModule.getImprovementAction,
       }),
       authenticate: authServices.authenticate,

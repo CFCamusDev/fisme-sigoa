@@ -68,6 +68,14 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
             </Alert>
           )}
 
+          {plan.canClose && (
+            <Alert>
+              <AlertDescription>
+                Todas las acciones están evaluadas: el plan de mejora puede cerrarse.
+              </AlertDescription>
+            </Alert>
+          )}
+
           {plan.status === 'DRAFT' && (
             <Can permission="plan_mejora.editar" scope="GLOBAL">
               <SubmitImprovementPlanForm

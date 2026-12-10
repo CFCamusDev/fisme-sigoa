@@ -7,6 +7,7 @@ export {
   getImprovementAction,
   registerActionFollowUp,
 } from './improvement-action-detail';
+export { evaluateActionImpact, registerActionReport } from './improvement-action-closure';
 export { registerImprovementAction } from './register-improvement-action';
 export {
   createImprovementPlan,
