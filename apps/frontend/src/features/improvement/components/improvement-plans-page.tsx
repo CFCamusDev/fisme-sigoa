@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { CircleAlert, Plus } from 'lucide-react';
 import { Can } from '@/components/common/can';
+import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -27,24 +28,20 @@ export function ImprovementPlansPage() {
 
   return (
     <div className="space-y-6 bg-background text-foreground">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Plan de mejora</h1>
-          <p className="text-sm text-muted-foreground">
-            Agrupa las acciones de mejora del año y envíalas a aprobación mediante resolución del
-            Decano.
-          </p>
-        </div>
-
-        <Can permission="plan_mejora.editar" scope="GLOBAL">
-          {!showCreateForm && (
-            <Button type="button" onClick={() => setShowCreateForm(true)}>
-              <Plus className="mr-1.5 size-4" aria-hidden="true" />
-              Crear plan
-            </Button>
-          )}
-        </Can>
-      </div>
+      <PageHeader
+        title="Plan de mejora"
+        description="Agrupa las acciones de mejora del año y envíalas a aprobación mediante resolución del Decano."
+        actions={
+          <Can permission="plan_mejora.editar" scope="GLOBAL">
+            {!showCreateForm && (
+              <Button type="button" onClick={() => setShowCreateForm(true)}>
+                <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                Crear plan
+              </Button>
+            )}
+          </Can>
+        }
+      />
 
       {feedback && (
         <Alert>

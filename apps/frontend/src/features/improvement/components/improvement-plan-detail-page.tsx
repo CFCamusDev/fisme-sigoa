@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CircleAlert } from 'lucide-react';
 import { Can } from '@/components/common/can';
+import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -50,20 +51,16 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
 
       {plan && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Plan de mejora {plan.year}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Periodo {plan.year}-I y {plan.year}-II · Creado el {formatDate(plan.createdAt)}
-              </p>
-            </div>
-            <StatusBadge
-              status={plan.status}
-              label={plan.status === 'APPROVED' ? 'Aprobado' : undefined}
-            />
-          </div>
+          <PageHeader
+            title={`Plan de mejora ${plan.year}`}
+            description={`Periodo ${plan.year}-I y ${plan.year}-II · Creado el ${formatDate(plan.createdAt)}`}
+            actions={
+              <StatusBadge
+                status={plan.status}
+                label={plan.status === 'APPROVED' ? 'Aprobado' : undefined}
+              />
+            }
+          />
 
           {feedback && (
             <Alert>

@@ -48,9 +48,10 @@ export async function createImprovementScenario(
     select: { id: true },
   });
   // Los semestres no pueden solaparse: cada escenario usa un año propio.
+  const uniqueYear = 2100 + Math.floor(Math.random() * 7000) + scenarioSequence;
   const semester = await createSemesterFixture(prisma, {
-    startDate: new Date(Date.UTC(2100 + scenarioSequence, 0, 1)),
-    endDate: new Date(Date.UTC(2100 + scenarioSequence, 5, 30)),
+    startDate: new Date(Date.UTC(uniqueYear, 0, 1)),
+    endDate: new Date(Date.UTC(uniqueYear, 5, 30)),
   });
   const attributeResult = await prisma.attributeResult.create({
     data: {
