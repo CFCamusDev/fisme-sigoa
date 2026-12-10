@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { computeSha256 } from './file-hash.js';
 import {
   FileStorageMaxBytesExceededError,
@@ -24,7 +25,7 @@ export class InMemoryFileStorage implements FileStorage {
 
   async upload(input: UploadFileInput): Promise<StoredFileInfo> {
     this._counter += 1;
-    const filename = `file-${this._counter}`;
+    const filename = `file-${this._counter}-${randomUUID().slice(0, 8)}`;
     const publicId = input.folder ? `${input.folder}/${filename}` : filename;
     const sha256 = computeSha256(input.content);
     const url = `memory://${publicId}`;
