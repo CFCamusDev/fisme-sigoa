@@ -53,7 +53,7 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
     const actor = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['DEAN', 'COMMITTEE_PRESIDENT'],
+      roles: ['COMMITTEE_PRESIDENT'],
     });
     const scenario = await createImprovementScenario(prisma);
     const actionA = await createImprovementActionFixture(prisma, scenario, 1);
@@ -109,7 +109,7 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
     const actor = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['DEAN', 'COMMITTEE_PRESIDENT'],
+      roles: ['COMMITTEE_PRESIDENT'],
     });
     const resolutionId = await createRegisteredResolution(prisma, null, {
       type: 'IMPROVEMENT_PLAN',
