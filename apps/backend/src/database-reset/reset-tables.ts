@@ -73,6 +73,8 @@ export const RESET_TABLES = [
   'plan_assessments',
   'study_plans',
   'courses',
+  'action_follow_up_evidences',
+  'action_follow_ups',
   'improvement_action_sequences',
   'improvement_action_attributes',
   'improvement_action_objectives',

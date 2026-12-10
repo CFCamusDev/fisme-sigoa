@@ -1876,12 +1876,14 @@ enum ImprovementActionSourceType {
 enum ImprovementActionStatus {
   IDENTIFIED
   APPROVED
+  IN_PROGRESS
 }
 
 enum ImprovementPlanStatus {
   DRAFT
   PENDING_APPROVAL
   APPROVED
+  IN_FOLLOW_UP
 }
 
 /// Plan de mejora anual (RF-065, RN-093). Agrupa acciones identificadas de un programa y año
@@ -1942,6 +1944,7 @@ model ImprovementAction {
   responsibleMemberId String
   status              ImprovementActionStatus     @default(IDENTIFIED)
   planId              String?
+  startedAt           DateTime?
   createdBy           String
   createdAt           DateTime                    @default(now())
   updatedAt           DateTime                    @updatedAt
@@ -1953,6 +1956,7 @@ model ImprovementAction {
   plan              ImprovementPlan?             @relation(fields: [planId], references: [id], onDelete: Restrict)
   attributes        ImprovementActionAttribute[]
   objectives        ImprovementActionObjective[]
+  followUps         ActionFollowUp[]
 
   @@unique([programId, year, sequence])
   @@unique([programId, code])
@@ -1963,6 +1967,36 @@ model ImprovementAction {
   @@index([status])
   @@index([planId])
   @@map("improvement_actions")
+}
+
+/// Seguimiento de una acción En ejecución (RF-066). Registro inmutable: se corrige con otro seguimiento
+/// (RN-007, RS-070). El `CHECK` de la migración exige un avance entre 0 y 100.
+model ActionFollowUp {
+  id              String   @id @default(cuid())
+  actionId        String
+  progressPercent Int
+  comment         String   @db.Text
+  createdBy       String
+  createdAt       DateTime @default(now())
+
+  action    ImprovementAction        @relation(fields: [actionId], references: [id], onDelete: Restrict)
+  evidences ActionFollowUpEvidence[]
+
+  @@index([actionId, createdAt])
+  @@map("action_follow_ups")
+}
+
+/// Evidencia del seguimiento: enlace HTTPS con su descripción (HU-066, D3).
+model ActionFollowUpEvidence {
+  id          String @id @default(cuid())
+  followUpId  String
+  url         String
+  description String
+
+  followUp ActionFollowUp @relation(fields: [followUpId], references: [id], onDelete: Restrict)
+
+  @@index([followUpId])
+  @@map("action_follow_up_evidences")
 }
 
 /// AG relacionados con la acción (RN-090: uno o más).
