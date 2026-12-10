@@ -89,7 +89,9 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
       ),
       registerResForm.getByRole('button', { name: 'Registrar resolución' }).click(),
     ]);
-    await expect(page.getByText(/Se registró la resolución RD-PM-01\/2027/)).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`Se registró la resolución ${resolutionNumber}`)),
+    ).toBeVisible();
 
     // 3. Volver al plan y enviarlo a aprobación
     await Promise.all([
