@@ -11,6 +11,10 @@ import { seedInstrumentExamples } from '../../modules/measurement/infrastructure
 import type { StakeholderListType } from '../../modules/stakeholders/domain/entities/stakeholder-list-enums.js';
 import { getStakeholderImportColumns } from '../../modules/stakeholders/domain/policies/stakeholder-import-columns.js';
 import { createClosedSurveyRow } from '../factories/closed-surveys.js';
+import {
+  createImprovementActionFixture,
+  createImprovementScenario,
+} from '../factories/improvement-actions.js';
 import { assertTestDatabase } from '../db/assert-test-database.js';
 import { seedE2EUserWithClient, type SeedUserOptions } from './seed-e2e-user.js';
 
@@ -83,6 +87,11 @@ export interface E2ESeeder {
     readonly studentOneName: string;
     readonly studentTwoName: string;
     readonly achievedLevelId: string;
+  }>;
+  resetImprovementPlans(): Promise<void>;
+  seedImprovementActions(): Promise<{
+    readonly actionIds: readonly string[];
+    readonly actionCodes: readonly string[];
   }>;
   close(): Promise<void>;
 }
@@ -1161,6 +1170,25 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
         studentOneName,
         studentTwoName,
         achievedLevelId: achievedLevel.id,
+      };
+    },
+
+    async resetImprovementPlans() {
+      await prisma.improvementActionAttribute.deleteMany();
+      await prisma.improvementActionObjective.deleteMany();
+      await prisma.improvementAction.deleteMany();
+      await prisma.improvementPlan.deleteMany();
+      await prisma.resolution.deleteMany({ where: { type: 'IMPROVEMENT_PLAN' } });
+    },
+
+    async seedImprovementActions() {
+      await ensureAuthorization();
+      const scenario = await createImprovementScenario(prisma);
+      const actionA = await createImprovementActionFixture(prisma, scenario, 1);
+      const actionB = await createImprovementActionFixture(prisma, scenario, 2);
+      return {
+        actionIds: [actionA, actionB],
+        actionCodes: [`AM-${scenario.programCode}-01/2027`, `AM-${scenario.programCode}-02/2027`],
       };
     },
 
