@@ -3,7 +3,9 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
+import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
 import { ListImprovementActionsUseCase } from './application/list-improvement-actions.js';
+import { ListImprovementPlansUseCase } from './application/list-improvement-plans.js';
 import { RegisterImprovementActionUseCase } from './application/register-improvement-action.js';
 import { SubmitImprovementPlanForApprovalUseCase } from './application/submit-improvement-plan.js';
 import type { ImprovementPermissionChecker } from './domain/ports/improvement-permission-checker.js';
@@ -30,6 +32,8 @@ export interface ImprovementModule {
   readonly listImprovementActions: ListImprovementActionsUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
+  readonly listImprovementPlans: ListImprovementPlansUseCase;
+  readonly getImprovementPlan: GetImprovementPlanUseCase;
   readonly resolutionApprovedSubscriber: (
     event: ImprovementResolutionApprovedEvent,
   ) => Promise<void>;
@@ -77,6 +81,14 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    listImprovementPlans: new ListImprovementPlansUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
+    }),
+    getImprovementPlan: new GetImprovementPlanUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
     }),
     resolutionApprovedSubscriber:
       createImprovementResolutionApprovedSubscriber(approveImprovementPlan),

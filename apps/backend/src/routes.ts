@@ -656,6 +656,8 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new ImprovementPlansController({
         createImprovementPlanUseCase: improvementModule.createImprovementPlan,
         submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
+        listImprovementPlansUseCase: improvementModule.listImprovementPlans,
+        getImprovementPlanUseCase: improvementModule.getImprovementPlan,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

@@ -1,6 +1,7 @@
 import {
   IMPROVEMENT_PLAN_ID_MAX_LENGTH,
   createImprovementPlanRequestSchema,
+  listImprovementPlansQuerySchema,
   submitImprovementPlanRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -39,6 +40,24 @@ export function createImprovementPlansRouter(deps: ImprovementPlansRouterDepende
     deps.requirePermission('plan_mejora.editar', 'GLOBAL'),
     validateRequest({ params: planIdParamsSchema, body: submitImprovementPlanRequestSchema }),
     deps.controller.submitImprovementPlanForApproval,
+  );
+
+  // GET /improvement-plans (HU-065, INC-1, RF-065, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/',
+    deps.authenticate,
+    deps.requirePermission('plan_mejora.ver', 'GLOBAL'),
+    validateRequest({ query: listImprovementPlansQuerySchema }),
+    deps.controller.listImprovementPlans,
+  );
+
+  // GET /improvement-plans/:id (HU-065, INC-1, RF-065, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id',
+    deps.authenticate,
+    deps.requirePermission('plan_mejora.ver', 'GLOBAL'),
+    validateRequest({ params: planIdParamsSchema }),
+    deps.controller.getImprovementPlan,
   );
 
   return router;
