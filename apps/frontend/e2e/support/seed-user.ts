@@ -52,8 +52,6 @@ export async function loginAsTestUser(
   await page.addInitScript((expiresAt: string) => {
     if (!window.sessionStorage.getItem('__e2e_hint_set')) {
       window.localStorage.setItem('sigoa.session-hint', expiresAt);
-      // Evita que el tour de bienvenida (HU-073) bloquee los clics de los E2E.
-      window.localStorage.setItem('sigoa.onboarding.skip', '1');
       window.sessionStorage.setItem('__e2e_hint_set', '1');
     }
   }, hintExpiresAt);
