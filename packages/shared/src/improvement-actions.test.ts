@@ -84,6 +84,16 @@ describe('listImprovementActionsQuerySchema', () => {
     expect(listImprovementActionsQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
   });
 
+  it('parses withoutPlan boolean strings and rejects non-boolean values', () => {
+    expect(listImprovementActionsQuerySchema.parse({ withoutPlan: 'true' }).withoutPlan).toBe(true);
+    expect(listImprovementActionsQuerySchema.parse({ withoutPlan: 'false' }).withoutPlan).toBe(
+      false,
+    );
+    expect(listImprovementActionsQuerySchema.safeParse({ withoutPlan: 'invalid' }).success).toBe(
+      false,
+    );
+  });
+
   it('rejects an oversized page, an unknown status and unknown fields', () => {
     expect(
       listImprovementActionsQuerySchema.safeParse({
@@ -106,6 +116,7 @@ describe('improvementActionSchema', () => {
     minutesId: 'm1',
     ...common,
     status: 'IDENTIFIED',
+    planId: null,
     createdAt: '2027-01-10T10:00:00.000Z',
   };
 

@@ -3,9 +3,6 @@ import type { ImprovementActionProps } from '../domain/entities/improvement-acti
 
 /** DTO de una acción de mejora: nunca se devuelve la fila de Prisma (AGENTS 4.2). */
 export function toImprovementActionDto(props: ImprovementActionProps): ImprovementActionDto {
-  if (props.status !== 'IDENTIFIED') {
-    throw new Error('Estado de acción aún no soportado en el DTO.');
-  }
   return {
     id: props.id,
     code: props.code,
@@ -24,6 +21,7 @@ export function toImprovementActionDto(props: ImprovementActionProps): Improveme
     goals: props.goals,
     responsibleMemberId: props.responsibleMemberId,
     status: props.status,
+    planId: props.planId,
     createdAt: props.createdAt.toISOString(),
   };
 }
