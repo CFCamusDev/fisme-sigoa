@@ -3,7 +3,8 @@ export type ImprovementPermission =
   | 'accion_mejora.editar'
   | 'accion_mejora.avanzar'
   | 'plan_mejora.ver'
-  | 'plan_mejora.editar';
+  | 'plan_mejora.editar'
+  | 'documento.descargar';
 
 /** Recurso cuyo alcance Propio se resuelve por su responsable (HU-066, D2). */
 export const IMPROVEMENT_ACTION_RESOURCE_TYPE = 'IMPROVEMENT_ACTION';

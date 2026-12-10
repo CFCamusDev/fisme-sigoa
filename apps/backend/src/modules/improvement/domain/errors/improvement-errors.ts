@@ -147,3 +147,15 @@ export class InvalidActionImpactEvaluationError extends ValidationError {
     super(reason);
   }
 }
+
+export class ImprovementAnnexCatalogUnavailableError extends ConflictError {
+  constructor() {
+    super('No hay una versión vigente del catálogo para generar el Anexo 4.');
+  }
+}
+
+export class ImprovementAnnexTemplateNotPublishedError extends ConflictError {
+  constructor() {
+    super('La plantilla del Anexo 4 no tiene una versión publicada.');
+  }
+}

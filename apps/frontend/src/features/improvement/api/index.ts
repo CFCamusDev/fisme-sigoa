@@ -17,3 +17,7 @@ export {
   submitImprovementPlanForApproval,
   type ListImprovementPlansParams,
 } from './improvement-plans';
+export {
+  downloadImprovementPlanAnnex,
+  type DownloadImprovementPlanAnnexResult,
+} from './download-improvement-plan-annex';

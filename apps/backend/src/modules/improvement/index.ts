@@ -1,6 +1,7 @@
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ExportImprovementPlanAnnexUseCase } from './application/export-improvement-plan-annex.js';
 import { EvaluateActionImpactUseCase } from './application/evaluate-action-impact.js';
 import { RegisterActionReportUseCase } from './application/register-action-report.js';
 import { AdvanceImprovementActionUseCase } from './application/advance-improvement-action.js';
@@ -21,6 +22,8 @@ import {
 import { PrismaActionImpactEvaluationRepository } from './infrastructure/prisma/prisma-action-impact-evaluation-repository.js';
 import { PrismaActionReportRepository } from './infrastructure/prisma/prisma-action-report-repository.js';
 import { PrismaActionFollowUpRepository } from './infrastructure/prisma/prisma-action-follow-up-repository.js';
+import { PrismaImprovementAnnexReader } from './infrastructure/prisma/prisma-improvement-annex-reader.js';
+import type { ImprovementAnnexPdfGenerator } from './domain/ports/improvement-annex-pdf-generator.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
 import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
 import { PrismaImprovementReferenceReader } from './infrastructure/prisma/prisma-improvement-reference-reader.js';
@@ -150,6 +153,28 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
   };
 }
 
+export interface ExportImprovementPlanAnnexDependencies {
+  readonly dbProvider: DbProvider;
+  readonly permissionChecker: ImprovementPermissionChecker;
+  readonly pdfGenerator: ImprovementAnnexPdfGenerator;
+}
+
+/**
+ * Caso de uso del Anexo 4 (HU-068). Se compone aparte porque el generador de PDF se crea después
+ * del módulo en `routes.ts`.
+ */
+export function createExportImprovementPlanAnnexUseCase(
+  deps: ExportImprovementPlanAnnexDependencies,
+): ExportImprovementPlanAnnexUseCase {
+  return new ExportImprovementPlanAnnexUseCase({
+    permissionChecker: deps.permissionChecker,
+    annexReader: new PrismaImprovementAnnexReader(deps.dbProvider),
+    pdfGenerator: deps.pdfGenerator,
+  });
+}
+
+export type { ExportImprovementPlanAnnexUseCase };
+export type { ImprovementAnnexPdfGenerator } from './domain/ports/improvement-annex-pdf-generator.js';
 export { ImprovementController } from './infrastructure/http/improvement.controller.js';
 export { createImprovementRouter } from './infrastructure/http/improvement.routes.js';
 export { ImprovementPlansController } from './infrastructure/http/improvement-plans.controller.js';

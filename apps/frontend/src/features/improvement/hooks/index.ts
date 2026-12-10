@@ -14,3 +14,4 @@ export {
   useRegisteredPlanResolutions,
   useSubmitImprovementPlanForApproval,
 } from './use-improvement-plans';
+export { useDownloadImprovementPlanAnnex } from './use-download-improvement-plan-annex';

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ImprovementPlanDetailDto, ResolutionDto } from '@sigoa/shared';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
@@ -164,5 +164,103 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
 
     expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
     expect(screen.queryByText(/puede cerrarse/)).not.toBeInTheDocument();
+  });
+
+  describe('annex 4 download (HU-068, T-068-09)', () => {
+    const DOWNLOAD_PERMISSIONS = [
+      { code: 'plan_mejora.ver', scope: 'GLOBAL' as const },
+      { code: 'documento.descargar', scope: 'GLOBAL' as const },
+    ];
+
+    const permissionsHandler = () =>
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: DOWNLOAD_PERMISSIONS }));
+
+    function mockUrlApis() {
+      return {
+        create: vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock'),
+        revoke: vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {}),
+      };
+    }
+
+    it('downloads the pdf once and disables the button while it is generated', async () => {
+      const user = userEvent.setup();
+      const urls = mockUrlApis();
+      let pdfCalls = 0;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        permissionsHandler(),
+        http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)),
+        http.get('*/improvement-plans/plan-1/annex-4/pdf', async () => {
+          pdfCalls += 1;
+          await gate;
+          return new HttpResponse('%PDF-1.4', {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/pdf',
+              'Content-Disposition': 'attachment; filename="fo-04-plan-mejora-2027-v1.pdf"',
+            },
+          });
+        }),
+      );
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: DOWNLOAD_PERMISSIONS,
+      });
+
+      const button = await screen.findByRole('button', { name: 'Descargar Anexo 4' });
+      await user.click(button);
+      await waitFor(() => expect(button).toBeDisabled());
+      expect(button).toHaveTextContent('Generando PDF…');
+      await user.click(button);
+      expect(pdfCalls).toBe(1);
+
+      release();
+      await waitFor(() => expect(button).toBeEnabled());
+      await waitFor(() => expect(urls.create).toHaveBeenCalledTimes(1));
+      expect(button).toHaveTextContent('Descargar Anexo 4');
+      urls.create.mockRestore();
+      urls.revoke.mockRestore();
+    });
+
+    it('shows the server error without losing the plan', async () => {
+      const user = userEvent.setup();
+      server.use(
+        permissionsHandler(),
+        http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)),
+        http.get('*/improvement-plans/plan-1/annex-4/pdf', () =>
+          HttpResponse.json(
+            { error: { code: 'CONFLICT', message: 'La plantilla del Anexo 4 no está publicada.' } },
+            { status: 409 },
+          ),
+        ),
+      );
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: DOWNLOAD_PERMISSIONS,
+      });
+
+      const button = await screen.findByRole('button', { name: 'Descargar Anexo 4' });
+      await user.click(button);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'La plantilla del Anexo 4 no está publicada.',
+      );
+      await waitFor(() => expect(button).toBeEnabled());
+      expect(screen.getByText('Plan de mejora 2027')).toBeInTheDocument();
+    });
+
+    it('hides the button without documento.descargar', async () => {
+      server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+      });
+
+      expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Descargar Anexo 4' })).not.toBeInTheDocument();
+    });
   });
 });

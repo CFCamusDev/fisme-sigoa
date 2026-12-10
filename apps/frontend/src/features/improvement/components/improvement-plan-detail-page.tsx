@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table';
 import { formatDate } from '@/lib/date';
 import { useImprovementPlan } from '../hooks';
+import { DownloadAnnex4Button } from './download-annex-4-button';
 import { SubmitImprovementPlanForm } from './submit-improvement-plan-form';
 
 export interface ImprovementPlanDetailPageProps {
@@ -55,10 +56,13 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
             title={`Plan de mejora ${plan.year}`}
             description={`Periodo ${plan.year}-I y ${plan.year}-II · Creado el ${formatDate(plan.createdAt)}`}
             actions={
-              <StatusBadge
-                status={plan.status}
-                label={plan.status === 'APPROVED' ? 'Aprobado' : undefined}
-              />
+              <div className="flex flex-wrap items-start gap-3">
+                <DownloadAnnex4Button planId={plan.id} />
+                <StatusBadge
+                  status={plan.status}
+                  label={plan.status === 'APPROVED' ? 'Aprobado' : undefined}
+                />
+              </div>
             }
           />
 
