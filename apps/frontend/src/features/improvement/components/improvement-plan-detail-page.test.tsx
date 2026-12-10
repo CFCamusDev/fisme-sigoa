@@ -172,6 +172,9 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
       { code: 'documento.descargar', scope: 'GLOBAL' as const },
     ];
 
+    const permissionsHandler = () =>
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: DOWNLOAD_PERMISSIONS }));
+
     function mockUrlApis() {
       return {
         create: vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock'),
@@ -188,6 +191,7 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
         release = resolve;
       });
       server.use(
+        permissionsHandler(),
         http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)),
         http.get('*/improvement-plans/plan-1/annex-4/pdf', async () => {
           pdfCalls += 1;
@@ -224,6 +228,7 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     it('shows the server error without losing the plan', async () => {
       const user = userEvent.setup();
       server.use(
+        permissionsHandler(),
         http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)),
         http.get('*/improvement-plans/plan-1/annex-4/pdf', () =>
           HttpResponse.json(

@@ -22,7 +22,7 @@ describe('downloadImprovementPlanAnnex (HU-068)', () => {
     const result = await downloadImprovementPlanAnnex('plan-1');
 
     expect(result.fileName).toBe('fo-04-plan-mejora-2027-v1.pdf');
-    expect(result.blob.size).toBeGreaterThan(0);
+    expect(Buffer.from(result.blob as unknown as ArrayBuffer).toString()).toBe('%PDF-1.4');
   });
 
   it('falls back to a default file name and encodes the plan id', async () => {
