@@ -1166,6 +1166,15 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
       actionIds: ['action-1'],
     },
   },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans/{id}/approval',
+    requestPath: '/improvement-plans/plan-1/approval',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {
+      resolutionId: 'res-1',
+    },
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {
