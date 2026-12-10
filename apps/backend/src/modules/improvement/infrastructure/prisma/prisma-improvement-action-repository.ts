@@ -24,7 +24,8 @@ interface ImprovementActionRow {
   resources: string;
   goals: string;
   responsibleMemberId: string;
-  status: 'IDENTIFIED';
+  status: 'IDENTIFIED' | 'APPROVED';
+  planId: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -63,6 +64,7 @@ function toProps(row: ImprovementActionRow): ImprovementActionProps {
     goals: row.goals,
     responsibleMemberId: row.responsibleMemberId,
     status: row.status,
+    planId: row.planId,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -125,6 +127,11 @@ export class PrismaImprovementActionRepository implements ImprovementActionRepos
     const where = {
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.attributeResultId ? { attributeResultId: filter.attributeResultId } : {}),
+      ...(filter.withoutPlan === true
+        ? { planId: null }
+        : filter.withoutPlan === false
+          ? { planId: { not: null } }
+          : {}),
     };
     const client = this.dbProvider.get();
     const [rows, total] = await Promise.all([

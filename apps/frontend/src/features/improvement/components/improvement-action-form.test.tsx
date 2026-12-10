@@ -53,6 +53,7 @@ const CREATED: RegisterImprovementActionResponseDto = {
   goals: 'Llegar al 70 %',
   responsibleMemberId: 'member-1',
   status: 'IDENTIFIED',
+  planId: null,
   createdAt: '2027-03-10T15:00:00.000Z',
 };
 

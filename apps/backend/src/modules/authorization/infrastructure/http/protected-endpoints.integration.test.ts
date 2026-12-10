@@ -1156,6 +1156,37 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requestPath: '/improvement-actions',
     requiredPermission: 'accion_mejora.ver',
   },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans',
+    requestPath: '/improvement-plans',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {
+      year: 2027,
+      actionIds: ['action-1'],
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans/{id}/approval',
+    requestPath: '/improvement-plans/plan-1/approval',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {
+      resolutionId: 'res-1',
+    },
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-plans',
+    requestPath: '/improvement-plans',
+    requiredPermission: 'plan_mejora.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-plans/{id}',
+    requestPath: '/improvement-plans/plan-1',
+    requiredPermission: 'plan_mejora.ver',
+  },
 ];
 
 describe('Protected Endpoints 403 Coverage & OpenAPI Drift Guard (PostgreSQL real, HU-008, T-008-06, CA1, RF-008, RNF-009, D11)', () => {

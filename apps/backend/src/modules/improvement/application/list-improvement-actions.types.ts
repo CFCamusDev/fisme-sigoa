@@ -5,6 +5,7 @@ export interface ListImprovementActionsCommand {
   readonly pageSize: number;
   readonly status?: ImprovementActionStatusDto | undefined;
   readonly attributeResultId?: string | undefined;
+  readonly withoutPlan?: boolean | undefined;
   readonly actorId: string;
   readonly meta?: { method?: string; route?: string } | undefined;
 }

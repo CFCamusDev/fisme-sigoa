@@ -79,6 +79,22 @@ describe('resolution schemas (T-048-08, RF-048)', () => {
       ).toBe(false);
     });
 
+    it('accepts an improvement plan resolution without catalogVersionId and rejects it with one', () => {
+      expect(
+        registerResolutionRequestSchema.safeParse({
+          type: 'IMPROVEMENT_PLAN',
+          number: 'RD-012/2027',
+          issuedOn: '2026-11-10',
+        }).success,
+      ).toBe(true);
+      expect(
+        registerResolutionRequestSchema.safeParse({
+          ...request,
+          type: 'IMPROVEMENT_PLAN',
+        }).success,
+      ).toBe(false);
+    });
+
     it('rejects an unknown type', () => {
       expect(registerResolutionRequestSchema.safeParse({ ...request, type: 'OTHER' }).success).toBe(
         false,

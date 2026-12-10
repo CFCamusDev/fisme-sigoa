@@ -74,7 +74,9 @@ import {
 } from './modules/measurement/index.js';
 import {
   ImprovementController,
+  ImprovementPlansController,
   createImprovementModule,
+  createImprovementPlansRouter,
   createImprovementRouter,
 } from './modules/improvement/index.js';
 import {
@@ -299,6 +301,13 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       clock: deps.clock,
     }),
   );
+  const improvementModule = createImprovementModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  });
   const fileStorage = deps.fileStorage ?? createFileStorage(deps.env);
   app.use(
     '/resolutions',
@@ -318,6 +327,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
           permissionChecker: authorizationServices.authorizer,
           clock: deps.clock,
         }),
+        improvementModule.resolutionApprovedSubscriber,
         ...(deps.resolutionApprovedSubscribers ?? []),
       ],
       logger: deps.logger,
@@ -629,18 +639,25 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     }),
   );
 
-  const improvementModule = createImprovementModule({
-    dbProvider: deps.dbProvider,
-    unitOfWork: deps.unitOfWork,
-    auditLogger: deps.auditLogger,
-    permissionChecker: authorizationServices.authorizer,
-  });
   app.use(
     '/improvement-actions',
     createImprovementRouter({
       controller: new ImprovementController({
         registerImprovementActionUseCase: improvementModule.registerImprovementAction,
         listImprovementActionsUseCase: improvementModule.listImprovementActions,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+  app.use(
+    '/improvement-plans',
+    createImprovementPlansRouter({
+      controller: new ImprovementPlansController({
+        createImprovementPlanUseCase: improvementModule.createImprovementPlan,
+        submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
+        listImprovementPlansUseCase: improvementModule.listImprovementPlans,
+        getImprovementPlanUseCase: improvementModule.getImprovementPlan,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

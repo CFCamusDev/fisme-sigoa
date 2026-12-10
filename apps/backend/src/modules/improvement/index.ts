@@ -1,11 +1,22 @@
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
+import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
+import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
 import { ListImprovementActionsUseCase } from './application/list-improvement-actions.js';
+import { ListImprovementPlansUseCase } from './application/list-improvement-plans.js';
 import { RegisterImprovementActionUseCase } from './application/register-improvement-action.js';
+import { SubmitImprovementPlanForApprovalUseCase } from './application/submit-improvement-plan.js';
 import type { ImprovementPermissionChecker } from './domain/ports/improvement-permission-checker.js';
+import {
+  createImprovementResolutionApprovedSubscriber,
+  type ImprovementResolutionApprovedEvent,
+} from './infrastructure/events/improvement-resolution-approved-subscriber.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
+import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
 import { PrismaImprovementReferenceReader } from './infrastructure/prisma/prisma-improvement-reference-reader.js';
+import { PrismaImprovementResolutionReader } from './infrastructure/prisma/prisma-improvement-resolution-reader.js';
 import { PrismaImprovementSourceReader } from './infrastructure/prisma/prisma-improvement-source-reader.js';
 
 export interface ImprovementModuleDependencies {
@@ -13,19 +24,35 @@ export interface ImprovementModuleDependencies {
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
   readonly permissionChecker: ImprovementPermissionChecker;
+  readonly clock?: (() => Date) | undefined;
 }
 
 export interface ImprovementModule {
   readonly registerImprovementAction: RegisterImprovementActionUseCase;
   readonly listImprovementActions: ListImprovementActionsUseCase;
+  readonly createImprovementPlan: CreateImprovementPlanUseCase;
+  readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
+  readonly listImprovementPlans: ListImprovementPlansUseCase;
+  readonly getImprovementPlan: GetImprovementPlanUseCase;
+  readonly resolutionApprovedSubscriber: (
+    event: ImprovementResolutionApprovedEvent,
+  ) => Promise<void>;
 }
 
 /**
- * Composición del módulo `improvement` (M12, HU-064): construye el repositorio, los lectores de
- * origen y referencias, y los casos de uso. Las rutas HTTP se montan en `routes.ts`.
+ * Composición del módulo `improvement` (M12, HU-064/HU-065): construye los repositorios, los
+ * lectores de origen y referencias, los casos de uso y el suscriptor de aprobación.
  */
 export function createImprovementModule(deps: ImprovementModuleDependencies): ImprovementModule {
   const repository = new PrismaImprovementActionRepository(deps.dbProvider);
+  const planRepository = new PrismaImprovementPlanRepository(deps.dbProvider);
+  const resolutionReader = new PrismaImprovementResolutionReader(deps.dbProvider);
+  const approveImprovementPlan = new ApproveImprovementPlanUseCase({
+    repository: planRepository,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    ...(deps.clock ? { clock: deps.clock } : {}),
+  });
 
   return {
     registerImprovementAction: new RegisterImprovementActionUseCase({
@@ -40,9 +67,36 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository,
     }),
+    createImprovementPlan: new CreateImprovementPlanUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    submitImprovementPlan: new SubmitImprovementPlanForApprovalUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
+      resolutionReader,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    listImprovementPlans: new ListImprovementPlansUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
+    }),
+    getImprovementPlan: new GetImprovementPlanUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
+    }),
+    resolutionApprovedSubscriber:
+      createImprovementResolutionApprovedSubscriber(approveImprovementPlan),
   };
 }
 
 export { ImprovementController } from './infrastructure/http/improvement.controller.js';
 export { createImprovementRouter } from './infrastructure/http/improvement.routes.js';
+export { ImprovementPlansController } from './infrastructure/http/improvement-plans.controller.js';
+export { createImprovementPlansRouter } from './infrastructure/http/improvement-plans.routes.js';
 export * from './domain/errors/improvement-errors.js';

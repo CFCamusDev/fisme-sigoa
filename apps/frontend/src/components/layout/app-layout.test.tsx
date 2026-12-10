@@ -278,6 +278,28 @@ describe('AppLayout Component', () => {
     expect(screen.queryByRole('link', { name: /Listas Anexo 3/i })).not.toBeInTheDocument();
   });
 
+  it('renders navigation item "Plan de mejora" with plan_mejora.ver and hides it without it (HU-065, T-065-12)', async () => {
+    const first = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }] },
+    );
+
+    const planLink = await screen.findByRole('link', { name: /Plan de mejora/i });
+    expect(planLink).toHaveAttribute('href', '/planes-mejora');
+    first.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'resolucion.ver', scope: 'GLOBAL' }] },
+    );
+    await screen.findByRole('link', { name: /Resoluciones/i });
+    expect(screen.queryByRole('link', { name: /Plan de mejora/i })).not.toBeInTheDocument();
+  });
+
   it('controls mobile sidebar visibility with accessible aria-expanded button', async () => {
     const user = userEvent.setup();
 

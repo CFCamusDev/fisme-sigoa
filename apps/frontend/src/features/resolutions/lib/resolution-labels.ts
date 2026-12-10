@@ -6,10 +6,11 @@ export const RESOLUTION_TYPE_LABELS: Record<ResolutionTypeValue, string> = {
   IMPROVEMENT_PLAN: 'Plan de mejora',
 };
 
-/** Tipos que se pueden registrar hoy: el plan de mejora aún no está disponible (D6 del tramo 1). */
+/** Tipos de resolución que se pueden registrar (HU-048 + HU-065). */
 export const REGISTERABLE_RESOLUTION_TYPES: readonly ResolutionTypeValue[] = [
   'EDUCATIONAL_OBJECTIVE',
   'GRADUATE_ATTRIBUTE',
+  'IMPROVEMENT_PLAN',
 ];
 
 export function formatResolutionType(type: ResolutionTypeValue): string {

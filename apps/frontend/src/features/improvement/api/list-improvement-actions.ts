@@ -6,7 +6,10 @@ import {
 import { apiClient } from '@/lib/axios';
 
 export type ListImprovementActionsParams = Partial<
-  Pick<ListImprovementActionsQueryDto, 'page' | 'pageSize' | 'status' | 'attributeResultId'>
+  Pick<
+    ListImprovementActionsQueryDto,
+    'page' | 'pageSize' | 'status' | 'attributeResultId' | 'withoutPlan'
+  >
 >;
 
 export async function listImprovementActions(

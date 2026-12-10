@@ -28,6 +28,7 @@ export class ListImprovementActionsUseCase {
       pageSize: command.pageSize,
       status: command.status,
       attributeResultId: command.attributeResultId,
+      withoutPlan: command.withoutPlan,
     });
     return {
       items: page.items.map((item) => toImprovementActionDto(item)),

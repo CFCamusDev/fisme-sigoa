@@ -60,26 +60,45 @@ const resolutionIdSchema = z
     `El identificador no puede exceder ${RESOLUTION_ID_MAX_LENGTH} caracteres`,
   );
 
-/** Registrar una resolución (HU-048, RF-048): tipo, número, fecha y versión del catálogo. */
-export const registerResolutionRequestSchema = z
-  .object({
-    type: resolutionTypeSchema,
-    number: z
-      .string()
-      .trim()
-      .min(1, 'El número de resolución es obligatorio')
-      .max(
-        RESOLUTION_NUMBER_MAX_LENGTH,
-        `El número de resolución no puede exceder ${RESOLUTION_NUMBER_MAX_LENGTH} caracteres`,
-      )
-      .regex(
-        RESOLUTION_NUMBER_PATTERN,
-        'El número solo admite letras, dígitos, guion, barra, punto y espacio',
-      ),
-    issuedOn: calendarDateSchema('fecha de la resolución'),
-    catalogVersionId: resolutionIdSchema,
-  })
-  .strict();
+const resolutionBaseFields = {
+  number: z
+    .string()
+    .trim()
+    .min(1, 'El número de resolución es obligatorio')
+    .max(
+      RESOLUTION_NUMBER_MAX_LENGTH,
+      `El número de resolución no puede exceder ${RESOLUTION_NUMBER_MAX_LENGTH} caracteres`,
+    )
+    .regex(
+      RESOLUTION_NUMBER_PATTERN,
+      'El número solo admite letras, dígitos, guion, barra, punto y espacio',
+    ),
+  issuedOn: calendarDateSchema('fecha de la resolución'),
+};
+
+/** Registrar una resolución (HU-048, RF-048; ampliado en HU-065 para Plan de Mejora sin versión). */
+export const registerResolutionRequestSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('EDUCATIONAL_OBJECTIVE'),
+      ...resolutionBaseFields,
+      catalogVersionId: resolutionIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('GRADUATE_ATTRIBUTE'),
+      ...resolutionBaseFields,
+      catalogVersionId: resolutionIdSchema,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('IMPROVEMENT_PLAN'),
+      ...resolutionBaseFields,
+    })
+    .strict(),
+]);
 export type RegisterResolutionRequest = z.infer<typeof registerResolutionRequestSchema>;
 
 /** La aprobación recibe el PDF como cuerpo binario (D2); solo la ruta lleva el identificador. */

@@ -21,6 +21,7 @@ export function toImprovementActionDto(props: ImprovementActionProps): Improveme
     goals: props.goals,
     responsibleMemberId: props.responsibleMemberId,
     status: props.status,
+    planId: props.planId,
     createdAt: props.createdAt.toISOString(),
   };
 }

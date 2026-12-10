@@ -23,15 +23,15 @@ describe('InMemoryFileStorage', () => {
     });
 
     expect(result.provider).toBe('in-memory');
-    expect(result.publicId).toBe('file-1');
-    expect(result.url).toBe('memory://file-1');
+    expect(result.publicId).toMatch(/^file-1-[0-9a-f]{8}$/);
+    expect(result.url).toBe(`memory://${result.publicId}`);
     expect(result.mimeType).toBe('application/pdf');
     expect(result.sizeBytes).toBe(content.length);
     expect(result.sha256).toBe(computeSha256(content));
 
     expect(storage.size).toBe(1);
-    expect(storage.hasFile('file-1')).toBe(true);
-    expect(storage.getFile('file-1')).toEqual(content);
+    expect(storage.hasFile(result.publicId)).toBe(true);
+    expect(storage.getFile(result.publicId)).toEqual(content);
   });
 
   it('supports target folder in publicId', async () => {
@@ -42,9 +42,9 @@ describe('InMemoryFileStorage', () => {
       folder: 'evidences/2026-1',
     });
 
-    expect(result.publicId).toBe('evidences/2026-1/file-1');
-    expect(result.url).toBe('memory://evidences/2026-1/file-1');
-    expect(storage.hasFile('evidences/2026-1/file-1')).toBe(true);
+    expect(result.publicId).toMatch(/^evidences\/2026-1\/file-1-[0-9a-f]{8}$/);
+    expect(result.url).toBe(`memory://${result.publicId}`);
+    expect(storage.hasFile(result.publicId)).toBe(true);
   });
 
   it('returns matching memory url from getUrl(publicId)', () => {
@@ -88,7 +88,7 @@ describe('InMemoryFileStorage', () => {
       originalName: '3.pdf',
       mimeType: 'application/pdf',
     });
-    expect(next.publicId).toBe('file-1');
+    expect(next.publicId).toMatch(/^file-1-[0-9a-f]{8}$/);
   });
 
   it('downloads stored bytes, returns null when missing and rejects when over maxBytes', async () => {

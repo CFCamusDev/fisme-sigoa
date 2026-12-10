@@ -13,7 +13,7 @@ export const IMPROVEMENT_ACTION_PAGE_SIZE_MAX = 100;
 export const improvementActionSourceTypeSchema = z.enum(['ATTRIBUTE_RESULT', 'MINUTES']);
 export type ImprovementActionSourceTypeDto = z.infer<typeof improvementActionSourceTypeSchema>;
 
-export const improvementActionStatusSchema = z.enum(['IDENTIFIED']);
+export const improvementActionStatusSchema = z.enum(['IDENTIFIED', 'APPROVED']);
 export type ImprovementActionStatusDto = z.infer<typeof improvementActionStatusSchema>;
 
 const idSchema = (label: string) =>
@@ -107,6 +107,7 @@ export const improvementActionSchema = z
     goals: z.string(),
     responsibleMemberId: z.string(),
     status: improvementActionStatusSchema,
+    planId: z.string().nullable(),
     createdAt: z.string().datetime(),
   })
   .strict();
@@ -115,6 +116,15 @@ export type ImprovementActionDto = z.infer<typeof improvementActionSchema>;
 /** Respuesta `201` de `POST /improvement-actions`. */
 export const registerImprovementActionResponseSchema = improvementActionSchema;
 export type RegisterImprovementActionResponseDto = ImprovementActionDto;
+
+const queryBooleanSchema = z.preprocess(
+  (value) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  },
+  z.boolean({ message: 'El filtro withoutPlan debe ser booleano' }),
+);
 
 /** Consulta `GET /improvement-actions`: paginación acotada y filtros cerrados. */
 export const listImprovementActionsQuerySchema = z
@@ -128,6 +138,7 @@ export const listImprovementActionsQuerySchema = z
       .default(IMPROVEMENT_ACTION_PAGE_SIZE_DEFAULT),
     status: improvementActionStatusSchema.optional(),
     attributeResultId: idSchema('el resultado de origen').optional(),
+    withoutPlan: queryBooleanSchema.optional(),
   })
   .strict();
 export type ListImprovementActionsQueryDto = z.infer<typeof listImprovementActionsQuerySchema>;

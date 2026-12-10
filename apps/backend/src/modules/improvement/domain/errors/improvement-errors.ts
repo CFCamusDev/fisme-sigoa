@@ -43,3 +43,47 @@ export class ImprovementProgramNotFoundError extends ConflictError {
     super('No se pudo determinar el programa de la acción de mejora.');
   }
 }
+
+export class InvalidImprovementPlanError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
+
+export class ImprovementPlanNotFoundError extends NotFoundError {
+  constructor() {
+    super('No se encontró el plan de mejora.');
+  }
+}
+
+export class ImprovementPlanAlreadyExistsError extends ConflictError {
+  constructor(year?: number) {
+    super(
+      year !== undefined
+        ? `Ya existe un plan de mejora para el año ${year}.`
+        : 'Ya existe un plan de mejora para el programa y año indicados.',
+    );
+  }
+}
+
+export class ImprovementPlanActionsUnavailableError extends ConflictError {
+  constructor(
+    reason = 'Una o más acciones de mejora no existen, no están Identificadas, pertenecen a otro programa o ya forman parte de un plan.',
+  ) {
+    super(reason);
+  }
+}
+
+export class InvalidImprovementPlanTransitionError extends ConflictError {
+  constructor(from: string, to: string) {
+    super(`No se puede cambiar el estado del plan de mejora de ${from} a ${to}.`);
+  }
+}
+
+export class ImprovementPlanResolutionNotEligibleError extends ConflictError {
+  constructor(
+    reason = 'La resolución indicada debe ser de tipo Plan de mejora, estar Registrada y no estar vinculada a otro plan.',
+  ) {
+    super(reason);
+  }
+}

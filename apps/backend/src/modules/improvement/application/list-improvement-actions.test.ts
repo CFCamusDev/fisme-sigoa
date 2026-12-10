@@ -22,6 +22,7 @@ const row: ImprovementActionProps = {
   goals: 'Metas',
   responsibleMemberId: 'member-1',
   status: 'IDENTIFIED',
+  planId: null,
   createdBy: 'user-1',
   createdAt: new Date('2027-03-10T15:00:00.000Z'),
   updatedAt: new Date('2027-03-10T15:00:00.000Z'),
@@ -65,5 +66,25 @@ describe('ListImprovementActionsUseCase (HU-064, T-064-09)', () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
 
     expect(t.repository.list).not.toHaveBeenCalled();
+  });
+
+  it('lists only actions without a plan', async () => {
+    const t = setup();
+
+    await t.useCase.execute({
+      page: 1,
+      pageSize: 20,
+      status: 'IDENTIFIED',
+      withoutPlan: true,
+      actorId: 'user-1',
+    });
+
+    expect(t.repository.list).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 20,
+      status: 'IDENTIFIED',
+      attributeResultId: undefined,
+      withoutPlan: true,
+    });
   });
 });

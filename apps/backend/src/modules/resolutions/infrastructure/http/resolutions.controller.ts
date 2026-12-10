@@ -50,7 +50,7 @@ export class ResolutionsController {
         type: body.type,
         number: body.number,
         issuedOn: body.issuedOn,
-        catalogVersionId: body.catalogVersionId,
+        catalogVersionId: body.type === 'IMPROVEMENT_PLAN' ? null : body.catalogVersionId,
       });
 
       res.setHeader('Cache-Control', 'no-store').status(201).json(response);

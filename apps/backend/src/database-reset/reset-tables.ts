@@ -37,6 +37,7 @@ export const RESET_TABLES = [
   'catalog_versions',
   'educational_objectives',
   'graduate_attributes',
+  'improvement_plans',
   'resolutions',
   'templates',
   'template_versions',
