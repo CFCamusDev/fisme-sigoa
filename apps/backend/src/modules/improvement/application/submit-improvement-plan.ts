@@ -73,7 +73,7 @@ export class SubmitImprovementPlanForApprovalUseCase {
       const after = improvementPlanSchema.parse(toImprovementPlanDto(next.snapshot()));
 
       await this.deps.auditLogger.log({
-        action: 'IMPROVEMENT_PLAN_SUBMITTED',
+        action: 'STATE_CHANGE',
         entity: 'ImprovementPlan',
         entityId: after.id,
         actor: command.actorId,

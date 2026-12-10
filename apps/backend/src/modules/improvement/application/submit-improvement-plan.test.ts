@@ -82,9 +82,9 @@ describe('SubmitImprovementPlanForApprovalUseCase (HU-065, T-065-15)', () => {
       submittedAt: SUBMITTED_AT.toISOString(),
       approvedAt: null,
     });
-    expect(t.auditLogger.entries).toHaveLength(1);
-    expect(t.auditLogger.entries[0]).toMatchObject({
-      action: 'IMPROVEMENT_PLAN_SUBMITTED',
+    expect(t.auditLogger.events).toHaveLength(1);
+    expect(t.auditLogger.events[0]).toMatchObject({
+      action: 'STATE_CHANGE',
       entity: 'ImprovementPlan',
       entityId: 'plan-1',
       before: expect.objectContaining({ status: 'DRAFT', resolutionId: null }),
@@ -101,7 +101,7 @@ describe('SubmitImprovementPlanForApprovalUseCase (HU-065, T-065-15)', () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
 
     expect(t.repository.findByIdForUpdate).not.toHaveBeenCalled();
-    expect(t.auditLogger.entries).toHaveLength(0);
+    expect(t.auditLogger.events).toHaveLength(0);
   });
 
   it('throws NotFound when the plan does not exist', async () => {
@@ -156,6 +156,6 @@ describe('SubmitImprovementPlanForApprovalUseCase (HU-065, T-065-15)', () => {
     await expect(
       t.useCase.execute({ planId: 'plan-1', resolutionId: 'res-1', actorId: 'user-1' }),
     ).rejects.toBeInstanceOf(ImprovementPlanResolutionNotEligibleError);
-    expect(t.auditLogger.entries).toHaveLength(0);
+    expect(t.auditLogger.events).toHaveLength(0);
   });
 });

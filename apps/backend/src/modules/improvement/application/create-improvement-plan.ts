@@ -90,7 +90,7 @@ export class CreateImprovementPlanUseCase {
       const dto = improvementPlanSchema.parse(toImprovementPlanDto(plan.snapshot()));
 
       await this.deps.auditLogger.log({
-        action: 'IMPROVEMENT_PLAN_CREATED',
+        action: 'CREATE',
         entity: 'ImprovementPlan',
         entityId: dto.id,
         actor: command.actorId,

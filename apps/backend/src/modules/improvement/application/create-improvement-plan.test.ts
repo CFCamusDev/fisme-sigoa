@@ -69,9 +69,9 @@ describe('CreateImprovementPlanUseCase (HU-065, T-065-14)', () => {
       actionCount: 2,
       createdAt: NOW.toISOString(),
     });
-    expect(t.auditLogger.entries).toHaveLength(1);
-    expect(t.auditLogger.entries[0]).toMatchObject({
-      action: 'IMPROVEMENT_PLAN_CREATED',
+    expect(t.auditLogger.events).toHaveLength(1);
+    expect(t.auditLogger.events[0]).toMatchObject({
+      action: 'CREATE',
       entity: 'ImprovementPlan',
       entityId: 'plan-1',
       before: null,
@@ -88,7 +88,7 @@ describe('CreateImprovementPlanUseCase (HU-065, T-065-14)', () => {
     ).rejects.toBeInstanceOf(ForbiddenError);
 
     expect(t.repository.findActionCandidates).not.toHaveBeenCalled();
-    expect(t.auditLogger.entries).toHaveLength(0);
+    expect(t.auditLogger.events).toHaveLength(0);
   });
 
   it('rejects empty or repeated action lists', async () => {
@@ -144,6 +144,6 @@ describe('CreateImprovementPlanUseCase (HU-065, T-065-14)', () => {
     await expect(
       t.useCase.execute({ year: 2027, actionIds: ['action-1', 'action-2'], actorId: 'user-1' }),
     ).rejects.toBeInstanceOf(ImprovementPlanAlreadyExistsError);
-    expect(t.auditLogger.entries).toHaveLength(0);
+    expect(t.auditLogger.events).toHaveLength(0);
   });
 });
