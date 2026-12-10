@@ -110,3 +110,54 @@ describe('ImprovementAction.start (HU-066)', () => {
     );
   });
 });
+
+describe('ImprovementAction.markImplemented and markEvaluated (HU-067)', () => {
+  const at = new Date('2027-06-20T16:00:00.000Z');
+
+  function inState(status: 'IN_PROGRESS' | 'IMPLEMENTED' | 'EVALUATED' | 'APPROVED') {
+    const props = ImprovementAction.register(input()).toProps();
+    return ImprovementAction.restore({
+      ...props,
+      status,
+      planId: 'plan-1',
+      startedAt: new Date('2027-04-05T14:00:00.000Z'),
+    });
+  }
+
+  it('moves an in progress action to implemented keeping its start date', () => {
+    const implemented = inState('IN_PROGRESS').markImplemented({ now: at }).toProps();
+
+    expect(implemented.status).toBe('IMPLEMENTED');
+    expect(implemented.updatedAt).toBe(at);
+    expect(implemented.startedAt).toEqual(new Date('2027-04-05T14:00:00.000Z'));
+  });
+
+  it('moves an implemented action to evaluated', () => {
+    expect(inState('IMPLEMENTED').markEvaluated({ now: at }).toProps().status).toBe('EVALUATED');
+  });
+
+  it('leaves the original action untouched', () => {
+    const original = inState('IN_PROGRESS');
+    original.markImplemented({ now: at });
+
+    expect(original.status).toBe('IN_PROGRESS');
+  });
+
+  it.each(['APPROVED', 'IMPLEMENTED', 'EVALUATED'] as const)(
+    'rejects implementing an action that is %s',
+    (status) => {
+      expect(() => inState(status).markImplemented({ now: at })).toThrow(
+        InvalidImprovementActionTransitionError,
+      );
+    },
+  );
+
+  it.each(['APPROVED', 'IN_PROGRESS', 'EVALUATED'] as const)(
+    'rejects evaluating an action that is %s',
+    (status) => {
+      expect(() => inState(status).markEvaluated({ now: at })).toThrow(
+        InvalidImprovementActionTransitionError,
+      );
+    },
+  );
+});
