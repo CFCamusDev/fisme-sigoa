@@ -18,6 +18,10 @@ import {
   listImprovementActionsResponseSchema,
   listImprovementPlansResponseSchema,
   registerActionFollowUpRequestSchema,
+  registerActionReportRequestSchema,
+  registerActionReportResponseSchema,
+  evaluateActionImpactRequestSchema,
+  evaluateActionImpactResponseSchema,
   registerImprovementActionRequestSchema,
   submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
@@ -4267,6 +4271,40 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         improvementActionDetailSchema.safeParse(
           detail?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Informe y evaluación del impacto de acciones de mejora (HU-067, T-067-09)', () => {
+    it('documents the report and impact evaluation operations with examples valid against the shared schemas', () => {
+      const report = spec.paths['/improvement-actions/{id}/report']?.post;
+      const evaluation = spec.paths['/improvement-actions/{id}/impact-evaluation']?.post;
+
+      for (const operation of [report, evaluation]) {
+        expect(operation?.security).toEqual([{ bearerAuth: [] }]);
+        for (const status of ['201', '400', '401', '403', '404', '409']) {
+          expect(operation?.responses[status], status).toBeDefined();
+        }
+      }
+      expect(
+        registerActionReportRequestSchema.safeParse(
+          report?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerActionReportResponseSchema.safeParse(
+          report?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        evaluateActionImpactRequestSchema.safeParse(
+          evaluation?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        evaluateActionImpactResponseSchema.safeParse(
+          evaluation?.responses['201'].content['application/json'].example,
         ).success,
       ).toBe(true);
     });
