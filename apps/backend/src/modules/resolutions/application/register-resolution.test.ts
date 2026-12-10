@@ -19,7 +19,6 @@ import {
   CatalogVersionResolutionExistsError,
   DuplicateResolutionNumberError,
   InvalidResolutionDataError,
-  ResolutionTypeNotAvailableError,
   ResolutionVersionNotFoundError,
   ResolutionVersionNotInValidationError,
 } from '../domain/errors/index.js';
@@ -171,13 +170,18 @@ describe('RegisterResolutionUseCase (T-048-06, RF-048, RS-020)', () => {
     },
   );
 
-  it('rejects the improvement plan type until it is available, without reading anything', async () => {
-    await expect(useCase.execute({ ...command, type: 'IMPROVEMENT_PLAN' })).rejects.toBeInstanceOf(
-      ResolutionTypeNotAvailableError,
-    );
+  it('registers an improvement plan resolution without checking any catalog version', async () => {
+    const result = await useCase.execute({
+      ...command,
+      type: 'IMPROVEMENT_PLAN',
+      catalogVersionId: null,
+    });
 
-    expect(unitOfWork.run).not.toHaveBeenCalled();
-    expect(resolutionRepository.save).not.toHaveBeenCalled();
+    expect(result.type).toBe('IMPROVEMENT_PLAN');
+    expect(result.catalogVersionId).toBeNull();
+    expect(versionReader.findById).not.toHaveBeenCalled();
+    expect(resolutionRepository.save).toHaveBeenCalledTimes(1);
+    expect(auditLogger.log).toHaveBeenCalledTimes(1);
   });
 
   it.each([
