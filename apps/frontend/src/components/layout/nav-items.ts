@@ -16,6 +16,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   ListChecks,
+  ScrollText,
   ShieldCheck,
   SlidersHorizontal,
   Users,
@@ -163,6 +164,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: BarChart3,
         permission: 'reporte.ver',
         scope: 'OWN',
+      },
+      {
+        title: 'Auditoría',
+        href: '/auditoria',
+        icon: ScrollText,
+        permission: 'auditoria.ver',
+        scope: 'GLOBAL',
       },
       {
         title: 'Comité de Calidad',

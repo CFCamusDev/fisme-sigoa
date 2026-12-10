@@ -716,3 +716,50 @@ describe('AppLayout dashboard menu item (HU-069, T-069-09)', () => {
     expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
   });
 });
+
+describe('AppLayout audit menu item (HU-071, T-071-10)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Auditoría with auditoria.ver GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'auditoria.ver', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Auditoría' });
+    expect(link).toHaveAttribute('href', '/auditoria');
+  });
+
+  it('hides Auditoría without auditoria.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
+  });
+
+  it('hides Auditoría when the permission is not Global', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'auditoria.ver', scope: 'OWN' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
+  });
+});

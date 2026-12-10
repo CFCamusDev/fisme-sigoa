@@ -23515,6 +23515,291 @@
           }
         }
       }
+    },
+    "/auditoria": {
+      "get": {
+        "tags": ["Auditoría"],
+        "summary": "Consultar la auditoría",
+        "description": "Lista paginada de los registros de la bitácora de auditoría, del más reciente al más antiguo, con el estado antes y después de cada cambio. Filtros por usuario (identificador del actor), entidad, acción, rango de fechas (días de America/Lima, ambos inclusive) y secuencia exacta. Exige auditoria.ver con alcance Global (Administrador y Presidente por defecto). Es de solo lectura: no persiste ni audita (HU-071, T-071-08, CA1, RF-071, RS-044, RS-002). Contiene datos personales (IP, actor): se responde con Cache-Control no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "description": "Identificador del actor tal como se guardó (usuario o público).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "required": false,
+            "description": "Nombre de la entidad auditada, por ejemplo Parameter.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "description": "Acción registrada.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CREATE",
+                "UPDATE",
+                "STATE_CHANGE",
+                "VOID",
+                "LOGIN_SUCCESS",
+                "LOGIN_FAILURE",
+                "ROLE_CHANGE",
+                "PERMISSION_CHANGE",
+                "PARAMETER_CHANGE",
+                "DOWNLOAD",
+                "PUBLIC_RESPONSE",
+                "ACCESS_DENIED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Primer día incluido (AAAA-MM-DD, America/Lima).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Último día incluido (AAAA-MM-DD, America/Lima). No puede ser anterior a from.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "sequence",
+            "in": "query",
+            "required": false,
+            "description": "Secuencia exacta del registro.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,17}$",
+              "description": "Secuencia correlativa de la cadena, como cadena de dígitos."
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página, desde 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "Registros por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de registros de auditoría.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "clx0audit0000000000000001",
+                      "sequence": "2",
+                      "occurredAt": "2026-12-10T15:00:00.000Z",
+                      "actor": "user-a",
+                      "ip": "203.0.113.10",
+                      "requestId": null,
+                      "action": "UPDATE",
+                      "entity": "Parameter",
+                      "entityId": "param-1",
+                      "before": {
+                        "value": 1
+                      },
+                      "after": {
+                        "value": 2
+                      },
+                      "previousHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                      "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                    }
+                  ],
+                  "page": 1,
+                  "pageSize": 20,
+                  "total": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro mal formado, paginación fuera de límites, rango de fechas invertido o parámetros no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso auditoria.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auditoria/verificar": {
+      "post": {
+        "tags": ["Auditoría"],
+        "summary": "Verificar la integridad de la auditoría",
+        "description": "Recorre la cadena de hashes SHA-256 de la bitácora y la compara con el ancla de cabeza. Responde si la cadena es íntegra o cuál es el primer registro alterado y por qué (HU-071, T-071-08, CA2, CA3, RF-071, RS-042, RNF-015). Exige auditoria.ver con alcance Global. El cuerpo es vacío. Es costosa: las llamadas simultáneas comparten una sola verificación. No escribe en la auditoría. Si el ancla vive en la misma base, no protege frente a quien edite también la cabeza.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la verificación.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditVerification"
+                },
+                "examples": {
+                  "intact": {
+                    "summary": "Cadena íntegra",
+                    "value": {
+                      "valid": true,
+                      "checked": 120,
+                      "verifiedAt": "2026-12-10T15:00:00.000Z",
+                      "firstInvalid": null
+                    }
+                  },
+                  "altered": {
+                    "summary": "Primer registro alterado",
+                    "value": {
+                      "valid": false,
+                      "checked": 41,
+                      "verifiedAt": "2026-12-10T15:00:00.000Z",
+                      "firstInvalid": {
+                        "sequence": "42",
+                        "reason": "HASH_MISMATCH"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo con campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso auditoria.ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -32618,6 +32903,159 @@
           },
           "action": {
             "$ref": "#/components/schemas/ImprovementAction"
+          }
+        }
+      },
+      "AuditVerifyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "description": "Cuerpo vacío; cualquier campo se rechaza."
+      },
+      "AuditLogItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sequence",
+          "occurredAt",
+          "actor",
+          "ip",
+          "requestId",
+          "action",
+          "entity",
+          "entityId",
+          "before",
+          "after",
+          "previousHash",
+          "hash"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{0,17}$",
+            "description": "Secuencia correlativa de la cadena, como cadena de dígitos."
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "ip": {
+            "type": ["string", "null"]
+          },
+          "requestId": {
+            "type": ["string", "null"]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "STATE_CHANGE",
+              "VOID",
+              "LOGIN_SUCCESS",
+              "LOGIN_FAILURE",
+              "ROLE_CHANGE",
+              "PERMISSION_CHANGE",
+              "PARAMETER_CHANGE",
+              "DOWNLOAD",
+              "PUBLIC_RESPONSE",
+              "ACCESS_DENIED"
+            ]
+          },
+          "entity": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "before": {
+            "description": "Estado anterior (JSON) o null en altas."
+          },
+          "after": {
+            "description": "Estado posterior (JSON) o null en bajas."
+          },
+          "previousHash": {
+            "type": ["string", "null"],
+            "description": "Hash del registro anterior; null en el primero."
+          },
+          "hash": {
+            "type": "string",
+            "description": "Hash SHA-256 propio del registro."
+          }
+        }
+      },
+      "AuditLogPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "page", "pageSize", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/AuditLogItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "AuditVerification": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["valid", "checked", "verifiedAt", "firstInvalid"],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "checked": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Registros recorridos antes de terminar o fallar."
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firstInvalid": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["sequence", "reason"],
+            "properties": {
+              "sequence": {
+                "type": "string",
+                "pattern": "^[1-9]\\d{0,17}$",
+                "description": "Secuencia correlativa de la cadena, como cadena de dígitos."
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "SEQUENCE_GAP",
+                  "PREVIOUS_HASH_MISMATCH",
+                  "HASH_MISMATCH",
+                  "HEAD_MISMATCH"
+                ],
+                "description": "SEQUENCE_GAP: falta un registro; PREVIOUS_HASH_MISMATCH: el enlace con el anterior no coincide; HASH_MISMATCH: el contenido no coincide con su hash; HEAD_MISMATCH: la cadena no llega a la cabeza anclada."
+              }
+            }
           }
         }
       }

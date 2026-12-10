@@ -1109,6 +1109,18 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'get',
+    openApiPath: '/auditoria',
+    requestPath: '/auditoria',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/auditoria/verificar',
+    requestPath: '/auditoria/verificar',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
+    method: 'get',
     openApiPath: '/dashboard',
     requestPath: '/dashboard',
     requiredPermission: 'reporte.ver',
