@@ -286,6 +286,15 @@ export class PrismaImprovementPlanRepository implements ImprovementPlanRepositor
     return true;
   }
 
+  async markFollowUpStarted(plan: ImprovementPlan): Promise<boolean> {
+    const props = plan.snapshot();
+    const updated = await this.dbProvider.get().improvementPlan.updateMany({
+      where: { id: props.id, status: 'APPROVED' },
+      data: { status: 'IN_FOLLOW_UP', updatedAt: props.updatedAt },
+    });
+    return updated.count === 1;
+  }
+
   async list(filter: ListImprovementPlansFilter): Promise<ImprovementPlanPage> {
     const where = {
       ...(filter.year !== undefined ? { year: filter.year } : {}),

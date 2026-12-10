@@ -121,6 +121,16 @@ export class ImprovementPlan {
     });
   }
 
+  /** Pasa el plan de Aprobado a En seguimiento al iniciarse su primera acción (LS 5.12, HU-066). */
+  startFollowUp(input: { readonly now: Date }): ImprovementPlan {
+    assertImprovementPlanTransition(this.props.status, 'IN_FOLLOW_UP');
+    return new ImprovementPlan({
+      ...this.props,
+      status: 'IN_FOLLOW_UP',
+      updatedAt: input.now,
+    });
+  }
+
   snapshot(): ImprovementPlanProps {
     return {
       ...this.props,

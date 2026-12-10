@@ -64,6 +64,12 @@ export interface ImprovementPlanRepository {
    */
   approvePlanAndActions(plan: ImprovementPlan): Promise<boolean>;
 
+  /**
+   * Transiciona el plan de `APPROVED` a `IN_FOLLOW_UP` de forma condicional (HU-066, LS 5.12).
+   * Devuelve `false` si otra ejecución ya lo hizo; no es un error.
+   */
+  markFollowUpStarted(plan: ImprovementPlan): Promise<boolean>;
+
   list(filter: ListImprovementPlansFilter): Promise<ImprovementPlanPage>;
 
   findDetailById(id: string): Promise<ImprovementPlanDetail | null>;

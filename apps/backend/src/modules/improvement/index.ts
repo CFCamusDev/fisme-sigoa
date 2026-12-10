@@ -1,6 +1,7 @@
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
+import { AdvanceImprovementActionUseCase } from './application/advance-improvement-action.js';
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
 import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
@@ -30,6 +31,7 @@ export interface ImprovementModuleDependencies {
 export interface ImprovementModule {
   readonly registerImprovementAction: RegisterImprovementActionUseCase;
   readonly listImprovementActions: ListImprovementActionsUseCase;
+  readonly advanceImprovementAction: AdvanceImprovementActionUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
   readonly listImprovementPlans: ListImprovementPlansUseCase;
@@ -67,6 +69,14 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository,
     }),
+    advanceImprovementAction: new AdvanceImprovementActionUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository,
+      planRepository,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
     createImprovementPlan: new CreateImprovementPlanUseCase({
       permissionChecker: deps.permissionChecker,
       repository: planRepository,
@@ -100,3 +110,4 @@ export { createImprovementRouter } from './infrastructure/http/improvement.route
 export { ImprovementPlansController } from './infrastructure/http/improvement-plans.controller.js';
 export { createImprovementPlansRouter } from './infrastructure/http/improvement-plans.routes.js';
 export * from './domain/errors/improvement-errors.js';
+export { PrismaImprovementActionOwnershipResolver } from './infrastructure/prisma/prisma-improvement-action-ownership-resolver.js';
