@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -204,14 +204,11 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
       permissions: [...OWN_PERMISSIONS],
     });
 
-    await screen.findByRole('form', { name: 'Registrar seguimiento' });
-    await user.type(screen.getByLabelText('Avance (%)'), '101');
-    await user.type(
-      screen.getByLabelText('Enlace https de la evidencia 1'),
-      'http://example.com/a',
-    );
-    await user.type(screen.getByLabelText('Descripción de la evidencia 1'), 'Evidencia');
-    await user.click(screen.getByRole('button', { name: 'Registrar seguimiento' }));
+    const form = within(await screen.findByRole('form', { name: 'Registrar seguimiento' }));
+    await user.type(form.getByLabelText('Avance (%)'), '101');
+    await user.type(form.getByLabelText('Enlace https de la evidencia 1'), 'http://example.com/a');
+    await user.type(form.getByLabelText('Descripción de la evidencia 1'), 'Evidencia');
+    await user.click(form.getByRole('button', { name: 'Registrar seguimiento' }));
 
     expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
     expect(posts).toBe(0);
@@ -234,15 +231,15 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
       permissions: [...OWN_PERMISSIONS],
     });
 
-    await screen.findByRole('form', { name: 'Registrar seguimiento' });
-    await user.type(screen.getByLabelText('Avance (%)'), '40');
-    await user.type(screen.getByLabelText('Comentario'), 'Se actualizó el sílabo.');
+    const form = within(await screen.findByRole('form', { name: 'Registrar seguimiento' }));
+    await user.type(form.getByLabelText('Avance (%)'), '40');
+    await user.type(form.getByLabelText('Comentario'), 'Se actualizó el sílabo.');
     await user.type(
-      screen.getByLabelText('Enlace https de la evidencia 1'),
+      form.getByLabelText('Enlace https de la evidencia 1'),
       'https://example.com/silabo',
     );
-    await user.type(screen.getByLabelText('Descripción de la evidencia 1'), 'Sílabo actualizado');
-    await user.click(screen.getByRole('button', { name: 'Registrar seguimiento' }));
+    await user.type(form.getByLabelText('Descripción de la evidencia 1'), 'Sílabo actualizado');
+    await user.click(form.getByRole('button', { name: 'Registrar seguimiento' }));
 
     expect(await screen.findByText('Seguimiento registrado.')).toBeInTheDocument();
     expect(await screen.findByText('Historial de seguimiento (1)')).toBeInTheDocument();
@@ -252,7 +249,366 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
       evidences: [{ url: 'https://example.com/silabo', description: 'Sílabo actualizado' }],
     });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Registrar seguimiento' })).toBeEnabled();
+      expect(
+        within(screen.getByRole('form', { name: 'Registrar seguimiento' })).getByRole('button', {
+          name: 'Registrar seguimiento',
+        }),
+      ).toBeEnabled();
     });
+  });
+});
+
+const REPORT = {
+  id: 'report-1',
+  actionId: 'action-1',
+  summary: 'Se actualizó el sílabo y se dictó el taller.',
+  results: 'Cobertura del 100 % de las unidades.',
+  evidences: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+  createdBy: 'user-1',
+  createdAt: '2027-06-20T16:00:00.000Z',
+};
+
+const EVALUATION = {
+  id: 'evaluation-1',
+  actionId: 'action-1',
+  assessment: 'El indicador del AG mejoró.',
+  createdBy: 'user-2',
+  createdAt: '2027-07-05T16:00:00.000Z',
+};
+
+const IMPLEMENTED: ImprovementActionDetailDto = {
+  ...STARTED,
+  status: 'IMPLEMENTED',
+  report: REPORT,
+};
+
+const COMMITTEE_PERMISSIONS = [
+  { code: 'accion_mejora.ver', scope: 'GLOBAL' },
+  { code: 'accion_mejora.avanzar', scope: 'GLOBAL' },
+] as const;
+
+function withoutDetail(detail: ImprovementActionDetailDto) {
+  const {
+    followUps: _followUps,
+    report: _report,
+    impactEvaluation: _evaluation,
+    ...action
+  } = detail;
+  return action;
+}
+
+describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-067-18)', () => {
+  beforeEach(() => {
+    servePermissions(OWN_PERMISSIONS);
+  });
+
+  it('shows the report form for an in progress action to the responsible', async () => {
+    serveAction(STARTED);
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    expect(await screen.findByRole('form', { name: 'Registrar informe' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Evaluar impacto' })).not.toBeInTheDocument();
+  });
+
+  it('hides the report form without the advance permission', async () => {
+    serveAction(STARTED);
+    servePermissions([{ code: 'accion_mejora.ver', scope: 'OWN' }]);
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
+    });
+
+    await screen.findByText('Acción AM-EPIS-01/2027');
+    expect(screen.queryByRole('form', { name: 'Registrar informe' })).not.toBeInTheDocument();
+  });
+
+  it('validates the report form before sending anything', async () => {
+    const user = userEvent.setup();
+    let posts = 0;
+    serveAction(STARTED);
+    server.use(
+      http.post('*/improvement-actions/action-1/report', () => {
+        posts += 1;
+        return HttpResponse.json({ report: REPORT, action: withoutDetail(IMPLEMENTED) });
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Registrar informe' }));
+    await user.type(form.getByLabelText('Enlace https de la evidencia 1'), 'http://example.com/a');
+    await user.click(form.getByRole('button', { name: 'Registrar informe' }));
+
+    expect((await form.findAllByRole('alert')).length).toBeGreaterThan(0);
+    expect(posts).toBe(0);
+    await waitFor(() => {
+      expect(form.getByRole('button', { name: 'Registrar informe' })).toBeEnabled();
+    });
+  });
+
+  it('registers the report, reports it and shows the implemented action', async () => {
+    const user = userEvent.setup();
+    let current: ImprovementActionDetailDto = STARTED;
+    let body: unknown = null;
+    server.use(
+      http.get('*/improvement-actions/action-1', () => HttpResponse.json(current)),
+      http.post('*/improvement-actions/action-1/report', async ({ request }) => {
+        body = await request.json();
+        current = IMPLEMENTED;
+        return HttpResponse.json(
+          { report: REPORT, action: withoutDetail(IMPLEMENTED) },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Registrar informe' }));
+    await user.type(form.getByLabelText('Resumen de lo realizado'), REPORT.summary);
+    await user.type(form.getByLabelText('Resultados obtenidos'), REPORT.results);
+    await user.type(
+      form.getByLabelText('Enlace https de la evidencia 1'),
+      'https://example.com/informe',
+    );
+    await user.type(form.getByLabelText('Descripción de la evidencia 1'), 'Informe final');
+    await user.click(form.getByRole('button', { name: 'Registrar informe' }));
+
+    expect(
+      await screen.findByText('Informe registrado: la acción pasó a Implementada.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Informe de la acción' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Informe final' })).toHaveAttribute(
+      'href',
+      'https://example.com/informe',
+    );
+    expect(body).toEqual({
+      summary: REPORT.summary,
+      results: REPORT.results,
+      evidences: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+    });
+    expect(screen.queryByRole('form', { name: 'Registrar informe' })).not.toBeInTheDocument();
+  });
+
+  it('sends a single report request on double click and ends stable', async () => {
+    const user = userEvent.setup();
+    let current: ImprovementActionDetailDto = STARTED;
+    let posts = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('*/improvement-actions/action-1', () => HttpResponse.json(current)),
+      http.post('*/improvement-actions/action-1/report', async () => {
+        posts += 1;
+        await gate;
+        current = IMPLEMENTED;
+        return HttpResponse.json(
+          { report: REPORT, action: withoutDetail(IMPLEMENTED) },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Registrar informe' }));
+    await user.type(form.getByLabelText('Resumen de lo realizado'), REPORT.summary);
+    await user.type(form.getByLabelText('Resultados obtenidos'), REPORT.results);
+    await user.type(
+      form.getByLabelText('Enlace https de la evidencia 1'),
+      'https://example.com/informe',
+    );
+    await user.type(form.getByLabelText('Descripción de la evidencia 1'), 'Informe final');
+    await user.dblClick(form.getByRole('button', { name: 'Registrar informe' }));
+
+    expect(await form.findByRole('button', { name: 'Registrando…' })).toBeDisabled();
+    release();
+
+    expect(
+      await screen.findByText('Informe registrado: la acción pasó a Implementada.'),
+    ).toBeInTheDocument();
+    expect(posts).toBe(1);
+  });
+
+  it('shows the server message when the report is rejected and keeps the form usable', async () => {
+    const user = userEvent.setup();
+    serveAction(STARTED);
+    server.use(
+      http.post('*/improvement-actions/action-1/report', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'CONFLICT',
+              message: 'La acción de mejora ya tiene un informe registrado.',
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Registrar informe' }));
+    await user.type(form.getByLabelText('Resumen de lo realizado'), REPORT.summary);
+    await user.type(form.getByLabelText('Resultados obtenidos'), REPORT.results);
+    await user.type(
+      form.getByLabelText('Enlace https de la evidencia 1'),
+      'https://example.com/informe',
+    );
+    await user.type(form.getByLabelText('Descripción de la evidencia 1'), 'Informe final');
+    await user.click(form.getByRole('button', { name: 'Registrar informe' }));
+
+    expect(
+      await form.findByText('La acción de mejora ya tiene un informe registrado.'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(form.getByRole('button', { name: 'Registrar informe' })).toBeEnabled();
+    });
+  });
+
+  it('shows the report and the evaluation form to the committee for an implemented action', async () => {
+    serveAction(IMPLEMENTED);
+    servePermissions(COMMITTEE_PERMISSIONS);
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...COMMITTEE_PERMISSIONS],
+    });
+
+    expect(await screen.findByRole('region', { name: 'Informe de la acción' })).toBeInTheDocument();
+    expect(screen.getByText(REPORT.summary)).toBeInTheDocument();
+    expect(await screen.findByRole('form', { name: 'Evaluar impacto' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Registrar informe' })).not.toBeInTheDocument();
+  });
+
+  it('hides the evaluation form from the responsible with own scope', async () => {
+    serveAction(IMPLEMENTED);
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS],
+    });
+
+    await screen.findByRole('region', { name: 'Informe de la acción' });
+    expect(screen.queryByRole('form', { name: 'Evaluar impacto' })).not.toBeInTheDocument();
+  });
+
+  it('evaluates the impact and shows the evaluation', async () => {
+    const user = userEvent.setup();
+    let current: ImprovementActionDetailDto = IMPLEMENTED;
+    let body: unknown = null;
+    servePermissions(COMMITTEE_PERMISSIONS);
+    const EVALUATED: ImprovementActionDetailDto = {
+      ...IMPLEMENTED,
+      status: 'EVALUATED',
+      impactEvaluation: EVALUATION,
+    };
+    server.use(
+      http.get('*/improvement-actions/action-1', () => HttpResponse.json(current)),
+      http.post('*/improvement-actions/action-1/impact-evaluation', async ({ request }) => {
+        body = await request.json();
+        current = EVALUATED;
+        return HttpResponse.json(
+          { evaluation: EVALUATION, action: withoutDetail(EVALUATED) },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...COMMITTEE_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Evaluar impacto' }));
+    await user.type(form.getByLabelText('Valoración del impacto'), EVALUATION.assessment);
+    await user.click(form.getByRole('button', { name: 'Registrar evaluación' }));
+
+    expect(
+      await screen.findByText('Evaluación registrada: la acción pasó a Evaluada.'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('region', { name: 'Evaluación del impacto' }),
+    ).toBeInTheDocument();
+    expect(body).toEqual({ assessment: EVALUATION.assessment });
+    expect(screen.queryByRole('form', { name: 'Evaluar impacto' })).not.toBeInTheDocument();
+  });
+
+  it('sends a single evaluation request on double click and ends stable', async () => {
+    const user = userEvent.setup();
+    let current: ImprovementActionDetailDto = IMPLEMENTED;
+    let posts = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    servePermissions(COMMITTEE_PERMISSIONS);
+    const EVALUATED: ImprovementActionDetailDto = {
+      ...IMPLEMENTED,
+      status: 'EVALUATED',
+      impactEvaluation: EVALUATION,
+    };
+    server.use(
+      http.get('*/improvement-actions/action-1', () => HttpResponse.json(current)),
+      http.post('*/improvement-actions/action-1/impact-evaluation', async () => {
+        posts += 1;
+        await gate;
+        current = EVALUATED;
+        return HttpResponse.json(
+          { evaluation: EVALUATION, action: withoutDetail(EVALUATED) },
+          { status: 201 },
+        );
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...COMMITTEE_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Evaluar impacto' }));
+    await user.type(form.getByLabelText('Valoración del impacto'), EVALUATION.assessment);
+    await user.dblClick(form.getByRole('button', { name: 'Registrar evaluación' }));
+
+    expect(await form.findByRole('button', { name: 'Registrando…' })).toBeDisabled();
+    release();
+
+    expect(
+      await screen.findByText('Evaluación registrada: la acción pasó a Evaluada.'),
+    ).toBeInTheDocument();
+    expect(posts).toBe(1);
+  });
+
+  it('validates the evaluation form before sending anything', async () => {
+    const user = userEvent.setup();
+    let posts = 0;
+    serveAction(IMPLEMENTED);
+    servePermissions(COMMITTEE_PERMISSIONS);
+    server.use(
+      http.post('*/improvement-actions/action-1/impact-evaluation', () => {
+        posts += 1;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...COMMITTEE_PERMISSIONS],
+    });
+
+    const form = within(await screen.findByRole('form', { name: 'Evaluar impacto' }));
+    await user.click(form.getByRole('button', { name: 'Registrar evaluación' }));
+
+    expect((await form.findAllByRole('alert')).length).toBeGreaterThan(0);
+    expect(posts).toBe(0);
   });
 });
