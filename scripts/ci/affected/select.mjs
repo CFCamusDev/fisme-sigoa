@@ -8,6 +8,7 @@ import { buildGraph, toPosixPath } from './graph.mjs';
 import { analyzePackageImpact } from './package-impact.mjs';
 import { analyzePrismaImpact } from './prisma-impact.mjs';
 import { findTextReferenceMatches } from './references.mjs';
+import { analyzeAdditiveRoutesMount } from './routes-diff.mjs';
 import {
   classifyFile,
   classifyTestFile,
@@ -86,11 +87,15 @@ export function collectChangedFiles(baseOrOptions = 'develop', rootArg = repoRoo
     }
 
     const changed = opts
-      .exec('git', ['-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=d', diffTarget], {
-        cwd: opts.root,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
+      .exec(
+        'git',
+        ['-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=d', diffTarget],
+        {
+          cwd: opts.root,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        },
+      )
       .split(/\r?\n/)
       .filter(Boolean);
 
@@ -103,7 +108,9 @@ export function collectChangedFiles(baseOrOptions = 'develop', rootArg = repoRoo
       .split(/\r?\n/)
       .filter(Boolean);
 
-    return Array.from(new Set([...changed, ...untracked].map((f) => toPosixPath(f)).filter(Boolean)));
+    return Array.from(
+      new Set([...changed, ...untracked].map((f) => toPosixPath(f)).filter(Boolean)),
+    );
   } catch {
     return null;
   }
@@ -287,12 +294,7 @@ function resolveTriggerWithSpecMap(file, specMap, rules) {
  * @param {{ specs?: Record<string, { features?: string[], routes?: string[], modules?: string[], transversal?: boolean }> } | null} [specMap]
  * @returns {{ scope: 'full' | 'files' | 'none', files?: string[], reason: string, explain?: Array<{ target: string, reason: string, via: string }> }}
  */
-export function decideE2eScope(
-  changedFiles,
-  rules = loadRules(),
-  graph = null,
-  specMap = null,
-) {
+export function decideE2eScope(changedFiles, rules = loadRules(), graph = null, specMap = null) {
   if (!changedFiles || changedFiles.length === 0) {
     return { scope: 'none', reason: 'No hay archivos cambiados' };
   }
@@ -303,7 +305,8 @@ export function decideE2eScope(
   }
 
   const triggers = normalizedFiles.filter(
-    (file) => matchesE2eFullTrigger(file, rules) || (graph && reachesE2eByGraph(file, graph, rules)),
+    (file) =>
+      matchesE2eFullTrigger(file, rules) || (graph && reachesE2eByGraph(file, graph, rules)),
   );
   if (triggers.length === 0) {
     return { scope: 'none', reason: 'Sin cambios que afecten E2E' };
@@ -350,6 +353,83 @@ export function decideE2eScope(
     scope: 'files',
     files,
     reason: `${files.length} de ${totalSpecs} specs (asociación spec–feature)`,
+    explain,
+  };
+}
+
+/**
+ * Analiza `routes.ts` cuando cambió: devuelve el montaje aditivo reconocido o el motivo por el que no
+ * se reconoce (HU-094, CA3). Regla segura: sin lector de contenidos, sin las pruebas obligatorias en el
+ * grafo o ante cualquier duda, devuelve `additive: false` y se mantiene la regla de raíz de composición.
+ * @returns {null | { additive: true, moduleDir: string, route: string } | { additive: false, reason: string, line?: string }}
+ */
+function resolveAdditiveRoutes({ rules, graph, contentReader, changedFiles }) {
+  const config = rules.additiveRoutes;
+  if (!config || !changedFiles.includes(config.file)) return null;
+  if (!contentReader) {
+    return { additive: false, reason: 'no hay lector de contenidos para comparar routes.ts' };
+  }
+  const prefix = config.modulesPrefix;
+  const result = analyzeAdditiveRoutesMount({
+    baseText: contentReader.readBase(config.file),
+    headText: contentReader.readHead(config.file),
+    moduleExists: (moduleDir) =>
+      Array.from(graph.nodes).some((node) => node.startsWith(`${prefix}${moduleDir}/`)),
+  });
+  if (!result.additive) return result;
+  const mandatory = [...(config.smokeTests ?? []), ...(config.referenceTests ?? [])];
+  const missing = mandatory.filter((testFile) => !graph.nodes.has(testFile));
+  if (mandatory.length === 0 || missing.length > 0) {
+    return {
+      additive: false,
+      reason: `faltan pruebas obligatorias del montaje aditivo en el grafo (${missing.join(', ') || 'ninguna configurada'})`,
+    };
+  }
+  return result;
+}
+
+/**
+ * Alcance E2E de un montaje aditivo: los specs que el mapa asocia al módulo (más los transversales).
+ * Sin ninguno, informa «Sin E2E afectado» con el motivo.
+ */
+function mergeAdditiveMountE2e(e2eScope, moduleDir, specMap) {
+  if (e2eScope.scope === 'full') return e2eScope;
+  if (!specMap || !specMap.specs) {
+    return {
+      scope: 'full',
+      reason: `Montaje aditivo del módulo ${moduleDir} sin mapa spec–feature para decidir el E2E`,
+    };
+  }
+  const entries = Object.entries(specMap.specs);
+  const moduleSpecs = entries
+    .filter(([, entry]) => entry.transversal === false && entry.modules?.includes(moduleDir))
+    .map(([name]) => name);
+  if (moduleSpecs.length === 0 && e2eScope.scope === 'none') {
+    return {
+      scope: 'none',
+      reason: `Sin E2E afectado: montaje aditivo del módulo ${moduleDir} en routes.ts y el mapa spec–feature no lo asocia a ningún spec`,
+    };
+  }
+  const specs = new Set(moduleSpecs);
+  const explain = [...(e2eScope.explain ?? [])];
+  for (const file of e2eScope.files ?? []) specs.add(path.posix.basename(file));
+  for (const name of moduleSpecs) {
+    explain.push({
+      target: `apps/frontend/e2e/${name}`,
+      reason: `Asociado por módulo ${moduleDir} (montaje aditivo en routes.ts)`,
+      via: 'apps/backend/src/routes.ts',
+    });
+  }
+  for (const [name, entry] of entries) {
+    if (entry.transversal === true) specs.add(name);
+  }
+  const files = Array.from(specs)
+    .sort()
+    .map((name) => `apps/frontend/e2e/${name}`);
+  return {
+    scope: 'files',
+    files,
+    reason: `${files.length} de ${entries.length} specs (asociación spec–feature)`,
     explain,
   };
 }
@@ -665,6 +745,21 @@ export function selectAffected({
     }
   }
 
+  const routesMount = resolveAdditiveRoutes({
+    rules,
+    graph,
+    contentReader,
+    changedFiles: normalizedChanged,
+  });
+  if (routesMount && !routesMount.additive) {
+    const detail = routesMount.line ? ` (${routesMount.line})` : '';
+    explainMap.set(`${rules.additiveRoutes.file}#additive`, {
+      target: rules.additiveRoutes.file,
+      reason: `montaje aditivo no aplicable: ${routesMount.reason}${detail}; se mantiene la regla de raíz de composición`,
+      via: rules.additiveRoutes.file,
+    });
+  }
+
   for (const { file, classification } of classifiedChanged) {
     if (classification.kind === 'inert') {
       continue;
@@ -672,6 +767,35 @@ export function selectAffected({
 
     if (isStaticCodeFile(file)) {
       staticFiles.add(file);
+    }
+
+    if (routesMount?.additive && file === rules.additiveRoutes.file) {
+      const moduleDirPrefix = `${rules.additiveRoutes.modulesPrefix}${routesMount.moduleDir}/`;
+      const mountReason = `montaje aditivo del módulo ${routesMount.moduleDir} en ${file}`;
+      for (const node of graph.nodes) {
+        const category = classifyTestFile(node, rules);
+        if (category && category !== 'e2e' && node.startsWith(moduleDirPrefix)) {
+          addSelectedTest(node, category, mountReason, file, true, 'additive-mount');
+        }
+      }
+      for (const testFile of [
+        ...(rules.additiveRoutes.smokeTests ?? []),
+        ...(rules.additiveRoutes.referenceTests ?? []),
+      ]) {
+        const category = classifyTestFile(testFile, rules);
+        if (category && category !== 'e2e') {
+          addSelectedTest(
+            testFile,
+            category,
+            `${mountReason} (prueba de humo o de referencia)`,
+            file,
+            true,
+            'additive-mount',
+          );
+        }
+      }
+      addTextReferenceMatches(file);
+      continue;
     }
 
     if (classification.kind === 'static') {
@@ -786,7 +910,16 @@ export function selectAffected({
     }
   }
 
-  let e2eScope = decideE2eScope(normalizedChanged, rules, graph, specMap);
+  const mountFile = routesMount?.additive ? rules.additiveRoutes.file : null;
+  let e2eScope = decideE2eScope(
+    mountFile ? normalizedChanged.filter((file) => file !== mountFile) : normalizedChanged,
+    rules,
+    graph,
+    specMap,
+  );
+  if (routesMount?.additive) {
+    e2eScope = mergeAdditiveMountE2e(e2eScope, routesMount.moduleDir, specMap);
+  }
   if (e2eScope.scope !== 'full' && extraE2eTriggers.size > 0) {
     e2eScope = {
       scope: 'full',
