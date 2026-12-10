@@ -1,5 +1,8 @@
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
-import type { ImprovementActionProps } from '../../domain/entities/improvement-action.js';
+import type {
+  ImprovementActionProps,
+  ImprovementActionStatus,
+} from '../../domain/entities/improvement-action.js';
 import {
   ImprovementPlan,
   type ImprovementPlanProps,
@@ -46,8 +49,9 @@ interface ImprovementActionDetailRow {
   resources: string;
   goals: string;
   responsibleMemberId: string;
-  status: 'IDENTIFIED' | 'APPROVED';
+  status: ImprovementActionStatus;
   planId: string | null;
+  startedAt: Date | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -107,6 +111,7 @@ function toActionProps(row: ImprovementActionDetailRow): ImprovementActionProps 
     responsibleMemberId: row.responsibleMemberId,
     status: row.status,
     planId: row.planId,
+    startedAt: row.startedAt,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -279,6 +284,15 @@ export class PrismaImprovementPlanRepository implements ImprovementPlanRepositor
     });
 
     return true;
+  }
+
+  async markFollowUpStarted(plan: ImprovementPlan): Promise<boolean> {
+    const props = plan.snapshot();
+    const updated = await this.dbProvider.get().improvementPlan.updateMany({
+      where: { id: props.id, status: 'APPROVED' },
+      data: { status: 'IN_FOLLOW_UP', updatedAt: props.updatedAt },
+    });
+    return updated.count === 1;
   }
 
   async list(filter: ListImprovementPlansFilter): Promise<ImprovementPlanPage> {

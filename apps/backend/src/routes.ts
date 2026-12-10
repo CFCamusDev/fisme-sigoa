@@ -78,6 +78,7 @@ import {
   createImprovementModule,
   createImprovementPlansRouter,
   createImprovementRouter,
+  PrismaImprovementActionOwnershipResolver,
 } from './modules/improvement/index.js';
 import {
   ResultsController,
@@ -144,7 +145,10 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     auditLogger: deps.auditLogger,
     logger: deps.logger,
     permissionCache: deps.permissionCache,
-    ownershipResolvers: [new PrismaCourseOfferingOwnershipResolver(deps.dbProvider)],
+    ownershipResolvers: [
+      new PrismaCourseOfferingOwnershipResolver(deps.dbProvider),
+      new PrismaImprovementActionOwnershipResolver(deps.dbProvider),
+    ],
   });
 
   const emailSender =
@@ -645,6 +649,9 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new ImprovementController({
         registerImprovementActionUseCase: improvementModule.registerImprovementAction,
         listImprovementActionsUseCase: improvementModule.listImprovementActions,
+        advanceImprovementActionUseCase: improvementModule.advanceImprovementAction,
+        registerActionFollowUpUseCase: improvementModule.registerActionFollowUp,
+        getImprovementActionUseCase: improvementModule.getImprovementAction,
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

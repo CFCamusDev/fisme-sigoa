@@ -7,6 +7,7 @@ import {
 import { ImprovementActionCode } from '../../modules/improvement/domain/value-objects/improvement-action-code.js';
 import { createCatalogFixture } from './catalog.js';
 import { createMinutesRow } from './minutes.js';
+import { createRegisteredResolution } from './resolutions.js';
 import { createSemesterFixture } from './semesters.js';
 import { createSessionFixture } from './sessions.js';
 
@@ -27,8 +28,14 @@ export interface ImprovementScenario {
  * con un miembro: lo mínimo para registrar acciones de mejora. Cada llamada usa datos propios
  * (las pruebas corren en paralelo, HU-078).
  */
+export interface ImprovementScenarioOptions {
+  /** Usuario vinculado al miembro responsable (alcance Propio, HU-066). */
+  readonly memberUserId?: string;
+}
+
 export async function createImprovementScenario(
   prisma: PrismaClient,
+  options: ImprovementScenarioOptions = {},
 ): Promise<ImprovementScenario> {
   scenarioSequence += 1;
   const catalog = await createCatalogFixture(prisma, {
@@ -82,6 +89,7 @@ export async function createImprovementScenario(
             fullName: 'Miembro de Prueba',
             degree: 'Mg.',
             position: 'PRESIDENT',
+            ...(options.memberUserId ? { userId: options.memberUserId } : {}),
             createdBy: 'seed',
           },
         ],
@@ -136,11 +144,18 @@ export function buildImprovementAction(
 }
 
 /** Persiste una acción de mejora en BD para pruebas que requieren acciones ya creadas. */
+export interface ImprovementActionStateOverrides {
+  readonly status?: 'IDENTIFIED' | 'APPROVED' | 'IN_PROGRESS';
+  readonly planId?: string | null;
+  readonly startedAt?: Date | null;
+}
+
 export async function createImprovementActionFixture(
   prisma: PrismaClient,
   scenario: ImprovementScenario,
   sequence: number,
   overrides: Partial<RegisterImprovementActionInput> = {},
+  state: ImprovementActionStateOverrides = {},
 ): Promise<string> {
   const action = buildImprovementAction(scenario, sequence, overrides);
   const props = action.toProps();
@@ -161,8 +176,14 @@ export async function createImprovementActionFixture(
       resources: props.resources,
       goals: props.goals,
       responsibleMemberId: props.responsibleMemberId,
-      status: props.status,
-      planId: props.planId,
+      status: state.status ?? props.status,
+      planId: state.planId === undefined ? props.planId : state.planId,
+      startedAt:
+        state.startedAt === undefined
+          ? state.status === 'IN_PROGRESS'
+            ? new Date('2027-04-05T14:00:00.000Z')
+            : props.startedAt
+          : state.startedAt,
       createdBy: props.createdBy,
       createdAt: props.createdAt,
       attributes: { create: props.attributeIds.map((attributeId) => ({ attributeId })) },
@@ -170,4 +191,32 @@ export async function createImprovementActionFixture(
     },
   });
   return props.id;
+}
+
+/**
+ * Plan de mejora del escenario con su resolución registrada, en el estado indicado: lo que necesita
+ * una acción Aprobada o En ejecución para pertenecer a un plan (HU-066).
+ */
+export async function createImprovementPlanFixture(
+  prisma: PrismaClient,
+  scenario: ImprovementScenario,
+  status: 'APPROVED' | 'IN_FOLLOW_UP' = 'APPROVED',
+): Promise<string> {
+  const resolutionId = await createRegisteredResolution(prisma, null, {
+    type: 'IMPROVEMENT_PLAN',
+    number: `RD-PM-${randomUUID().slice(0, 6)}/2027`,
+  });
+  const plan = await prisma.improvementPlan.create({
+    data: {
+      id: randomUUID(),
+      programId: scenario.programId,
+      year: 2027,
+      status,
+      resolutionId,
+      submittedAt: new Date('2027-03-20T10:00:00.000Z'),
+      approvedAt: new Date('2027-03-25T10:00:00.000Z'),
+      createdBy: 'seed',
+    },
+  });
+  return plan.id;
 }

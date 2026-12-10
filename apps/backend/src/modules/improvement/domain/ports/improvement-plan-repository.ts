@@ -1,11 +1,14 @@
-import type { ImprovementActionProps } from '../entities/improvement-action.js';
+import type {
+  ImprovementActionProps,
+  ImprovementActionStatus,
+} from '../entities/improvement-action.js';
 import type { ImprovementPlan, ImprovementPlanProps } from '../entities/improvement-plan.js';
 import type { ImprovementPlanStatus } from '../policies/improvement-plan-transitions.js';
 
 export interface ImprovementActionPlanCandidate {
   readonly id: string;
   readonly programId: string;
-  readonly status: 'IDENTIFIED' | 'APPROVED';
+  readonly status: ImprovementActionStatus;
   readonly planId: string | null;
 }
 
@@ -60,6 +63,12 @@ export interface ImprovementPlanRepository {
    * acciones vinculadas en `IDENTIFIED`. Devuelve `false` si otra ejecución cambió el estado antes.
    */
   approvePlanAndActions(plan: ImprovementPlan): Promise<boolean>;
+
+  /**
+   * Transiciona el plan de `APPROVED` a `IN_FOLLOW_UP` de forma condicional (HU-066, LS 5.12).
+   * Devuelve `false` si otra ejecución ya lo hizo; no es un error.
+   */
+  markFollowUpStarted(plan: ImprovementPlan): Promise<boolean>;
 
   list(filter: ListImprovementPlansFilter): Promise<ImprovementPlanPage>;
 

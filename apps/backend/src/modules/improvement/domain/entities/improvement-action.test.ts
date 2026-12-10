@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidImprovementActionError } from '../errors/improvement-errors.js';
+import {
+  ImprovementActionAlreadyStartedError,
+  InvalidImprovementActionError,
+  InvalidImprovementActionTransitionError,
+} from '../errors/improvement-errors.js';
 import { ImprovementActionCode } from '../value-objects/improvement-action-code.js';
 import { ImprovementAction, type RegisterImprovementActionInput } from './improvement-action.js';
 
@@ -63,6 +67,46 @@ describe('ImprovementAction.register (HU-064)', () => {
   ] as const)('rejects an action %s', (_label, override) => {
     expect(() => ImprovementAction.register(input(override))).toThrow(
       InvalidImprovementActionError,
+    );
+  });
+});
+
+describe('ImprovementAction.start (HU-066)', () => {
+  const startedAt = new Date('2027-04-05T14:00:00.000Z');
+
+  function approved(): ImprovementAction {
+    const props = ImprovementAction.register(input()).toProps();
+    return ImprovementAction.restore({ ...props, status: 'APPROVED', planId: 'plan-1' });
+  }
+
+  it('moves an approved action to in progress and records the start date', () => {
+    const started = approved().start({ now: startedAt }).toProps();
+
+    expect(started.status).toBe('IN_PROGRESS');
+    expect(started.startedAt).toBe(startedAt);
+    expect(started.updatedAt).toBe(startedAt);
+    expect(started.planId).toBe('plan-1');
+  });
+
+  it('leaves the original action untouched', () => {
+    const original = approved();
+    original.start({ now: startedAt });
+
+    expect(original.toProps().status).toBe('APPROVED');
+    expect(original.toProps().startedAt).toBeNull();
+  });
+
+  it('rejects an action that is not approved yet', () => {
+    expect(() => ImprovementAction.register(input()).start({ now: startedAt })).toThrow(
+      InvalidImprovementActionTransitionError,
+    );
+  });
+
+  it('rejects an action that was already started with its own error', () => {
+    const started = approved().start({ now: startedAt });
+
+    expect(() => started.start({ now: new Date('2027-04-06T10:00:00.000Z') })).toThrow(
+      ImprovementActionAlreadyStartedError,
     );
   });
 });

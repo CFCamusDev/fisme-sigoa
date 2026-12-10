@@ -250,6 +250,7 @@
       "_app/constituyentes": "Directorio de constituyentes sin spec E2E dedicado; las listas de constituyentes se prueban en stakeholder-lists.spec.ts.",
       "_app/constituyentes_.$stakeholderId": "Ficha e historial del constituyente cubiertos por pruebas de componente y de integración; el backlog de HU-024 no pide E2E.",
       "_app/acciones-mejora.nueva": "Ruta del formulario de acción de mejora (HU-064) cubierta por pruebas de componente y guardia de ruta; el backlog de HU-064 no pide E2E.",
+      "_app/acciones-mejora.$actionId": "Ficha de la acción de mejora y su historial (HU-066) cubierta por pruebas de componente y guardia de ruta; el backlog de HU-066 no pide E2E.",
       "_app/resultados": "Ruta de resultados por AG cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-061 no pide E2E.",
       "_app/planes-estudio": "Ruta de planes de estudio cubierta por prueba de componente y de ruta; el backlog de HU-049 no pide E2E.",
       "_app/planes-estudio_.$planId.cursos": "Ruta de cursos del plan cubierta por pruebas de componente, hooks y guardia de ruta; el backlog de HU-050 no pide E2E.",

@@ -8,12 +8,16 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  actionFollowUpSchema,
+  advanceImprovementActionRequestSchema,
   createImprovementPlanRequestSchema,
+  improvementActionDetailSchema,
   improvementActionSchema,
   improvementPlanDetailSchema,
   improvementPlanSchema,
   listImprovementActionsResponseSchema,
   listImprovementPlansResponseSchema,
+  registerActionFollowUpRequestSchema,
   registerImprovementActionRequestSchema,
   submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
@@ -4217,6 +4221,52 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(
         listImprovementActionsResponseSchema.safeParse(
           getOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Avance y seguimiento de acciones de mejora (HU-066, T-066-09)', () => {
+    it('documents the detail, advance and follow-up operations with examples valid against the shared schemas', () => {
+      const detail = spec.paths['/improvement-actions/{id}']?.get;
+      const advance = spec.paths['/improvement-actions/{id}/advance']?.post;
+      const followUp = spec.paths['/improvement-actions/{id}/follow-ups']?.post;
+
+      for (const operation of [detail, advance, followUp]) {
+        expect(operation?.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(detail?.responses[status], `detail ${status}`).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(advance?.responses[status], `advance ${status}`).toBeDefined();
+      }
+      for (const status of ['201', '400', '401', '403', '404', '409']) {
+        expect(followUp?.responses[status], `follow-up ${status}`).toBeDefined();
+      }
+      expect(
+        advanceImprovementActionRequestSchema.safeParse(
+          advance?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionSchema.safeParse(
+          advance?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerActionFollowUpRequestSchema.safeParse(
+          followUp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        actionFollowUpSchema.safeParse(
+          followUp?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionDetailSchema.safeParse(
+          detail?.responses['200'].content['application/json'].example,
         ).success,
       ).toBe(true);
     });

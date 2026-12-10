@@ -106,7 +106,13 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
                     {plan.actions.map((action) => (
                       <TableRow key={action.id}>
                         <TableCell className="font-semibold text-foreground">
-                          {action.code}
+                          <Link
+                            to="/acciones-mejora/$actionId"
+                            params={{ actionId: action.id }}
+                            className="text-primary underline"
+                          >
+                            {action.code}
+                          </Link>
                         </TableCell>
                         <TableCell className="text-foreground">{action.name}</TableCell>
                         <TableCell className="text-foreground">

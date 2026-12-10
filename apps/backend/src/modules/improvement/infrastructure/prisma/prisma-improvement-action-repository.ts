@@ -1,7 +1,8 @@
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
-import type {
+import {
   ImprovementAction,
-  ImprovementActionProps,
+  type ImprovementActionProps,
+  type ImprovementActionStatus,
 } from '../../domain/entities/improvement-action.js';
 import type {
   ImprovementActionPage,
@@ -24,8 +25,9 @@ interface ImprovementActionRow {
   resources: string;
   goals: string;
   responsibleMemberId: string;
-  status: 'IDENTIFIED' | 'APPROVED';
+  status: ImprovementActionStatus;
   planId: string | null;
+  startedAt: Date | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -65,6 +67,7 @@ function toProps(row: ImprovementActionRow): ImprovementActionProps {
     responsibleMemberId: row.responsibleMemberId,
     status: row.status,
     planId: row.planId,
+    startedAt: row.startedAt,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -121,6 +124,40 @@ export class PrismaImprovementActionRepository implements ImprovementActionRepos
         objectives: { create: props.objectiveIds.map((objectiveId) => ({ objectiveId })) },
       },
     });
+  }
+
+  async findById(id: string): Promise<ImprovementAction | null> {
+    return this.restore(id);
+  }
+
+  async findByIdForUpdate(id: string): Promise<ImprovementAction | null> {
+    const client = this.dbProvider.get();
+    const locked = await client.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "improvement_actions" WHERE "id" = ${id} FOR UPDATE`;
+    return locked[0] ? this.restore(id) : null;
+  }
+
+  async findByIdForShare(id: string): Promise<ImprovementAction | null> {
+    const client = this.dbProvider.get();
+    const locked = await client.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "improvement_actions" WHERE "id" = ${id} FOR SHARE`;
+    return locked[0] ? this.restore(id) : null;
+  }
+
+  async markStarted(action: ImprovementAction): Promise<boolean> {
+    const props = action.toProps();
+    const updated = await this.dbProvider.get().improvementAction.updateMany({
+      where: { id: props.id, status: 'APPROVED' },
+      data: { status: 'IN_PROGRESS', startedAt: props.startedAt, updatedAt: props.updatedAt },
+    });
+    return updated.count === 1;
+  }
+
+  private async restore(id: string): Promise<ImprovementAction | null> {
+    const row = await this.dbProvider
+      .get()
+      .improvementAction.findUnique({ where: { id }, include: INCLUDE });
+    return row ? ImprovementAction.restore(toProps(row)) : null;
   }
 
   async list(filter: ListImprovementActionsFilter): Promise<ImprovementActionPage> {

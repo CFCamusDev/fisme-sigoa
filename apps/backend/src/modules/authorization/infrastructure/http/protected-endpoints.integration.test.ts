@@ -1157,6 +1157,30 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'accion_mejora.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/improvement-actions/{id}',
+    requestPath: '/improvement-actions/action-1',
+    requiredPermission: 'accion_mejora.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/advance',
+    requestPath: '/improvement-actions/action-1/advance',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: { targetStatus: 'IN_PROGRESS' },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/follow-ups',
+    requestPath: '/improvement-actions/action-1/follow-ups',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: {
+      progressPercent: 40,
+      comment: 'Se actualizó el sílabo',
+      evidences: [{ url: 'https://example.com/silabo', description: 'Sílabo actualizado' }],
+    },
+  },
+  {
     method: 'post',
     openApiPath: '/improvement-plans',
     requestPath: '/improvement-plans',

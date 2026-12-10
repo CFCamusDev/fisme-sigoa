@@ -17,6 +17,11 @@ describe('improvement-plan-transitions (HU-065)', () => {
     ['APPROVED', 'DRAFT', false],
     ['APPROVED', 'PENDING_APPROVAL', false],
     ['APPROVED', 'APPROVED', false],
+    ['APPROVED', 'IN_FOLLOW_UP', true],
+    ['DRAFT', 'IN_FOLLOW_UP', false],
+    ['PENDING_APPROVAL', 'IN_FOLLOW_UP', false],
+    ['IN_FOLLOW_UP', 'APPROVED', false],
+    ['IN_FOLLOW_UP', 'IN_FOLLOW_UP', false],
   ] as const satisfies readonly [ImprovementPlanStatus, ImprovementPlanStatus, boolean][])(
     'evaluates %s -> %s as %s',
     (from, to, expected) => {
