@@ -22,10 +22,12 @@ function build(scope: 'GLOBAL' | 'OWN' | null) {
 }
 
 describe('createDashboardPermissionChecker (HU-069)', () => {
-  it.each(['GLOBAL', 'OWN'] as const)('returns the effective %s scope', async (scope) => {
-    const { checker, assertAllowed } = build(scope);
+  it('checks reporte.ver with minimum OWN scope in assertAllowed', async () => {
+    const { checker, assertAllowed } = build('GLOBAL');
 
-    await expect(checker.resolveScope({ actorId: 'u1' })).resolves.toBe(scope);
+    await expect(
+      checker.assertAllowed({ actorId: 'u1', permission: 'reporte.ver', scope: 'OWN' }),
+    ).resolves.toBeUndefined();
     expect(assertAllowed).toHaveBeenCalledWith({
       actorId: 'u1',
       permission: 'reporte.ver',
@@ -33,10 +35,17 @@ describe('createDashboardPermissionChecker (HU-069)', () => {
     });
   });
 
-  it('propagates the denial without reading the effective permissions', async () => {
-    const { checker, execute } = build(null);
+  it('propagates the denial from assertAllowed', async () => {
+    const { checker } = build(null);
 
-    await expect(checker.resolveScope({ actorId: 'u1' })).rejects.toBeInstanceOf(ForbiddenError);
-    expect(execute).not.toHaveBeenCalled();
+    await expect(
+      checker.assertAllowed({ actorId: 'u1', permission: 'reporte.ver', scope: 'OWN' }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it.each(['GLOBAL', 'OWN'] as const)('returns the effective %s scope', async (scope) => {
+    const { checker } = build(scope);
+
+    await expect(checker.resolveScope({ actorId: 'u1' })).resolves.toBe(scope);
   });
 });

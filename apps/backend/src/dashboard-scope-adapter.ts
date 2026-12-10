@@ -25,13 +25,15 @@ export function createDashboardPermissionChecker(
   deps: DashboardScopeAdapterDependencies,
 ): DashboardPermissionChecker {
   return {
-    async resolveScope({ actorId, meta }) {
+    async assertAllowed({ actorId, permission, scope, meta }) {
       await deps.authorizer.assertAllowed({
         actorId,
-        permission: 'reporte.ver',
-        scope: 'OWN',
+        permission,
+        scope,
         ...(meta ? { meta } : {}),
       });
+    },
+    async resolveScope({ actorId }) {
       const { permissions } = await deps.myPermissions.execute({ actorId });
       const granted = permissions.find((permission) => permission.code === 'reporte.ver');
       return granted?.scope === 'GLOBAL' ? 'GLOBAL' : 'OWN';

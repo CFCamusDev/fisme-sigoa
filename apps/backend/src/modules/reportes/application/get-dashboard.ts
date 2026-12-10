@@ -29,10 +29,13 @@ export class GetDashboardUseCase {
 
   async execute(command: GetDashboardCommand): Promise<GetDashboardResult> {
     const { permissionChecker, reader, clock } = this.deps;
-    const scope = await permissionChecker.resolveScope({
+    await permissionChecker.assertAllowed({
       actorId: command.actorId,
+      permission: 'reporte.ver',
+      scope: 'OWN',
       ...(command.meta ? { meta: command.meta } : {}),
     });
+    const scope = await permissionChecker.resolveScope({ actorId: command.actorId });
 
     const semester = await reader.resolveSemester(command.semester);
     if (command.semester !== undefined && semester === null) {

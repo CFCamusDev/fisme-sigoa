@@ -16,6 +16,7 @@ function build(scope: 'GLOBAL' | 'OWN' = 'GLOBAL') {
     now: () => new Date('2026-12-10T15:00:00.000Z'),
     today: () => '2026-12-10',
   };
+  permissionChecker.assertAllowed.mockResolvedValue(undefined);
   permissionChecker.resolveScope.mockResolvedValue(scope);
   reader.resolveSemester.mockResolvedValue(SEMESTER);
   reader.countExecutionsByStatus.mockResolvedValue([{ status: 'IN_PROGRESS', count: 2 }]);
@@ -153,11 +154,12 @@ describe('GetDashboardUseCase (HU-069)', () => {
 
   it('denies access without reporte.ver and reads nothing', async () => {
     const { useCase, permissionChecker, reader } = build();
-    permissionChecker.resolveScope.mockRejectedValue(new ForbiddenError('No tienes permiso.'));
+    permissionChecker.assertAllowed.mockRejectedValue(new ForbiddenError('No tienes permiso.'));
 
     await expect(useCase.execute({ actorId: 'u1', upcomingDays: 14 })).rejects.toBeInstanceOf(
       ForbiddenError,
     );
+    expect(permissionChecker.resolveScope).not.toHaveBeenCalled();
     expect(reader.resolveSemester).not.toHaveBeenCalled();
     expect(reader.countExecutionsByStatus).not.toHaveBeenCalled();
   });
