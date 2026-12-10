@@ -9,6 +9,7 @@ import { analyzePackageImpact } from './package-impact.mjs';
 import { analyzePrismaImpact } from './prisma-impact.mjs';
 import { findTextReferenceMatches } from './references.mjs';
 import { analyzeAdditiveRoutesMount } from './routes-diff.mjs';
+import { analyzeAdditiveShared } from './shared-additive.mjs';
 import {
   classifyFile,
   classifyTestFile,
@@ -912,12 +913,29 @@ export function selectAffected({
   }
 
   const mountFile = routesMount?.additive ? rules.additiveRoutes.file : null;
-  let e2eScope = decideE2eScope(
-    mountFile ? normalizedChanged.filter((file) => file !== mountFile) : normalizedChanged,
-    rules,
+  const sharedAdditive = analyzeAdditiveShared({
+    changedFiles: normalizedChanged,
+    contentReader,
     graph,
-    specMap,
-  );
+  });
+  if (sharedAdditive && !sharedAdditive.additive) {
+    explainMap.set('packages/shared#additive', {
+      target: sharedAdditive.file ?? 'packages/shared',
+      reason: `cambio aditivo de packages/shared no aplicable: ${sharedAdditive.reason}; se mantiene la regla de paquete compartido`,
+      via: sharedAdditive.file ?? 'packages/shared',
+    });
+  }
+  const e2eExcluded = new Set(sharedAdditive?.additive ? sharedAdditive.files : []);
+  if (mountFile) e2eExcluded.add(mountFile);
+  const e2eChanged = normalizedChanged.filter((file) => !e2eExcluded.has(file));
+  if (sharedAdditive?.additive) {
+    for (const importer of sharedAdditive.importers) {
+      if (classifyTestFile(importer, rules) === null && !e2eChanged.includes(importer)) {
+        e2eChanged.push(importer);
+      }
+    }
+  }
+  let e2eScope = decideE2eScope(e2eChanged, rules, graph, specMap);
   if (routesMount?.additive) {
     e2eScope = mergeAdditiveMountE2e(e2eScope, routesMount.moduleDir, specMap);
   }
