@@ -74,7 +74,6 @@ export function AuditPage() {
       )}
 
       <AuditFiltersForm
-        disabled={query.isPending}
         onApply={applyFilters}
         onClear={() => {
           setSelectedSequence(null);
