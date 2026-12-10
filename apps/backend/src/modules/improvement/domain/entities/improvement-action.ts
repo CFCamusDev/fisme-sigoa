@@ -1,7 +1,14 @@
-import { InvalidImprovementActionError } from '../errors/improvement-errors.js';
+import {
+  ImprovementActionAlreadyStartedError,
+  InvalidImprovementActionError,
+} from '../errors/improvement-errors.js';
+import {
+  assertImprovementActionTransition,
+  type ImprovementActionStatus,
+} from '../policies/improvement-action-transitions.js';
 import type { ImprovementActionCode } from '../value-objects/improvement-action-code.js';
 
-export type ImprovementActionStatus = 'IDENTIFIED' | 'APPROVED';
+export type { ImprovementActionStatus };
 
 /** Origen de la acción (RN-090): una fila versionada de resultado de AG o un acta. Nunca se modifica (RN-007). */
 export type ImprovementActionSource =
@@ -26,6 +33,8 @@ export interface ImprovementActionProps {
   readonly responsibleMemberId: string;
   readonly status: ImprovementActionStatus;
   readonly planId: string | null;
+  /** Fecha en que el responsable inició la ejecución (RF-066, CA1); nula antes de iniciar. */
+  readonly startedAt: Date | null;
   readonly createdBy: string;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -119,6 +128,7 @@ export class ImprovementAction {
       responsibleMemberId: requireText(input.responsibleMemberId, 'El responsable'),
       status: 'IDENTIFIED',
       planId: null,
+      startedAt: null,
       createdBy: input.createdBy,
       createdAt: input.now,
       updatedAt: input.now,
@@ -128,6 +138,23 @@ export class ImprovementAction {
   /** Reconstruye la entidad desde la persistencia sin revalidar (ya fue validada al registrarse). */
   static restore(props: ImprovementActionProps): ImprovementAction {
     return new ImprovementAction(props);
+  }
+
+  /**
+   * Pasa la acción de Aprobada a En ejecución y registra la fecha de inicio (RF-066, CA1).
+   * Una acción que ya está En ejecución se rechaza con un error propio (política ante reinicio).
+   */
+  start(input: { readonly now: Date }): ImprovementAction {
+    if (this.props.status === 'IN_PROGRESS') {
+      throw new ImprovementActionAlreadyStartedError();
+    }
+    assertImprovementActionTransition(this.props.status, 'IN_PROGRESS');
+    return new ImprovementAction({
+      ...this.props,
+      status: 'IN_PROGRESS',
+      startedAt: input.now,
+      updatedAt: input.now,
+    });
   }
 
   toProps(): ImprovementActionProps {

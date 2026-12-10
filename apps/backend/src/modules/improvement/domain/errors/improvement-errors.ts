@@ -87,3 +87,33 @@ export class ImprovementPlanResolutionNotEligibleError extends ConflictError {
     super(reason);
   }
 }
+
+export class ImprovementActionNotFoundError extends NotFoundError {
+  constructor() {
+    super('No se encontró la acción de mejora.');
+  }
+}
+
+export class InvalidImprovementActionTransitionError extends ConflictError {
+  constructor(from: string, to: string) {
+    super(`No se puede cambiar el estado de la acción de mejora de ${from} a ${to}.`);
+  }
+}
+
+export class ImprovementActionAlreadyStartedError extends ConflictError {
+  constructor() {
+    super('La acción de mejora ya fue iniciada.');
+  }
+}
+
+export class ImprovementActionNotInProgressError extends ConflictError {
+  constructor() {
+    super('Solo se puede registrar seguimiento en una acción de mejora En ejecución.');
+  }
+}
+
+export class InvalidActionFollowUpError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
