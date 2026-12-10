@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, CircleAlert } from 'lucide-react';
-import type { ActionFollowUpDto } from '@sigoa/shared';
+import type { ActionFollowUpDto, ActionReportDto, ActionImpactEvaluationDto } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
@@ -11,6 +11,8 @@ import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
 import { useAdvanceImprovementAction, useImprovementAction } from '../hooks';
 import { ActionFollowUpForm } from './action-follow-up-form';
+import { ActionImpactForm } from './action-impact-form';
+import { ActionReportForm } from './action-report-form';
 
 export interface ImprovementActionDetailPageProps {
   readonly actionId: string;
@@ -56,7 +58,58 @@ function FollowUpItem({ followUp }: { readonly followUp: ActionFollowUpDto }) {
   );
 }
 
-/** Ficha de una acción de mejora: datos, inicio de ejecución e historial de seguimiento (HU-066). */
+function ReportCard({ report }: { readonly report: ActionReportDto }) {
+  return (
+    <section
+      aria-label="Informe de la acción"
+      className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
+    >
+      <h2 className="text-base font-semibold text-foreground">Informe de la acción</h2>
+      <p className="text-xs text-muted-foreground">Registrado el {formatDate(report.createdAt)}</p>
+      <dl className="space-y-3 text-sm">
+        <div>
+          <dt className="font-semibold text-foreground">Resumen</dt>
+          <dd className="whitespace-pre-line text-foreground">{report.summary}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-foreground">Resultados</dt>
+          <dd className="whitespace-pre-line text-foreground">{report.results}</dd>
+        </div>
+      </dl>
+      <ul className="space-y-1 text-sm">
+        {report.evidences.map((evidence) => (
+          <li key={`${evidence.url}-${evidence.description}`}>
+            <a
+              href={evidence.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline"
+            >
+              {evidence.description}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ImpactEvaluationCard({ evaluation }: { readonly evaluation: ActionImpactEvaluationDto }) {
+  return (
+    <section
+      aria-label="Evaluación del impacto"
+      className="space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
+    >
+      <h2 className="text-base font-semibold text-foreground">Evaluación del impacto</h2>
+      <p className="text-xs text-muted-foreground">
+        Registrada el {formatDate(evaluation.createdAt)}
+      </p>
+      <p className="whitespace-pre-line text-sm text-foreground">{evaluation.assessment}</p>
+    </section>
+  );
+}
+
+/** Ficha de una acción de mejora: datos, inicio de ejecución, historial de seguimiento (HU-066), informe y evaluación del impacto (HU-067). */
 export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetailPageProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
@@ -191,6 +244,31 @@ export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetai
               />
             </Can>
           )}
+
+          {action.status === 'IN_PROGRESS' && (
+            <Can permission="accion_mejora.avanzar" scope="OWN">
+              <ActionReportForm
+                actionId={action.id}
+                onRegistered={() => {
+                  setFeedback('Informe registrado: la acción pasó a Implementada.');
+                }}
+              />
+            </Can>
+          )}
+
+          {action.status === 'IMPLEMENTED' && (
+            <Can permission="accion_mejora.avanzar" scope="GLOBAL">
+              <ActionImpactForm
+                actionId={action.id}
+                onEvaluated={() => {
+                  setFeedback('Evaluación registrada: la acción pasó a Evaluada.');
+                }}
+              />
+            </Can>
+          )}
+
+          {action.report && <ReportCard report={action.report} />}
+          {action.impactEvaluation && <ImpactEvaluationCard evaluation={action.impactEvaluation} />}
 
           <section
             aria-label="Historial de seguimiento"
