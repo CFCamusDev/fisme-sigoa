@@ -190,8 +190,20 @@ describe('POST /auditoria/verificar (PostgreSQL real, HU-071, T-071-15)', () => 
       const responses = await Promise.all(pending);
 
       expect(responses.map((response) => response.status)).toEqual([200, 200, 200, 200, 200]);
-      expect(new Set(responses.map((response) => JSON.stringify(response.body))).size).toBe(1);
+      for (const response of responses) {
+        expect(auditVerificationSchema.parse(response.body)).toMatchObject({
+          valid: true,
+          checked: 5,
+          firstInvalid: null,
+        });
+      }
+      // Las peticiones comparten el vuelo en VerifyAuditIntegrityUseCase (`scans < 5`). Si alguna
+      // termina authenticate/requirePermission después de `release()`, puede iniciar otro scan
+      // con un `verifiedAt` distinto, por lo que hay a lo sumo tantos resultados como `scans`.
       expect(scans).toBeLessThan(5);
+      expect(
+        new Set(responses.map((response) => JSON.stringify(response.body))).size,
+      ).toBeLessThanOrEqual(scans);
     }
   }, 5_000);
 
