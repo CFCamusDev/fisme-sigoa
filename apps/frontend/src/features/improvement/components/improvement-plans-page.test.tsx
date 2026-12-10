@@ -14,7 +14,6 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
     );
 
     renderWithProviders(<ImprovementPlansPage />, {
-      withRouter: false,
       permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
     });
 
@@ -30,7 +29,6 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
     );
 
     renderWithProviders(<ImprovementPlansPage />, {
-      withRouter: false,
       permissions: [
         { code: 'plan_mejora.ver', scope: 'GLOBAL' },
         { code: 'plan_mejora.editar', scope: 'GLOBAL' },
@@ -68,7 +66,6 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
     );
 
     renderWithProviders(<ImprovementPlansPage />, {
-      withRouter: false,
       permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
     });
 

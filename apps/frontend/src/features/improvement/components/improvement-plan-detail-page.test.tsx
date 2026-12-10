@@ -86,7 +86,6 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     );
 
     renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
-      withRouter: false,
       permissions: [
         { code: 'plan_mejora.ver', scope: 'GLOBAL' },
         { code: 'plan_mejora.editar', scope: 'GLOBAL' },
@@ -109,7 +108,6 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
 
     renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
-      withRouter: false,
       permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
     });
 
