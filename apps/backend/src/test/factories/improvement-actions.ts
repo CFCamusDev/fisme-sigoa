@@ -132,3 +132,40 @@ export function buildImprovementAction(
     ...overrides,
   });
 }
+
+/** Persiste una acción de mejora en BD para pruebas que requieren acciones ya creadas. */
+export async function createImprovementActionFixture(
+  prisma: PrismaClient,
+  scenario: ImprovementScenario,
+  sequence: number,
+  overrides: Partial<RegisterImprovementActionInput> = {},
+): Promise<string> {
+  const action = buildImprovementAction(scenario, sequence, overrides);
+  const props = action.toProps();
+  await prisma.improvementAction.create({
+    data: {
+      id: props.id,
+      programId: props.programId,
+      year: props.year,
+      sequence: props.sequence,
+      code: props.code,
+      sourceType: props.source.type,
+      attributeResultId:
+        props.source.type === 'ATTRIBUTE_RESULT' ? props.source.attributeResultId : null,
+      minutesId: props.source.type === 'MINUTES' ? props.source.minutesId : null,
+      name: props.name,
+      description: props.description,
+      deadline: props.deadline,
+      resources: props.resources,
+      goals: props.goals,
+      responsibleMemberId: props.responsibleMemberId,
+      status: props.status,
+      planId: props.planId,
+      createdBy: props.createdBy,
+      createdAt: props.createdAt,
+      attributes: { create: props.attributeIds.map((attributeId) => ({ attributeId })) },
+      objectives: { create: props.objectiveIds.map((objectiveId) => ({ objectiveId })) },
+    },
+  });
+  return props.id;
+}
