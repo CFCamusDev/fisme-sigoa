@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
@@ -70,7 +70,8 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
     });
 
     expect(await screen.findByText('2027')).toBeInTheDocument();
-    expect(screen.getByText('Aprobado')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /2027/i });
+    expect(within(row).getByText('Aprobado')).toBeInTheDocument();
+    expect(within(row).getByText('3')).toBeInTheDocument();
   });
 });

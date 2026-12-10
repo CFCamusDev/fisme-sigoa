@@ -60,6 +60,14 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     let currentDetail = DETAIL;
 
     server.use(
+      http.get('*/me/permissions', () =>
+        HttpResponse.json({
+          permissions: [
+            { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+            { code: 'plan_mejora.editar', scope: 'GLOBAL' },
+          ],
+        }),
+      ),
       http.get('*/improvement-plans/plan-1', () => HttpResponse.json(currentDetail)),
       http.get('*/resolutions', () =>
         HttpResponse.json({ items: [RESOLUTION], total: 1, page: 1, pageSize: 100 }),
