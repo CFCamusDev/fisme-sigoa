@@ -2,6 +2,7 @@ import {
   advanceImprovementActionRequestSchema,
   improvementActionIdParamSchema,
   listImprovementActionsQuerySchema,
+  registerActionFollowUpRequestSchema,
   registerImprovementActionRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
@@ -50,6 +51,19 @@ export function createImprovementRouter(deps: ImprovementRouterDependencies): Ro
       body: advanceImprovementActionRequestSchema,
     }),
     deps.controller.advanceImprovementAction,
+  );
+
+  // POST /improvement-actions/:id/follow-ups (HU-066, T-066-08, RF-066, CA2, CA3, RS-002, RS-020, RNF-008, RNF-009)
+  router.post(
+    '/:id/follow-ups',
+    deps.authenticate,
+    deps.requirePermission('accion_mejora.avanzar', 'OWN'),
+    validateRequest({
+      params: improvementActionIdParamSchema,
+      query: emptyQuerySchema,
+      body: registerActionFollowUpRequestSchema,
+    }),
+    deps.controller.registerActionFollowUp,
   );
 
   return router;

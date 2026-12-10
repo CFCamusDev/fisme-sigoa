@@ -1165,6 +1165,17 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/improvement-actions/{id}/follow-ups',
+    requestPath: '/improvement-actions/action-1/follow-ups',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: {
+      progressPercent: 40,
+      comment: 'Se actualizó el sílabo',
+      evidences: [{ url: 'https://example.com/silabo', description: 'Sílabo actualizado' }],
+    },
+  },
+  {
+    method: 'post',
     openApiPath: '/improvement-plans',
     requestPath: '/improvement-plans',
     requiredPermission: 'plan_mejora.editar',
