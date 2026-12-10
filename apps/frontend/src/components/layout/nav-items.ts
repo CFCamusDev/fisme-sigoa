@@ -50,13 +50,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         href: '/',
         icon: LayoutDashboard,
       },
-      {
-        title: 'Dashboard',
-        href: '/dashboard',
-        icon: BarChart3,
-        permission: 'reporte.ver',
-        scope: 'OWN',
-      },
     ],
   },
   {
@@ -164,6 +157,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     title: 'Gestión de calidad',
     icon: Workflow,
     items: [
+      {
+        title: 'Dashboard',
+        href: '/dashboard',
+        icon: BarChart3,
+        permission: 'reporte.ver',
+        scope: 'OWN',
+      },
       {
         title: 'Comité de Calidad',
         href: '/comite-calidad',
