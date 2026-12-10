@@ -26,6 +26,7 @@ import {
   submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
   attributesBelowTargetResponseSchema,
+  dashboardResponseSchema,
   recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
   openPlanAssessmentRequestSchema,
@@ -4149,6 +4150,21 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         attributeHistoryResponseSchema.safeParse(
           op?.responses['200'].content['application/json'].example,
         ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Dashboard general (HU-069, T-069-07)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/dashboard']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        dashboardResponseSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
       ).toBe(true);
     });
   });

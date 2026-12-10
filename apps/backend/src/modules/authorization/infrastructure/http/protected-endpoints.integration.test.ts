@@ -1109,6 +1109,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'get',
+    openApiPath: '/dashboard',
+    requestPath: '/dashboard',
+    requiredPermission: 'reporte.ver',
+  },
+  {
+    method: 'get',
     openApiPath: '/results/graduate-attributes',
     requestPath: '/results/graduate-attributes?semester=2026-I',
     requiredPermission: 'resultado.ver',
