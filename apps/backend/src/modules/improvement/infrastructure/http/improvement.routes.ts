@@ -1,10 +1,15 @@
 import {
+  advanceImprovementActionRequestSchema,
+  improvementActionIdParamSchema,
   listImprovementActionsQuerySchema,
   registerImprovementActionRequestSchema,
 } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
+import { z } from 'zod';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { ImprovementController } from './improvement.controller.js';
+
+const emptyQuerySchema = z.object({}).strict();
 
 export interface ImprovementRouterDependencies {
   readonly controller: ImprovementController;
@@ -31,6 +36,20 @@ export function createImprovementRouter(deps: ImprovementRouterDependencies): Ro
     deps.requirePermission('accion_mejora.ver', 'GLOBAL'),
     validateRequest({ query: listImprovementActionsQuerySchema }),
     deps.controller.listImprovementActions,
+  );
+
+  // POST /improvement-actions/:id/advance (HU-066, T-066-07, RF-066, CA1, CA3, RS-002, RS-020, RNF-008, RNF-009)
+  // El permiso Propio se completa en el caso de uso: el actor debe ser el responsable de la acción.
+  router.post(
+    '/:id/advance',
+    deps.authenticate,
+    deps.requirePermission('accion_mejora.avanzar', 'OWN'),
+    validateRequest({
+      params: improvementActionIdParamSchema,
+      query: emptyQuerySchema,
+      body: advanceImprovementActionRequestSchema,
+    }),
+    deps.controller.advanceImprovementAction,
   );
 
   return router;

@@ -1158,6 +1158,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'post',
+    openApiPath: '/improvement-actions/{id}/advance',
+    requestPath: '/improvement-actions/action-1/advance',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: { targetStatus: 'IN_PROGRESS' },
+  },
+  {
+    method: 'post',
     openApiPath: '/improvement-plans',
     requestPath: '/improvement-plans',
     requiredPermission: 'plan_mejora.editar',

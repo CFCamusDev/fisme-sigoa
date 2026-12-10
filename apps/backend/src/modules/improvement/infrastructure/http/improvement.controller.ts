@@ -1,12 +1,15 @@
 import {
+  advanceImprovementActionResponseSchema,
   listImprovementActionsResponseSchema,
   registerImprovementActionResponseSchema,
+  type ImprovementActionIdParamDto,
   type ListImprovementActionsQueryDto,
   type RegisterImprovementActionRequestDto,
 } from '@sigoa/shared';
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { AdvanceImprovementActionUseCase } from '../../application/advance-improvement-action.js';
 import type { ListImprovementActionsUseCase } from '../../application/list-improvement-actions.js';
 import type { RegisterImprovementActionUseCase } from '../../application/register-improvement-action.js';
 import type { ImprovementActionSource } from '../../domain/entities/improvement-action.js';
@@ -14,6 +17,7 @@ import type { ImprovementActionSource } from '../../domain/entities/improvement-
 export interface ImprovementControllerDependencies {
   readonly registerImprovementActionUseCase: RegisterImprovementActionUseCase;
   readonly listImprovementActionsUseCase: ListImprovementActionsUseCase;
+  readonly advanceImprovementActionUseCase: AdvanceImprovementActionUseCase;
 }
 
 const ROUTE = '/improvement-actions';
@@ -29,7 +33,10 @@ export class ImprovementController {
 
   private readonly listImprovementActionsUseCase: ListImprovementActionsUseCase;
 
+  private readonly advanceImprovementActionUseCase: AdvanceImprovementActionUseCase;
+
   constructor(deps: ImprovementControllerDependencies) {
+    this.advanceImprovementActionUseCase = deps.advanceImprovementActionUseCase;
     this.registerImprovementActionUseCase = deps.registerImprovementActionUseCase;
     this.listImprovementActionsUseCase = deps.listImprovementActionsUseCase;
   }
@@ -83,6 +90,28 @@ export class ImprovementController {
         .setHeader('Cache-Control', 'no-store')
         .status(200)
         .json(listImprovementActionsResponseSchema.parse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  advanceImprovementAction: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, ImprovementActionIdParamDto>(res);
+
+      const result = await this.advanceImprovementActionUseCase.execute({
+        actionId: params.id,
+        actorId,
+        ip,
+        meta: { method: req.method, route: `${ROUTE}/:id/advance` },
+      });
+
+      // Se parsea antes de responder: un fallo de serialización no debe ocurrir tras confirmar.
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .json(advanceImprovementActionResponseSchema.parse(result));
     } catch (error) {
       next(error);
     }
