@@ -176,6 +176,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: CalendarClock,
         permission: 'sesion.ver',
       },
+      {
+        title: 'Plan de mejora',
+        href: '/planes-mejora',
+        icon: ClipboardCheck,
+        permission: 'plan_mejora.ver',
+      },
     ],
   },
   {

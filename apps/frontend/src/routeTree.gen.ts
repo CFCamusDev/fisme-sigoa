@@ -22,6 +22,7 @@ import { Route as AppListasConstituyentesRouteImport } from './routes/_app/lista
 import { Route as AppMedicionesPorRevisarRouteImport } from './routes/_app/mediciones-por-revisar'
 import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
+import { Route as AppPlanesMejoraRouteImport } from './routes/_app/planes-mejora'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
 import { Route as AppResultadosRouteImport } from './routes/_app/resultados'
@@ -41,6 +42,7 @@ import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cron
 import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
 import { Route as AppInstrumentosInstrumentIdRouteImport } from './routes/_app/instrumentos.$instrumentId'
 import { Route as AppPlanAssessmentExecutionIdRouteImport } from './routes/_app/plan-assessment.$executionId'
+import { Route as AppPlanesMejoraPlanIdRouteImport } from './routes/_app/planes-mejora_.$planId'
 import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles/index'
 import { Route as AppRolesNuevoRouteImport } from './routes/_app/roles/nuevo'
@@ -124,6 +126,11 @@ const AppMisCursosRoute = AppMisCursosRouteImport.update({
 const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
   id: '/planes-estudio',
   path: '/planes-estudio',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanesMejoraRoute = AppPlanesMejoraRouteImport.update({
+  id: '/planes-mejora',
+  path: '/planes-mejora',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlantillasRoute = AppPlantillasRouteImport.update({
@@ -229,6 +236,11 @@ const AppPlanAssessmentExecutionIdRoute =
     path: '/plan-assessment/$executionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppPlanesMejoraPlanIdRoute = AppPlanesMejoraPlanIdRouteImport.update({
+  id: '/planes-mejora_/$planId',
+  path: '/planes-mejora/$planId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPlantillasTemplateIdRoute = AppPlantillasTemplateIdRouteImport.update({
   id: '/plantillas_/$templateId',
   path: '/plantillas/$templateId',
@@ -351,6 +363,7 @@ export interface FileRoutesByFullPath {
   '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
+  '/planes-mejora': typeof AppPlanesMejoraRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/resultados': typeof AppResultadosRoute
@@ -370,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/planes-mejora/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -403,6 +417,7 @@ export interface FileRoutesByTo {
   '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
+  '/planes-mejora': typeof AppPlanesMejoraRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/resultados': typeof AppResultadosRoute
@@ -422,6 +437,7 @@ export interface FileRoutesByTo {
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/planes-mejora/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -457,6 +473,7 @@ export interface FileRoutesById {
   '/_app/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/_app/mis-cursos': typeof AppMisCursosRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
+  '/_app/planes-mejora': typeof AppPlanesMejoraRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
   '/_app/resultados': typeof AppResultadosRoute
@@ -477,6 +494,7 @@ export interface FileRoutesById {
   '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/_app/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/_app/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/_app/planes-mejora_/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
   '/_app/roles/nuevo': typeof AppRolesNuevoRoute
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -512,6 +530,7 @@ export interface FileRouteTypes {
     | '/mediciones-por-revisar'
     | '/mis-cursos'
     | '/planes-estudio'
+    | '/planes-mejora'
     | '/plantillas'
     | '/resoluciones'
     | '/resultados'
@@ -531,6 +550,7 @@ export interface FileRouteTypes {
     | '/ejecuciones/$executionId'
     | '/instrumentos/$instrumentId'
     | '/plan-assessment/$executionId'
+    | '/planes-mejora/$planId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -564,6 +584,7 @@ export interface FileRouteTypes {
     | '/mediciones-por-revisar'
     | '/mis-cursos'
     | '/planes-estudio'
+    | '/planes-mejora'
     | '/plantillas'
     | '/resoluciones'
     | '/resultados'
@@ -583,6 +604,7 @@ export interface FileRouteTypes {
     | '/ejecuciones/$executionId'
     | '/instrumentos/$instrumentId'
     | '/plan-assessment/$executionId'
+    | '/planes-mejora/$planId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -617,6 +639,7 @@ export interface FileRouteTypes {
     | '/_app/mediciones-por-revisar'
     | '/_app/mis-cursos'
     | '/_app/planes-estudio'
+    | '/_app/planes-mejora'
     | '/_app/plantillas'
     | '/_app/resoluciones'
     | '/_app/resultados'
@@ -637,6 +660,7 @@ export interface FileRouteTypes {
     | '/_app/ejecuciones_/$executionId'
     | '/_app/instrumentos/$instrumentId'
     | '/_app/plan-assessment/$executionId'
+    | '/_app/planes-mejora_/$planId'
     | '/_app/plantillas_/$templateId'
     | '/_app/roles/nuevo'
     | '/_app/usuarios/nuevo'
@@ -757,6 +781,13 @@ declare module '@tanstack/react-router' {
       path: '/planes-estudio'
       fullPath: '/planes-estudio'
       preLoaderRoute: typeof AppPlanesEstudioRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-mejora': {
+      id: '/_app/planes-mejora'
+      path: '/planes-mejora'
+      fullPath: '/planes-mejora'
+      preLoaderRoute: typeof AppPlanesMejoraRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas': {
@@ -890,6 +921,13 @@ declare module '@tanstack/react-router' {
       path: '/plan-assessment/$executionId'
       fullPath: '/plan-assessment/$executionId'
       preLoaderRoute: typeof AppPlanAssessmentExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-mejora_/$planId': {
+      id: '/_app/planes-mejora_/$planId'
+      path: '/planes-mejora/$planId'
+      fullPath: '/planes-mejora/$planId'
+      preLoaderRoute: typeof AppPlanesMejoraPlanIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas_/$templateId': {
@@ -1046,6 +1084,7 @@ interface AppRouteChildren {
   AppMedicionesPorRevisarRoute: typeof AppMedicionesPorRevisarRoute
   AppMisCursosRoute: typeof AppMisCursosRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
+  AppPlanesMejoraRoute: typeof AppPlanesMejoraRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
   AppResultadosRoute: typeof AppResultadosRoute
@@ -1063,6 +1102,7 @@ interface AppRouteChildren {
   AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
   AppInstrumentosInstrumentIdRoute: typeof AppInstrumentosInstrumentIdRoute
   AppPlanAssessmentExecutionIdRoute: typeof AppPlanAssessmentExecutionIdRoute
+  AppPlanesMejoraPlanIdRoute: typeof AppPlanesMejoraPlanIdRoute
   AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
   AppRolesNuevoRoute: typeof AppRolesNuevoRoute
   AppUsuariosNuevoRoute: typeof AppUsuariosNuevoRoute
@@ -1093,6 +1133,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicionesPorRevisarRoute: AppMedicionesPorRevisarRoute,
   AppMisCursosRoute: AppMisCursosRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
+  AppPlanesMejoraRoute: AppPlanesMejoraRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
   AppResultadosRoute: AppResultadosRoute,
@@ -1110,6 +1151,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
   AppInstrumentosInstrumentIdRoute: AppInstrumentosInstrumentIdRoute,
   AppPlanAssessmentExecutionIdRoute: AppPlanAssessmentExecutionIdRoute,
+  AppPlanesMejoraPlanIdRoute: AppPlanesMejoraPlanIdRoute,
   AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
   AppRolesNuevoRoute: AppRolesNuevoRoute,
   AppUsuariosNuevoRoute: AppUsuariosNuevoRoute,
