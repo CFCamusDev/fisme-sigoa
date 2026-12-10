@@ -84,6 +84,13 @@ import {
 } from './modules/improvement/index.js';
 import { createDashboardPermissionChecker } from './dashboard-scope-adapter.js';
 import {
+  type AuditChainVerifierPort,
+  AuditController,
+  createAuditRouter,
+  createAuditoriaModule,
+} from './modules/auditoria/index.js';
+import { createPrismaAuditServices } from './shared/prisma/create-prisma-audit-services.js';
+import {
   DashboardController,
   createDashboardRouter,
   createReportesModule,
@@ -129,6 +136,8 @@ export interface AppRoutesDependencies {
   logger?: Logger;
   clock?: () => Date;
   detachedTaskRunner?: DetachedTaskRunner;
+  /** Verificador de la cadena de auditoría (HU-071); por defecto se arma sobre `dbProvider`. */
+  auditChainVerifier?: AuditChainVerifierPort;
   permissionCache?: {
     ttlMs?: number;
     maxEntries?: number;
@@ -662,6 +671,21 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     '/dashboard',
     createDashboardRouter({
       controller: new DashboardController({ getDashboardUseCase: reportesModule.getDashboard }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const auditoriaModule = createAuditoriaModule({
+    dbProvider: deps.dbProvider,
+    accessChecker: authorizationServices.authorizer,
+    chainVerifier:
+      deps.auditChainVerifier ?? createPrismaAuditServices(deps.dbProvider).chainVerifier,
+  });
+  app.use(
+    '/auditoria',
+    createAuditRouter({
+      controller: new AuditController({ queryAuditUseCase: auditoriaModule.queryAudit }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
     }),

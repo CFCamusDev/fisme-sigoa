@@ -46,3 +46,5 @@ export type {
   VerifyAuditIntegrityResult,
 } from './application/verify-audit-integrity.js';
 export { QueryAuditUseCase, VerifyAuditIntegrityUseCase };
+export { AuditController } from './infrastructure/http/audit.controller.js';
+export { createAuditRouter } from './infrastructure/http/audit.routes.js';
