@@ -44,14 +44,15 @@ export class RegisterActionFollowUpUseCase {
   }
 
   async execute(command: RegisterActionFollowUpCommand): Promise<RegisterActionFollowUpResult> {
-    return this.deps.unitOfWork.run(async () => {
-      await this.deps.permissionChecker.assertAllowedOnResource({
-        actorId: command.actorId,
-        permission: 'accion_mejora.avanzar',
-        resource: { type: IMPROVEMENT_ACTION_RESOURCE_TYPE, id: command.actionId },
-        ...(command.meta ? { meta: command.meta } : {}),
-      });
+    // Fuera de la transacción: el rechazo se audita (ACCESS_DENIED) y no debe revertirse.
+    await this.deps.permissionChecker.assertAllowedOnResource({
+      actorId: command.actorId,
+      permission: 'accion_mejora.avanzar',
+      resource: { type: IMPROVEMENT_ACTION_RESOURCE_TYPE, id: command.actionId },
+      ...(command.meta ? { meta: command.meta } : {}),
+    });
 
+    return this.deps.unitOfWork.run(async () => {
       const action = await this.deps.repository.findByIdForShare(command.actionId);
       if (!action) {
         throw new ImprovementActionNotFoundError();
