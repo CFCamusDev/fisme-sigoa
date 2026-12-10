@@ -144,8 +144,7 @@ describe('ImprovementActionDetailPage (HU-066, T-066-18)', () => {
         posts += 1;
         await gate;
         current = STARTED;
-        const { followUps: _followUps, ...action } = STARTED;
-        return HttpResponse.json(action);
+        return HttpResponse.json(withoutDetail(STARTED));
       }),
     );
 
