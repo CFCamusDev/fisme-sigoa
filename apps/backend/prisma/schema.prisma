@@ -360,6 +360,7 @@ model Program {
   minutesSequences           MinutesSequence[]
   improvementActions         ImprovementAction[]
   improvementActionSequences ImprovementActionSequence[]
+  improvementPlans           ImprovementPlan[]
   studyPlans                 StudyPlan[]
 
   @@map("programs")
@@ -565,8 +566,9 @@ model Resolution {
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
-  catalogVersion CatalogVersion? @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
-  pdfFile        StoredFile?     @relation(fields: [pdfFileId], references: [id], onDelete: Restrict)
+  catalogVersion  CatalogVersion?  @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  pdfFile         StoredFile?      @relation(fields: [pdfFileId], references: [id], onDelete: Restrict)
+  improvementPlan ImprovementPlan?
 
   @@unique([number, type])
   @@unique([catalogVersionId, type])
@@ -1873,6 +1875,38 @@ enum ImprovementActionSourceType {
 
 enum ImprovementActionStatus {
   IDENTIFIED
+  APPROVED
+}
+
+enum ImprovementPlanStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+}
+
+/// Plan de mejora anual (RF-065, RN-093). Agrupa acciones identificadas de un programa y año
+/// (periodos XXX-I y XXX-II). Al enviarse a aprobación se vincula a una resolución `IMPROVEMENT_PLAN`
+/// (CHECK «improvement_plans_resolution_check»).
+model ImprovementPlan {
+  id           String                @id @default(cuid())
+  programId    String
+  year         Int
+  status       ImprovementPlanStatus @default(DRAFT)
+  resolutionId String?               @unique
+  submittedAt  DateTime?
+  approvedAt   DateTime?
+  createdBy    String
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  program    Program             @relation(fields: [programId], references: [id], onDelete: Restrict)
+  resolution Resolution?         @relation(fields: [resolutionId], references: [id], onDelete: Restrict)
+  actions    ImprovementAction[]
+
+  @@unique([programId, year])
+  @@index([status])
+  @@index([resolutionId])
+  @@map("improvement_plans")
 }
 
 /// Último correlativo asignado por programa y año (RN-091). Se incrementa de forma atómica dentro de
@@ -1907,6 +1941,7 @@ model ImprovementAction {
   goals               String                      @db.Text
   responsibleMemberId String
   status              ImprovementActionStatus     @default(IDENTIFIED)
+  planId              String?
   createdBy           String
   createdAt           DateTime                    @default(now())
   updatedAt           DateTime                    @updatedAt
@@ -1915,6 +1950,7 @@ model ImprovementAction {
   attributeResult   AttributeResult?             @relation(fields: [attributeResultId], references: [id], onDelete: Restrict)
   minutes           Minutes?                     @relation(fields: [minutesId], references: [id], onDelete: Restrict)
   responsibleMember CommitteeMember              @relation(fields: [responsibleMemberId], references: [id], onDelete: Restrict)
+  plan              ImprovementPlan?             @relation(fields: [planId], references: [id], onDelete: Restrict)
   attributes        ImprovementActionAttribute[]
   objectives        ImprovementActionObjective[]
 
@@ -1925,6 +1961,7 @@ model ImprovementAction {
   @@index([minutesId])
   @@index([responsibleMemberId])
   @@index([status])
+  @@index([planId])
   @@map("improvement_actions")
 }
 
