@@ -8,7 +8,12 @@ function isVisible(element: Element | null): element is HTMLElement {
   if (!(element instanceof HTMLElement)) {
     return false;
   }
-  return element.getClientRects().length > 0;
+  if (element.getClientRects().length === 0) {
+    return false;
+  }
+  const rect = element.getBoundingClientRect();
+  // Un panel fuera de pantalla (menú lateral cerrado en móvil) no cuenta como visible.
+  return rect.right > 0 && rect.left < window.innerWidth;
 }
 
 function toDriveStep(step: TourStep): DriveStep {
