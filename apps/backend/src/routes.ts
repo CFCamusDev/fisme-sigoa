@@ -299,6 +299,13 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       clock: deps.clock,
     }),
   );
+  const improvementModule = createImprovementModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  });
   const fileStorage = deps.fileStorage ?? createFileStorage(deps.env);
   app.use(
     '/resolutions',
@@ -318,6 +325,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
           permissionChecker: authorizationServices.authorizer,
           clock: deps.clock,
         }),
+        improvementModule.resolutionApprovedSubscriber,
         ...(deps.resolutionApprovedSubscribers ?? []),
       ],
       logger: deps.logger,
@@ -629,12 +637,6 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     }),
   );
 
-  const improvementModule = createImprovementModule({
-    dbProvider: deps.dbProvider,
-    unitOfWork: deps.unitOfWork,
-    auditLogger: deps.auditLogger,
-    permissionChecker: authorizationServices.authorizer,
-  });
   app.use(
     '/improvement-actions',
     createImprovementRouter({
