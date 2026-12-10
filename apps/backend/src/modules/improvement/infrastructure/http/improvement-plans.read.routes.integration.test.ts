@@ -61,7 +61,7 @@ describe('GET /improvement-plans and GET /improvement-plans/:id (PostgreSQL real
       programId: scenario.programId,
       year: 2027,
       actionIds: [actionId],
-      createdBy: viewer.userId,
+      createdBy: viewer.user.id,
       now: new Date('2027-04-01T10:00:00.000Z'),
     });
     await unitOfWork.run(() => planRepository.createAndLinkActions(plan));
@@ -110,13 +110,15 @@ describe('GET /improvement-plans and GET /improvement-plans/:id (PostgreSQL real
     const unauthenticated = await request(app).get('/improvement-plans');
     expect(unauthenticated.status).toBe(401);
 
+    const actor = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'get',
       path: '/improvement-plans',
-      forbiddenPermission: 'plan_mejora.ver',
+      authHeader: actor.authHeader,
+      actorId: actor.user.id,
+      expectedPermission: 'plan_mejora.ver',
     });
   }, 5_000);
 

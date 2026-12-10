@@ -59,7 +59,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
     const resolutionId = await createRegisteredResolution(prisma, null, {
       type: 'IMPROVEMENT_PLAN',
       number: `RD-PM-${randomUUID().slice(0, 6)}/2027`,
-      createdBy: president.userId,
+      createdBy: president.user.id,
     });
 
     const plan = ImprovementPlan.create({
@@ -67,7 +67,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
       programId: scenario.programId,
       year: 2027,
       actionIds: [actionId],
-      createdBy: president.userId,
+      createdBy: president.user.id,
       now: new Date('2027-04-01T10:00:00.000Z'),
     });
     await unitOfWork.run(() => planRepository.createAndLinkActions(plan));
@@ -91,7 +91,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
         entity: 'ImprovementPlan',
         entityId: plan.id,
         action: 'STATE_CHANGE',
-        actor: president.userId,
+        actor: president.user.id,
       },
     });
     expect(auditCount).toBe(1);
@@ -122,13 +122,15 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
       .send({ resolutionId: 'res-1' });
     expect(unauthenticated.status).toBe(401);
 
+    const actor = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'post',
       path: '/improvement-plans/plan-1/approval',
-      forbiddenPermission: 'plan_mejora.editar',
+      authHeader: actor.authHeader,
+      actorId: actor.user.id,
+      expectedPermission: 'plan_mejora.editar',
       body: { resolutionId: 'res-1' },
     });
   }, 5_000);
@@ -141,7 +143,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
     const resolutionId = await createRegisteredResolution(prisma, null, {
       type: 'IMPROVEMENT_PLAN',
       number: `RD-PM-${randomUUID().slice(0, 6)}/2027`,
-      createdBy: president.userId,
+      createdBy: president.user.id,
     });
 
     const plan1 = ImprovementPlan.create({
@@ -149,7 +151,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
       programId: scenario.programId,
       year: 2027,
       actionIds: [actionA],
-      createdBy: president.userId,
+      createdBy: president.user.id,
       now: new Date('2027-04-01T10:00:00.000Z'),
     });
     const plan2 = ImprovementPlan.create({
@@ -157,7 +159,7 @@ describe('POST /improvement-plans/:id/approval (PostgreSQL real, HU-065, T-065-1
       programId: scenario.programId,
       year: 2028,
       actionIds: [actionB],
-      createdBy: president.userId,
+      createdBy: president.user.id,
       now: new Date('2027-04-01T10:00:00.000Z'),
     });
     await unitOfWork.run(async () => {

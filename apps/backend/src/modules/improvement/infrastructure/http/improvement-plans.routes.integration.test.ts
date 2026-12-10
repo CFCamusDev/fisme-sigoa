@@ -72,7 +72,7 @@ describe('POST /improvement-plans (PostgreSQL real, HU-065, T-065-17)', () => {
     });
 
     const auditCount = await prisma.auditLog.count({
-      where: { entity: 'ImprovementPlan', entityId: dto.id, actor: president.userId },
+      where: { entity: 'ImprovementPlan', entityId: dto.id, actor: president.user.id },
     });
     expect(auditCount).toBe(1);
   }, 5_000);
@@ -106,13 +106,15 @@ describe('POST /improvement-plans (PostgreSQL real, HU-065, T-065-17)', () => {
       .send({ year: 2027, actionIds: ['a-1'] });
     expect(unauthenticated.status).toBe(401);
 
+    const actor = await createActor([]);
     await expectForbiddenWithoutPermission({
       app,
       prisma,
-      jwtSecret: env.AUTH_JWT_SECRET,
       method: 'post',
       path: '/improvement-plans',
-      forbiddenPermission: 'plan_mejora.editar',
+      authHeader: actor.authHeader,
+      actorId: actor.user.id,
+      expectedPermission: 'plan_mejora.editar',
       body: { year: 2027, actionIds: ['a-1'] },
     });
   }, 5_000);
