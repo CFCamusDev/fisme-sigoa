@@ -25,6 +25,9 @@ import {
   registerImprovementActionRequestSchema,
   submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
+  auditLogPageSchema,
+  auditVerificationSchema,
+  auditVerifyBodySchema,
   attributesBelowTargetResponseSchema,
   dashboardResponseSchema,
   recalculateAttributeResultsRequestSchema,
@@ -4151,6 +4154,36 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           op?.responses['200'].content['application/json'].example,
         ).success,
       ).toBe(true);
+    });
+  });
+
+  describe('Auditoría (HU-071, T-071-08)', () => {
+    it('documents the list operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/auditoria']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        auditLogPageSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+
+    it('documents the verify operation with intact and altered examples valid against the shared schema', () => {
+      const op = spec.paths['/auditoria/verificar']?.post;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      const examples = op?.responses['200'].content['application/json'].examples;
+      expect(Object.keys(examples)).toEqual(['intact', 'altered']);
+      for (const example of Object.values<{ value: unknown }>(examples)) {
+        expect(auditVerificationSchema.safeParse(example.value).success).toBe(true);
+      }
+      expect(auditVerifyBodySchema.safeParse({}).success).toBe(true);
     });
   });
 
