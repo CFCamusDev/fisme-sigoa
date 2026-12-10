@@ -10,6 +10,7 @@ import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
 import type { CreateImprovementPlanUseCase } from '../../application/create-improvement-plan.js';
+import type { ExportImprovementPlanAnnexUseCase } from '../../application/export-improvement-plan-annex.js';
 import type { GetImprovementPlanUseCase } from '../../application/get-improvement-plan.js';
 import type { ListImprovementPlansUseCase } from '../../application/list-improvement-plans.js';
 import type { SubmitImprovementPlanForApprovalUseCase } from '../../application/submit-improvement-plan.js';
@@ -19,6 +20,7 @@ export interface ImprovementPlansControllerDependencies {
   readonly submitImprovementPlanForApprovalUseCase: SubmitImprovementPlanForApprovalUseCase;
   readonly listImprovementPlansUseCase: ListImprovementPlansUseCase;
   readonly getImprovementPlanUseCase: GetImprovementPlanUseCase;
+  readonly exportImprovementPlanAnnexUseCase: ExportImprovementPlanAnnexUseCase;
 }
 
 const ROUTE = '/improvement-plans';
@@ -32,11 +34,14 @@ export class ImprovementPlansController {
 
   private readonly getImprovementPlanUseCase: GetImprovementPlanUseCase;
 
+  private readonly exportImprovementPlanAnnexUseCase: ExportImprovementPlanAnnexUseCase;
+
   constructor(deps: ImprovementPlansControllerDependencies) {
     this.createImprovementPlanUseCase = deps.createImprovementPlanUseCase;
     this.submitImprovementPlanForApprovalUseCase = deps.submitImprovementPlanForApprovalUseCase;
     this.listImprovementPlansUseCase = deps.listImprovementPlansUseCase;
     this.getImprovementPlanUseCase = deps.getImprovementPlanUseCase;
+    this.exportImprovementPlanAnnexUseCase = deps.exportImprovementPlanAnnexUseCase;
   }
 
   createImprovementPlan: RequestHandler = async (req, res, next) => {
@@ -121,6 +126,29 @@ export class ImprovementPlansController {
         .setHeader('Cache-Control', 'no-store')
         .status(200)
         .json(improvementPlanDetailSchema.parse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  exportImprovementPlanAnnex: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, { id: string }>(res);
+
+      const result = await this.exportImprovementPlanAnnexUseCase.execute({
+        planId: params.id,
+        actorId,
+        ip,
+        meta: { method: req.method, route: `${ROUTE}/:id/annex-4/pdf` },
+      });
+
+      res
+        .setHeader('Content-Type', 'application/pdf')
+        .setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`)
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .send(result.pdf);
     } catch (error) {
       next(error);
     }

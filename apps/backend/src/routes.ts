@@ -51,6 +51,7 @@ import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adap
 import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
 import { createAlignmentMatrixPdfGenerator } from './alignment-matrix-pdf-adapter.js';
 import { createAnnex11PdfGenerator } from './annex-11-pdf-adapter.js';
+import { createImprovementAnnexPdfGenerator } from './improvement-annex-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -75,6 +76,7 @@ import {
 import {
   ImprovementController,
   ImprovementPlansController,
+  createExportImprovementPlanAnnexUseCase,
   createImprovementModule,
   createImprovementPlansRouter,
   createImprovementRouter,
@@ -667,6 +669,11 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
         submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
         listImprovementPlansUseCase: improvementModule.listImprovementPlans,
         getImprovementPlanUseCase: improvementModule.getImprovementPlan,
+        exportImprovementPlanAnnexUseCase: createExportImprovementPlanAnnexUseCase({
+          dbProvider: deps.dbProvider,
+          permissionChecker: authorizationServices.authorizer,
+          pdfGenerator: createImprovementAnnexPdfGenerator(generateAnnexPdfUseCase),
+        }),
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

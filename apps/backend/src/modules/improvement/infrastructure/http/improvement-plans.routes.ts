@@ -1,6 +1,7 @@
 import {
   IMPROVEMENT_PLAN_ID_MAX_LENGTH,
   createImprovementPlanRequestSchema,
+  improvementPlanAnnexParamsSchema,
   listImprovementPlansQuerySchema,
   submitImprovementPlanRequestSchema,
 } from '@sigoa/shared';
@@ -58,6 +59,15 @@ export function createImprovementPlansRouter(deps: ImprovementPlansRouterDepende
     deps.requirePermission('plan_mejora.ver', 'GLOBAL'),
     validateRequest({ params: planIdParamsSchema }),
     deps.controller.getImprovementPlan,
+  );
+
+  // GET /improvement-plans/:id/annex-4/pdf (HU-068, T-068-03, RF-068, RN-041, RS-002, RNF-008, RNF-009)
+  router.get(
+    '/:id/annex-4/pdf',
+    deps.authenticate,
+    deps.requirePermission('documento.descargar', 'GLOBAL'),
+    validateRequest({ params: improvementPlanAnnexParamsSchema, query: z.object({}).strict() }),
+    deps.controller.exportImprovementPlanAnnex,
   );
 
   return router;
