@@ -26,6 +26,18 @@ export interface ImprovementActionRepository {
 
   create(action: ImprovementAction): Promise<void>;
 
+  /** Bloquea la fila de la acción con `FOR UPDATE` dentro de una transacción (HU-066). */
+  findByIdForUpdate(id: string): Promise<ImprovementAction | null>;
+
+  /** Bloquea la fila de la acción con `FOR SHARE` dentro de una transacción (HU-066). */
+  findByIdForShare(id: string): Promise<ImprovementAction | null>;
+
+  /**
+   * Pasa la acción de `APPROVED` a `IN_PROGRESS` con actualización condicional y fija `startedAt`.
+   * Devuelve `false` si otra ejecución cambió el estado antes (RF-066, CA1).
+   */
+  markStarted(action: ImprovementAction): Promise<boolean>;
+
   /** Más recientes primero (año y correlativo descendentes). */
   list(filter: ListImprovementActionsFilter): Promise<ImprovementActionPage>;
 }

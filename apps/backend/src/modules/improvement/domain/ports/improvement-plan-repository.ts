@@ -1,11 +1,14 @@
-import type { ImprovementActionProps } from '../entities/improvement-action.js';
+import type {
+  ImprovementActionProps,
+  ImprovementActionStatus,
+} from '../entities/improvement-action.js';
 import type { ImprovementPlan, ImprovementPlanProps } from '../entities/improvement-plan.js';
 import type { ImprovementPlanStatus } from '../policies/improvement-plan-transitions.js';
 
 export interface ImprovementActionPlanCandidate {
   readonly id: string;
   readonly programId: string;
-  readonly status: 'IDENTIFIED' | 'APPROVED';
+  readonly status: ImprovementActionStatus;
   readonly planId: string | null;
 }
 
