@@ -8,10 +8,6 @@ const PDF_BYTES = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%
 test.describe('HU-065 — Plan de mejora E2E', () => {
   test.setTimeout(90_000);
 
-  test.afterEach(async () => {
-    await getWorkerSeeder().resetImprovementPlans();
-  });
-
   test('president creates a plan, sends it to approval and sees it approved', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -22,8 +18,8 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
     });
 
     const seeder = getWorkerSeeder();
-    await seeder.resetImprovementPlans();
     const seeded = await seeder.seedImprovementActions();
+    const resolutionNumber = `RD-PM-${Date.now().toString().slice(-5)}/2027`;
 
     await loginAsTestUser(page, {
       email: `e2e-improvement-plan-${Date.now()}@example.test`,
@@ -82,7 +78,7 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
     await page.getByRole('button', { name: 'Registrar resolución' }).click();
     const registerResForm = page.getByRole('form', { name: 'Registrar resolución' });
     await registerResForm.getByLabel('Tipo').selectOption('IMPROVEMENT_PLAN');
-    await registerResForm.getByLabel('Número de resolución').fill('RD-PM-01/2027');
+    await registerResForm.getByLabel('Número de resolución').fill(resolutionNumber);
     await registerResForm.getByLabel('Fecha de la resolución').fill('2027-04-02');
     await Promise.all([
       page.waitForResponse(
@@ -107,9 +103,9 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
     ]);
     const submitForm = page.getByRole('form', { name: 'Enviar plan a aprobación' });
     const resSelect = submitForm.getByLabel('Resolución de Plan de mejora');
-    await expect(resSelect.locator('option', { hasText: 'RD-PM-01/2027' })).toBeAttached();
+    await expect(resSelect.locator('option', { hasText: resolutionNumber })).toBeAttached();
     const optionValue = await resSelect
-      .locator('option', { hasText: 'RD-PM-01/2027' })
+      .locator('option', { hasText: resolutionNumber })
       .getAttribute('value');
     await resSelect.selectOption(optionValue ?? '');
 
@@ -134,8 +130,8 @@ test.describe('HU-065 — Plan de mejora E2E', () => {
       ),
       page.goto('/resoluciones'),
     ]);
-    await page.getByRole('button', { name: 'Aprobar resolución RD-PM-01/2027' }).click();
-    const approveForm = page.getByRole('form', { name: 'Aprobar resolución RD-PM-01/2027' });
+    await page.getByRole('button', { name: `Aprobar resolución ${resolutionNumber}` }).click();
+    const approveForm = page.getByRole('form', { name: `Aprobar resolución ${resolutionNumber}` });
     await approveForm.getByLabel(/PDF firmado/i).setInputFiles({
       name: 'resolucion-plan.pdf',
       mimeType: 'application/pdf',
