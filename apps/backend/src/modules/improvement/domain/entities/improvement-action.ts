@@ -157,6 +157,18 @@ export class ImprovementAction {
     });
   }
 
+  /** Pasa la acción de En ejecución a Implementada al registrarse su informe (RF-067, CA1). */
+  markImplemented(input: { readonly now: Date }): ImprovementAction {
+    assertImprovementActionTransition(this.props.status, 'IMPLEMENTED');
+    return new ImprovementAction({ ...this.props, status: 'IMPLEMENTED', updatedAt: input.now });
+  }
+
+  /** Pasa la acción de Implementada a Evaluada al registrarse la evaluación del impacto (RF-067, CA2). */
+  markEvaluated(input: { readonly now: Date }): ImprovementAction {
+    assertImprovementActionTransition(this.props.status, 'EVALUATED');
+    return new ImprovementAction({ ...this.props, status: 'EVALUATED', updatedAt: input.now });
+  }
+
   toProps(): ImprovementActionProps {
     return this.props;
   }

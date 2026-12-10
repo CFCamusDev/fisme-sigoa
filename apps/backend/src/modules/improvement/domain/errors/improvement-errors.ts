@@ -117,3 +117,33 @@ export class InvalidActionFollowUpError extends ValidationError {
     super(reason);
   }
 }
+
+export class ImprovementActionNotImplementedError extends ConflictError {
+  constructor() {
+    super('Solo se puede evaluar el impacto de una acción de mejora Implementada.');
+  }
+}
+
+export class ActionReportAlreadyRegisteredError extends ConflictError {
+  constructor() {
+    super('La acción de mejora ya tiene un informe registrado.');
+  }
+}
+
+export class ActionImpactAlreadyEvaluatedError extends ConflictError {
+  constructor() {
+    super('La acción de mejora ya tiene una evaluación del impacto registrada.');
+  }
+}
+
+export class InvalidActionReportError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
+
+export class InvalidActionImpactEvaluationError extends ValidationError {
+  constructor(reason: string) {
+    super(reason);
+  }
+}
