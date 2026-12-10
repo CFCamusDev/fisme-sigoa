@@ -82,6 +82,12 @@ import {
   createImprovementRouter,
   PrismaImprovementActionOwnershipResolver,
 } from './modules/improvement/index.js';
+import { createDashboardPermissionChecker } from './dashboard-scope-adapter.js';
+import {
+  DashboardController,
+  createDashboardRouter,
+  createReportesModule,
+} from './modules/reportes/index.js';
 import {
   ResultsController,
   createResultsModule,
@@ -640,6 +646,22 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
         listAttributesBelowTargetUseCase: resultsModule.listAttributesBelowTarget,
         getAttributeHistoryUseCase: resultsModule.getAttributeHistory,
       }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const reportesModule = createReportesModule({
+    dbProvider: deps.dbProvider,
+    permissionChecker: createDashboardPermissionChecker({
+      authorizer: authorizationServices.authorizer,
+      myPermissions: authorizationServices.getMyPermissionsUseCase,
+    }),
+  });
+  app.use(
+    '/dashboard',
+    createDashboardRouter({
+      controller: new DashboardController({ getDashboardUseCase: reportesModule.getDashboard }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,
     }),

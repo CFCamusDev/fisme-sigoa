@@ -34,3 +34,5 @@ export type { DashboardClock } from './domain/ports/clock.js';
 export type { DashboardPermissionChecker } from './domain/ports/dashboard-permission-checker.js';
 export type { DashboardScope } from './domain/policies/dashboard-scope.js';
 export { GetDashboardUseCase };
+export { DashboardController } from './infrastructure/http/dashboard.controller.js';
+export { createDashboardRouter } from './infrastructure/http/dashboard.routes.js';
