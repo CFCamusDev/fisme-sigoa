@@ -26,7 +26,12 @@ test.describe('Keyboard Navigation and Focus Indicator (WCAG 2.1 AA)', () => {
     await expect(skipLink).toBeFocused();
     await expectVisibleFocusIndicator(skipLink);
 
-    // 2. Disparador del menú de usuario en el Header
+    // 2. Disparadores de los menús de ayuda y de usuario en el Header
+    await page.keyboard.press('Tab');
+    const helpMenuBtn = page.getByRole('button', { name: /Menú de ayuda/i });
+    await expect(helpMenuBtn).toBeFocused();
+    await expectVisibleFocusIndicator(helpMenuBtn);
+
     await page.keyboard.press('Tab');
     const userMenuBtn = page.getByRole('button', { name: /Menú de usuario/i });
     await expect(userMenuBtn).toBeFocused();
@@ -57,7 +62,8 @@ test.describe('Keyboard Navigation and Focus Indicator (WCAG 2.1 AA)', () => {
     test.setTimeout(30_000);
     await loginAsTestUser(page);
 
-    // Skip link (Tab 1), Logout button (Tab 2), Nav link Panel (Tab 3)
+    // Skip link (Tab 1), menú de ayuda (Tab 2), menú de usuario (Tab 3), Nav link Panel (Tab 4)
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -73,7 +79,8 @@ test.describe('Keyboard Navigation and Focus Indicator (WCAG 2.1 AA)', () => {
     test.setTimeout(30_000);
     await loginAsTestUser(page);
 
-    // Skip link (Tab 1), Logout button (Tab 2)
+    // Skip link (Tab 1), menú de ayuda (Tab 2), menú de usuario (Tab 3)
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
 
@@ -110,7 +117,8 @@ test.describe('Keyboard Navigation and Focus Indicator (WCAG 2.1 AA)', () => {
     test.setTimeout(30_000);
     await loginAsTestUser(page);
 
-    // Skip link (Tab 1), Logout button (Tab 2)
+    // Skip link (Tab 1), menú de ayuda (Tab 2), menú de usuario (Tab 3)
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
 
