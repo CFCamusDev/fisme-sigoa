@@ -31,7 +31,7 @@ import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
 import { buildImprovementActionPath } from './improvement-action-path';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
@@ -202,24 +202,29 @@ export function AttributeResultsPage() {
                   </AlertDescription>
                 </Alert>
               ) : belowTargetQuery.data ? (
-                <BelowTargetAlert
-                  items={belowTargetQuery.data.items}
-                  onCreateAction={(item) => {
-                    router.history.push(
-                      buildImprovementActionPath({
-                        attributeResultId: item.attributeResultId,
-                        attributeId: item.attributeId,
-                        semester: data.semesterCode,
-                      }),
-                    );
-                  }}
-                />
+                <div {...tourAnchor('results-unmet-alert')}>
+                  <BelowTargetAlert
+                    items={belowTargetQuery.data.items}
+                    onCreateAction={(item) => {
+                      router.history.push(
+                        buildImprovementActionPath({
+                          attributeResultId: item.attributeResultId,
+                          attributeId: item.attributeId,
+                          semester: data.semesterCode,
+                        }),
+                      );
+                    }}
+                  />
+                </div>
               ) : (
                 <p className="text-small text-muted-foreground" role="status">
                   Verificando metas…
                 </p>
               )}
-              <div className="rounded-lg border border-border bg-card text-card-foreground">
+              <div
+                className="rounded-lg border border-border bg-card text-card-foreground"
+                {...tourAnchor('results-list')}
+              >
                 <Table>
                   <caption className="sr-only">
                     Resultados por Atributo del Graduado del semestre {data.semesterCode}

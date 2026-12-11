@@ -21,7 +21,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useImprovementPlans } from '../hooks';
 import { getImprovementPlansDescription } from '../lib/get-improvement-plans-description';
 import { CreateImprovementPlanForm } from './create-improvement-plan-form';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 export function ImprovementPlansPage() {
   const navigate = useNavigate();
@@ -45,14 +45,16 @@ export function ImprovementPlansPage() {
         actions={
           <>
             <FlowTourButton screen="/planes-mejora" />
-            <Can permission="plan_mejora.editar" scope="GLOBAL">
-              {!showCreateForm && (
-                <Button type="button" onClick={() => setShowCreateForm(true)}>
-                  <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                  Crear plan
-                </Button>
-              )}
-            </Can>
+            <span className="inline-flex" {...tourAnchor('plans-actions')}>
+              <Can permission="plan_mejora.editar" scope="GLOBAL">
+                {!showCreateForm && (
+                  <Button type="button" onClick={() => setShowCreateForm(true)}>
+                    <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                    Crear plan
+                  </Button>
+                )}
+              </Can>
+            </span>
           </>
         }
       />
@@ -100,7 +102,7 @@ export function ImprovementPlansPage() {
           )}
 
           {plans.length > 0 && (
-            <Table>
+            <Table {...tourAnchor('plans-list')}>
               <caption className="sr-only">Listado de planes de mejora anuales</caption>
               <TableHeader>
                 <TableRow>

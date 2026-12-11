@@ -6,22 +6,6 @@ const need = (permission: string, scope: TourRequirement['scope'] = 'GLOBAL'): T
   scope,
 });
 
-const nav = (
-  id: string,
-  roles: readonly FlowRole[],
-  title: string,
-  text: string,
-  href: string,
-  requires: TourRequirement,
-): FlowTourStep => ({ id, roles, title, text, target: { kind: 'nav', href }, requires });
-
-const center = (
-  id: string,
-  roles: readonly FlowRole[],
-  title: string,
-  text: string,
-): FlowTourStep => ({ id, roles, title, text, target: { kind: 'center' } });
-
 /** Introducción centrada: qué recorre el flujo, quién interviene y en qué orden. */
 const intro = (id: string, title: string, text: string): FlowTourStep => ({
   id,
@@ -178,49 +162,79 @@ const MEASURE_COURSE: FlowTour = {
 const IMPROVEMENT: FlowTour = {
   id: 'F2',
   title: 'Acción de mejora y plan anual',
-  screens: ['/resultados', '/planes-mejora'],
+  screens: ['/resultados', '/planes-mejora', '/resoluciones'],
   steps: [
-    nav(
+    intro(
+      'intro',
+      'Acción de mejora y plan anual',
+      'Cuando un AG no cumple la meta, el Comité registra una acción de mejora. Las acciones del año se agrupan en un plan que el Presidente envía a aprobación con la resolución del Decano; luego el docente ejecuta su acción y el Presidente evalúa el impacto.',
+    ),
+    onScreen(
       'unmet-goal',
       ['EVERYONE'],
       'Un AG no cumple la meta',
       'Cuando el logro de un AG queda bajo la meta vigente, aparece una alerta en Resultados por AG.',
       '/resultados',
-      need('resultado.ver'),
+      {
+        anchor: 'results-unmet-alert',
+        requires: need('resultado.ver'),
+        status: {
+          key: 'UNMET_WITHOUT_ACTION',
+          done: 'No hay AG bajo la meta sin acción de mejora.',
+          pending: 'Hay AG bajo la meta sin acción de mejora.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'create-action',
       ['MEMBER', 'PRESIDENT'],
       'Crear la acción y el plan del año',
-      'Se registra la acción de mejora, que necesita un Comité vigente, y se crea el plan del año.',
+      'Desde la alerta se registra la acción de mejora, que necesita un Comité vigente. En Plan de mejora se crea el plan del año que agrupa las acciones.',
       '/planes-mejora',
-      need('plan_mejora.ver'),
+      {
+        anchor: 'plans-actions',
+        requires: need('plan_mejora.ver'),
+        status: {
+          key: 'IMPROVEMENT_PLAN_THIS_YEAR',
+          done: 'Ya hay un plan de mejora del año.',
+          pending: 'Aún no hay un plan de mejora del año.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'send-plan',
       ['PRESIDENT'],
       'Registrar la resolución y enviar a aprobación',
-      'El Presidente registra la resolución «Plan de mejora» en Resoluciones y envía el plan a aprobación.',
+      'El Presidente registra la resolución «Plan de mejora» en Resoluciones y, en el plan, la vincula para enviarlo a aprobación del Decano.',
       '/resoluciones',
-      need('resolucion.ver'),
+      { anchor: 'resolutions-actions', requires: need('resolucion.ver') },
     ),
-    center(
+    onScreen(
       'approve-plan',
       ['PRESIDENT'],
       'Aprobar con el PDF firmado',
       'El Decano aprueba con una resolución firmada, fuera del sistema. Al subir el PDF, el plan y sus acciones pasan a Aprobado.',
+      '/resoluciones',
+      { anchor: 'resolutions-list', requires: need('resolucion.ver') },
     ),
-    nav(
+    onScreen(
       'execute-action',
       ['TEACHER'],
       'Ejecutar, hacer seguimiento y presentar el informe',
       'El docente responsable inicia la acción, registra el seguimiento con evidencias y presenta el informe.',
       '/planes-mejora',
-      need('plan_mejora.ver'),
+      {
+        anchor: 'plans-list',
+        requires: need('plan_mejora.ver'),
+        status: {
+          key: 'MY_ACTIONS_PENDING',
+          done: 'No tienes acciones de mejora pendientes.',
+          pending: 'Tienes acciones de mejora pendientes.',
+        },
+      },
     ),
-    center(
+    closing(
       'evaluate-impact',
-      ['PRESIDENT'],
       'Evaluar el impacto y cerrar',
       'El Presidente evalúa el impacto de la acción y cierra el plan cuando corresponde.',
     ),
@@ -294,35 +308,53 @@ const READ_RESULTS: FlowTour = {
   title: 'Cómo leer los resultados',
   screens: ['/resultados'],
   steps: [
-    nav(
+    intro(
+      'intro',
+      'Cómo leer los resultados',
+      'Cada Atributo del Graduado muestra su logro directo, indirecto y combinado frente a la meta vigente. Se calcula por semestre con las mediciones revisadas y las encuestas respondidas.',
+    ),
+    onScreen(
       'direct',
       ['EVERYONE'],
       'Logro directo',
       'Sale de las mediciones revisadas de los cursos que aportan al atributo.',
       '/resultados',
-      need('resultado.ver'),
+      {
+        anchor: 'results-list',
+        requires: need('resultado.ver'),
+        status: {
+          key: 'RESULTS_AVAILABLE',
+          done: 'Ya hay resultados del semestre.',
+          pending: 'Aún no hay resultados del semestre.',
+        },
+      },
     ),
-    center(
+    onScreen(
       'indirect',
       ['EVERYONE'],
       'Logro indirecto',
       'Sale de las encuestas que responden los constituyentes sobre el atributo.',
+      '/resultados',
+      { anchor: 'results-list' },
     ),
-    center(
+    onScreen(
       'combined',
       ['EVERYONE'],
       'Logro combinado',
       'Combina el directo y el indirecto con los pesos vigentes del semestre; cada resultado guarda los valores usados.',
+      '/resultados',
+      { anchor: 'results-list' },
     ),
-    center(
+    onScreen(
       'goal',
       ['EVERYONE'],
       'Comparación con la meta',
       'El logro se compara con la meta vigente: «Logrado» o «No logrado», siempre con ícono y texto.',
+      '/resultados',
+      { anchor: 'results-list' },
     ),
-    center(
+    closing(
       'incomplete',
-      ['EVERYONE'],
       'Medición incompleta y alertas',
       '«Medición incompleta» indica que falta la medición directa o la indirecta. Las alertas llevan a registrar una acción de mejora.',
     ),

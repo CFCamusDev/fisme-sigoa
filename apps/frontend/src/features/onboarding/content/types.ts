@@ -73,8 +73,6 @@ export interface FlowTourStep {
   readonly screen?: string;
   readonly anchor?: PageAnchorId;
   readonly status?: FlowStepStatus;
-  /** Heredado: destino del paso antes de D13; se elimina cuando todos los flujos usan `screen`. */
-  readonly target?: Extract<TourTarget, { kind: 'nav' | 'center' }>;
   readonly requires?: TourRequirement;
 }
 

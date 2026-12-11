@@ -35,7 +35,7 @@ describe('TourAutoStart', () => {
 
     await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
     const steps = startTourMock.mock.calls[0]?.[0] ?? [];
-    expect(steps.map((step) => step.id)).toEqual(['welcome', 'dashboard']);
+    expect(steps.map((step) => step.id)).toEqual(['welcome', 'dashboard', 'help-menu']);
   });
 
   it('starts the tour on the home page too', async () => {

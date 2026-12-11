@@ -69,8 +69,10 @@ describe('flow tour contract (HU-095, D13)', () => {
   it('only intro and closing are centered', () => {
     const body = step({ id: 'body', screen: '/resultados' });
     expect(flowTourSchema.safeParse(tour([intro, body, closing])).success).toBe(true);
-    const loose = step({ id: 'loose', target: { kind: 'center' }, kind: 'step' });
+    const loose = step({ id: 'loose', kind: 'step' });
     expect(flowTourSchema.safeParse(tour([intro, loose, closing])).success).toBe(false);
+    const introWithScreen = step({ id: 'intro2', kind: 'intro', screen: '/resultados' });
+    expect(flowTourSchema.safeParse(tour([introWithScreen, body, closing])).success).toBe(false);
     const noScreen = step({ id: 'noscreen' });
     expect(flowTourSchema.safeParse(tour([intro, noScreen, closing])).success).toBe(false);
     expect(

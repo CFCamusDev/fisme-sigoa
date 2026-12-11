@@ -3,4 +3,4 @@
  * pasos de forma que valga la pena ofrecer el recorrido de nuevo: quien ya vio una versión menor
  * no lo recibe solo; el menú Ayuda lo marca como nuevo. La versión 1 es el tour de HU-073.
  */
-export const TOUR_CONTENT_VERSION = 2;
+export const TOUR_CONTENT_VERSION = 3;

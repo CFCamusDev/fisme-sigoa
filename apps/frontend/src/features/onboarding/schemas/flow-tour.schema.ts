@@ -36,12 +36,6 @@ export const flowTourStepSchema = z
       })
       .strict()
       .optional(),
-    target: z
-      .discriminatedUnion('kind', [
-        z.object({ kind: z.literal('nav'), href: z.string().startsWith('/') }).strict(),
-        z.object({ kind: z.literal('center') }).strict(),
-      ])
-      .optional(),
     requires: tourRequirementSchema.optional(),
   })
   .strict();
@@ -58,7 +52,6 @@ export const flowTourSchema = z
   .superRefine((tour, ctx) => {
     tour.steps.forEach((step, index) => {
       const path = ['steps', index];
-      const screen = step.screen ?? (step.target?.kind === 'nav' ? step.target.href : undefined);
       const isEdge = step.kind === 'intro' || step.kind === 'closing';
       if (step.kind === 'intro' && index !== 0) {
         ctx.addIssue({ code: 'custom', path, message: 'La introducción va primero' });
@@ -66,18 +59,19 @@ export const flowTourSchema = z
       if (step.kind === 'closing' && index !== tour.steps.length - 1) {
         ctx.addIssue({ code: 'custom', path, message: 'El cierre va al final' });
       }
-      if (!screen && !isEdge && step.target?.kind !== 'center') {
+      if (!step.screen && !isEdge) {
         ctx.addIssue({
           code: 'custom',
           path,
-          message: 'Un paso sin pantalla debe ser intro o cierre',
+          message:
+            'Solo la introducción y el cierre van centrados: los demás pasos llevan pantalla',
         });
       }
-      if (step.kind === 'step' && step.target?.kind === 'center' && !step.screen) {
+      if (isEdge && (step.screen || step.anchor || step.status || step.requires)) {
         ctx.addIssue({
           code: 'custom',
           path,
-          message: 'Solo la introducción y el cierre van centrados',
+          message: 'La introducción y el cierre no llevan pantalla',
         });
       }
       if (step.anchor) {

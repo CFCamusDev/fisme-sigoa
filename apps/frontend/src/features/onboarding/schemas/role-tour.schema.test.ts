@@ -99,3 +99,20 @@ describe('role tour content', () => {
     });
   });
 });
+
+describe('welcome steps (HU-095, T-095-29)', () => {
+  it.each(tours)('%s welcome says the role, the order and what is needed before', (_p, tour) => {
+    const welcome = tour.steps.find((candidate) => candidate.id === 'welcome');
+
+    expect(welcome?.target.kind).toBe('center');
+    expect(welcome?.text).toMatch(/orden|primero/i);
+    expect(welcome?.text).toMatch(/Antes necesitas/);
+  });
+
+  it.each(tours)('%s closes by pointing to the help menu', (_p, tour) => {
+    const closing = tour.steps.at(-1);
+
+    expect(closing?.target).toEqual({ kind: 'region', name: 'help-menu' });
+    expect(closing?.text).toContain('Ayuda');
+  });
+});

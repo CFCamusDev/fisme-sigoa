@@ -5,7 +5,6 @@ import { FLOW_TOURS } from '../content/flow-tours';
 import { useFlowTours } from '../hooks/use-flow-tours';
 import { consumeFlowResume } from '../lib/flow-resume';
 import { matchesScreen } from '../lib/flow-tours-for-screen';
-import { stepScreen } from '../lib/resolve-flow-tour';
 
 /**
  * Continúa un recorrido de «Cómo funciona» tras «Ir a …» (HU-095, D13). Lee y consume el estado una
@@ -29,8 +28,9 @@ export function FlowResume() {
     }
     const tour = FLOW_TOURS.find((candidate) => candidate.id === state.flowId);
     const index = tour?.steps.findIndex((step, position) => {
-      const screen = stepScreen(step);
-      return position >= state.index && screen !== undefined && matchesScreen(screen, pathname);
+      return (
+        position >= state.index && step.screen !== undefined && matchesScreen(step.screen, pathname)
+      );
     });
     if (tour && index !== undefined && index >= 0) {
       startFlow(tour, index);

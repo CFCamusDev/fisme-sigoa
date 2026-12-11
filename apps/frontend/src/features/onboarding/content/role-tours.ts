@@ -34,7 +34,7 @@ const ADMINISTRATOR: RoleTour = {
     welcome(
       'welcome',
       'Tu rol: dejar todo listo',
-      'Preparas el sistema para que el Comité y los docentes trabajen: semestres, parámetros, usuarios y cursos. No firmas actas ni apruebas instrumentos.',
+      'Preparas el sistema para que el Comité y los docentes trabajen. El orden: primero el semestre y los parámetros, luego usuarios, plan de estudios y cursos con su docente. Antes necesitas el programa configurado. No firmas actas ni apruebas instrumentos.',
     ),
     nav(
       'semesters',
@@ -91,7 +91,7 @@ const PRESIDENT: RoleTour = {
     welcome(
       'welcome',
       'Tu rol: conducir los procesos',
-      'Conduces los procesos de OE y AG. Tu firma y tu aprobación cierran cada etapa; el Miembro prepara y el Administrador deja el sistema listo.',
+      'Conduces los procesos de OE y AG. El orden: Comité vigente y catálogo aprobado, la ejecución del año, y luego aprobar instrumentos y revisar mediciones. Antes necesitas el semestre, los parámetros y los cursos con docente que deja listos el Administrador. Tu firma y tu aprobación cierran cada etapa.',
     ),
     nav(
       'committee',
@@ -149,7 +149,7 @@ const MEMBER: RoleTour = {
     welcome(
       'welcome',
       'Tu rol: preparar',
-      'Preparas constituyentes, sesiones, encuestas y actas en borrador. El Presidente firma, cierra, registra resoluciones y aprueba instrumentos.',
+      'Preparas lo que el Presidente firma. El orden: constituyentes y su lista (Anexo 3), la sesión con su encuesta, el acta en borrador y las acciones de mejora. Antes necesitas un Comité vigente y una ejecución del año. El Presidente firma, cierra, registra resoluciones y aprueba instrumentos.',
     ),
     nav(
       'stakeholders',
@@ -197,7 +197,7 @@ const READER: RoleTour = {
     welcome(
       'welcome',
       'Tu rol: seguir el avance',
-      'Consultas cómo avanzan los procesos y los resultados del programa. No registras ni apruebas nada en el sistema.',
+      'Consultas cómo avanzan los procesos y los resultados del programa: primero el Panel y luego Resultados por AG. Antes necesitas que el Comité haya revisado mediciones del semestre. No registras ni apruebas nada en el sistema.',
     ),
     nav(
       'dashboard',
@@ -227,6 +227,9 @@ const READER: RoleTour = {
       'Descarga los anexos oficiales en PDF. Si tienes una duda sobre un término, usa el glosario en Ayuda.',
       view('documento.descargar'),
     ),
+    helpStep(
+      'En Ayuda tienes «¿Qué debo hacer ahora?», el glosario y este recorrido. Tu lista de primeros pasos está en el Panel.',
+    ),
   ],
 };
 
@@ -236,7 +239,7 @@ const TEACHER: RoleTour = {
     welcome(
       'welcome',
       'Tu rol: medir en tus cursos',
-      'Mides cuánto logran tus estudiantes en los atributos del graduado de tus cursos. Solo ves tus cursos y tus acciones.',
+      'Mides cuánto logran tus estudiantes en los atributos del graduado de tus cursos. El orden: tu curso, tu instrumento, su aprobación y tu medición. Antes necesitas que el Administrador te asigne un curso. Solo ves tus cursos y tus acciones.',
     ),
     nav(
       'my-courses',

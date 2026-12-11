@@ -44,10 +44,6 @@ const PROFILE_ROLE: Readonly<Record<TourProfile, FlowRole | null>> = {
   READER: null,
 };
 
-export function stepScreen(step: FlowTourStep): string | undefined {
-  return step.screen ?? (step.target?.kind === 'nav' ? step.target.href : undefined);
-}
-
 function resolveStatus(step: FlowTourStep, progress: MilestoneProgress | undefined) {
   if (!step.status || !progress) {
     return undefined;
@@ -83,7 +79,7 @@ export function resolveFlowTour(
   }
 
   return tour.steps.map((step): ResolvedFlowStep => {
-    const screen = stepScreen(step);
+    const { screen } = step;
     const isYours = step.roles.some((role) => myRoles.has(role));
     const status = resolveStatus(step, context.progress);
     const where = screen ? screenLabel(screen) : undefined;
