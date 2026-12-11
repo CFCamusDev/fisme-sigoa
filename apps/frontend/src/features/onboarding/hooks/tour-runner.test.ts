@@ -241,7 +241,7 @@ describe('tour runner', () => {
       state: { activeIndex: 1 },
     });
 
-    const region = document.querySelector('[role="status"][aria-live="polite"]');
+    const region = document.querySelector('[data-sigoa-tour-live][aria-live="polite"]');
     expect(region).toHaveTextContent('Paso 2 de 2: sidebar-link');
 
     (config.onDestroyed as unknown as () => void)();

@@ -181,8 +181,8 @@ function navLabel(step: ResolvedTourStep): { href: string; label: string } | nul
 function createLiveRegion(): HTMLElement {
   const region = document.createElement('div');
   region.className = 'sr-only';
-  region.setAttribute('role', 'status');
   region.setAttribute('aria-live', 'polite');
+  region.setAttribute('data-sigoa-tour-live', '');
   document.body.appendChild(region);
   return region;
 }
@@ -318,4 +318,5 @@ export function resetTourForTests(): void {
   const run = activeRun;
   activeRun = null;
   run?.driver?.destroy();
+  document.querySelectorAll('[data-sigoa-tour-live]').forEach((node) => node.remove());
 }
