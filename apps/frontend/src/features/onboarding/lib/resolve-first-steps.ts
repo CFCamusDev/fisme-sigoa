@@ -36,7 +36,7 @@ export interface FirstStepsSummary {
  */
 export function resolveFirstSteps(params: {
   readonly profile: TourProfile;
-  readonly secondary: 'TEACHER' | null;
+  readonly secondary?: 'TEACHER' | null | undefined;
   readonly milestones: readonly OnboardingMilestoneDto[];
   readonly grants: readonly MyPermissionGrant[];
 }): FirstStepsSummary {
