@@ -225,6 +225,40 @@ describe('tour runner', () => {
     expect(moveTo).not.toHaveBeenCalled();
   });
 
+  it('announces each step in an aria-live region and removes it at the end', () => {
+    startTour(centered);
+    const wrapper = document.createElement('div');
+    const parts = ['title', 'description', 'footer'].map(() => document.createElement('div'));
+    wrapper.append(...parts);
+    const dom = {
+      wrapper,
+      title: parts[0],
+      description: parts[1],
+      footer: parts[2],
+      nextButton: document.createElement('button'),
+    };
+    (config.onPopoverRender as unknown as (...args: unknown[]) => void)(dom, {
+      state: { activeIndex: 1 },
+    });
+
+    const region = document.querySelector('[role="status"][aria-live="polite"]');
+    expect(region).toHaveTextContent('Paso 2 de 2: sidebar-link');
+
+    (config.onDestroyed as unknown as () => void)();
+    expect(document.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('returns focus to the opener when the tour ends', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    startTour(centered);
+    document.body.focus();
+    (config.onDestroyed as unknown as () => void)();
+
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('gives up waiting after the frame cap and centers the step', async () => {
     mockMedia(['max-width: 1023px']);
     startTour(centered);

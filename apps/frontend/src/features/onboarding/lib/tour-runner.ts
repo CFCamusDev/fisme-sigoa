@@ -1,9 +1,17 @@
-import { driver, type Driver, type DriveStep } from 'driver.js';
+import { driver, type Driver, type DriveStep, type PopoverDOM } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { NAV_GROUPS } from '@/components/layout/nav-items';
 import { useSidebarStore } from '@/stores/sidebar.store';
 import type { TourTarget } from '../content/types';
 import type { ResolvedTourStep } from './build-role-tour';
+import { renderTourPopover } from './tour-popover';
+
+export interface StartTourOptions {
+  /** Texto del encabezado del popover (nombre del perfil). */
+  readonly eyebrow?: string;
+  /** Navega a la pantalla del paso desde «Ir a …» (cierra el tour antes). */
+  readonly onNavigate?: (href: string) => void;
+}
 
 /** Tope de fotogramas que se espera a que un enlace del menú quede visible y quieto (~1,5 s a 60 Hz). */
 export const MAX_PREPARE_FRAMES = 90;
@@ -13,6 +21,9 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 interface TourRun {
   readonly steps: readonly ResolvedTourStep[];
+  readonly options: StartTourOptions;
+  liveRegion: HTMLElement | null;
+  returnFocus: HTMLElement | null;
   driver: Driver | null;
   /** El tour abrió el menú móvil: lo cierra al terminar. */
   openedMenu: boolean;
@@ -155,13 +166,66 @@ function track(run: TourRun, promise: Promise<void>): void {
   run.pending = tracked;
 }
 
+function navLabel(step: ResolvedTourStep): { href: string; label: string } | null {
+  if (step.target.kind !== 'nav') {
+    return null;
+  }
+  const href = step.target.href;
+  const item = NAV_GROUPS.flatMap((group) => group.items).find(
+    (candidate) => candidate.href === href,
+  );
+  return item ? { href, label: `Ir a ${item.title}` } : null;
+}
+
+/** Región `aria-live` única del tour: anuncia el paso sin depender del popover. */
+function createLiveRegion(): HTMLElement {
+  const region = document.createElement('div');
+  region.className = 'sr-only';
+  region.setAttribute('role', 'status');
+  region.setAttribute('aria-live', 'polite');
+  document.body.appendChild(region);
+  return region;
+}
+
+function renderPopover(run: TourRun, instance: Driver, popover: PopoverDOM, index: number): void {
+  const step = run.steps[index];
+  if (!step) {
+    return;
+  }
+  renderTourPopover(popover, {
+    step,
+    index,
+    total: run.steps.length,
+    eyebrow: run.options.eyebrow ?? 'Recorrido',
+    link: navLabel(step),
+    onNavigate: (href) => {
+      instance.destroy();
+      run.options.onNavigate?.(href);
+    },
+    onSkip: () => instance.destroy(),
+  });
+  if (run.liveRegion) {
+    run.liveRegion.textContent = `Paso ${index + 1} de ${run.steps.length}: ${step.title}`;
+  }
+}
+
+function restoreFocus(run: TourRun): void {
+  const target = run.returnFocus?.isConnected
+    ? run.returnFocus
+    : document.querySelector<HTMLElement>('[data-tour="help-menu"]');
+  target?.focus();
+}
+
 function createDriver(run: TourRun): Driver {
+  run.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  run.liveRegion = createLiveRegion();
   const reducedMotion = matches(REDUCED_MOTION_QUERY);
   const instance = driverFactory({
     steps: run.steps.map(toDriveStep),
     popoverClass: 'sigoa-tour',
-    showProgress: true,
+    showProgress: false,
     allowKeyboardControl: true,
+    closeBtnLabel: 'Cerrar recorrido',
     animate: !reducedMotion,
     smoothScroll: !reducedMotion,
     stagePadding: 6,
@@ -170,17 +234,22 @@ function createDriver(run: TourRun): Driver {
     nextBtnText: 'Siguiente',
     prevBtnText: 'Anterior',
     doneBtnText: 'Finalizar',
-    progressText: '{{current}} de {{total}}',
+    onPopoverRender: (popover, opts) =>
+      renderPopover(run, instance, popover, opts.state.activeIndex ?? 0),
+    onPopoverPositioned: (popover) => popover.nextButton.focus({ preventScroll: true }),
     onNextClick: () => track(run, move(run, instance, 1)),
     onPrevClick: () => track(run, move(run, instance, -1)),
     onDestroyed: () => {
       if (activeRun === run) {
         activeRun = null;
       }
+      run.liveRegion?.remove();
+      run.liveRegion = null;
       if (run.openedMenu) {
         run.openedMenu = false;
         useSidebarStore.getState().close();
       }
+      restoreFocus(run);
     },
   });
   run.driver = instance;
@@ -192,13 +261,19 @@ function createDriver(run: TourRun): Driver {
  * cualquier espera: mientras haya uno, las llamadas adicionales se ignoran (N llamadores → un solo
  * tour). Devuelve `true` si inició uno.
  */
-export function startTour(steps: readonly ResolvedTourStep[]): boolean {
+export function startTour(
+  steps: readonly ResolvedTourStep[],
+  options: StartTourOptions = {},
+): boolean {
   if (activeRun || steps.length === 0) {
     return false;
   }
 
   const run: TourRun = {
     steps,
+    options,
+    liveRegion: null,
+    returnFocus: null,
     driver: null,
     openedMenu: false,
     isPreparing: false,
