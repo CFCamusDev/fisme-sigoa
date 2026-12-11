@@ -1,5 +1,7 @@
 import { screen } from '@testing-library/react';
+import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { BlockedHint } from './blocked-hint';
 
@@ -9,8 +11,17 @@ const ACTION = {
   permission: 'comite.editar',
 } as const;
 
+function grant(...codes: string[]) {
+  server.use(
+    http.get('*/me/permissions', () =>
+      HttpResponse.json({ permissions: codes.map((code) => ({ code, scope: 'GLOBAL' })) }),
+    ),
+  );
+}
+
 describe('BlockedHint (HU-095, CA9)', () => {
   it('shows the reason as a note with the link when the user has the permission', async () => {
+    grant('comite.editar');
     renderWithProviders(
       <BlockedHint reason="No hay Comité vigente." action={ACTION} askTo="al Presidente" />,
       {
@@ -24,6 +35,7 @@ describe('BlockedHint (HU-095, CA9)', () => {
   });
 
   it('asks someone else when the user lacks the permission', async () => {
+    grant('comite.ver');
     renderWithProviders(
       <BlockedHint
         reason="No hay Comité vigente."
@@ -38,6 +50,7 @@ describe('BlockedHint (HU-095, CA9)', () => {
   });
 
   it('links without a permission requirement', async () => {
+    grant();
     renderWithProviders(
       <BlockedHint
         reason="El instrumento no está Aprobado."
