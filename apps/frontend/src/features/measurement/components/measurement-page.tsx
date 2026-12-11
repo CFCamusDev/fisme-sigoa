@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { MeasurementRecordDetailDto } from '@sigoa/shared';
 import { ArrowLeft, FileText, Play } from 'lucide-react';
+import { BlockedHint } from '@/components/common/blocked-hint';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
@@ -9,7 +10,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
-import { useCourseMeasurement, useInitiateMeasurement } from '../hooks';
+import { useCourseMeasurement, useInitiateMeasurement, useInstrument } from '../hooks';
 import { getMeasurementErrorMessage } from '../lib/measurement-error-message';
 import { MeasurementActions } from './measurement-actions';
 import { MeasurementGrid } from './measurement-grid';
@@ -24,6 +25,9 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
   const { allowed: canRegister } = usePermission('medicion.registrar', 'OWN');
   const query = useCourseMeasurement(offeringId, instrumentId);
   const initiateMutation = useInitiateMeasurement();
+  const instrumentQuery = useInstrument(instrumentId);
+  const isInstrumentUnapproved =
+    instrumentQuery.data !== undefined && instrumentQuery.data.status !== 'APPROVED';
   const [notEvaluatedTarget, setNotEvaluatedTarget] = useState<MeasurementRecordDetailDto | null>(
     null,
   );
@@ -57,7 +61,15 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
             title="El registro de este instrumento aún no se inició"
             description="Al iniciar se cargarán todos los estudiantes matriculados en el curso."
             action={
-              canRegister ? (
+              isInstrumentUnapproved ? (
+                <BlockedHint
+                  reason="El instrumento aún no está Aprobado: el Presidente del Comité debe aprobarlo antes de medir."
+                  action={{
+                    to: `/cursos-semestre/${offeringId}/instrumentos`,
+                    label: 'Ver instrumentos',
+                  }}
+                />
+              ) : canRegister ? (
                 <div className="space-y-3">
                   <Button
                     type="button"

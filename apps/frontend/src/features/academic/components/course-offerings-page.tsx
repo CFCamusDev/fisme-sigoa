@@ -6,6 +6,7 @@ import type {
   OpenCourseOfferingRequest,
 } from '@sigoa/shared';
 import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader } from '@/components/common';
+import { BlockedHint } from '@/components/common/blocked-hint';
 import { Can } from '@/components/common/can';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -143,6 +144,17 @@ export function CourseOfferingsPage() {
           icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
           title="Aún no hay semestres registrados"
           description="Registra primero un semestre en Configuración para poder abrir cursos."
+          action={
+            <BlockedHint
+              reason="Para abrir cursos hace falta al menos un semestre."
+              action={{
+                to: '/configuracion/semestres',
+                label: 'Ir a Semestres',
+                permission: 'parametro.editar',
+              }}
+              askTo="al Administrador"
+            />
+          }
         />
       ) : (
         <>

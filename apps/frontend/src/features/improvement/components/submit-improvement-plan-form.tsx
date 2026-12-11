@@ -9,6 +9,7 @@ import {
   type SubmitImprovementPlanRequestDto,
 } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
+import { BlockedHint } from '@/components/common/blocked-hint';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -56,6 +57,8 @@ export function SubmitImprovementPlanForm({ planId, onSubmitted }: SubmitImprove
 
   const resolutions = resolutionsQuery.data?.items ?? [];
   const resolutionFieldId = `${uid}-resolution`;
+  const hasNoResolutions =
+    !resolutionsQuery.isLoading && !resolutionsQuery.isError && resolutions.length === 0;
 
   return (
     <form
@@ -85,6 +88,18 @@ export function SubmitImprovementPlanForm({ planId, onSubmitted }: SubmitImprove
             No se pudieron consultar las resoluciones registradas.
           </AlertDescription>
         </Alert>
+      )}
+
+      {hasNoResolutions && (
+        <BlockedHint
+          reason="Aún no hay una resolución de Plan de mejora en estado Registrada para vincular."
+          action={{
+            to: '/resoluciones',
+            label: 'Ir a Resoluciones',
+            permission: 'resolucion.editar',
+          }}
+          askTo="al Presidente del Comité"
+        />
       )}
 
       <div className="max-w-md space-y-1.5">
