@@ -19,7 +19,7 @@ import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionEvidencesPanel } from './session-evidences-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
-import { FlowTourButton, tourAnchor } from '@/features/onboarding';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 type PanelState =
   | { readonly mode: 'closed' }
@@ -401,6 +401,7 @@ export function SessionsPage() {
           )}
         </>
       )}
+      <TourPreviewSlot id="row-actions-sessions" />
     </div>
   );
 }

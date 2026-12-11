@@ -8,7 +8,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
-import { FlowTourButton, tourAnchor } from '@/features/onboarding';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import {
   Table,
@@ -170,6 +170,8 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
           </Table>
         </div>
       )}
+
+      <TourPreviewSlot id="row-actions-instruments" />
 
       <CreateInstrumentDialog
         courseOfferingId={offeringId}

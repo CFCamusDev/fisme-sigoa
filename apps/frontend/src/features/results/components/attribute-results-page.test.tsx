@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttributeResultsResponseDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import {
   buildBelowTargetResponse,
   buildHistoryResponse,
@@ -136,6 +137,21 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
       await screen.findByText('Aún no hay mediciones para calcular en este semestre'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour', async () => {
+    useHandlers(buildResultsResponse({ version: 0, results: [], calculatedAt: null }));
+
+    renderWithProviders(<AttributeResultsPage />, { permissions: VIEW });
+    await screen.findByText('Aún no hay mediciones para calcular en este semestre');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('columns-results'));
+    expect(
+      document.querySelector('[data-tour="page:preview-columns-results"] [data-tour-preview]'),
+    ).not.toBeNull();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
   });
 
   it('shows loading and error states with a Spanish message', async () => {

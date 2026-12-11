@@ -23,7 +23,7 @@ import {
 } from './process-executions-filters';
 import { ProcessExecutionsPagination } from './process-executions-pagination';
 import { ProcessExecutionsTable } from './process-executions-table';
-import { FlowTourButton, tourAnchor } from '@/features/onboarding';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -186,6 +186,7 @@ export function ProcessExecutionsPage() {
           />
         </div>
       ) : null}
+      <TourPreviewSlot id="row-actions-executions" />
     </section>
   );
 }

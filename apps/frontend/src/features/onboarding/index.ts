@@ -8,3 +8,4 @@ export { useOnboardingProgress } from './hooks/use-onboarding-progress';
 export { ONBOARDING_PROGRESS_REFRESH } from './hooks/onboarding-keys';
 export { tourAnchor } from './lib/tour-anchor';
 export { TourPreviewSlot } from './components/tour-preview-slot';
+export { useTourPreviewStore } from './stores/tour-preview.store';

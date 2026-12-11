@@ -29,6 +29,8 @@ interface ScreenStepOptions {
   readonly requires?: TourRequirement;
   readonly status?: FlowStepStatus;
   readonly opensNext?: true;
+  readonly preview?: FlowTourStep['preview'];
+  readonly emptyText?: string;
 }
 
 /** Paso hecho en una pantalla por unos roles: resalta su lugar o el enlace del menú (D13). */
@@ -129,6 +131,9 @@ const MEASURE_COURSE: FlowTour = {
       '/cursos-semestre/$offeringId/instrumentos',
       {
         anchor: 'instrument-measure-link',
+        preview: { id: 'row-actions-instruments' },
+        emptyText:
+          'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento, en los instrumentos del curso. Aquí aparecerá ese botón cuando tengas un instrumento aprobado; por ahora es solo un ejemplo.',
         opensNext: true,
         status: {
           key: 'MY_INSTRUMENT_SENT',
@@ -292,7 +297,12 @@ const SESSION: FlowTour = {
       'Enviar las invitaciones',
       'En Sesiones, el botón «Encuestas» de la fila de cada sesión lleva a sus invitaciones. Los constituyentes externos responden por enlace, QR o token, sin necesidad de una cuenta.',
       '/sesiones',
-      { anchor: 'sessions-survey-button' },
+      {
+        anchor: 'sessions-survey-button',
+        preview: { id: 'row-actions-sessions' },
+        emptyText:
+          'En Sesiones, el botón «Encuestas» de la fila de cada sesión lleva a sus invitaciones. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
+      },
     ),
     onScreen(
       'draft-minutes',
@@ -302,6 +312,9 @@ const SESSION: FlowTour = {
       '/sesiones',
       {
         anchor: 'sessions-minutes-button',
+        preview: { id: 'row-actions-sessions' },
+        emptyText:
+          'En Sesiones, el botón «Acta» de la fila de la sesión abre el acta, que nace en Borrador. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
         status: {
           key: 'MINUTES_IN_REVIEW_OR_SIGNED',
           done: 'Ya hay un acta en revisión o firmada.',
@@ -315,7 +328,12 @@ const SESSION: FlowTour = {
       'Firmar el acta',
       'En Sesiones, el botón «Acta» de la fila abre el acta: el Presidente firma subiendo el PDF escaneado. Una vez Firmada, el acta ya no se modifica.',
       '/sesiones',
-      { anchor: 'sessions-minutes-button' },
+      {
+        anchor: 'sessions-minutes-button',
+        preview: { id: 'row-actions-sessions' },
+        emptyText:
+          'En Sesiones, el botón «Acta» de la fila abre el acta: el Presidente firma subiendo el PDF escaneado. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
+      },
     ),
   ],
 };
@@ -339,6 +357,9 @@ const READ_RESULTS: FlowTour = {
       '/resultados',
       {
         anchor: 'results-direct-column',
+        preview: { id: 'columns-results' },
+        emptyText:
+          'En Resultados por AG, la columna «Logro directo» sale de las mediciones revisadas de los cursos que aportan al atributo. Aquí aparecerá esa columna cuando haya mediciones revisadas; por ahora es solo un ejemplo.',
         requires: need('resultado.ver'),
         status: {
           key: 'RESULTS_AVAILABLE',
@@ -353,7 +374,12 @@ const READ_RESULTS: FlowTour = {
       'Logro indirecto',
       'En Resultados por AG, la columna «Logro indirecto» sale de las encuestas que responden los constituyentes sobre el atributo.',
       '/resultados',
-      { anchor: 'results-indirect-column' },
+      {
+        anchor: 'results-indirect-column',
+        preview: { id: 'columns-results' },
+        emptyText:
+          'En Resultados por AG, la columna «Logro indirecto» sale de las encuestas que responden los constituyentes sobre el atributo. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+      },
     ),
     onScreen(
       'combined',
@@ -361,7 +387,12 @@ const READ_RESULTS: FlowTour = {
       'Logro combinado',
       'En Resultados por AG, la columna «Logro combinado» une el directo y el indirecto con los pesos vigentes del semestre; cada resultado guarda los valores usados.',
       '/resultados',
-      { anchor: 'results-combined-column' },
+      {
+        anchor: 'results-combined-column',
+        preview: { id: 'columns-results' },
+        emptyText:
+          'En Resultados por AG, la columna «Logro combinado» une el directo y el indirecto con los pesos vigentes del semestre. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+      },
     ),
     onScreen(
       'goal',
@@ -369,7 +400,12 @@ const READ_RESULTS: FlowTour = {
       'Comparación con la meta',
       'En Resultados por AG, la columna «Meta» es la meta vigente; el logro se compara con ella: «Logrado» o «No logrado», siempre con ícono y texto.',
       '/resultados',
-      { anchor: 'results-goal-column' },
+      {
+        anchor: 'results-goal-column',
+        preview: { id: 'columns-results' },
+        emptyText:
+          'En Resultados por AG, la columna «Meta» es la meta vigente; el logro se compara con ella. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+      },
     ),
     closing(
       'incomplete',
@@ -420,7 +456,13 @@ const EXECUTION: FlowTour = {
       'Consolidación y aprobación',
       'El Presidente avanza la ejecución: En ejecución, En consolidación y En aprobación.',
       '/ejecuciones',
-      { anchor: 'executions-list', requires: need('ejecucion.ver') },
+      {
+        anchor: 'executions-list',
+        requires: need('ejecucion.ver'),
+        preview: { id: 'row-actions-executions' },
+        emptyText:
+          'En Ejecuciones, el Presidente avanza la ejecución: En ejecución, En consolidación y En aprobación. Aquí aparecerá la lista de ejecuciones cuando exista una; por ahora es solo un ejemplo.',
+      },
     ),
     onScreen(
       'close',
@@ -428,7 +470,13 @@ const EXECUTION: FlowTour = {
       'Cerrar o anular',
       'En Ejecuciones, el botón «Ver tablero» de la fila abre la ejecución para cerrarla o anularla. Al cerrarla todo queda congelado; una ejecución anulada conserva el motivo.',
       '/ejecuciones',
-      { anchor: 'executions-open-button', requires: need('ejecucion.ver') },
+      {
+        anchor: 'executions-open-button',
+        requires: need('ejecucion.ver'),
+        preview: { id: 'row-actions-executions' },
+        emptyText:
+          'En Ejecuciones, el botón «Ver tablero» de la fila abre la ejecución para cerrarla o anularla. Aquí aparecerá ese botón cuando haya una ejecución; por ahora es solo un ejemplo.',
+      },
     ),
   ],
 };

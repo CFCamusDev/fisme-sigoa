@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FLOW_TOURS } from '../content/flow-tours';
 import { PAGE_ANCHORS } from '../content/page-anchors';
+import { TOUR_PREVIEWS } from '../content/tour-previews';
 import { MAX_FLOW_STEPS } from './flow-tour.schema';
 
 const SRC = resolve(import.meta.dirname, '../../..');
@@ -25,6 +26,16 @@ const sources = sourceFiles(join(SRC, 'features')).map((path) => ({
 describe('page anchors (HU-095, D13)', () => {
   // Las anclas de vista previa las dibuja `TourPreviewSlot`, no una pantalla (T-095-33).
   const SCREEN_ANCHORS = Object.keys(PAGE_ANCHORS).filter((id) => !id.startsWith('preview-'));
+
+  it.each(Object.entries(TOUR_PREVIEWS))(
+    'preview %s has its slot on a screen and its anchor is registered',
+    (id, preview) => {
+      const users = sources.filter((source) => source.text.includes(`<TourPreviewSlot id="${id}"`));
+
+      expect(users, id).toHaveLength(1);
+      expect(PAGE_ANCHORS[preview.anchor].screen).toBe(preview.screen);
+    },
+  );
 
   it.each(SCREEN_ANCHORS)('anchor %s is rendered by a screen component', (id) => {
     const users = sources.filter((source) => source.text.includes(`tourAnchor('${id}')`));
@@ -80,6 +91,29 @@ describe('flow content with row, button and column anchors (HU-095, T-095-30)', 
     expect(open.anchor).toBe('instrument-measure-link');
     expect(open.roles).toEqual(['TEACHER']);
     expect(f1.steps).toHaveLength(MAX_FLOW_STEPS);
+  });
+
+  it('F1 F3 F4 and F5 declare the previews of the task', () => {
+    const previews = steps
+      .filter((item) => item.step.preview)
+      .map((item) => `${item.tour.id}/${item.step.id}:${item.step.preview!.id}`);
+
+    expect(previews).toEqual([
+      'F1/open-measurement:row-actions-instruments',
+      'F3/send-invitations:row-actions-sessions',
+      'F3/draft-minutes:row-actions-sessions',
+      'F3/sign-minutes:row-actions-sessions',
+      'F4/direct:columns-results',
+      'F4/indirect:columns-results',
+      'F4/combined:columns-results',
+      'F4/goal:columns-results',
+      'F5/consolidate:row-actions-executions',
+      'F5/close:row-actions-executions',
+    ]);
+    for (const { step } of steps.filter((item) => item.step.preview)) {
+      expect(step.emptyText, step.id).toBeTruthy();
+      expect(step.emptyText, step.id).not.toBe(step.text);
+    }
   });
 
   it('F5 ends on a screen step with its anchor', () => {

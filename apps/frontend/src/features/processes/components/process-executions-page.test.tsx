@@ -1,7 +1,8 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import {
@@ -51,6 +52,27 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
       await screen.findByText(/No se pudo completar la operación por un problema del servidor/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reintentar/i })).toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour', async () => {
+    server.use(
+      http.get('*/process-executions', () => HttpResponse.json(makeProcessExecutionsResponse([]))),
+    );
+
+    renderWithProviders(<ProcessExecutionsPage />, {
+      permissions: [{ code: 'ejecucion.ver', scope: 'GLOBAL' }],
+    });
+    await screen.findByText(/Aún no hay ejecuciones\. Crea la primera/i);
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('row-actions-executions'));
+    expect(
+      document.querySelector(
+        '[data-tour="page:preview-row-actions-executions"] [data-tour-preview]',
+      ),
+    ).not.toBeNull();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
   });
 
   it('lists executions with a status badge', async () => {

@@ -31,7 +31,7 @@ import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
 import { buildImprovementActionPath } from './improvement-action-path';
-import { FlowTourButton, tourAnchor } from '@/features/onboarding';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
@@ -296,6 +296,7 @@ export function AttributeResultsPage() {
           )}
         </>
       )}
+      <TourPreviewSlot id="columns-results" />
     </div>
   );
 }
