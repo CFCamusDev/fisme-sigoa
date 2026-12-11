@@ -14,6 +14,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { evaluateActionImpact, registerActionReport } from '../api/improvement-action-closure';
 import { improvementKeys, improvementPlanKeys } from './improvement-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /** La acción, su informe y si el plan puede cerrarse cambian juntos: se revalidan juntos. */
 function invalidateAction(queryClient: QueryClient): void {
@@ -28,6 +29,7 @@ export function useRegisterActionReport(
   const queryClient = useQueryClient();
 
   return useMutation<RegisterActionReportResponseDto, ApiError, RegisterActionReportRequestDto>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`register-action-report:${actionId}:${JSON.stringify(input)}`, () =>
         registerActionReport(actionId, input),
@@ -44,6 +46,7 @@ export function useEvaluateActionImpact(
   const queryClient = useQueryClient();
 
   return useMutation<EvaluateActionImpactResponseDto, ApiError, EvaluateActionImpactRequestDto>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`evaluate-action-impact:${actionId}:${JSON.stringify(input)}`, () =>
         evaluateActionImpact(actionId, input),

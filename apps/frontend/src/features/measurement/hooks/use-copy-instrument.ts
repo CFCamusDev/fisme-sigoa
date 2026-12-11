@@ -3,6 +3,7 @@ import type { InstrumentDto } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { copyInstrument, type CopyInstrumentParams } from '../api/copy-instrument';
 import { instrumentKeys } from './instrument-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useCopyInstrument(
   courseOfferingId: string,
@@ -16,6 +17,7 @@ export function useCopyInstrument(
   };
 
   return useMutation<InstrumentDto, ApiError, CopyInstrumentParams>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (params) => copyInstrument(params),
     retry: false,
     onSuccess: (copied) => {

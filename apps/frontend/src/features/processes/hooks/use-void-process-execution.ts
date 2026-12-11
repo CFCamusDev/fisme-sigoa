@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { voidProcessExecution } from '../api/void-process-execution';
 import { processExecutionKeys } from './process-execution-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useVoidProcessExecution(
   executionId: string,
@@ -11,6 +12,7 @@ export function useVoidProcessExecution(
   const queryClient = useQueryClient();
 
   return useMutation<VoidProcessExecutionResponse, ApiError, VoidProcessExecutionRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (payload) =>
       shareInFlight(`void-execution:${executionId}`, () =>
         voidProcessExecution(executionId, payload),
