@@ -20,6 +20,13 @@ test.describe('Layout Shell & Navigation (HU-082, T-082-41)', () => {
 
     await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
 
+    // «Primeros pasos» (HU-095) es contenido propio del Panel y crece con los hitos del perfil: el
+    // desborde que se vigila aquí es el de la estructura de la página, así que se mide sin la tarjeta.
+    await expect(page.getByRole('heading', { name: 'Primeros pasos' })).toBeVisible();
+    await page.evaluate(() => {
+      document.querySelector('[aria-labelledby="first-steps-heading"]')?.remove();
+    });
+
     const homeMetrics = await page.evaluate(() => ({
       scrollHeight: document.documentElement.scrollHeight,
       clientHeight: document.documentElement.clientHeight,
