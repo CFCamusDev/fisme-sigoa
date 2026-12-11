@@ -19,6 +19,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
 import { usePendingReviewMeasurements } from '../hooks';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
@@ -54,6 +55,7 @@ export function PendingReviewMeasurementsPage() {
       <PageHeader
         title="Mediciones por revisar"
         description="Revisa las mediciones enviadas por los docentes: márcalas como revisadas o devuélvelas con observaciones."
+        actions={<FlowTourButton screen="/mediciones-por-revisar" />}
       />
 
       {items.length === 0 ? (
@@ -64,7 +66,10 @@ export function PendingReviewMeasurementsPage() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="rounded-lg border border-border bg-card text-card-foreground">
+          <div
+            className="rounded-lg border border-border bg-card text-card-foreground"
+            {...tourAnchor('measurements-pending-list')}
+          >
             <Table>
               <TableHeader>
                 <TableRow>

@@ -3,6 +3,7 @@ import type { CreateInstrumentRequestDto, InstrumentDto } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { createInstrument } from '../api/create-instrument';
 import { instrumentKeys } from './instrument-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useCreateInstrument(
   courseOfferingId: string,
@@ -16,6 +17,7 @@ export function useCreateInstrument(
   };
 
   return useMutation<InstrumentDto, ApiError, CreateInstrumentRequestDto>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (body) => createInstrument(body),
     retry: false,
     onSuccess: (created) => {

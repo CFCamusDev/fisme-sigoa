@@ -1302,6 +1302,12 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           scopeReason: 'Sin archivos aplicables cambiados para formato.',
         };
       }
+      if (cmd.length > maxLen) {
+        return {
+          ...step,
+          scopeReason: 'Demasiados archivos cambiados para línea de comandos; formato global.',
+        };
+      }
       return {
         ...step,
         scopedCommand: cmd,
@@ -1330,6 +1336,12 @@ export function applyScopeToPlan(plan, selectionResult, options = {}) {
           ...step,
           skippedByScope: true,
           scopeReason: 'Sin archivos .ts/.tsx cambiados para lint.',
+        };
+      }
+      if (cmd.length > maxLen) {
+        return {
+          ...step,
+          scopeReason: 'Demasiados archivos cambiados para línea de comandos; lint global.',
         };
       }
       return {

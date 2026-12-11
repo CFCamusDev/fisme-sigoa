@@ -5,6 +5,7 @@ import { shareInFlight } from '@/lib/shared-in-flight';
 import { sessionKeys } from '@/features/sessions';
 import { submitMinutesForReview } from '../api/minutes-api';
 import { minutesKeys } from './minutes-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export interface SubmitMinutesForReviewVariables {
   readonly minutesId: string;
@@ -21,6 +22,7 @@ export function useSubmitMinutesForReview(
   const queryClient = useQueryClient();
 
   return useMutation<MinutesDto, ApiError, SubmitMinutesForReviewVariables>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: ({ minutesId, body }) =>
       shareInFlight(`submit-minutes:${minutesId}`, () => submitMinutesForReview(minutesId, body)),
     retry: false,

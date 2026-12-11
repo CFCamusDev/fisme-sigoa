@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Can } from '@/components/common/can';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
+import { tourAnchor } from '@/features/onboarding';
 import {
   Table,
   TableBody,
@@ -45,7 +46,7 @@ export function ProcessExecutionsTable({ items }: ProcessExecutionsTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map((item) => {
+          {items.map((item, rowIndex) => {
             const periodLabel = item.semesterCode ?? String(item.year);
             return (
               <TableRow key={item.id}>
@@ -63,7 +64,12 @@ export function ProcessExecutionsTable({ items }: ProcessExecutionsTableProps) {
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-2">
                     <Can permission="ejecucion.ver">
-                      <Button variant="outline" size="sm" asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        asChild
+                        {...(rowIndex === 0 ? tourAnchor('executions-open-button') : {})}
+                      >
                         <Link to="/ejecuciones/$executionId" params={{ executionId: item.id }}>
                           Ver tablero
                         </Link>

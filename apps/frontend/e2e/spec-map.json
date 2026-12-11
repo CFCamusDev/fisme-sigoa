@@ -1,6 +1,12 @@
 {
   "version": 1,
   "specs": {
+    "onboarding-tour.spec.ts": {
+      "features": ["onboarding"],
+      "routes": ["_app/index"],
+      "modules": [],
+      "transversal": false
+    },
     "accessibility.spec.ts": {
       "features": ["authorization", "users"],
       "routes": ["_app/roles/index", "_app/usuarios/index"],
@@ -245,7 +251,6 @@
       "results": "Feature results (HU-061) cubierto por pruebas de componente, hooks y menú; el backlog de HU-061 no pide E2E.",
       "quality-committee": "Gestión del Comité de Calidad cubierta por pruebas unitarias y de integración; sin spec E2E dedicado aún.",
       "auditoria": "Feature auditoria (HU-071) cubierto por pruebas de componente, hooks y menú; el backlog de HU-071 no pide E2E.",
-      "onboarding": "Feature onboarding (HU-073) cubierto por pruebas de componente y unitarias; el tour se desactiva en E2E con la clave sigoa.onboarding.skip y el backlog de HU-073 no pide E2E.",
       "backups": "Feature backups (HU-072) cubierto por pruebas de componente, hooks y menú; el backlog de HU-072 no pide E2E."
     },
     "routes": {

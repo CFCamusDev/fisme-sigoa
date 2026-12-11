@@ -31,6 +31,7 @@ import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
 import { buildImprovementActionPath } from './improvement-action-path';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
@@ -88,6 +89,7 @@ export function AttributeResultsPage() {
       <PageHeader
         title="Resultados por AG"
         description="Logro directo, indirecto y combinado de cada Atributo del Graduado por semestre."
+        actions={<FlowTourButton screen="/resultados" />}
       />
 
       {semestersQuery.isPending ? (
@@ -200,24 +202,29 @@ export function AttributeResultsPage() {
                   </AlertDescription>
                 </Alert>
               ) : belowTargetQuery.data ? (
-                <BelowTargetAlert
-                  items={belowTargetQuery.data.items}
-                  onCreateAction={(item) => {
-                    router.history.push(
-                      buildImprovementActionPath({
-                        attributeResultId: item.attributeResultId,
-                        attributeId: item.attributeId,
-                        semester: data.semesterCode,
-                      }),
-                    );
-                  }}
-                />
+                <div {...tourAnchor('results-unmet-alert')}>
+                  <BelowTargetAlert
+                    items={belowTargetQuery.data.items}
+                    onCreateAction={(item) => {
+                      router.history.push(
+                        buildImprovementActionPath({
+                          attributeResultId: item.attributeResultId,
+                          attributeId: item.attributeId,
+                          semester: data.semesterCode,
+                        }),
+                      );
+                    }}
+                  />
+                </div>
               ) : (
                 <p className="text-small text-muted-foreground" role="status">
                   Verificando metas…
                 </p>
               )}
-              <div className="rounded-lg border border-border bg-card text-card-foreground">
+              <div
+                className="rounded-lg border border-border bg-card text-card-foreground"
+                {...tourAnchor('results-list')}
+              >
                 <Table>
                   <caption className="sr-only">
                     Resultados por Atributo del Graduado del semestre {data.semesterCode}
@@ -225,10 +232,18 @@ export function AttributeResultsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead scope="col">Atributo del Graduado</TableHead>
-                      <TableHead scope="col">Logro directo</TableHead>
-                      <TableHead scope="col">Logro indirecto</TableHead>
-                      <TableHead scope="col">Logro combinado</TableHead>
-                      <TableHead scope="col">Meta</TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-direct-column')}>
+                        Logro directo
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-indirect-column')}>
+                        Logro indirecto
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-combined-column')}>
+                        Logro combinado
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-goal-column')}>
+                        Meta
+                      </TableHead>
                       <TableHead scope="col">Estado</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -281,6 +296,7 @@ export function AttributeResultsPage() {
           )}
         </>
       )}
+      <TourPreviewSlot id="columns-results" />
     </div>
   );
 }

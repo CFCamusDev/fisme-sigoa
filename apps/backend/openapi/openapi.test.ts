@@ -33,6 +33,7 @@ import {
   auditVerifyBodySchema,
   attributesBelowTargetResponseSchema,
   dashboardResponseSchema,
+  onboardingProgressResponseSchema,
   recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
   openPlanAssessmentRequestSchema,
@@ -4225,6 +4226,22 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         expect(op?.responses[status], status).toBeDefined();
       }
       expect(op?.responses['200'].content['application/gzip']).toBeDefined();
+    });
+  });
+
+  describe('Avance de Primeros pasos (HU-095, T-095-13)', () => {
+    it('documents the self-authenticated read with an example valid against the shared schema', () => {
+      const op = spec.paths['/me/onboarding-progress']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        onboardingProgressResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
     });
   });
 

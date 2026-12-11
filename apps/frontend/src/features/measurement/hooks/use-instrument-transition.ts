@@ -8,6 +8,7 @@ import {
 import type { InstrumentTransitionResponseDto } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { instrumentKeys } from './instrument-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useInstrumentTransitionMutation<TParams extends { readonly instrumentId: string }>(
   mutationFn: MutationFunction<InstrumentTransitionResponseDto, TParams>,
@@ -21,6 +22,7 @@ export function useInstrumentTransitionMutation<TParams extends { readonly instr
   };
 
   const mutation = useMutation<InstrumentTransitionResponseDto, ApiError, TParams>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn,
     retry: false,
     onSuccess: (result) => {

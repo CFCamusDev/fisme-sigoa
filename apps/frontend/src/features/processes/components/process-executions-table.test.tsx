@@ -61,4 +61,23 @@ describe('ProcessExecutionsTable (HU-028, T-028-24)', () => {
     const boardLink = await screen.findByRole('link', { name: /Ver tablero/i });
     expect(boardLink).toHaveAttribute('href', `/ejecuciones/${SAMPLE_PROCESS_EXECUTION_DTO.id}`);
   });
+
+  it('marks the board button of the first row only (HU-095, T-095-30)', async () => {
+    const permissions = [{ code: 'ejecucion.ver', scope: 'GLOBAL' as const }];
+    server.use(http.get('*/me/permissions', () => HttpResponse.json({ permissions })));
+
+    renderWithProviders(
+      <ProcessExecutionsTable
+        items={[
+          { ...SAMPLE_PROCESS_EXECUTION_DTO, id: 'exec-a' },
+          { ...SAMPLE_PROCESS_EXECUTION_DTO, id: 'exec-b' },
+        ]}
+      />,
+      { permissions },
+    );
+
+    const links = await screen.findAllByRole('link', { name: /Ver tablero/i });
+    expect(links[0]).toHaveAttribute('data-tour', 'page:executions-open-button');
+    expect(links[1]).not.toHaveAttribute('data-tour');
+  });
 });

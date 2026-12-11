@@ -32,7 +32,11 @@ interface ProtectedEndpointSpec {
  * Operaciones con bearerAuth que solo exigen estar autenticado (actúan sobre la propia
  * sesión o los propios permisos del actor) y no requieren un código de permiso del catálogo (D11).
  */
-const SELF_AUTHENTICATED_OPERATIONS = new Set<string>(['POST /auth/logout', 'GET /me/permissions']);
+const SELF_AUTHENTICATED_OPERATIONS = new Set<string>([
+  'POST /auth/logout',
+  'GET /me/permissions',
+  'GET /me/onboarding-progress',
+]);
 
 const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   {

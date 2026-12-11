@@ -2,17 +2,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { BackupDto, BackupPageDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as blobDownload from '@/lib/blob-download';
 import { getContrastRatio, loadIndexCssTokens, parseHex } from '@/test/contrast';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { BackupsPage } from './backups-page';
 
-const saveBlobFile = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/blob-download', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/blob-download')>()),
-  saveBlobFile,
-}));
+let saveBlobFile: ReturnType<typeof vi.spyOn>;
 
 const ADMIN = [
   { code: 'backup.ejecutar', scope: 'GLOBAL' },
@@ -62,7 +59,11 @@ function createGate() {
 }
 
 beforeEach(() => {
-  saveBlobFile.mockClear();
+  saveBlobFile = vi.spyOn(blobDownload, 'saveBlobFile').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  saveBlobFile.mockRestore();
 });
 
 describe('BackupsPage (HU-072, T-072-22)', () => {

@@ -1,4 +1,11 @@
+export { FirstStepsPanel } from './components/first-steps-panel';
+export { FlowTourButton } from './components/flow-tour-button';
+export { FlowResume } from './components/flow-resume';
 export { HelpMenu } from './components/help-menu';
 export { TourAutoStart } from './components/tour-auto-start';
 export { useTour } from './hooks/use-tour';
-export type { TourNavGroup, TourStep } from './types/tour.types';
+export { useOnboardingProgress } from './hooks/use-onboarding-progress';
+export { ONBOARDING_PROGRESS_REFRESH } from './hooks/onboarding-keys';
+export { tourAnchor } from './lib/tour-anchor';
+export { TourPreviewSlot } from './components/tour-preview-slot';
+export { useTourPreviewStore } from './stores/tour-preview.store';

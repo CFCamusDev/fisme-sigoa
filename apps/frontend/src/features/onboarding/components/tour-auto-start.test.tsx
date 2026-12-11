@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
+import { TOUR_CONTENT_VERSION } from '../content/version';
 import * as tourRunner from '../lib/tour-runner';
 import { markTourSeen } from '../lib/tour-storage';
 import { TourAutoStart } from './tour-auto-start';
@@ -27,11 +28,14 @@ afterEach(() => {
 
 describe('TourAutoStart', () => {
   it('starts the tour once on first visit to the dashboard', async () => {
-    renderWithProviders(<TourAutoStart />, { permissions: GRANTS, initialEntries: ['/dashboard'] });
+    renderWithProviders(<TourAutoStart />, {
+      permissions: [{ code: 'reporte.ver', scope: 'OWN' }],
+      initialEntries: ['/dashboard'],
+    });
 
     await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
     const steps = startTourMock.mock.calls[0]?.[0] ?? [];
-    expect(steps.map((step) => step.id)).toContain('group-inicio');
+    expect(steps.map((step) => step.id)).toEqual(['welcome', 'dashboard', 'help-menu']);
   });
 
   it('starts the tour on the home page too', async () => {
@@ -41,13 +45,43 @@ describe('TourAutoStart', () => {
   });
 
   it('does not start it when already seen', async () => {
-    markTourSeen(DEFAULT_USER_ID);
+    markTourSeen(DEFAULT_USER_ID, 'READER');
 
     renderWithProviders(<TourAutoStart />, { permissions: GRANTS, initialEntries: ['/dashboard'] });
 
     // El efecto ya corrió cuando el router terminó de montar la ruta raíz.
     await waitFor(() => expect(localStorage.length).toBeGreaterThan(0));
     expect(startTourMock).not.toHaveBeenCalled();
+  });
+
+  it('does not auto-start a stale version of the tour', async () => {
+    // Clave de HU-073: cuenta como versión 1, menor a la vigente.
+    localStorage.setItem(`sigoa.onboarding.tour-seen.${DEFAULT_USER_ID}`, '1');
+
+    renderWithProviders(<TourAutoStart />, { permissions: GRANTS, initialEntries: ['/dashboard'] });
+
+    await waitFor(() => expect(document.body).toBeInTheDocument());
+    expect(startTourMock).not.toHaveBeenCalled();
+  });
+
+  it('starts one tour under StrictMode and a remount', async () => {
+    const view = renderWithProviders(
+      <StrictMode>
+        <TourAutoStart />
+      </StrictMode>,
+      { permissions: GRANTS, initialEntries: ['/dashboard'] },
+    );
+    await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
+
+    view.unmount();
+    renderWithProviders(
+      <StrictMode>
+        <TourAutoStart />
+      </StrictMode>,
+      { permissions: GRANTS, initialEntries: ['/'] },
+    );
+    await waitFor(() => expect(document.body).toBeInTheDocument());
+    expect(startTourMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not start it on other routes', async () => {
@@ -76,7 +110,9 @@ describe('TourAutoStart', () => {
     );
 
     await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
-    expect(localStorage.getItem(`sigoa.onboarding.tour-seen.${DEFAULT_USER_ID}`)).toBe('1');
+    expect(localStorage.getItem(`sigoa.onboarding.tour-seen.${DEFAULT_USER_ID}.READER`)).toBe(
+      String(TOUR_CONTENT_VERSION),
+    );
   });
 
   it('waits for menu permissions before starting', async () => {

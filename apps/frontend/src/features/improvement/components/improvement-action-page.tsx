@@ -7,6 +7,7 @@ import type {
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
+import { BlockedHint } from '@/components/common/blocked-hint';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { useCatalogVersionDetail, useCatalogVersions } from '@/features/catalog';
@@ -153,6 +154,17 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
               : 'No hay una versión aprobada del catálogo de OE y AG.'}
           </AlertDescription>
         </Alert>
+        {members.length === 0 ? (
+          <BlockedHint
+            reason="Antes de registrar la acción, el Comité de Calidad vigente debe tener miembros."
+            action={{
+              to: '/comite-calidad',
+              label: 'Ir a Comité de Calidad',
+              permission: 'comite.editar',
+            }}
+            askTo="al Presidente del Comité"
+          />
+        ) : null}
       </div>
     );
   }

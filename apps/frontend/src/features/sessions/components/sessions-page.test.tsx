@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import {
@@ -54,6 +55,29 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     await userEvent.selectOptions(select, 'exec-2');
 
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour', async () => {
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(makeSessionsResponse([])),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
+    });
+    await screen.findByText('Esta ejecución aún no tiene sesiones.');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('row-actions-sessions'));
+    expect(
+      document.querySelector('[data-tour="page:preview-row-actions-sessions"] [data-tour-preview]'),
+    ).not.toBeNull();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
   });
 
   it('lists the sessions of the chosen execution with dd/mm/aaaa dates', async () => {

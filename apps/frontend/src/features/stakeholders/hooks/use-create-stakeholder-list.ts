@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { createStakeholderList } from '../api/create-stakeholder-list';
 import { stakeholderListKeys } from './stakeholder-list-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useCreateStakeholderList(): UseMutationResult<
   StakeholderListDto,
@@ -13,6 +14,7 @@ export function useCreateStakeholderList(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<StakeholderListDto, ApiError, CreateStakeholderListRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`create-stakeholder-list:${input.type}:${input.year}`, () =>
         createStakeholderList(input),

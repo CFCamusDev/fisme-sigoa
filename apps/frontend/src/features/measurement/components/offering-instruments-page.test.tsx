@@ -7,10 +7,11 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import { useAuthStore } from '@/stores/auth.store';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
@@ -64,6 +65,44 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     expect(screen.getByText('20')).toBeInTheDocument();
   });
 
+  it('marks only the first measurement link for the tour (HU-095, T-095-30)', async () => {
+    const instrument = (id: string, status: string) => ({
+      id,
+      type: 'RUBRIC',
+      title: `Rúbrica ${id}`,
+      version: 1,
+      status,
+      maxScore: 20,
+      exampleCode: null,
+      criteriaCount: 5,
+      updatedAt: '2026-12-07T00:00:00.000Z',
+    });
+    server.use(
+      http.get('*/instruments', () =>
+        HttpResponse.json({
+          courseOffering: { id: 'co-1', courseName: 'Tesis II', semesterCode: '2026-II' },
+          items: [
+            instrument('draft', 'DRAFT'),
+            instrument('a', 'APPROVED'),
+            instrument('b', 'APPROVED'),
+          ],
+          total: 3,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<OfferingInstrumentsPage offeringId="co-1" />, {
+      permissions: [...EDIT_PERMISSIONS, { code: 'medicion.ver', scope: 'OWN' as const }],
+    });
+
+    const links = await screen.findAllByRole('link', { name: 'Registrar medición' });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('data-tour', 'page:instrument-measure-link');
+    expect(links[1]).not.toHaveAttribute('data-tour');
+  });
+
   it('shows the empty state', async () => {
     server.use(
       http.get('*/instruments', () =>
@@ -82,6 +121,35 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     });
 
     expect(await screen.findByText('Este curso aún no tiene instrumentos')).toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour', async () => {
+    server.use(
+      http.get('*/instruments', () =>
+        HttpResponse.json({
+          courseOffering: { id: 'co-1', courseName: 'Tesis II', semesterCode: '2026-II' },
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<OfferingInstrumentsPage offeringId="co-1" />, {
+      permissions: EDIT_PERMISSIONS,
+    });
+    await screen.findByText('Este curso aún no tiene instrumentos');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('row-actions-instruments'));
+    expect(
+      document.querySelector(
+        '[data-tour="page:preview-row-actions-instruments"] [data-tour-preview]',
+      ),
+    ).not.toBeNull();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
   });
 
   it('creates an instrument and opens the builder', async () => {

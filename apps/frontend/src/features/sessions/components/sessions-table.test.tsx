@@ -276,4 +276,28 @@ describe('SessionsTable (HU-081, T-081-04)', () => {
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
     expect(screen.queryByText('Sus ejecuciones están Cerradas o Anuladas')).not.toBeInTheDocument();
   });
+
+  it('marks the survey and minutes buttons of the first row only (HU-095, T-095-30)', () => {
+    renderWithProviders(
+      <SessionsTable
+        items={[
+          { ...SAMPLE_SESSION_LIST_ITEM, id: 'session-a' },
+          { ...SAMPLE_SESSION_LIST_ITEM, id: 'session-b' },
+        ]}
+        executionNamesById={new Map()}
+        onEdit={vi.fn()}
+        onOpenSurveys={vi.fn()}
+        onOpenMinutes={vi.fn()}
+      />,
+      { withRouter: false, permissions: VIEWER },
+    );
+
+    const surveys = screen.getAllByRole('button', { name: 'Encuestas' });
+    const minutes = screen.getAllByRole('button', { name: 'Acta' });
+    expect(surveys[0]).toHaveAttribute('data-tour', 'page:sessions-survey-button');
+    expect(minutes[0]).toHaveAttribute('data-tour', 'page:sessions-minutes-button');
+    expect(surveys[1]).not.toHaveAttribute('data-tour');
+    expect(minutes[1]).not.toHaveAttribute('data-tour');
+    expect(document.querySelectorAll('[data-tour="page:sessions-survey-button"]')).toHaveLength(1);
+  });
 });
