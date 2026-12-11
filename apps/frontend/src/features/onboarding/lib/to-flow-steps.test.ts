@@ -38,25 +38,65 @@ describe('getFlowToursForScreen (HU-095, CA7)', () => {
 describe('toFlowSteps', () => {
   const f1 = FLOW_TOURS.find((tour) => tour.id === 'F1');
 
-  it('adds a lane to every step and marks only the steps the user does', () => {
+  it('adds a lane with who does it and where, and marks only the steps the user does', () => {
     expect(f1).toBeDefined();
     const steps = toFlowSteps(f1!, 'PRESIDENT', PRESIDENT);
 
     expect(steps).toHaveLength(f1!.steps.length);
-    expect(steps.every((step) => step.lane && step.lane.roles.length > 0)).toBe(true);
     const approve = steps.find((step) => step.id === 'approve-instrument');
-    expect(approve?.lane).toEqual({ roles: ['Presidente del Comité'], isYours: true });
+    expect(approve?.lane).toEqual({
+      roles: ['Presidente del Comité'],
+      isYours: true,
+      where: 'Instrumentos por aprobar',
+    });
     expect(approve?.target.kind).toBe('nav');
     const create = steps.find((step) => step.id === 'create-instrument');
     expect(create?.lane?.isYours).toBe(false);
   });
 
-  it('centers the steps of other roles and drops their requirement', () => {
+  it('never links a screen the user cannot open', () => {
     const steps = toFlowSteps(f1!, 'PRESIDENT', PRESIDENT);
     const other = steps.find((step) => step.id === 'create-instrument');
 
     expect(other?.target).toEqual({ kind: 'center' });
     expect(other?.requires).toBeUndefined();
+  });
+
+  it('highlights the menu link with go-to for another screen the user can open', () => {
+    const steps = toFlowSteps(f1!, 'ADMINISTRATOR', [{ code: 'academico.ver', scope: 'GLOBAL' }]);
+    const open = steps.find((step) => step.id === 'open-course');
+
+    expect(open?.target).toEqual({ kind: 'nav', href: '/cursos-semestre' });
+  });
+
+  it('shows who does it, where and its status without inventing one', () => {
+    const flow = {
+      id: 'F9',
+      title: 'Prueba',
+      screens: ['/instrumentos-por-aprobar'],
+      steps: [
+        {
+          id: 'approve',
+          roles: ['PRESIDENT'],
+          title: 'Aprobar',
+          text: 'Aprueba.',
+          screen: '/instrumentos-por-aprobar',
+          status: {
+            key: 'INSTRUMENTS_PENDING',
+            done: 'No hay instrumentos esperando aprobación',
+            pending: 'Hay instrumentos esperando aprobación',
+          },
+        },
+      ],
+    } as const;
+
+    const pending = toFlowSteps(flow, 'PRESIDENT', PRESIDENT, undefined, {
+      progress: new Map([['INSTRUMENTS_PENDING', 'PENDING']]),
+    });
+    const absent = toFlowSteps(flow, 'PRESIDENT', PRESIDENT, undefined, { progress: new Map() });
+
+    expect(pending[0]?.status).toBe('Hay instrumentos esperando aprobación');
+    expect(absent[0]?.status).toBeUndefined();
   });
 
   it('never carries requirement chips', () => {

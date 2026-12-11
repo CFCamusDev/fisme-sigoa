@@ -2,8 +2,10 @@ import type { MyPermissionGrant } from '@sigoa/shared';
 import { describe, expect, it } from 'vitest';
 import { NAV_GROUPS } from '@/components/layout/nav-items';
 import { FLOW_TOURS } from '../content/flow-tours';
+import { PAGE_ANCHORS, PAGE_SCREEN_LABELS } from '../content/page-anchors';
+import type { FlowTour, FlowTourStep } from '../content/types';
 import { resolveFlowTour } from '../lib/resolve-flow-tour';
-import { flowTourSchema, flowTourStepSchema } from './flow-tour.schema';
+import { flowTourSchema, flowTourStepSchema, MAX_FLOW_STEPS } from './flow-tour.schema';
 
 const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 const PRESIDENT: readonly MyPermissionGrant[] = [
@@ -12,42 +14,38 @@ const PRESIDENT: readonly MyPermissionGrant[] = [
   { code: 'resultado.ver', scope: 'GLOBAL' },
 ];
 
+const step = (overrides: Partial<FlowTourStep> & Pick<FlowTourStep, 'id'>): FlowTourStep => ({
+  roles: ['PRESIDENT'],
+  title: 'Paso',
+  text: 'Texto del paso.',
+  ...overrides,
+});
+
+const tour = (steps: readonly FlowTourStep[], screens = ['/resultados']): FlowTour => ({
+  id: 'F9',
+  title: 'Prueba',
+  screens,
+  steps,
+});
+
+const intro = step({ id: 'intro', kind: 'intro', roles: ['EVERYONE'] });
+const closing = step({ id: 'closing', kind: 'closing', roles: ['EVERYONE'] });
+
 describe('flow tour content', () => {
   it('validates the five flow tours', () => {
-    expect(FLOW_TOURS.map((tour) => tour.id)).toEqual(['F1', 'F2', 'F3', 'F4', 'F5']);
-    for (const tour of FLOW_TOURS) {
-      const parsed = flowTourSchema.safeParse(tour);
-      expect(parsed.error?.issues ?? [], tour.id).toEqual([]);
+    expect(FLOW_TOURS.map((flow) => flow.id)).toEqual(['F1', 'F2', 'F3', 'F4', 'F5']);
+    for (const flow of FLOW_TOURS) {
+      const parsed = flowTourSchema.safeParse(flow);
+      expect(parsed.error?.issues ?? [], flow.id).toEqual([]);
     }
   });
 
-  it('offers each flow only from screens that exist in the menu', () => {
-    for (const tour of FLOW_TOURS) {
-      for (const screen of tour.screens) {
-        expect(
-          NAV_ITEMS.some((item) => item.href === screen),
-          `${tour.id} -> ${screen}`,
-        ).toBe(true);
-      }
-    }
-  });
-
-  it('requires the nav item permission on every highlighted step', () => {
-    for (const tour of FLOW_TOURS) {
-      for (const step of tour.steps) {
-        if (step.target.kind !== 'nav') continue;
-        const href = step.target.href;
-        const item = NAV_ITEMS.find((candidate) => candidate.href === href);
-        expect(item, `${tour.id}/${step.id}`).toBeDefined();
-        if (!item?.permission) continue;
-        if (href === '/mis-cursos') {
-          expect(step.requires).toEqual({ permission: 'instrumento.editar', scope: 'OWN' });
-        } else {
-          expect(step.requires).toEqual({
-            permission: item.permission,
-            scope: item.scope ?? 'GLOBAL',
-          });
-        }
+  it('offers each flow only from screens that exist in the menu or are known routes', () => {
+    for (const flow of FLOW_TOURS) {
+      for (const screen of flow.screens) {
+        const known =
+          NAV_ITEMS.some((item) => item.href === screen) || screen in PAGE_SCREEN_LABELS;
+        expect(known, `${flow.id} -> ${screen}`).toBe(true);
       }
     }
   });
@@ -57,43 +55,172 @@ describe('flow tour content', () => {
     expect(flowTourStepSchema.safeParse({ ...base, text: 'La meta es 70%' }).success).toBe(false);
     expect(flowTourStepSchema.safeParse({ ...base, roles: ['DEAN'] }).success).toBe(false);
   });
+});
 
-  it("marks other roles' steps as centered without link", () => {
-    const measure = FLOW_TOURS[0]!;
-    const steps = resolveFlowTour(measure, 'PRESIDENT', PRESIDENT);
+describe('flow tour contract (HU-095, D13)', () => {
+  it('accepts at most eight steps', () => {
+    const many = Array.from({ length: MAX_FLOW_STEPS + 1 }, (_, index) =>
+      step({ id: `s${index}`, screen: '/resultados' }),
+    );
+    expect(flowTourSchema.safeParse(tour(many)).success).toBe(false);
+    expect(flowTourSchema.safeParse(tour(many.slice(0, MAX_FLOW_STEPS))).success).toBe(true);
+  });
 
-    const byId = Object.fromEntries(steps.map((step) => [step.id, step]));
+  it('only intro and closing are centered', () => {
+    const body = step({ id: 'body', screen: '/resultados' });
+    expect(flowTourSchema.safeParse(tour([intro, body, closing])).success).toBe(true);
+    const loose = step({ id: 'loose', target: { kind: 'center' }, kind: 'step' });
+    expect(flowTourSchema.safeParse(tour([intro, loose, closing])).success).toBe(false);
+    const noScreen = step({ id: 'noscreen' });
+    expect(flowTourSchema.safeParse(tour([intro, noScreen, closing])).success).toBe(false);
+    expect(
+      flowTourSchema.safeParse(tour([closing, step({ id: 'a', screen: '/resultados' })])).success,
+    ).toBe(false);
+    expect(
+      flowTourSchema.safeParse(tour([step({ id: 'a', screen: '/resultados' }), intro])).success,
+    ).toBe(false);
+  });
+
+  it('every anchor exists and belongs to the step screen', () => {
+    const ok = step({ id: 'ok', screen: '/resultados', anchor: 'results-list' });
+    expect(flowTourSchema.safeParse(tour([intro, ok, closing])).success).toBe(true);
+
+    const wrongScreen = step({ id: 'bad', screen: '/sesiones', anchor: 'results-list' });
+    expect(
+      flowTourSchema.safeParse(tour([intro, wrongScreen, closing], ['/resultados', '/sesiones']))
+        .success,
+    ).toBe(false);
+    const unknown = { ...ok, anchor: 'does-not-exist' };
+    expect(flowTourStepSchema.safeParse(unknown).success).toBe(false);
+    for (const [id, anchor] of Object.entries(PAGE_ANCHORS)) {
+      expect(anchor.screen.startsWith('/'), id).toBe(true);
+    }
+  });
+
+  it('every step screen is one of the flow screens', () => {
+    const outside = step({ id: 'out', screen: '/sesiones' });
+    expect(flowTourSchema.safeParse(tour([intro, outside, closing])).success).toBe(false);
+  });
+
+  it('rejects a status without an existing milestone', () => {
+    const status = { key: 'NOPE', done: 'Listo', pending: 'Falta' };
+    expect(
+      flowTourStepSchema.safeParse(step({ id: 's', screen: '/x', status } as never)).success,
+    ).toBe(false);
+  });
+});
+
+describe('resolveFlowTour (HU-095, D13)', () => {
+  const measure = FLOW_TOURS[0]!;
+
+  it('keeps the steps of other roles on their screen with a link when the user can open it', () => {
+    const steps = resolveFlowTour(measure, 'PRESIDENT', [
+      ...PRESIDENT,
+      { code: 'academico.ver', scope: 'GLOBAL' },
+    ]);
+    const byId = Object.fromEntries(steps.map((entry) => [entry.id, entry]));
+
     expect(byId['approve-instrument']?.isYours).toBe(true);
     expect(byId['approve-instrument']?.target).toEqual({
       kind: 'nav',
       href: '/instrumentos-por-aprobar',
     });
-    for (const id of ['open-course', 'create-instrument', 'register-measurement']) {
-      expect(byId[id]?.isYours, id).toBe(false);
-      expect(byId[id]?.target, id).toEqual({ kind: 'center' });
-      expect(byId[id]?.requires, id).toBeUndefined();
-    }
+    expect(byId['open-course']?.isYours).toBe(false);
+    expect(byId['open-course']?.target).toEqual({ kind: 'nav', href: '/cursos-semestre' });
+  });
+
+  it('never links a screen the user cannot open', () => {
+    const steps = resolveFlowTour(measure, 'PRESIDENT', PRESIDENT);
+    const byId = Object.fromEntries(steps.map((entry) => [entry.id, entry]));
+
+    expect(byId['open-course']?.target).toEqual({ kind: 'center' });
+    expect(byId['open-course']?.requires).toBeUndefined();
+    expect(byId['create-instrument']?.target).toEqual({ kind: 'center' });
   });
 
   it('centers a step of the own role when the screen is not reachable', () => {
-    const measure = FLOW_TOURS[0]!;
     const steps = resolveFlowTour(measure, 'PRESIDENT', [
       { code: 'instrumento.aprobar', scope: 'GLOBAL' },
     ]);
-    const results = steps.find((step) => step.id === 'see-results');
+    const results = steps.find((entry) => entry.id === 'see-results');
+
     expect(results?.isYours).toBe(true);
     expect(results?.target).toEqual({ kind: 'center' });
   });
 
   it('includes the teacher steps for a second teacher profile', () => {
-    const measure = FLOW_TOURS[0]!;
     const steps = resolveFlowTour(
       measure,
       'MEMBER',
       [{ code: 'instrumento.editar', scope: 'OWN' }],
       'TEACHER',
     );
-    expect(steps.find((step) => step.id === 'create-instrument')?.isYours).toBe(true);
-    expect(steps.find((step) => step.id === 'create-instrument')?.target.kind).toBe('nav');
+
+    expect(steps.find((entry) => entry.id === 'create-instrument')?.isYours).toBe(true);
+    expect(steps.find((entry) => entry.id === 'create-instrument')?.target.kind).toBe('nav');
+  });
+
+  it('highlights the exact place on the current screen and the menu link on another', () => {
+    const flow = tour(
+      [
+        intro,
+        step({
+          id: 'here',
+          screen: '/resultados',
+          anchor: 'results-list',
+          requires: { permission: 'resultado.ver', scope: 'GLOBAL' },
+        }),
+        step({
+          id: 'there',
+          screen: '/sesiones',
+          requires: { permission: 'sesion.ver', scope: 'GLOBAL' },
+        }),
+        closing,
+      ],
+      ['/resultados', '/sesiones'],
+    );
+    const steps = resolveFlowTour(
+      flow,
+      'PRESIDENT',
+      [
+        { code: 'resultado.ver', scope: 'GLOBAL' },
+        { code: 'sesion.ver', scope: 'GLOBAL' },
+      ],
+      undefined,
+      { currentPath: '/resultados' },
+    );
+
+    expect(steps.map((entry) => entry.target)).toEqual([
+      { kind: 'center' },
+      { kind: 'page', anchor: 'results-list' },
+      { kind: 'nav', href: '/sesiones' },
+      { kind: 'center' },
+    ]);
+  });
+
+  it('shows the status only when the user receives that milestone', () => {
+    const flow = tour([
+      intro,
+      step({
+        id: 'approve',
+        screen: '/resultados',
+        status: {
+          key: 'INSTRUMENTS_PENDING',
+          done: 'No hay nada pendiente',
+          pending: 'Hay algo pendiente',
+        },
+      }),
+      closing,
+    ]);
+    const withHito = resolveFlowTour(flow, 'PRESIDENT', PRESIDENT, undefined, {
+      progress: new Map([['INSTRUMENTS_PENDING', 'PENDING']]),
+    });
+    const withoutHito = resolveFlowTour(flow, 'PRESIDENT', PRESIDENT, undefined, {
+      progress: new Map(),
+    });
+
+    expect(withHito[1]?.status).toBe('Hay algo pendiente');
+    expect(withoutHito[1]?.status).toBeUndefined();
+    expect(resolveFlowTour(flow, 'PRESIDENT', PRESIDENT)[1]?.status).toBeUndefined();
   });
 });

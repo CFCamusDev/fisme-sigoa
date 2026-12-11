@@ -195,3 +195,39 @@ describe('renderTourPopover', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 });
+
+describe('flow step lane and status (HU-095, D13)', () => {
+  it('shows who does it, where and the status', () => {
+    const popover = buildPopover();
+    renderTourPopover(
+      popover,
+      context({
+        step: {
+          ...baseStep,
+          lane: {
+            roles: ['Presidente del Comité'],
+            isYours: false,
+            where: 'Instrumentos por aprobar',
+          },
+          status: 'Hay instrumentos esperando aprobación',
+        },
+      }),
+    );
+
+    expect(popover.wrapper).toHaveTextContent(
+      'Lo hace: Presidente del Comité · en Instrumentos por aprobar',
+    );
+    expect(popover.wrapper).toHaveTextContent('Estado: Hay instrumentos esperando aprobación');
+  });
+
+  it('omits the status when the step has none', () => {
+    const popover = buildPopover();
+    renderTourPopover(
+      popover,
+      context({ step: { ...baseStep, lane: { roles: ['Docente'], isYours: true } } }),
+    );
+
+    expect(popover.wrapper).toHaveTextContent('Lo hace: Docente · Tú');
+    expect(popover.wrapper).not.toHaveTextContent('Estado:');
+  });
+});

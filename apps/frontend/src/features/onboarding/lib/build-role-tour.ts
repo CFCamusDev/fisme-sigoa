@@ -1,6 +1,6 @@
 import type { MyPermissionGrant, OnboardingMilestoneKey } from '@sigoa/shared';
 import { isPermissionGranted } from '@/hooks/use-permission';
-import type { RoleTour, RoleTourStep, TourProfile } from '../content/types';
+import type { RoleTour, RoleTourStep, TourProfile, TourTarget } from '../content/types';
 
 /** Máximo de pasos de un tour (CA1). */
 export const MAX_TOUR_STEPS = 8;
@@ -13,10 +13,20 @@ export interface ResolvedNeed {
 }
 
 /** Paso ya filtrado por permisos, con el estado real de sus requisitos si hay avance. */
-export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs'> {
+export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs' | 'target'> {
+  readonly target: TourTarget;
   readonly needs: readonly ResolvedNeed[];
   /** Carril de roles de un paso de flujo: quién lo hace y si es el usuario («Tú»). */
-  readonly lane?: { readonly roles: readonly string[]; readonly isYours: boolean };
+  readonly lane?: {
+    readonly roles: readonly string[];
+    readonly isYours: boolean;
+    /** Pantalla donde se hace el paso. */
+    readonly where?: string;
+  };
+  /** Pantalla (patrón) del paso de un flujo; sirve para reanudar el recorrido al navegar. */
+  readonly screen?: string;
+  /** Estado que el usuario puede ver en un paso de flujo. */
+  readonly status?: string;
 }
 
 export interface BuiltRoleTour {

@@ -310,3 +310,69 @@ describe('tour runner', () => {
     });
   });
 });
+
+describe('page targets and resume index (HU-095, D13)', () => {
+  const pageStep = (id: string, anchor: 'results-list' | 'sessions-list') =>
+    step(id, { kind: 'page', anchor });
+
+  function addAnchor(id: string): HTMLElement {
+    const node = document.createElement('div');
+    node.setAttribute('data-tour', `page:${id}`);
+    node.getClientRects = () => [{}] as unknown as DOMRectList;
+    node.getBoundingClientRect = () => ({ left: 10, right: 200, top: 20 }) as DOMRect;
+    document.body.appendChild(node);
+    return node;
+  }
+
+  it('highlights the page anchor when it appears', async () => {
+    const anchor = addAnchor('results-list');
+    startTour([step('welcome'), pageStep('here', 'results-list')]);
+    clickNext();
+    await settle();
+
+    const steps = config.steps as Array<{ element?: Element }>;
+    expect(steps).toBeDefined();
+    expect(moveTo).toHaveBeenCalledWith(1);
+    expect(setSteps.mock.calls.at(-1)?.[0][1].element).toBe(anchor);
+  });
+
+  it('centers a page step whose anchor never appears', async () => {
+    startTour([step('welcome'), pageStep('missing', 'sessions-list')]);
+    clickNext();
+    await settle();
+
+    expect(moveTo).toHaveBeenCalledWith(1);
+    expect(setSteps.mock.calls.at(-1)?.[0][1].element).toBeUndefined();
+  });
+
+  it('ignores next clicks while a page anchor is preparing', async () => {
+    startTour([step('welcome'), pageStep('slow', 'sessions-list')]);
+    clickNext();
+    clickNext();
+    clickNext();
+    addAnchor('sessions-list');
+    await settle();
+
+    expect(moveTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts at the given step', () => {
+    startTour([step('welcome'), step('second'), step('third')], { startIndex: 2 });
+
+    expect(drive).toHaveBeenCalledWith(2);
+  });
+
+  it('closes the mobile menu opened by a previous step before a page step', async () => {
+    mockMedia(['max-width: 1023px']);
+    addVisibleLink('/mis-cursos');
+    addAnchor('results-list');
+    startTour([step('link', { kind: 'nav', href: '/mis-cursos' }), pageStep('p', 'results-list')]);
+    await settle();
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+
+    clickNext();
+    await settle();
+
+    expect(useSidebarStore.getState().mobileOpen).toBe(false);
+  });
+});

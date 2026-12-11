@@ -76,7 +76,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 function stepIcon(step: ResolvedTourStep): IconName {
-  if (step.target.kind === 'nav') return 'map-pin';
+  if (step.target.kind === 'nav' || step.target.kind === 'page') return 'map-pin';
   if (step.target.kind === 'region') return 'help';
   return 'compass';
 }
@@ -148,14 +148,27 @@ function buildLane(step: ResolvedTourStep): HTMLElement | null {
   if (!step.lane) {
     return null;
   }
-  const { roles, isYours } = step.lane;
+  const { roles, isYours, where } = step.lane;
   const lane = element(
     'p',
     'mt-3 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-meta font-medium text-foreground',
-    `Lo hace: ${roles.join(' / ')}${isYours ? ' · Tú' : ''}`,
+    `Lo hace: ${roles.join(' / ')}${isYours ? ' · Tú' : ''}${where ? ` · en ${where}` : ''}`,
   );
   lane.prepend(icon(isYours ? 'check' : 'circle', 'size-3.5 shrink-0'));
   return lane;
+}
+
+function buildStatus(step: ResolvedTourStep): HTMLElement | null {
+  if (!step.status) {
+    return null;
+  }
+  const status = element(
+    'p',
+    'mt-2 inline-flex items-start gap-1.5 text-label font-medium text-foreground',
+    `Estado: ${step.status}`,
+  );
+  status.prepend(icon('circle', 'mt-0.5 size-3.5 shrink-0'));
+  return status;
 }
 
 function buildLink(ctx: TourPopoverContext): HTMLElement | null {
@@ -231,6 +244,10 @@ export function renderTourPopover(popover: PopoverDOM, ctx: TourPopoverContext):
   const needs = buildNeeds(ctx.step);
   if (needs) {
     description.after(needs);
+  }
+  const status = buildStatus(ctx.step);
+  if (status) {
+    description.after(status);
   }
   const lane = buildLane(ctx.step);
   if (lane) {

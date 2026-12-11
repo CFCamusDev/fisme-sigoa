@@ -1,4 +1,5 @@
 import type { OnboardingMilestoneKey, PermissionScope } from '@sigoa/shared';
+import type { PageAnchorId } from './page-anchors';
 
 /**
  * Perfil del tour (HU-095, D1). Se deduce de los permisos del usuario, no del nombre de su rol
@@ -12,11 +13,18 @@ export interface TourRequirement {
   readonly scope: PermissionScope;
 }
 
-/** Qué resalta un paso: un enlace exacto del menú, una región fija de la cabecera o nada (centrado). */
+/**
+ * Qué resalta un paso: un enlace exacto del menú, una región fija de la cabecera, un lugar de la
+ * pantalla abierta (`page`, solo en recorridos de flujo) o nada (centrado).
+ */
 export type TourTarget =
   | { readonly kind: 'nav'; readonly href: string }
   | { readonly kind: 'region'; readonly name: 'help-menu' }
+  | { readonly kind: 'page'; readonly anchor: PageAnchorId }
   | { readonly kind: 'center' };
+
+/** Destinos de un tour por rol: nunca un lugar de pantalla. */
+export type RoleTourTarget = Exclude<TourTarget, { kind: 'page' }>;
 
 export interface TourStepLink {
   readonly href: string;
@@ -26,7 +34,7 @@ export interface TourStepLink {
 /** Un paso del tour por rol. `needs` alimenta los chips «Antes necesitas» cuando hay avance real. */
 export interface RoleTourStep {
   readonly id: string;
-  readonly target: TourTarget;
+  readonly target: RoleTourTarget;
   readonly title: string;
   readonly text: string;
   readonly requires?: TourRequirement;
@@ -42,13 +50,31 @@ export interface RoleTour {
 /** Rol que realiza un paso de un recorrido de flujo. */
 export type FlowRole = 'ADMINISTRATOR' | 'PRESIDENT' | 'MEMBER' | 'TEACHER' | 'EVERYONE';
 
-/** Paso de un recorrido de flujo; los de otros roles salen centrados y sin enlace (D8). */
+/** Estado de un paso de flujo: se muestra solo si el usuario recibe el hito (nunca se inventa). */
+export interface FlowStepStatus {
+  readonly key: OnboardingMilestoneKey;
+  /** Texto con el hito cumplido. */
+  readonly done: string;
+  /** Texto con el hito pendiente. */
+  readonly pending: string;
+}
+
+/**
+ * Paso de un recorrido de flujo (D13). Hecho en una `screen` (patrón de ruta) por los `roles` (el
+ * actor); `anchor` es el lugar exacto de la pantalla. Intro y cierre no tienen pantalla y salen
+ * centrados. `requires` es el permiso para abrir la pantalla desde el menú (RS-002).
+ */
 export interface FlowTourStep {
   readonly id: string;
   readonly roles: readonly FlowRole[];
   readonly title: string;
   readonly text: string;
-  readonly target: Extract<TourTarget, { kind: 'nav' | 'center' }>;
+  readonly kind?: 'intro' | 'step' | 'closing';
+  readonly screen?: string;
+  readonly anchor?: PageAnchorId;
+  readonly status?: FlowStepStatus;
+  /** Heredado: destino del paso antes de D13; se elimina cuando todos los flujos usan `screen`. */
+  readonly target?: Extract<TourTarget, { kind: 'nav' | 'center' }>;
   readonly requires?: TourRequirement;
 }
 

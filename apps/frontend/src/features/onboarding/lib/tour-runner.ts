@@ -10,9 +10,11 @@ export interface StartTourOptions {
   /** Texto del encabezado del popover (nombre del perfil). */
   readonly eyebrow?: string;
   /** Navega a la pantalla del paso desde «Ir a …» (cierra el tour antes). */
-  readonly onNavigate?: (href: string) => void;
+  readonly onNavigate?: (href: string, stepIndex: number) => void;
   /** Ruta que el usuario ya tiene abierta: no se ofrece «Ir a …» hacia ella. */
   readonly currentPath?: () => string;
+  /** Paso desde el que arranca el recorrido (al reanudar tras navegar). */
+  readonly startIndex?: number;
 }
 
 /** Tope de fotogramas que se espera a que un enlace del menú quede visible y quieto (~1,5 s a 60 Hz). */
@@ -47,6 +49,9 @@ function selectorFor(target: TourTarget): string | null {
   }
   if (target.kind === 'region') {
     return `[data-tour="${target.name}"]`;
+  }
+  if (target.kind === 'page') {
+    return `[data-tour="page:${target.anchor}"]`;
   }
   return null;
 }
@@ -103,11 +108,20 @@ async function waitForSettledElement(target: TourTarget): Promise<void> {
 /** Abre el menú móvil y despliega el grupo del enlace antes de resaltarlo (CA10). */
 async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> {
   const { target } = step;
+  const store = useSidebarStore.getState();
+  if (target.kind === 'page') {
+    // El lugar está en la pantalla, no en el menú: si el tour abrió el menú móvil, se cierra antes.
+    if (run.openedMenu) {
+      run.openedMenu = false;
+      store.close();
+    }
+    await waitForSettledElement(target);
+    return;
+  }
   if (target.kind !== 'nav') {
     return;
   }
   const selector = selectorFor(target);
-  const store = useSidebarStore.getState();
   if (selector && !document.querySelector(selector)) {
     const group = NAV_GROUPS.find((candidate) =>
       candidate.items.some((item) => item.href === target.href),
@@ -208,7 +222,7 @@ function renderPopover(run: TourRun, instance: Driver, popover: PopoverDOM, inde
     link: navLabel(step, run.options.currentPath?.()),
     onNavigate: (href) => {
       instance.destroy();
-      run.options.onNavigate?.(href);
+      run.options.onNavigate?.(href, index);
     },
     onSkip: () => instance.destroy(),
   });
@@ -289,20 +303,21 @@ export function startTour(
   };
   activeRun = run;
 
-  const first = steps[0];
-  if (first && first.target.kind === 'nav') {
+  const startIndex = Math.min(Math.max(options.startIndex ?? 0, 0), steps.length - 1);
+  const first = steps[startIndex];
+  if (first && (first.target.kind === 'nav' || first.target.kind === 'page')) {
     run.isPreparing = true;
     track(
       run,
       prepareStep(run, first).then(() => {
         run.isPreparing = false;
         if (activeRun === run) {
-          createDriver(run).drive();
+          createDriver(run).drive(startIndex);
         }
       }),
     );
   } else {
-    createDriver(run).drive();
+    createDriver(run).drive(startIndex);
   }
   return true;
 }
