@@ -11,6 +11,8 @@ export interface StartTourOptions {
   readonly eyebrow?: string;
   /** Navega a la pantalla del paso desde «Ir a …» (cierra el tour antes). */
   readonly onNavigate?: (href: string) => void;
+  /** Ruta que el usuario ya tiene abierta: no se ofrece «Ir a …» hacia ella. */
+  readonly currentPath?: () => string;
 }
 
 /** Tope de fotogramas que se espera a que un enlace del menú quede visible y quieto (~1,5 s a 60 Hz). */
@@ -166,11 +168,17 @@ function track(run: TourRun, promise: Promise<void>): void {
   run.pending = tracked;
 }
 
-function navLabel(step: ResolvedTourStep): { href: string; label: string } | null {
+function navLabel(
+  step: ResolvedTourStep,
+  currentPath: string | undefined,
+): { href: string; label: string } | null {
   if (step.target.kind !== 'nav') {
     return null;
   }
   const href = step.target.href;
+  if (currentPath !== undefined && href === currentPath) {
+    return null;
+  }
   const item = NAV_GROUPS.flatMap((group) => group.items).find(
     (candidate) => candidate.href === href,
   );
@@ -197,7 +205,7 @@ function renderPopover(run: TourRun, instance: Driver, popover: PopoverDOM, inde
     index,
     total: run.steps.length,
     eyebrow: run.options.eyebrow ?? 'Recorrido',
-    link: navLabel(step),
+    link: navLabel(step, run.options.currentPath?.()),
     onNavigate: (href) => {
       instance.destroy();
       run.options.onNavigate?.(href);

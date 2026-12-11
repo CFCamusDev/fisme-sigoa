@@ -36,6 +36,7 @@ export function useFlowTours(screen: string): UseFlowToursResult {
       runTour(toFlowSteps(tour, primary, grants, secondary ?? undefined), {
         eyebrow: 'Cómo funciona',
         onNavigate: (href) => router.history.push(href),
+        currentPath: () => router.state.location.pathname,
       });
     },
     [grants, router],

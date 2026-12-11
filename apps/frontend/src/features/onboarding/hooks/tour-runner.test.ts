@@ -269,4 +269,44 @@ describe('tour runner', () => {
     const nextSteps = setSteps.mock.calls[0]?.[0] as { element?: unknown }[];
     expect(nextSteps[1]?.element).toBeUndefined();
   });
+
+  describe('go-to link on the current screen', () => {
+    function renderStep(index: number): HTMLElement {
+      const wrapper = document.createElement('div');
+      const parts = ['title', 'description', 'footer'].map(() => document.createElement('div'));
+      wrapper.append(...parts);
+      const dom = {
+        wrapper,
+        title: parts[0],
+        description: parts[1],
+        footer: parts[2],
+        nextButton: document.createElement('button'),
+      };
+      (config.onPopoverRender as unknown as (...args: unknown[]) => void)(dom, {
+        state: { activeIndex: index },
+      });
+      return wrapper;
+    }
+
+    it.each([
+      '/resultados',
+      '/cursos-semestre',
+      '/instrumentos-por-aprobar',
+      '/mediciones-por-revisar',
+    ])('hides the go-to link when the step screen is the current one (%s)', (path) => {
+      startTour([step('welcome'), step('here', { kind: 'nav', href: path })], {
+        currentPath: () => path,
+      });
+
+      expect(renderStep(1).querySelector('a')).toBeNull();
+    });
+
+    it('keeps the link for another screen', () => {
+      startTour([step('welcome'), step('there', { kind: 'nav', href: '/resultados' })], {
+        currentPath: () => '/mis-cursos',
+      });
+
+      expect(renderStep(1).querySelector('a')).toHaveTextContent('Ir a Resultados por AG');
+    });
+  });
 });

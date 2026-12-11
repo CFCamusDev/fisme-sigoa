@@ -76,6 +76,7 @@ export function useTour(): UseTourResult {
       runTour(steps, {
         eyebrow: PROFILE_LABELS[tourProfile],
         onNavigate: (href) => router.history.push(href),
+        currentPath: () => router.state.location.pathname,
       });
     },
     [grants, progress, router, userId],
