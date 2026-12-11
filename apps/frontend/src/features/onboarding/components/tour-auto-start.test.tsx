@@ -27,11 +27,14 @@ afterEach(() => {
 
 describe('TourAutoStart', () => {
   it('starts the tour once on first visit to the dashboard', async () => {
-    renderWithProviders(<TourAutoStart />, { permissions: GRANTS, initialEntries: ['/dashboard'] });
+    renderWithProviders(<TourAutoStart />, {
+      permissions: [{ code: 'reporte.ver', scope: 'OWN' }],
+      initialEntries: ['/dashboard'],
+    });
 
     await waitFor(() => expect(startTourMock).toHaveBeenCalledTimes(1));
     const steps = startTourMock.mock.calls[0]?.[0] ?? [];
-    expect(steps.map((step) => step.id)).toContain('group-inicio');
+    expect(steps.map((step) => step.id)).toEqual(['welcome', 'dashboard']);
   });
 
   it('starts the tour on the home page too', async () => {

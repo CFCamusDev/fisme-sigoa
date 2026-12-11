@@ -1,47 +1,115 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Config, Driver } from 'driver.js';
+import { resetSidebarForTests, useSidebarStore } from '@/stores/sidebar.store';
+import type { ResolvedTourStep } from '../lib/build-role-tour';
 import {
   isTourRunning,
+  MAX_PREPARE_FRAMES,
   resetTourForTests,
   setDriverFactoryForTests,
+  settleTourForTests,
   startTour,
 } from '../lib/tour-runner';
 
 const drive = vi.fn();
 const destroy = vi.fn();
-let onDestroyed: (() => void) | undefined;
-const driverFactory = vi.fn((config: Config = {}) => {
-  onDestroyed = config.onDestroyed as (() => void) | undefined;
-  return { drive, destroy } as unknown as Driver;
+const setSteps = vi.fn();
+const moveTo = vi.fn();
+const updatePopover = vi.fn();
+let activeIndex = 0;
+let config: Config = {};
+const driverFactory = vi.fn((nextConfig: Config = {}) => {
+  config = nextConfig;
+  return {
+    drive,
+    destroy,
+    setSteps,
+    moveTo,
+    updatePopover,
+    getActiveIndex: () => activeIndex,
+  } as unknown as Driver;
 });
 
-const steps = [
-  { id: 'welcome', title: 'Bienvenida', description: 'Hola' },
-  { id: 'sidebar', selector: '[data-tour="sidebar"]', title: 'Menú', description: 'Menú' },
-];
+const step = (id: string, target: ResolvedTourStep['target'] = { kind: 'center' }) =>
+  ({ id, target, title: id, text: id, needs: [] }) satisfies ResolvedTourStep;
+
+const centered = [step('welcome'), step('sidebar-link', { kind: 'nav', href: '/mis-cursos' })];
+
+let frameQueue: FrameRequestCallback[] = [];
+let rafSpy: ReturnType<typeof vi.spyOn>;
+const originalMatchMedia = window.matchMedia;
+
+function mockMedia(matching: readonly string[]): void {
+  window.matchMedia = ((query: string) =>
+    ({
+      matches: matching.some((fragment) => query.includes(fragment)),
+    }) as MediaQueryList) as typeof window.matchMedia;
+}
+
+/** Ejecuta los fotogramas pendientes (controlados por la prueba, sin temporizadores). */
+function flushFrame(): void {
+  const queued = frameQueue;
+  frameQueue = [];
+  queued.forEach((callback) => callback(0));
+}
+
+async function settle(): Promise<void> {
+  const done = { value: false };
+  void settleTourForTests().then(() => {
+    done.value = true;
+  });
+  for (let turn = 0; turn < MAX_PREPARE_FRAMES + 10 && !done.value; turn += 1) {
+    flushFrame();
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+  expect(done.value).toBe(true);
+}
+
+function addVisibleLink(href: string): HTMLElement {
+  const link = document.createElement('a');
+  link.setAttribute('data-tour', `nav:${href}`);
+  link.getClientRects = () => [{}] as unknown as DOMRectList;
+  link.getBoundingClientRect = () => ({ left: 10, right: 200, top: 20 }) as DOMRect;
+  document.body.appendChild(link);
+  return link;
+}
+
+function clickNext(): void {
+  (config.onNextClick as unknown as (...args: unknown[]) => void)(undefined, {}, {});
+}
 
 beforeEach(() => {
-  drive.mockClear();
-  destroy.mockClear();
-  driverFactory.mockClear();
-  onDestroyed = undefined;
+  for (const mock of [drive, destroy, setSteps, moveTo, updatePopover, driverFactory]) {
+    mock.mockClear();
+  }
+  activeIndex = 0;
+  frameQueue = [];
+  rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    frameQueue.push(callback);
+    return frameQueue.length;
+  });
+  mockMedia([]);
   setDriverFactoryForTests(driverFactory);
 });
 
 afterEach(() => {
   resetTourForTests();
   setDriverFactoryForTests(null);
+  resetSidebarForTests();
+  rafSpy.mockRestore();
+  window.matchMedia = originalMatchMedia;
   document.body.innerHTML = '';
 });
 
 describe('tour runner', () => {
-  it('starts a single tour when called many times at once', () => {
+  it('starts exactly one tour for N concurrent callers', () => {
     for (let round = 0; round < 5; round += 1) {
       resetTourForTests();
       driverFactory.mockClear();
       drive.mockClear();
 
-      const results = Array.from({ length: 10 }, () => startTour(steps));
+      const results = Array.from({ length: 10 }, () => startTour(centered));
 
       expect(results.filter(Boolean)).toHaveLength(1);
       expect(driverFactory).toHaveBeenCalledTimes(1);
@@ -50,13 +118,13 @@ describe('tour runner', () => {
   });
 
   it('allows a new tour after the previous one is destroyed', () => {
-    expect(startTour(steps)).toBe(true);
+    expect(startTour(centered)).toBe(true);
     expect(isTourRunning()).toBe(true);
 
-    onDestroyed?.();
+    (config.onDestroyed as unknown as () => void)();
 
     expect(isTourRunning()).toBe(false);
-    expect(startTour(steps)).toBe(true);
+    expect(startTour(centered)).toBe(true);
   });
 
   it('does not start a tour without steps', () => {
@@ -64,17 +132,107 @@ describe('tour runner', () => {
     expect(driverFactory).not.toHaveBeenCalled();
   });
 
-  it('centers steps whose element is not visible', () => {
-    const sidebar = document.createElement('div');
-    sidebar.setAttribute('data-tour', 'sidebar');
-    document.body.appendChild(sidebar);
-    // jsdom no calcula layout: getClientRects() es vacío, igual que un elemento oculto.
+  it('centers a step when its element is missing', async () => {
+    startTour(centered);
+    clickNext();
+    await settle();
 
-    startTour(steps);
+    expect(moveTo).toHaveBeenCalledWith(1);
+    const nextSteps = setSteps.mock.calls[0]?.[0] as { element?: unknown }[];
+    expect(nextSteps[1]?.element).toBeUndefined();
+  });
 
-    const config = driverFactory.mock.calls[0]?.[0] as unknown as {
-      steps: { element?: unknown }[];
-    };
-    expect(config.steps[1]?.element).toBeUndefined();
+  it('opens the mobile menu and group before highlighting', async () => {
+    mockMedia(['max-width: 1023px']);
+    startTour(centered);
+    clickNext();
+
+    // La preparación abre el menú y pide desplegar el grupo antes de mover el resalte.
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+    expect(useSidebarStore.getState().groupRequest?.groupId).toBe('academico');
+    expect(moveTo).not.toHaveBeenCalled();
+
+    const link = addVisibleLink('/mis-cursos');
+    await settle();
+
+    expect(moveTo).toHaveBeenCalledWith(1);
+    const nextSteps = setSteps.mock.calls[0]?.[0] as { element?: unknown }[];
+    expect(nextSteps[1]?.element).toBe(link);
+  });
+
+  it('does not open the menu on wide screens when the link is already visible', async () => {
+    addVisibleLink('/mis-cursos');
+    startTour(centered);
+    clickNext();
+    await settle();
+
+    expect(useSidebarStore.getState().mobileOpen).toBe(false);
+    expect(useSidebarStore.getState().groupRequest).toBeNull();
+    expect(moveTo).toHaveBeenCalledWith(1);
+  });
+
+  it('disables animation under reduced motion', () => {
+    mockMedia(['prefers-reduced-motion']);
+    startTour(centered);
+    expect(config.animate).toBe(false);
+    expect(config.smoothScroll).toBe(false);
+
+    resetTourForTests();
+    mockMedia([]);
+    startTour(centered);
+    expect(config.animate).toBe(true);
+    expect(config.smoothScroll).toBe(true);
+    expect(config.stagePadding).toBe(6);
+    expect(config.stageRadius).toBe(8);
+  });
+
+  it('closes the menu it opened on destroy but not one the user opened', () => {
+    mockMedia(['max-width: 1023px']);
+    startTour(centered);
+    clickNext();
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+    (config.onDestroyed as unknown as () => void)();
+    expect(useSidebarStore.getState().mobileOpen).toBe(false);
+
+    useSidebarStore.getState().open();
+    startTour(centered);
+    clickNext();
+    (config.onDestroyed as unknown as () => void)();
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+  });
+
+  it('ignores next clicks while preparing', async () => {
+    mockMedia(['max-width: 1023px']);
+    startTour(centered);
+    clickNext();
+    clickNext();
+    clickNext();
+
+    addVisibleLink('/mis-cursos');
+    await settle();
+
+    expect(setSteps).toHaveBeenCalledTimes(1);
+    expect(moveTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes the tour when next is pressed on the last step', async () => {
+    startTour(centered);
+    activeIndex = 1;
+    clickNext();
+    await settle();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(moveTo).not.toHaveBeenCalled();
+  });
+
+  it('gives up waiting after the frame cap and centers the step', async () => {
+    mockMedia(['max-width: 1023px']);
+    startTour(centered);
+    clickNext();
+    await settle();
+
+    expect(moveTo).toHaveBeenCalledWith(1);
+    const nextSteps = setSteps.mock.calls[0]?.[0] as { element?: unknown }[];
+    expect(nextSteps[1]?.element).toBeUndefined();
   });
 });

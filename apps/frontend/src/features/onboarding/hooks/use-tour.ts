@@ -1,13 +1,15 @@
 import { useCallback } from 'react';
-import { NAV_GROUPS } from '@/components/layout/nav-items';
-import { useNavGroups } from '@/components/layout/use-nav-groups';
+import { useQuery } from '@tanstack/react-query';
+import { permissionsQueryOptions } from '@/features/authorization';
 import { useAuth } from '@/hooks/use-auth';
-import { buildTourSteps } from '../lib/tour-steps';
+import { ROLE_TOURS } from '../content/role-tours';
+import { buildRoleTour } from '../lib/build-role-tour';
+import { resolveTourProfiles } from '../lib/resolve-tour-profiles';
 import { isTourSeen, isTourSkipped, markTourSeen } from '../lib/tour-storage';
 import { startTour as runTour } from '../lib/tour-runner';
 
 export interface UseTourResult {
-  /** Los permisos del menú ya se resolvieron y el tour puede construirse. */
+  /** Los permisos ya se resolvieron y el tour puede construirse. */
   readonly isReady: boolean;
   /** Inicia el tour aunque ya se haya visto («Ver tour»). */
   readonly startTour: () => void;
@@ -17,21 +19,24 @@ export interface UseTourResult {
 
 export function useTour(): UseTourResult {
   const { user } = useAuth();
-  const resolvedGroups = useNavGroups(NAV_GROUPS);
-  const isReady = Boolean(user) && !resolvedGroups.some((entry) => entry.isLoading);
   const userId = user?.id ?? '';
+  const permissions = useQuery({
+    ...permissionsQueryOptions(userId),
+    enabled: Boolean(userId),
+  });
+  const grants = permissions.data?.permissions;
+  const isReady = Boolean(userId) && grants !== undefined;
 
-  const buildSteps = useCallback(
-    () =>
-      buildTourSteps(
-        resolvedGroups.map(({ group, items }) => ({
-          id: group.id,
-          title: group.title,
-          itemTitles: items.map((item) => item.title),
-        })),
-      ),
-    [resolvedGroups],
-  );
+  const buildSteps = useCallback(() => {
+    const safeGrants = grants ?? [];
+    const { primary, secondary } = resolveTourProfiles(safeGrants);
+    return buildRoleTour({
+      tours: ROLE_TOURS,
+      profile: primary,
+      ...(secondary ? { secondary } : {}),
+      grants: safeGrants,
+    }).steps;
+  }, [grants]);
 
   const startTour = useCallback(() => {
     if (!isReady) {

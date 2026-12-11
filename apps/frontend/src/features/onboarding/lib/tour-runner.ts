@@ -1,9 +1,42 @@
 import { driver, type Driver, type DriveStep } from 'driver.js';
 import 'driver.js/dist/driver.css';
-import type { TourStep } from '../types/tour.types';
+import { NAV_GROUPS } from '@/components/layout/nav-items';
+import { useSidebarStore } from '@/stores/sidebar.store';
+import type { TourTarget } from '../content/types';
+import type { ResolvedTourStep } from './build-role-tour';
 
-let activeDriver: Driver | null = null;
+/** Tope de fotogramas que se espera a que un enlace del menú quede visible y quieto (~1,5 s a 60 Hz). */
+export const MAX_PREPARE_FRAMES = 90;
+/** Ancho (px) por debajo del cual el menú lateral es un panel móvil (`lg` de Tailwind = 1024 px). */
+const COMPACT_VIEWPORT_QUERY = '(max-width: 1023px)';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+interface TourRun {
+  readonly steps: readonly ResolvedTourStep[];
+  driver: Driver | null;
+  /** El tour abrió el menú móvil: lo cierra al terminar. */
+  openedMenu: boolean;
+  /** Hay una preparación de paso en curso: las pulsaciones repetidas se ignoran. */
+  isPreparing: boolean;
+  pending: Promise<void> | null;
+}
+
+let activeRun: TourRun | null = null;
 let driverFactory: typeof driver = driver;
+
+function matches(query: string): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+}
+
+function selectorFor(target: TourTarget): string | null {
+  if (target.kind === 'nav') {
+    return `[data-tour="nav:${target.href.replace(/["\\]/g, '\\$&')}"]`;
+  }
+  if (target.kind === 'region') {
+    return `[data-tour="${target.name}"]`;
+  }
+  return null;
+}
 
 function isVisible(element: Element | null): element is HTMLElement {
   if (!(element instanceof HTMLElement)) {
@@ -17,46 +50,182 @@ function isVisible(element: Element | null): element is HTMLElement {
   return rect.right > 0 && rect.left < window.innerWidth;
 }
 
-function toDriveStep(step: TourStep): DriveStep {
-  const element = step.selector ? document.querySelector(step.selector) : null;
-  return {
-    ...(isVisible(element) ? { element } : {}),
-    popover: { title: step.title, description: step.description },
-  };
+function findVisible(target: TourTarget): HTMLElement | null {
+  const selector = selectorFor(target);
+  if (!selector) {
+    return null;
+  }
+  const element = document.querySelector(selector);
+  return isVisible(element) ? element : null;
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  });
 }
 
 /**
- * Único punto de entrada para iniciar el tour. Mientras haya uno en curso, las llamadas
- * adicionales se ignoran (N llamadores → un solo tour). Devuelve `true` si inició uno.
+ * Espera por señal, sin temporizadores: el enlace debe estar visible y su posición no cambiar entre
+ * dos fotogramas (así termina la transición del panel o el despliegue del grupo). Con tope de fotogramas.
  */
-export function startTour(steps: readonly TourStep[]): boolean {
-  if (activeDriver || steps.length === 0) {
-    return false;
+async function waitForSettledElement(target: TourTarget): Promise<void> {
+  let previous: string | null = null;
+  for (let frame = 0; frame < MAX_PREPARE_FRAMES; frame += 1) {
+    const element = findVisible(target);
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      const position = `${rect.left}:${rect.top}`;
+      if (position === previous) {
+        return;
+      }
+      previous = position;
+    } else {
+      previous = null;
+    }
+    await nextFrame();
   }
+}
 
+/** Abre el menú móvil y despliega el grupo del enlace antes de resaltarlo (CA10). */
+async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> {
+  const { target } = step;
+  if (target.kind !== 'nav') {
+    return;
+  }
+  const selector = selectorFor(target);
+  const store = useSidebarStore.getState();
+  if (selector && !document.querySelector(selector)) {
+    const group = NAV_GROUPS.find((candidate) =>
+      candidate.items.some((item) => item.href === target.href),
+    );
+    if (group) {
+      store.expandGroup(group.id);
+    }
+  }
+  if (matches(COMPACT_VIEWPORT_QUERY) && !store.mobileOpen) {
+    store.open();
+    run.openedMenu = true;
+  }
+  await waitForSettledElement(target);
+}
+
+/** Un paso sin elemento visible sale centrado en pantalla (lo resuelve Driver sin `element`). */
+function toDriveStep(step: ResolvedTourStep): DriveStep {
+  const element = findVisible(step.target);
+  return {
+    ...(element ? { element } : {}),
+    popover: { title: step.title, description: step.text },
+  };
+}
+
+async function move(run: TourRun, instance: Driver, delta: 1 | -1): Promise<void> {
+  if (run.isPreparing || activeRun !== run) {
+    return;
+  }
+  const target = (instance.getActiveIndex() ?? 0) + delta;
+  if (target >= run.steps.length) {
+    instance.destroy();
+    return;
+  }
+  const step = run.steps[target];
+  if (target < 0 || !step) {
+    return;
+  }
+  run.isPreparing = true;
+  instance.updatePopover({ disableButtons: ['next', 'previous'] });
+  try {
+    await prepareStep(run, step);
+    if (activeRun !== run) {
+      return;
+    }
+    instance.setSteps(run.steps.map(toDriveStep));
+    instance.moveTo(target);
+  } finally {
+    run.isPreparing = false;
+  }
+}
+
+function track(run: TourRun, promise: Promise<void>): void {
+  const tracked = promise.finally(() => {
+    if (run.pending === tracked) {
+      run.pending = null;
+    }
+  });
+  run.pending = tracked;
+}
+
+function createDriver(run: TourRun): Driver {
+  const reducedMotion = matches(REDUCED_MOTION_QUERY);
   const instance = driverFactory({
-    steps: steps.map(toDriveStep),
+    steps: run.steps.map(toDriveStep),
     popoverClass: 'sigoa-tour',
     showProgress: true,
     allowKeyboardControl: true,
+    animate: !reducedMotion,
+    smoothScroll: !reducedMotion,
+    stagePadding: 6,
+    stageRadius: 8,
+    overlayOpacity: 0.6,
     nextBtnText: 'Siguiente',
     prevBtnText: 'Anterior',
     doneBtnText: 'Finalizar',
     progressText: '{{current}} de {{total}}',
+    onNextClick: () => track(run, move(run, instance, 1)),
+    onPrevClick: () => track(run, move(run, instance, -1)),
     onDestroyed: () => {
-      if (activeDriver === instance) {
-        activeDriver = null;
+      if (activeRun === run) {
+        activeRun = null;
+      }
+      if (run.openedMenu) {
+        run.openedMenu = false;
+        useSidebarStore.getState().close();
       }
     },
   });
+  run.driver = instance;
+  return instance;
+}
 
-  activeDriver = instance;
-  instance.drive();
+/**
+ * Único punto de entrada para iniciar un tour. El tour activo se registra de forma síncrona antes de
+ * cualquier espera: mientras haya uno, las llamadas adicionales se ignoran (N llamadores → un solo
+ * tour). Devuelve `true` si inició uno.
+ */
+export function startTour(steps: readonly ResolvedTourStep[]): boolean {
+  if (activeRun || steps.length === 0) {
+    return false;
+  }
+
+  const run: TourRun = {
+    steps,
+    driver: null,
+    openedMenu: false,
+    isPreparing: false,
+    pending: null,
+  };
+  activeRun = run;
+
+  const first = steps[0];
+  if (first && first.target.kind === 'nav') {
+    run.isPreparing = true;
+    track(
+      run,
+      prepareStep(run, first).then(() => {
+        run.isPreparing = false;
+        if (activeRun === run) {
+          createDriver(run).drive();
+        }
+      }),
+    );
+  } else {
+    createDriver(run).drive();
+  }
   return true;
 }
 
 export function isTourRunning(): boolean {
-  return activeDriver !== null;
+  return activeRun !== null;
 }
 
 /** Inyecta una fábrica de Driver en pruebas sin contaminar otros archivos bajo `isolate: false`. */
@@ -64,8 +233,14 @@ export function setDriverFactoryForTests(factory: typeof driver | null): void {
   driverFactory = factory ?? driver;
 }
 
+/** Espera la preparación de paso en curso (si la hay); solo para pruebas. */
+export function settleTourForTests(): Promise<void> {
+  return activeRun?.pending ?? Promise.resolve();
+}
+
 /** Reinicia el tour activo; solo para pruebas. */
 export function resetTourForTests(): void {
-  activeDriver?.destroy();
-  activeDriver = null;
+  const run = activeRun;
+  activeRun = null;
+  run?.driver?.destroy();
 }
