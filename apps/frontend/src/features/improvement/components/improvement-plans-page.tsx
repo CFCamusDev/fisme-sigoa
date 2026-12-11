@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/lib/date';
 import { useImprovementPlans } from '../hooks';
 import { CreateImprovementPlanForm } from './create-improvement-plan-form';
+import { FlowTourButton } from '@/features/onboarding';
 
 export function ImprovementPlansPage() {
   const navigate = useNavigate();
@@ -32,14 +33,17 @@ export function ImprovementPlansPage() {
         title="Plan de mejora"
         description="Agrupa las acciones de mejora del año y envíalas a aprobación mediante resolución del Decano."
         actions={
-          <Can permission="plan_mejora.editar" scope="GLOBAL">
-            {!showCreateForm && (
-              <Button type="button" onClick={() => setShowCreateForm(true)}>
-                <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Crear plan
-              </Button>
-            )}
-          </Can>
+          <>
+            <FlowTourButton screen="/planes-mejora" />
+            <Can permission="plan_mejora.editar" scope="GLOBAL">
+              {!showCreateForm && (
+                <Button type="button" onClick={() => setShowCreateForm(true)}>
+                  <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                  Crear plan
+                </Button>
+              )}
+            </Can>
+          </>
         }
       />
 

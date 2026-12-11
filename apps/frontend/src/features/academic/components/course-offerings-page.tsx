@@ -26,6 +26,7 @@ import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-mess
 import { AssignTeacherForm } from './assign-teacher-form';
 import { CourseOfferingsTable } from './course-offerings-table';
 import { OpenCourseOfferingForm } from './open-course-offering-form';
+import { FlowTourButton } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -101,20 +102,23 @@ export function CourseOfferingsPage() {
         title="Cursos del semestre"
         description="Abre cursos del plan vigente en un semestre y asigna al docente responsable."
         actions={
-          <Can permission="academico.editar">
-            <Button
-              type="button"
-              disabled={!activeSemesterId}
-              onClick={(event) => {
-                remember(event.currentTarget);
-                setOpenError(null);
-                setOpenDialog(true);
-              }}
-            >
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Abrir curso
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/cursos-semestre" />
+            <Can permission="academico.editar">
+              <Button
+                type="button"
+                disabled={!activeSemesterId}
+                onClick={(event) => {
+                  remember(event.currentTarget);
+                  setOpenError(null);
+                  setOpenDialog(true);
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                Abrir curso
+              </Button>
+            </Can>
+          </>
         }
       />
 

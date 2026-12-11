@@ -19,6 +19,7 @@ import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionEvidencesPanel } from './session-evidences-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
+import { FlowTourButton } from '@/features/onboarding';
 
 type PanelState =
   | { readonly mode: 'closed' }
@@ -110,20 +111,23 @@ export function SessionsPage() {
         title="Sesiones"
         description="Registra y consulta reuniones con constituyentes vinculadas a las ejecuciones de proceso."
         actions={
-          <Can permission="sesion.editar">
-            <Button
-              type="button"
-              disabled={!activeExecutionId}
-              onClick={(event) => {
-                rememberFocus(event.currentTarget);
-                setStatusMessage(null);
-                setPanelState({ mode: 'create' });
-              }}
-            >
-              <Plus className="mr-2 size-4" />
-              Nueva sesión
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/sesiones" />
+            <Can permission="sesion.editar">
+              <Button
+                type="button"
+                disabled={!activeExecutionId}
+                onClick={(event) => {
+                  rememberFocus(event.currentTarget);
+                  setStatusMessage(null);
+                  setPanelState({ mode: 'create' });
+                }}
+              >
+                <Plus className="mr-2 size-4" />
+                Nueva sesión
+              </Button>
+            </Can>
+          </>
         }
       />
 

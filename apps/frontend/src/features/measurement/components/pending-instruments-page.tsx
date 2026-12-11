@@ -20,6 +20,7 @@ import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
 import { usePendingInstruments } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
+import { FlowTourButton } from '@/features/onboarding';
 
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
@@ -54,6 +55,7 @@ export function PendingInstrumentsPage() {
       <PageHeader
         title="Instrumentos por aprobar"
         description="Revisa los instrumentos enviados por los docentes antes de aprobarlos u observarlos."
+        actions={<FlowTourButton screen="/instrumentos-por-aprobar" />}
       />
 
       {items.length === 0 ? (

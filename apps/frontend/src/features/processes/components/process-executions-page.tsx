@@ -23,6 +23,7 @@ import {
 } from './process-executions-filters';
 import { ProcessExecutionsPagination } from './process-executions-pagination';
 import { ProcessExecutionsTable } from './process-executions-table';
+import { FlowTourButton } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -91,20 +92,23 @@ export function ProcessExecutionsPage() {
         title="Ejecuciones de proceso"
         description="Organiza las ejecuciones de los procesos de Objetivos Educacionales y Atributos del Graduado."
         actions={
-          <Can permission="ejecucion.crear">
-            <Button
-              type="button"
-              onClick={(event) => {
-                remember(event.currentTarget);
-                createdJustNowRef.current = false;
-                setSuccessMessage(null);
-                setIsCreating(true);
-              }}
-            >
-              <Plus className="mr-2 size-4" aria-hidden="true" />
-              Nueva ejecución
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/ejecuciones" />
+            <Can permission="ejecucion.crear">
+              <Button
+                type="button"
+                onClick={(event) => {
+                  remember(event.currentTarget);
+                  createdJustNowRef.current = false;
+                  setSuccessMessage(null);
+                  setIsCreating(true);
+                }}
+              >
+                <Plus className="mr-2 size-4" aria-hidden="true" />
+                Nueva ejecución
+              </Button>
+            </Can>
+          </>
         }
       />
 

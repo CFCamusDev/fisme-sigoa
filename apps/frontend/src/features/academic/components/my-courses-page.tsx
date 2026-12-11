@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/c
 import { useMyCourses } from '../hooks';
 import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-message';
 import { MyCoursesTable } from './my-courses-table';
+import { FlowTourButton } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -16,6 +17,7 @@ export function MyCoursesPage() {
       <PageHeader
         title="Mis cursos"
         description="Consulta los cursos del semestre que tienes asignados."
+        actions={<FlowTourButton screen="/mis-cursos" />}
       />
 
       {myCoursesQuery.isPending ? (
