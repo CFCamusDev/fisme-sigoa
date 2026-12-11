@@ -65,6 +65,9 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
   }
 
   const { courseOffering, items } = query.data;
+  const firstMeasurableId = canViewMeasurement
+    ? items.find((item) => item.status === 'APPROVED')?.id
+    : undefined;
   const headerTitle = courseOffering
     ? `Instrumentos de ${courseOffering.courseName}`
     : 'Instrumentos del curso';
@@ -144,6 +147,9 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                       {item.status === 'APPROVED' && canViewMeasurement ? (
                         <Button size="sm" asChild>
                           <Link
+                            {...(item.id === firstMeasurableId
+                              ? tourAnchor('instrument-measure-link')
+                              : {})}
                             to="/cursos-semestre/$offeringId/medicion/$instrumentId"
                             params={{ offeringId, instrumentId: item.id }}
                           >

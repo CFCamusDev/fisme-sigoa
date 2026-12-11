@@ -6,9 +6,14 @@
 export const PAGE_ANCHORS = {
   'offerings-list': { screen: '/cursos-semestre', label: 'Cursos del semestre' },
   'my-courses-list': { screen: '/mis-cursos', label: 'Lista de tus cursos' },
+  'my-courses-instruments-button': { screen: '/mis-cursos', label: 'Instrumentos del curso' },
   'instrument-actions': {
     screen: '/cursos-semestre/$offeringId/instrumentos',
     label: 'Crear instrumento',
+  },
+  'instrument-measure-link': {
+    screen: '/cursos-semestre/$offeringId/instrumentos',
+    label: 'Registrar medición',
   },
   'instruments-pending-list': { screen: '/instrumentos-por-aprobar', label: 'Instrumentos' },
   'measurement-actions': {
@@ -17,14 +22,21 @@ export const PAGE_ANCHORS = {
   },
   'measurements-pending-list': { screen: '/mediciones-por-revisar', label: 'Mediciones' },
   'results-list': { screen: '/resultados', label: 'Resultados por AG' },
+  'results-direct-column': { screen: '/resultados', label: 'Logro directo' },
+  'results-indirect-column': { screen: '/resultados', label: 'Logro indirecto' },
+  'results-combined-column': { screen: '/resultados', label: 'Logro combinado' },
+  'results-goal-column': { screen: '/resultados', label: 'Meta' },
   'results-unmet-alert': { screen: '/resultados', label: 'Alertas de AG sin meta' },
   'plans-actions': { screen: '/planes-mejora', label: 'Crear plan' },
   'plans-list': { screen: '/planes-mejora', label: 'Planes de mejora' },
   'resolutions-actions': { screen: '/resoluciones', label: 'Registrar resolución' },
   'resolutions-list': { screen: '/resoluciones', label: 'Resoluciones' },
   'sessions-actions': { screen: '/sesiones', label: 'Nueva sesión' },
+  'sessions-survey-button': { screen: '/sesiones', label: 'Encuestas de la sesión' },
+  'sessions-minutes-button': { screen: '/sesiones', label: 'Acta de la sesión' },
   'sessions-list': { screen: '/sesiones', label: 'Sesiones' },
   'executions-actions': { screen: '/ejecuciones', label: 'Nueva ejecución' },
+  'executions-open-button': { screen: '/ejecuciones', label: 'Ver tablero' },
   'executions-list': { screen: '/ejecuciones', label: 'Ejecuciones' },
 } as const satisfies Readonly<Record<string, { screen: string; label: string }>>;
 

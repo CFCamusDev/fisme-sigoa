@@ -277,4 +277,25 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     await waitFor(() => expect(button).toBeEnabled());
     expect(posts).toBe(1);
   });
+
+  it('marks the four column headers for the tour (HU-095, T-095-30)', async () => {
+    useHandlers(buildResultsResponse());
+
+    renderWithProviders(<AttributeResultsPage />, { permissions: VIEW });
+
+    const direct = await screen.findByRole('columnheader', { name: 'Logro directo' });
+    expect(direct).toHaveAttribute('data-tour', 'page:results-direct-column');
+    expect(screen.getByRole('columnheader', { name: 'Logro indirecto' })).toHaveAttribute(
+      'data-tour',
+      'page:results-indirect-column',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Logro combinado' })).toHaveAttribute(
+      'data-tour',
+      'page:results-combined-column',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Meta' })).toHaveAttribute(
+      'data-tour',
+      'page:results-goal-column',
+    );
+  });
 });

@@ -58,7 +58,7 @@ describe('flow tour content', () => {
 });
 
 describe('flow tour contract (HU-095, D13)', () => {
-  it('accepts at most eight steps', () => {
+  it('allows up to nine steps', () => {
     const many = Array.from({ length: MAX_FLOW_STEPS + 1 }, (_, index) =>
       step({ id: `s${index}`, screen: '/resultados' }),
     );

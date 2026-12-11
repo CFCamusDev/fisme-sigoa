@@ -64,6 +64,44 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     expect(screen.getByText('20')).toBeInTheDocument();
   });
 
+  it('marks only the first measurement link for the tour (HU-095, T-095-30)', async () => {
+    const instrument = (id: string, status: string) => ({
+      id,
+      type: 'RUBRIC',
+      title: `Rúbrica ${id}`,
+      version: 1,
+      status,
+      maxScore: 20,
+      exampleCode: null,
+      criteriaCount: 5,
+      updatedAt: '2026-12-07T00:00:00.000Z',
+    });
+    server.use(
+      http.get('*/instruments', () =>
+        HttpResponse.json({
+          courseOffering: { id: 'co-1', courseName: 'Tesis II', semesterCode: '2026-II' },
+          items: [
+            instrument('draft', 'DRAFT'),
+            instrument('a', 'APPROVED'),
+            instrument('b', 'APPROVED'),
+          ],
+          total: 3,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<OfferingInstrumentsPage offeringId="co-1" />, {
+      permissions: [...EDIT_PERMISSIONS, { code: 'medicion.ver', scope: 'OWN' as const }],
+    });
+
+    const links = await screen.findAllByRole('link', { name: 'Registrar medición' });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('data-tour', 'page:instrument-measure-link');
+    expect(links[1]).not.toHaveAttribute('data-tour');
+  });
+
   it('shows the empty state', async () => {
     server.use(
       http.get('*/instruments', () =>

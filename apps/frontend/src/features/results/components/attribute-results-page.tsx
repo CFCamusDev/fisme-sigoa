@@ -232,10 +232,18 @@ export function AttributeResultsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead scope="col">Atributo del Graduado</TableHead>
-                      <TableHead scope="col">Logro directo</TableHead>
-                      <TableHead scope="col">Logro indirecto</TableHead>
-                      <TableHead scope="col">Logro combinado</TableHead>
-                      <TableHead scope="col">Meta</TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-direct-column')}>
+                        Logro directo
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-indirect-column')}>
+                        Logro indirecto
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-combined-column')}>
+                        Logro combinado
+                      </TableHead>
+                      <TableHead scope="col" {...tourAnchor('results-goal-column')}>
+                        Meta
+                      </TableHead>
                       <TableHead scope="col">Estado</TableHead>
                     </TableRow>
                   </TableHeader>

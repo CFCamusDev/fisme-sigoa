@@ -140,4 +140,37 @@ describe('MyCoursesPage', () => {
     expect(await screen.findByText('Gobierno de TI')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Instrumentos/i })).not.toBeInTheDocument();
   });
+
+  it('marks the instruments link of the first row only (HU-095, T-095-30)', async () => {
+    const item = (id: string, name: string) => ({
+      id,
+      course: { id: `course-${id}`, code: `SI-${id}`, name, cycle: 6, credits: 4 },
+      semester: { id: 'sem-1', code: '2026-II' },
+      group: 'A',
+      teacher: { id: 'teacher-1', fullName: 'Ana Torres' },
+      updatedAt: '2026-08-01T10:00:00.000Z',
+    });
+    server.use(
+      http.get('*/my-courses', () =>
+        HttpResponse.json({
+          items: [item('1', 'Gobierno de TI'), item('2', 'Auditoría de TI')],
+          total: 2,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    const permissions = [
+      ...TEACHER_PERMISSIONS,
+      { code: 'instrumento.ver', scope: 'OWN' as const },
+    ];
+    renderWithProviders(<MyCoursesPage />, { permissions });
+
+    await screen.findByText('Gobierno de TI');
+    const links = await screen.findAllByRole('link', { name: /Instrumentos/ });
+    expect(links).toHaveLength(2);
+    expect(links[0]).toHaveAttribute('data-tour', 'page:my-courses-instruments-button');
+    expect(links[1]).not.toHaveAttribute('data-tour');
+  });
 });

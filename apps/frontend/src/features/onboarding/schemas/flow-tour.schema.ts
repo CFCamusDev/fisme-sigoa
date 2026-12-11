@@ -8,8 +8,8 @@ import {
   TOUR_TITLE_MAX,
 } from './role-tour.schema';
 
-/** Pasos máximos de un recorrido de flujo: introducción, hasta seis acciones y cierre (D13). */
-export const MAX_FLOW_STEPS = 8;
+/** Pasos máximos de un recorrido de flujo: introducción, hasta siete acciones y cierre (D13, D4-2). */
+export const MAX_FLOW_STEPS = 9;
 
 const flowRoleSchema = z.enum(['ADMINISTRATOR', 'PRESIDENT', 'MEMBER', 'TEACHER', 'EVERYONE']);
 const anchorIds = Object.keys(PAGE_ANCHORS) as [

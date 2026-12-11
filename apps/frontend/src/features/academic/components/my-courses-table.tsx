@@ -3,6 +3,7 @@ import type { MyCoursesResponse } from '@sigoa/shared';
 import { ClipboardList } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { Button } from '@/components/ui/button';
+import { tourAnchor } from '@/features/onboarding';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es-PE');
 
@@ -53,7 +54,7 @@ export function MyCoursesTable({ data, onPageChange }: MyCoursesTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {data.items.map((item) => (
+            {data.items.map((item, index) => (
               <tr key={item.id}>
                 <td className="py-3 pr-4 font-medium text-foreground">{item.semester.code}</td>
                 <td className="py-3 pr-4">
@@ -71,6 +72,7 @@ export function MyCoursesTable({ data, onPageChange }: MyCoursesTableProps) {
                   <Can permission="instrumento.ver" scope="OWN">
                     <Button asChild type="button" variant="outline" size="sm">
                       <Link
+                        {...(index === 0 ? tourAnchor('my-courses-instruments-button') : {})}
                         to="/cursos-semestre/$offeringId/instrumentos"
                         params={{ offeringId: item.id }}
                       >
