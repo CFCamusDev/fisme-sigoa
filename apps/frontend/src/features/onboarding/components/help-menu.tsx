@@ -1,4 +1,4 @@
-import { ChevronDown, CircleHelp, Compass } from 'lucide-react';
+import { ChevronDown, CircleHelp, Compass, GraduationCap } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,9 +7,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTour } from '../hooks/use-tour';
 
-/** Menú de ayuda de la cabecera (HU-073, CA2): permite repetir el tour de bienvenida. */
+/**
+ * Menú de ayuda de la cabecera (HU-073, CA2; HU-095, CA4): repite el tour del perfil, ofrece el de
+ * Docente si el usuario también lo es y marca como nuevo el contenido que cambió de versión.
+ */
 export function HelpMenu() {
-  const { isReady, startTour } = useTour();
+  const { isReady, seenStatus, secondaryProfile, startTour } = useTour();
+  const hasNewTour = seenStatus === 'stale';
 
   return (
     <DropdownMenu>
@@ -17,19 +21,32 @@ export function HelpMenu() {
         <button
           type="button"
           data-tour="help-menu"
-          aria-label="Menú de ayuda"
-          className="inline-flex items-center gap-2 rounded-full bg-brand-800/60 px-3 py-1.5 text-meta font-medium text-brand-100 transition-colors motion-color hover:bg-brand-800 focus-ring"
+          aria-label={hasNewTour ? 'Menú de ayuda, hay un recorrido nuevo' : 'Menú de ayuda'}
+          className="relative inline-flex items-center gap-2 rounded-full bg-brand-800/60 px-3 py-1.5 text-meta font-medium text-brand-100 transition-colors motion-color hover:bg-brand-800 focus-ring"
         >
           <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
           <span className="hidden md:inline-block">Ayuda</span>
           <ChevronDown className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+          {hasNewTour && (
+            <span
+              aria-hidden="true"
+              data-testid="help-new-dot"
+              className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-brand-900 bg-brand-100"
+            />
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem disabled={!isReady} onSelect={() => startTour()}>
           <Compass className="size-4 shrink-0" aria-hidden="true" />
-          <span>Ver tour</span>
+          <span>{hasNewTour ? 'Ver tour · nuevo' : 'Ver tour'}</span>
         </DropdownMenuItem>
+        {secondaryProfile && (
+          <DropdownMenuItem disabled={!isReady} onSelect={() => startTour(secondaryProfile)}>
+            <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
+            <span>Ver tour de Docente</span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

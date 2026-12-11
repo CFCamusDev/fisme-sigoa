@@ -33,7 +33,7 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>) {
 describe('HelpMenu', () => {
   it('restarts the tour from the help menu even if already seen', async () => {
     const user = userEvent.setup();
-    markTourSeen('usr-test-default');
+    markTourSeen('usr-test-default', 'READER');
     renderWithProviders(<HelpMenu />, { permissions: GRANTS });
 
     await user.click(await openMenu(user));
@@ -65,5 +65,64 @@ describe('HelpMenu', () => {
     await user.keyboard('{ArrowDown}{Enter}');
 
     await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
+  });
+
+  it('flags a newer tour version in the help menu without starting it', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('sigoa.onboarding.tour-seen.usr-test-default', '1');
+    renderWithProviders(<HelpMenu />, { permissions: GRANTS });
+
+    const trigger = await screen.findByRole('button', { name: /hay un recorrido nuevo/i });
+    expect(screen.getByTestId('help-new-dot')).toBeInTheDocument();
+    await user.click(trigger);
+    expect(await screen.findByRole('menuitem', { name: 'Ver tour · nuevo' })).toBeVisible();
+    expect(drive).not.toHaveBeenCalled();
+  });
+
+  it('does not flag the menu when the current version was seen', async () => {
+    markTourSeen('usr-test-default', 'READER');
+    renderWithProviders(<HelpMenu />, { permissions: GRANTS });
+
+    expect(await screen.findByRole('button', { name: 'Menú de ayuda' })).toBeInTheDocument();
+    expect(screen.queryByTestId('help-new-dot')).not.toBeInTheDocument();
+  });
+
+  it('offers the teacher tour for a second profile', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HelpMenu />, {
+      permissions: [
+        { code: 'sesion.editar', scope: 'GLOBAL' },
+        { code: 'instrumento.editar', scope: 'OWN' },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Ver tour de Docente' }));
+
+    await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
+    expect(
+      localStorage.getItem('sigoa.onboarding.tour-seen.usr-test-default.TEACHER'),
+    ).not.toBeNull();
+  });
+
+  it('does not offer the teacher tour to a single-profile user', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HelpMenu />, { permissions: GRANTS });
+
+    await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
+    await screen.findByRole('menuitem', { name: 'Ver tour' });
+    expect(screen.queryByRole('menuitem', { name: 'Ver tour de Docente' })).not.toBeInTheDocument();
+  });
+
+  it('starts one tour on a double click', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HelpMenu />, { permissions: GRANTS });
+
+    await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
+    await user.dblClick(await screen.findByRole('menuitem', { name: 'Ver tour' }));
+
+    await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument());
+    expect(drive).toHaveBeenCalledTimes(1);
   });
 });
