@@ -3978,6 +3978,86 @@
         }
       }
     },
+    "/me/onboarding-progress": {
+      "get": {
+        "tags": ["Reportes"],
+        "summary": "Consultar el avance de «Primeros pasos»",
+        "description": "Devuelve los hitos de configuración y trabajo que el usuario autenticado puede ver, con su estado (listo o pendiente) y, cuando aplica, la cantidad pendiente. El filtro sale de los permisos y el alcance efectivos del propio usuario: un Docente solo recibe hitos propios y quien no tiene permisos relevantes recibe una lista vacía (nunca 403). Solo devuelve booleanos y conteos: ni datos personales ni valores de parámetros. Es de solo lectura: no persiste ni audita (HU-095, D6, CA12, RS-002).",
+        "operationId": "getMyOnboardingProgress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hitos visibles para el usuario, en el orden del contrato.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store",
+                "description": "Evita retener un avance desactualizado."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingProgressResponse"
+                },
+                "example": {
+                  "milestones": [
+                    { "key": "SEMESTER_CURRENT", "done": true },
+                    { "key": "INSTRUMENTS_PENDING", "done": false, "count": 2 }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de consulta (query) desconocidos o no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "La solicitud contiene errores de validación",
+                    "details": [
+                      {
+                        "path": "query",
+                        "message": "No se permiten parámetros adicionales"
+                      }
+                    ],
+                    "requestId": "req_onboarding_400"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado o token de acceso inválido o expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "No autenticado",
+                    "requestId": "req_onboarding_401"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/program": {
       "get": {
         "tags": ["Parameters"],
@@ -24883,6 +24963,68 @@
               "$ref": "#/components/schemas/MyPermissionGrant"
             },
             "description": "Lista ordenada alfabéticamente de permisos efectivos del usuario autenticado."
+          }
+        }
+      },
+      "OnboardingMilestone": {
+        "type": "object",
+        "required": ["key", "done"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "SEMESTER_CURRENT",
+              "PARAMETERS_CURRENT",
+              "RESPONSE_SCALE",
+              "TEACHER_ACCOUNTS",
+              "STUDY_PLAN_CURRENT",
+              "OFFERING_WITH_TEACHER",
+              "COMMITTEE_CURRENT",
+              "CATALOG_CURRENT",
+              "EXECUTION_THIS_YEAR",
+              "INSTRUMENTS_PENDING",
+              "MEASUREMENTS_PENDING",
+              "IMPROVEMENT_PLAN_THIS_YEAR",
+              "STAKEHOLDERS",
+              "STAKEHOLDER_LIST",
+              "SESSION_WITH_SURVEY",
+              "MINUTES_IN_REVIEW_OR_SIGNED",
+              "UNMET_WITHOUT_ACTION",
+              "RESULTS_AVAILABLE",
+              "MY_OFFERING",
+              "MY_INSTRUMENT_SENT",
+              "MY_INSTRUMENT_APPROVED",
+              "MY_MEASUREMENT_SENT",
+              "MY_MEASUREMENT_REVIEWED",
+              "MY_ACTIONS_PENDING"
+            ],
+            "description": "Clave del hito de «Primeros pasos»."
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Verdadero cuando el hito está listo."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Cantidad pendiente o existente; solo en los hitos que la muestran."
+          }
+        }
+      },
+      "OnboardingProgressResponse": {
+        "type": "object",
+        "required": ["milestones"],
+        "additionalProperties": false,
+        "properties": {
+          "milestones": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/OnboardingMilestone"
+            },
+            "description": "Hitos que el usuario puede ver, ordenados como el contrato; vacío si no tiene permisos relevantes."
           }
         }
       },
