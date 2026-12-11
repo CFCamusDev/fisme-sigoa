@@ -28,6 +28,7 @@ interface ScreenStepOptions {
   readonly anchor?: PageAnchorId;
   readonly requires?: TourRequirement;
   readonly status?: FlowStepStatus;
+  readonly opensNext?: true;
 }
 
 /** Paso hecho en una pantalla por unos roles: resalta su lugar o el enlace del menú (D13). */
@@ -76,10 +77,11 @@ const MEASURE_COURSE: FlowTour = {
       'my-courses',
       ['TEACHER'],
       'Entrar a tu curso',
-      'En «Mis cursos» están los cursos que tienes asignados. Pulsa el botón «Instrumentos» de la fila del curso que vas a medir.',
+      'En «Mis cursos» están los cursos que tienes asignados. Pulsa el botón «Instrumentos» de la fila del curso que vas a medir. Púlsalo y el recorrido continúa en la pantalla siguiente.',
       '/mis-cursos',
       {
         anchor: 'my-courses-instruments-button',
+        opensNext: true,
         requires: TEACHER_INSTRUMENTS,
         status: {
           key: 'MY_OFFERING',
@@ -123,10 +125,11 @@ const MEASURE_COURSE: FlowTour = {
       'open-measurement',
       ['TEACHER'],
       'Abrir el registro de medición',
-      'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento, en los instrumentos del curso.',
+      'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento, en los instrumentos del curso. Púlsalo y el recorrido continúa en la pantalla siguiente.',
       '/cursos-semestre/$offeringId/instrumentos',
       {
         anchor: 'instrument-measure-link',
+        opensNext: true,
         status: {
           key: 'MY_INSTRUMENT_SENT',
           done: 'Ya enviaste un instrumento a aprobación.',

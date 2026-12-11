@@ -28,6 +28,8 @@ export interface ResolvedFlowStep {
   readonly where?: string;
   /** Estado que el usuario puede ver, solo si recibe el hito del paso (nunca se inventa). */
   readonly status?: string;
+  /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
+  readonly opensNext?: true;
 }
 
 export interface FlowResolveContext {
@@ -93,6 +95,7 @@ export function resolveFlowTour(
       ...(screen ? { screen } : {}),
       ...(where ? { where } : {}),
       ...(status ? { status } : {}),
+      ...(step.opensNext ? { opensNext: true as const } : {}),
     };
     if (!screen || step.kind === 'intro' || step.kind === 'closing') {
       return { ...base, target: { kind: 'center' } };

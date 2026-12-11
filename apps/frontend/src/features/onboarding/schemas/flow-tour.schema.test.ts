@@ -99,6 +99,33 @@ describe('flow tour contract (HU-095, D13)', () => {
     }
   });
 
+  it('opensNext needs a next step on another screen of the flow', () => {
+    const screens = ['/resultados', '/sesiones'];
+    const opens = step({ id: 'a', screen: '/resultados', opensNext: true });
+    const other = step({ id: 'b', screen: '/sesiones' });
+    expect(flowTourSchema.safeParse(tour([intro, opens, other, closing], screens)).success).toBe(
+      true,
+    );
+    // Sin paso siguiente con pantalla.
+    expect(flowTourSchema.safeParse(tour([intro, opens], screens)).success).toBe(false);
+    expect(flowTourSchema.safeParse(tour([intro, opens, closing], screens)).success).toBe(false);
+    // Misma pantalla que el paso.
+    const same = step({ id: 'c', screen: '/resultados' });
+    expect(flowTourSchema.safeParse(tour([intro, opens, same, closing], screens)).success).toBe(
+      false,
+    );
+    // Pantalla del siguiente fuera de screens.
+    expect(flowTourSchema.safeParse(tour([intro, opens, other, closing])).success).toBe(false);
+  });
+
+  it('F1 marks my-courses and open-measurement', () => {
+    const f1 = FLOW_TOURS.find((flow) => flow.id === 'F1');
+    const marked = f1?.steps.filter((entry) => entry.opensNext).map((entry) => entry.id);
+    expect(marked).toEqual(['my-courses', 'open-measurement']);
+    const others = FLOW_TOURS.filter((flow) => flow.id !== 'F1').flatMap((flow) => flow.steps);
+    expect(others.some((entry) => entry.opensNext)).toBe(false);
+  });
+
   it('every step screen is one of the flow screens', () => {
     const outside = step({ id: 'out', screen: '/sesiones' });
     expect(flowTourSchema.safeParse(tour([intro, outside, closing])).success).toBe(false);

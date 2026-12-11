@@ -311,6 +311,109 @@ describe('tour runner', () => {
   });
 });
 
+describe('highlighted button that navigates (T-095-31)', () => {
+  function addLink(id: string): HTMLAnchorElement {
+    const link = document.createElement('a');
+    link.setAttribute('data-tour', `page:${id}`);
+    link.getClientRects = () => [{}] as unknown as DOMRectList;
+    link.getBoundingClientRect = () =>
+      ({ left: 10, right: 200, top: 20, width: 190, height: 30 }) as DOMRect;
+    // Sin navegación real en jsdom: el clic solo se observa.
+    link.addEventListener('click', (event) => event.preventDefault());
+    document.body.appendChild(link);
+    return link;
+  }
+
+  const opening = (): ResolvedTourStep => ({
+    ...step('opens', { kind: 'page', anchor: 'my-courses-instruments-button' }),
+    opensNext: true,
+  });
+
+  /** Dibuja el popover del paso activo, como hace Driver al resaltarlo. */
+  function renderStep(index: number): void {
+    const popover = {
+      wrapper: document.createElement('div'),
+      title: document.createElement('div'),
+      description: document.createElement('div'),
+      footer: document.createElement('div'),
+      footerButtons: document.createElement('div'),
+      previousButton: document.createElement('button'),
+      nextButton: document.createElement('button'),
+      closeButton: document.createElement('button'),
+      progress: document.createElement('span'),
+      arrow: document.createElement('div'),
+    };
+    (config.onPopoverRender as unknown as (...args: unknown[]) => void)(popover, {
+      state: { activeIndex: index },
+    });
+  }
+
+  it('advances the resume when the highlighted button is clicked', async () => {
+    const link = addLink('my-courses-instruments-button');
+    const onAdvance = vi.fn();
+    startTour([opening(), step('next')], { onAdvance });
+    await settle();
+    renderStep(0);
+
+    link.click();
+
+    expect(onAdvance).toHaveBeenCalledExactlyOnceWith(1);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not listen without an element', async () => {
+    const onAdvance = vi.fn();
+    startTour([opening(), step('next')], { onAdvance });
+    await settle();
+    renderStep(0);
+
+    expect(document.querySelector('[data-tour]')).toBeNull();
+    expect(onAdvance).not.toHaveBeenCalled();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 2, 3, 4, 5])('saves the resume once on a double click (round %i)', async () => {
+    resetTourForTests();
+    document.body.innerHTML = '';
+    const link = addLink('my-courses-instruments-button');
+    const onAdvance = vi.fn();
+    startTour([opening(), step('next')], { onAdvance });
+    await settle();
+    renderStep(0);
+
+    link.click();
+    link.click();
+
+    expect(onAdvance).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes the listener when the step changes', async () => {
+    const link = addLink('my-courses-instruments-button');
+    const onAdvance = vi.fn();
+    startTour([opening(), step('next')], { onAdvance });
+    await settle();
+    renderStep(0);
+    renderStep(1);
+
+    link.click();
+
+    expect(onAdvance).not.toHaveBeenCalled();
+  });
+
+  it('removes the listener when the tour ends', async () => {
+    const link = addLink('my-courses-instruments-button');
+    const onAdvance = vi.fn();
+    startTour([opening(), step('next')], { onAdvance });
+    await settle();
+    renderStep(0);
+
+    (config.onDestroyed as unknown as () => void)();
+    link.click();
+
+    expect(onAdvance).not.toHaveBeenCalled();
+  });
+});
+
 describe('page targets and resume index (HU-095, D13)', () => {
   const pageStep = (id: string, anchor: 'results-list' | 'sessions-list') =>
     step(id, { kind: 'page', anchor });

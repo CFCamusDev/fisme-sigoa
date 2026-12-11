@@ -58,6 +58,9 @@ export function useFlowTours(screen: string): UseFlowToursResult {
           eyebrow: 'Cómo funciona',
           startIndex,
           currentPath,
+          onAdvance: (stepIndex) => {
+            saveFlowResume({ userId, flowId: tour.id, index: stepIndex });
+          },
           onNavigate: (href, stepIndex) => {
             saveFlowResume({ userId, flowId: tour.id, index: stepIndex });
             router.history.push(href);

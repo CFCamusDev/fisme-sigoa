@@ -37,6 +37,7 @@ export const flowTourStepSchema = z
       .strict()
       .optional(),
     requires: tourRequirementSchema.optional(),
+    opensNext: z.literal(true).optional(),
   })
   .strict();
 
@@ -81,6 +82,22 @@ export const flowTourSchema = z
             code: 'custom',
             path: [...path, 'anchor'],
             message: `El ancla «${step.anchor}» pertenece a ${anchorScreen}`,
+          });
+        }
+      }
+      if (step.opensNext) {
+        const next = tour.steps[index + 1];
+        if (!step.screen || !next?.screen || next.screen === step.screen) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'opensNext'],
+            message: 'opensNext necesita un paso siguiente en otra pantalla del recorrido',
+          });
+        } else if (!tour.screens.includes(next.screen)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'opensNext'],
+            message: 'La pantalla del paso siguiente no está en screens',
           });
         }
       }

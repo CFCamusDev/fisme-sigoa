@@ -11,6 +11,11 @@ export interface StartTourOptions {
   readonly eyebrow?: string;
   /** Navega a la pantalla del paso desde «Ir a …» (cierra el tour antes). */
   readonly onNavigate?: (href: string, stepIndex: number) => void;
+  /**
+   * El usuario pulsó el elemento resaltado de un paso `opensNext`: recibe el índice del paso donde
+   * seguir en la pantalla que se abre (el recorrido se cierra y el enlace navega solo).
+   */
+  readonly onAdvance?: (nextIndex: number) => void;
   /** Ruta que el usuario ya tiene abierta: no se ofrece «Ir a …» hacia ella. */
   readonly currentPath?: () => string;
   /** Paso desde el que arranca el recorrido (al reanudar tras navegar). */
@@ -34,6 +39,8 @@ interface TourRun {
   /** Hay una preparación de paso en curso: las pulsaciones repetidas se ignoran. */
   isPreparing: boolean;
   pending: Promise<void> | null;
+  /** Quita el oyente de clic del paso activo (`opensNext`). */
+  disarm: (() => void) | null;
 }
 
 let activeRun: TourRun | null = null;
@@ -216,11 +223,37 @@ function createLiveRegion(): HTMLElement {
   return region;
 }
 
+/**
+ * Paso `opensNext`: un solo oyente `click` en captura sobre el elemento resaltado. Al dispararse
+ * guarda dónde seguir y cierra el recorrido; el enlace sigue su navegación. Se quita al cambiar de
+ * paso y al destruir; sin elemento no hay oyente.
+ */
+function armAdvance(run: TourRun, instance: Driver, index: number, step: ResolvedTourStep): void {
+  run.disarm?.();
+  run.disarm = null;
+  if (!step.opensNext) {
+    return;
+  }
+  const element = findVisible(step.target);
+  if (!element) {
+    return;
+  }
+  const onClick = (): void => {
+    run.disarm?.();
+    run.disarm = null;
+    run.options.onAdvance?.(index + 1);
+    instance.destroy();
+  };
+  element.addEventListener('click', onClick, { capture: true, once: true });
+  run.disarm = () => element.removeEventListener('click', onClick, { capture: true });
+}
+
 function renderPopover(run: TourRun, instance: Driver, popover: PopoverDOM, index: number): void {
   const step = run.steps[index];
   if (!step) {
     return;
   }
+  armAdvance(run, instance, index, step);
   renderTourPopover(popover, {
     step,
     index,
@@ -269,6 +302,8 @@ function createDriver(run: TourRun): Driver {
     onNextClick: () => track(run, move(run, instance, 1)),
     onPrevClick: () => track(run, move(run, instance, -1)),
     onDestroyed: () => {
+      run.disarm?.();
+      run.disarm = null;
       if (activeRun === run) {
         activeRun = null;
       }
@@ -307,6 +342,7 @@ export function startTour(
     openedMenu: false,
     isPreparing: false,
     pending: null,
+    disarm: null,
   };
   activeRun = run;
 
@@ -347,6 +383,7 @@ export function settleTourForTests(): Promise<void> {
 export function resetTourForTests(): void {
   const run = activeRun;
   activeRun = null;
+  run?.disarm?.();
   run?.driver?.destroy();
   document.querySelectorAll('[data-sigoa-tour-live]').forEach((node) => node.remove());
 }

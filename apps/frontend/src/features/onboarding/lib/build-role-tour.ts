@@ -27,6 +27,8 @@ export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs' | 'target'>
   readonly screen?: string;
   /** Estado que el usuario puede ver en un paso de flujo. */
   readonly status?: string;
+  /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
+  readonly opensNext?: true;
 }
 
 export interface BuiltRoleTour {

@@ -54,6 +54,14 @@ describe('toFlowSteps', () => {
     expect(create?.lane?.isYours).toBe(false);
   });
 
+  it('keeps opensNext on the resolved step', () => {
+    const teacher: readonly MyPermissionGrant[] = [{ code: 'instrumento.editar', scope: 'OWN' }];
+    const steps = toFlowSteps(f1!, 'TEACHER', teacher);
+    expect(steps.find((step) => step.id === 'my-courses')?.opensNext).toBe(true);
+    expect(steps.find((step) => step.id === 'open-measurement')?.opensNext).toBe(true);
+    expect(steps.find((step) => step.id === 'create-instrument')?.opensNext).toBeUndefined();
+  });
+
   it('never links a screen the user cannot open', () => {
     const steps = toFlowSteps(f1!, 'PRESIDENT', PRESIDENT);
     const other = steps.find((step) => step.id === 'create-instrument');

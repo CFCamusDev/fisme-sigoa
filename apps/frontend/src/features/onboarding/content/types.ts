@@ -74,6 +74,11 @@ export interface FlowTourStep {
   readonly anchor?: PageAnchorId;
   readonly status?: FlowStepStatus;
   readonly requires?: TourRequirement;
+  /**
+   * El elemento resaltado, al pulsarlo, abre la pantalla del paso siguiente: el recorrido guarda dónde
+   * seguir y continúa allí (T-095-31).
+   */
+  readonly opensNext?: true;
 }
 
 export interface FlowTour {

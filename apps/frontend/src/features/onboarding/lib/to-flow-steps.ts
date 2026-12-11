@@ -24,6 +24,7 @@ export function toFlowSteps(
     ...(step.requires ? { requires: step.requires } : {}),
     ...(step.screen ? { screen: step.screen } : {}),
     ...(step.status ? { status: step.status } : {}),
+    ...(step.opensNext ? { opensNext: true as const } : {}),
     needs: [],
     ...(step.kind === 'step'
       ? {
