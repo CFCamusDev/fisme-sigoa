@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, CircleHelp, Compass, GraduationCap } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronDown,
+  CircleHelp,
+  Compass,
+  GraduationCap,
+  ListChecks,
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,6 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTour } from '../hooks/use-tour';
 import { GlossaryDialog } from './glossary-dialog';
+import { WhatNowDialog } from './what-now-dialog';
 
 /**
  * Menú de ayuda de la cabecera (HU-073, CA2; HU-095, CA4): repite el tour del perfil, ofrece el de
@@ -17,6 +25,7 @@ export function HelpMenu() {
   const { isReady, seenStatus, secondaryProfile, startTour } = useTour();
   const hasNewTour = seenStatus === 'stale';
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [whatNowOpen, setWhatNowOpen] = useState(false);
 
   return (
     <>
@@ -45,6 +54,10 @@ export function HelpMenu() {
             <Compass className="size-4 shrink-0" aria-hidden="true" />
             <span>{hasNewTour ? 'Ver tour · nuevo' : 'Ver tour'}</span>
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setWhatNowOpen(true)}>
+            <ListChecks className="size-4 shrink-0" aria-hidden="true" />
+            <span>¿Qué debo hacer ahora?</span>
+          </DropdownMenuItem>
           {secondaryProfile && (
             <DropdownMenuItem disabled={!isReady} onSelect={() => startTour(secondaryProfile)}>
               <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
@@ -57,6 +70,7 @@ export function HelpMenu() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <WhatNowDialog open={whatNowOpen} onOpenChange={setWhatNowOpen} />
       <GlossaryDialog open={glossaryOpen} onOpenChange={setGlossaryOpen} />
     </>
   );

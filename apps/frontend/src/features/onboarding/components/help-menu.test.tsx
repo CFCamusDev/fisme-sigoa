@@ -25,9 +25,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
+async function enabledItem(name: string) {
+  const item = await screen.findByRole('menuitem', { name });
+  await waitFor(() => expect(item).not.toHaveAttribute('data-disabled'));
+  return item;
+}
+
 async function openMenu(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
-  return screen.findByRole('menuitem', { name: 'Ver tour' });
+  const item = await screen.findByRole('menuitem', { name: 'Ver tour' });
+  // El tour espera a los permisos y al avance: el ítem se habilita cuando ambos se resolvieron.
+  await waitFor(() => expect(item).not.toHaveAttribute('data-disabled'));
+  return item;
 }
 
 describe('HelpMenu', () => {
@@ -60,7 +69,7 @@ describe('HelpMenu', () => {
     const trigger = await screen.findByRole('button', { name: 'Menú de ayuda' });
     trigger.focus();
     await user.keyboard('{Enter}');
-    const item = await screen.findByRole('menuitem', { name: 'Ver tour' });
+    const item = await enabledItem('Ver tour');
     expect(item).toBeVisible();
     await user.keyboard('{Enter}');
 
@@ -97,7 +106,7 @@ describe('HelpMenu', () => {
     });
 
     await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Ver tour de Docente' }));
+    await user.click(await enabledItem('Ver tour de Docente'));
 
     await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
     expect(
@@ -119,7 +128,7 @@ describe('HelpMenu', () => {
     renderWithProviders(<HelpMenu />, { permissions: GRANTS });
 
     await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
-    await user.dblClick(await screen.findByRole('menuitem', { name: 'Ver tour' }));
+    await user.dblClick(await enabledItem('Ver tour'));
 
     await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument());

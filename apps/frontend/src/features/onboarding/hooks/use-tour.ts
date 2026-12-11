@@ -1,4 +1,4 @@
-import { useCallback, useReducer } from 'react';
+import { useCallback, useMemo, useReducer } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { permissionsQueryOptions } from '@/features/authorization';
@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { PROFILE_LABELS } from '../content/milestones';
 import { ROLE_TOURS } from '../content/role-tours';
 import type { TourProfile } from '../content/types';
-import { buildRoleTour } from '../lib/build-role-tour';
+import { buildRoleTour, type MilestoneProgress } from '../lib/build-role-tour';
 import { resolveTourProfiles } from '../lib/resolve-tour-profiles';
 import {
   getTourSeenStatus,
@@ -15,9 +15,10 @@ import {
   type TourSeenStatus,
 } from '../lib/tour-storage';
 import { startTour as runTour } from '../lib/tour-runner';
+import { useOnboardingProgress } from './use-onboarding-progress';
 
 export interface UseTourResult {
-  /** Los permisos ya se resolvieron y el tour puede construirse. */
+  /** Los permisos y el avance (con éxito o con error) ya se resolvieron: el tour puede construirse. */
   readonly isReady: boolean;
   /** Perfil principal del usuario (null mientras no cargan sus permisos). */
   readonly profile: TourProfile | null;
@@ -40,8 +41,19 @@ export function useTour(): UseTourResult {
     ...permissionsQueryOptions(userId),
     enabled: Boolean(userId),
   });
+  const progressQuery = useOnboardingProgress();
   const grants = permissions.data?.permissions;
-  const isReady = Boolean(userId) && grants !== undefined;
+  // El avance real alimenta los chips «Antes necesitas»; si la consulta falla, el tour sale sin chips.
+  const progressSettled = progressQuery.isSuccess || progressQuery.isError;
+  const isReady = Boolean(userId) && grants !== undefined && progressSettled;
+  const milestones = progressQuery.data?.milestones;
+  const progress = useMemo<MilestoneProgress | undefined>(
+    () =>
+      milestones
+        ? new Map(milestones.map((entry) => [entry.key, entry.done ? 'DONE' : 'PENDING'] as const))
+        : undefined,
+    [milestones],
+  );
   const resolved = grants ? resolveTourProfiles(grants) : null;
   const profile = resolved?.primary ?? null;
   const secondaryProfile = resolved?.secondary ?? null;
@@ -57,6 +69,7 @@ export function useTour(): UseTourResult {
         profile: tourProfile,
         ...(tourProfile === primary && secondary ? { secondary } : {}),
         grants: safeGrants,
+        ...(progress ? { progress } : {}),
       });
       markTourSeen(userId, tourProfile);
       refreshSeen();
@@ -65,7 +78,7 @@ export function useTour(): UseTourResult {
         onNavigate: (href) => router.history.push(href),
       });
     },
-    [grants, router, userId],
+    [grants, progress, router, userId],
   );
 
   const startTour = useCallback(

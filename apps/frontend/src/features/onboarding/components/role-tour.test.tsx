@@ -83,7 +83,9 @@ async function startFromMenu(grants: readonly Grant[]) {
   const user = userEvent.setup();
   renderWithProviders(<Shell />, { permissions: grants });
   await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
-  await user.click(await screen.findByRole('menuitem', { name: 'Ver tour' }));
+  const item = await screen.findByRole('menuitem', { name: 'Ver tour' });
+  await waitFor(() => expect(item).not.toHaveAttribute('data-disabled'));
+  await user.click(item);
   await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
 }
 
