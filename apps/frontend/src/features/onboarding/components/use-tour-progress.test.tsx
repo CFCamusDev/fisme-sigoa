@@ -1,17 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Config, Driver, PopoverDOM } from 'driver.js';
 import { HttpResponse, http } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { useTour } from '../hooks/use-tour';
-import { resetTourForTests } from '../lib/tour-runner';
-
-const startTourSpy = vi.hoisted(() => vi.fn());
-vi.mock('../lib/tour-runner', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../lib/tour-runner')>();
-  return { ...original, startTour: startTourSpy };
-});
+import { resetTourForTests, setDriverFactoryForTests } from '../lib/tour-runner';
 
 const URL = 'http://localhost:3000/me/onboarding-progress';
 const PRESIDENT_GRANTS = [
@@ -23,6 +18,25 @@ const PRESIDENT_GRANTS = [
   { code: 'ejecucion.crear', scope: 'GLOBAL' },
 ] as const;
 
+const drive = vi.fn();
+const destroy = vi.fn();
+let config: Config = {};
+
+beforeEach(() => {
+  drive.mockClear();
+  destroy.mockClear();
+  config = {};
+  setDriverFactoryForTests(((received: Config) => {
+    config = received;
+    return { drive, destroy } as unknown as Driver;
+  }) as never);
+});
+
+afterEach(() => {
+  resetTourForTests();
+  setDriverFactoryForTests(null);
+});
+
 function Starter() {
   const { isReady, startTour } = useTour();
   return (
@@ -32,20 +46,33 @@ function Starter() {
   );
 }
 
-afterEach(() => {
-  startTourSpy.mockReset();
-  resetTourForTests();
-});
-
-type StartedStep = { needs: { key: string; done: boolean }[] };
-
-async function startAndRead(): Promise<StartedStep[]> {
+async function startTour(): Promise<void> {
   const user = userEvent.setup();
   const button = await screen.findByRole('button', { name: 'Iniciar' });
   await waitFor(() => expect(button).toBeEnabled());
   await user.click(button);
-  await waitFor(() => expect(startTourSpy).toHaveBeenCalledTimes(1));
-  return startTourSpy.mock.calls[0]?.[0] as StartedStep[];
+  await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
+}
+
+/** Dibuja el popover de cada paso con un DOM mínimo y devuelve su texto. */
+function popoverTexts(): string[] {
+  const steps = config.steps ?? [];
+  return steps.map((_, index) => {
+    const wrapper = document.createElement('div');
+    const part = (tag: 'header' | 'div' | 'footer') => {
+      const node = document.createElement(tag);
+      wrapper.appendChild(node);
+      return node;
+    };
+    const popover = {
+      wrapper,
+      title: part('header'),
+      description: part('div'),
+      footer: part('footer'),
+    } as unknown as PopoverDOM;
+    config.onPopoverRender?.(popover, { config, state: { activeIndex: index } } as never);
+    return wrapper.textContent ?? '';
+  });
 }
 
 describe('useTour with the real progress (HU-095, T-095-15)', () => {
@@ -62,15 +89,12 @@ describe('useTour with the real progress (HU-095, T-095-15)', () => {
     );
     renderWithProviders(<Starter />, { permissions: PRESIDENT_GRANTS });
 
-    const steps = await startAndRead();
+    await startTour();
 
-    const withNeeds = steps.flatMap((step) => step.needs);
-    expect(withNeeds).toEqual(
-      expect.arrayContaining([
-        { key: 'COMMITTEE_CURRENT', done: true },
-        { key: 'CATALOG_CURRENT', done: false },
-      ]),
-    );
+    const text = popoverTexts().join(' ');
+    expect(text).toContain('Antes necesitas');
+    expect(text).toContain('Comité vigente: Listo');
+    expect(text).toContain('Catálogo vigente: Pendiente');
   });
 
   it('starts the tour without chips when the progress fails', async () => {
@@ -81,10 +105,10 @@ describe('useTour with the real progress (HU-095, T-095-15)', () => {
     );
     renderWithProviders(<Starter />, { permissions: PRESIDENT_GRANTS });
 
-    const steps = await startAndRead();
+    await startTour();
 
-    expect(steps.length).toBeGreaterThan(0);
-    expect(steps.every((step) => step.needs.length === 0)).toBe(true);
+    expect((config.steps ?? []).length).toBeGreaterThan(0);
+    expect(popoverTexts().join(' ')).not.toContain('Antes necesitas');
   });
 
   it('waits for the held progress before enabling the tour', async () => {
