@@ -72,3 +72,35 @@ describe('FlowTourButton (HU-095, CA7)', () => {
     expect(screen.queryByRole('menuitem', { name: /^Cómo funciona: / })).not.toBeInTheDocument();
   });
 });
+
+describe('How it works on instruments and measurement (HU-095, T-095-28)', () => {
+  const TEACHER_GRANTS = [{ code: 'instrumento.editar', scope: 'OWN' }] as const;
+
+  it.each([
+    '/cursos-semestre/$offeringId/instrumentos',
+    '/cursos-semestre/$offeringId/medicion/$instrumentId',
+  ])('shows the button on %s only with the own instrument permission', async (pattern) => {
+    const { unmount } = renderWithProviders(<FlowTourButton screen={pattern} />, {
+      permissions: TEACHER_GRANTS,
+    });
+    expect(await screen.findByRole('button', { name: 'Cómo funciona' })).toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<FlowTourButton screen={pattern} />, { permissions: GRANTS });
+    expect(screen.queryByRole('button', { name: /Cómo funciona/ })).not.toBeInTheDocument();
+  });
+
+  it('adds the help menu item for the current route', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HelpMenu />, {
+      permissions: TEACHER_GRANTS,
+      initialEntries: ['/cursos-semestre/off-1/instrumentos'],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Menú de ayuda' }));
+
+    expect(
+      await screen.findByRole('menuitem', { name: /Cómo funciona: Cómo se mide un curso/ }),
+    ).toBeInTheDocument();
+  });
+});

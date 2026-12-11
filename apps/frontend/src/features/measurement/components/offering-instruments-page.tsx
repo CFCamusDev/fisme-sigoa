@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
+import { FlowTourButton } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import {
   Table,
@@ -82,18 +83,21 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         title={headerTitle}
         description={headerDescription}
         actions={
-          canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
-                <Copy className="mr-1.5 size-4" aria-hidden="true" />
-                Usar un ejemplo
-              </Button>
-              <Button type="button" onClick={() => setCreateOpen(true)}>
-                <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Crear instrumento
-              </Button>
-            </div>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            <FlowTourButton screen="/cursos-semestre/$offeringId/instrumentos" />
+            {canEdit && (
+              <>
+                <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
+                  <Copy className="mr-1.5 size-4" aria-hidden="true" />
+                  Usar un ejemplo
+                </Button>
+                <Button type="button" onClick={() => setCreateOpen(true)}>
+                  <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                  Crear instrumento
+                </Button>
+              </>
+            )}
+          </div>
         }
       />
 

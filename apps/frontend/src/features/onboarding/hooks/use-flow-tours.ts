@@ -25,7 +25,7 @@ export function useFlowTours(screen: string): UseFlowToursResult {
   const userId = user?.id ?? '';
   const permissions = useQuery({ ...permissionsQueryOptions(userId), enabled: Boolean(userId) });
   const grants = permissions.data?.permissions;
-  const tours = getFlowToursForScreen(screen);
+  const tours = getFlowToursForScreen(screen, grants);
 
   const startFlow = useCallback(
     (tour: FlowTour) => {

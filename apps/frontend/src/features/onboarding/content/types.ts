@@ -55,8 +55,10 @@ export interface FlowTourStep {
 export interface FlowTour {
   readonly id: string;
   readonly title: string;
-  /** Rutas de las pantallas que ofrecen el botón «Cómo funciona». */
+  /** Rutas (o patrones con `$param`) de las pantallas que ofrecen el botón «Cómo funciona». */
   readonly screens: readonly string[];
+  /** Permiso adicional por pantalla (clave = patrón de `screens`): sin él, la pantalla no ofrece el recorrido. */
+  readonly screenRequires?: Readonly<Record<string, TourRequirement>>;
   readonly steps: readonly FlowTourStep[];
 }
 

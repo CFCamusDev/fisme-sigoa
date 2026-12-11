@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
+import { FlowTourButton } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useCourseMeasurement, useInitiateMeasurement, useInstrument } from '../hooks';
@@ -33,12 +34,15 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
   );
 
   const backLink = (
-    <Button asChild variant="outline" size="sm">
-      <Link to="/cursos-semestre/$offeringId/instrumentos" params={{ offeringId }}>
-        <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
-        Volver a instrumentos
-      </Link>
-    </Button>
+    <>
+      <FlowTourButton screen="/cursos-semestre/$offeringId/medicion/$instrumentId" />
+      <Button asChild variant="outline" size="sm">
+        <Link to="/cursos-semestre/$offeringId/instrumentos" params={{ offeringId }}>
+          <ArrowLeft className="mr-1.5 size-4" aria-hidden="true" />
+          Volver a instrumentos
+        </Link>
+      </Button>
+    </>
   );
 
   if (query.isPending) {

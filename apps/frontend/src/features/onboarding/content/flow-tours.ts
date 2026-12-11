@@ -32,7 +32,13 @@ const MEASURE_COURSE: FlowTour = {
     '/cursos-semestre',
     '/instrumentos-por-aprobar',
     '/mediciones-por-revisar',
+    '/cursos-semestre/$offeringId/instrumentos',
+    '/cursos-semestre/$offeringId/medicion/$instrumentId',
   ],
+  screenRequires: {
+    '/cursos-semestre/$offeringId/instrumentos': TEACHER_INSTRUMENTS,
+    '/cursos-semestre/$offeringId/medicion/$instrumentId': TEACHER_INSTRUMENTS,
+  },
   steps: [
     nav(
       'open-course',
