@@ -23,7 +23,10 @@ const sources = sourceFiles(join(SRC, 'features')).map((path) => ({
 }));
 
 describe('page anchors (HU-095, D13)', () => {
-  it.each(Object.keys(PAGE_ANCHORS))('anchor %s is rendered by a screen component', (id) => {
+  // Las anclas de vista previa las dibuja `TourPreviewSlot`, no una pantalla (T-095-33).
+  const SCREEN_ANCHORS = Object.keys(PAGE_ANCHORS).filter((id) => !id.startsWith('preview-'));
+
+  it.each(SCREEN_ANCHORS)('anchor %s is rendered by a screen component', (id) => {
     const users = sources.filter((source) => source.text.includes(`tourAnchor('${id}')`));
 
     expect(users.length, `ninguna pantalla dibuja el ancla ${id}`).toBeGreaterThan(0);

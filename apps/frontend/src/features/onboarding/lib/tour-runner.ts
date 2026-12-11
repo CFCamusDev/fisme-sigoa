@@ -2,7 +2,9 @@ import { driver, type Driver, type DriveStep, type PopoverDOM } from 'driver.js'
 import 'driver.js/dist/driver.css';
 import { NAV_GROUPS } from '@/components/layout/nav-items';
 import { useSidebarStore } from '@/stores/sidebar.store';
+import { TOUR_PREVIEWS } from '../content/tour-previews';
 import type { TourTarget } from '../content/types';
+import { useTourPreviewStore } from '../stores/tour-preview.store';
 import type { ResolvedTourStep } from './build-role-tour';
 import { renderTourPopover } from './tour-popover';
 
@@ -123,6 +125,8 @@ async function waitForSettledElement(target: TourTarget): Promise<void> {
 async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> {
   const { target } = step;
   const store = useSidebarStore.getState();
+  // La vista previa del paso anterior se retira siempre; la de este solo se monta si hace falta.
+  useTourPreviewStore.getState().hide();
   if (target.kind === 'page') {
     // El lugar está en la pantalla, no en el menú: si el tour abrió el menú móvil, se cierra antes.
     if (run.openedMenu) {
@@ -130,6 +134,13 @@ async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> 
       store.close();
     }
     await waitForSettledElement(target);
+    if (step.preview && !findVisible(target) && activeRun === run) {
+      useTourPreviewStore.getState().show(step.preview.id);
+      await waitForSettledElement(previewTarget(step.preview.id));
+      if (activeRun !== run) {
+        useTourPreviewStore.getState().hide();
+      }
+    }
     return;
   }
   if (target.kind !== 'nav') {
@@ -151,12 +162,40 @@ async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> 
   await waitForSettledElement(target);
 }
 
+function previewTarget(id: keyof typeof TOUR_PREVIEWS): TourTarget {
+  return { kind: 'page', anchor: TOUR_PREVIEWS[id].anchor };
+}
+
+/**
+ * Elemento del paso: el real si existe; si no, la vista previa que el ejecutor montó para este paso;
+ * si tampoco, ninguno y el paso sale centrado.
+ */
+function resolveStepElement(step: ResolvedTourStep): {
+  element: HTMLElement | null;
+  preview: boolean;
+} {
+  const real = findVisible(step.target);
+  if (real) {
+    return { element: real, preview: false };
+  }
+  if (step.preview && useTourPreviewStore.getState().activePreview === step.preview.id) {
+    const element = findVisible(previewTarget(step.preview.id));
+    if (element) {
+      return { element, preview: true };
+    }
+  }
+  return { element: null, preview: false };
+}
+
 /** Un paso sin elemento visible sale centrado en pantalla (lo resuelve Driver sin `element`). */
 function toDriveStep(step: ResolvedTourStep): DriveStep {
-  const element = findVisible(step.target);
+  const { element, preview } = resolveStepElement(step);
   return {
     ...(element ? { element } : {}),
-    popover: { title: step.title, description: step.text },
+    popover: {
+      title: step.title,
+      description: preview ? (step.emptyText ?? step.text) : step.text,
+    },
   };
 }
 
@@ -178,6 +217,7 @@ async function move(run: TourRun, instance: Driver, delta: 1 | -1): Promise<void
   try {
     await prepareStep(run, step);
     if (activeRun !== run) {
+      useTourPreviewStore.getState().hide();
       return;
     }
     instance.setSteps(run.steps.map(toDriveStep));
@@ -304,6 +344,7 @@ function createDriver(run: TourRun): Driver {
     onDestroyed: () => {
       run.disarm?.();
       run.disarm = null;
+      useTourPreviewStore.getState().hide();
       if (activeRun === run) {
         activeRun = null;
       }
@@ -356,6 +397,8 @@ export function startTour(
         run.isPreparing = false;
         if (activeRun === run) {
           createDriver(run).drive(startIndex);
+        } else {
+          useTourPreviewStore.getState().hide();
         }
       }),
     );
@@ -385,5 +428,6 @@ export function resetTourForTests(): void {
   activeRun = null;
   run?.disarm?.();
   run?.driver?.destroy();
+  useTourPreviewStore.getState().hide();
   document.querySelectorAll('[data-sigoa-tour-live]').forEach((node) => node.remove());
 }

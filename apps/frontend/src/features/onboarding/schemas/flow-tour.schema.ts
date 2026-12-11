@@ -1,6 +1,7 @@
 import { ONBOARDING_MILESTONE_KEYS } from '@sigoa/shared';
 import { z } from 'zod';
 import { PAGE_ANCHORS } from '../content/page-anchors';
+import { TOUR_PREVIEW_IDS, TOUR_PREVIEWS } from '../content/tour-previews';
 import {
   tourRequirementSchema,
   tourTextSchema,
@@ -38,6 +39,11 @@ export const flowTourStepSchema = z
       .optional(),
     requires: tourRequirementSchema.optional(),
     opensNext: z.literal(true).optional(),
+    preview: z
+      .object({ id: z.enum(TOUR_PREVIEW_IDS) })
+      .strict()
+      .optional(),
+    emptyText: tourTextSchema.pipe(z.string().max(TOUR_TEXT_MAX)).optional(),
   })
   .strict();
 
@@ -82,6 +88,28 @@ export const flowTourSchema = z
             code: 'custom',
             path: [...path, 'anchor'],
             message: `El ancla «${step.anchor}» pertenece a ${anchorScreen}`,
+          });
+        }
+      }
+      if (step.preview || step.emptyText) {
+        const previewScreen = step.preview ? TOUR_PREVIEWS[step.preview.id].screen : undefined;
+        if (!step.preview || !step.emptyText) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'preview'],
+            message: 'La vista previa y su texto sin datos (emptyText) van juntos',
+          });
+        } else if (previewScreen !== step.screen) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'preview'],
+            message: `La vista previa «${step.preview.id}» pertenece a ${previewScreen}`,
+          });
+        } else if (!step.anchor) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'preview'],
+            message: 'La vista previa necesita un paso con ancla real a la que ceder',
           });
         }
       }

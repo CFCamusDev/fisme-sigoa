@@ -118,6 +118,35 @@ describe('flow tour contract (HU-095, D13)', () => {
     expect(flowTourSchema.safeParse(tour([intro, opens, other, closing])).success).toBe(false);
   });
 
+  it('a preview belongs to the screen of its step and needs a real anchor', () => {
+    const screens = ['/sesiones', '/resultados'];
+    const base = {
+      id: 'a',
+      screen: '/sesiones',
+      anchor: 'sessions-survey-button',
+      preview: { id: 'row-actions-sessions' },
+      emptyText: 'Aquí aparecerá el botón.',
+    } as const;
+    const ok = step(base);
+    expect(flowTourSchema.safeParse(tour([intro, ok, closing], screens)).success).toBe(true);
+    // Vista previa de otra pantalla.
+    const other = step({ ...base, preview: { id: 'columns-results' } });
+    expect(flowTourSchema.safeParse(tour([intro, other, closing], screens)).success).toBe(false);
+    // Sin ancla real.
+    const { anchor: _anchor, ...withoutAnchor } = base;
+    const noAnchor = step(withoutAnchor);
+    expect(flowTourSchema.safeParse(tour([intro, noAnchor, closing], screens)).success).toBe(false);
+    // La vista previa y su texto van juntos.
+    const { emptyText: _emptyText, ...withoutText } = base;
+    expect(
+      flowTourSchema.safeParse(tour([intro, step(withoutText), closing], screens)).success,
+    ).toBe(false);
+    const textOnly = step({ id: 'b', screen: '/sesiones', emptyText: 'Sin vista previa.' });
+    expect(flowTourSchema.safeParse(tour([intro, textOnly, closing], screens)).success).toBe(false);
+    // Una vista previa desconocida se rechaza.
+    expect(flowTourStepSchema.safeParse({ ...ok, preview: { id: 'nope' } }).success).toBe(false);
+  });
+
   it('F1 marks my-courses and open-measurement', () => {
     const f1 = FLOW_TOURS.find((flow) => flow.id === 'F1');
     const marked = f1?.steps.filter((entry) => entry.opensNext).map((entry) => entry.id);

@@ -1,5 +1,6 @@
 import type { MyPermissionGrant, OnboardingMilestoneKey } from '@sigoa/shared';
 import { isPermissionGranted } from '@/hooks/use-permission';
+import type { TourPreviewId } from '../content/tour-previews';
 import type { RoleTour, RoleTourStep, TourProfile, TourTarget } from '../content/types';
 
 /** Máximo de pasos de un tour (CA1). */
@@ -29,6 +30,10 @@ export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs' | 'target'>
   readonly status?: string;
   /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
   readonly opensNext?: true;
+  /** Vista previa de ejemplo cuando el elemento real no existe por falta de datos. */
+  readonly preview?: { readonly id: TourPreviewId };
+  /** Texto del paso mientras se muestra la vista previa. */
+  readonly emptyText?: string;
 }
 
 export interface BuiltRoleTour {

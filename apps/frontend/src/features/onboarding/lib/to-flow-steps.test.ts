@@ -1,6 +1,7 @@
 import type { MyPermissionGrant } from '@sigoa/shared';
 import { describe, expect, it } from 'vitest';
 import { FLOW_TOURS } from '../content/flow-tours';
+import type { FlowTour } from '../content/types';
 import { getFlowToursForScreen } from './flow-tours-for-screen';
 import { toFlowSteps } from './to-flow-steps';
 
@@ -60,6 +61,44 @@ describe('toFlowSteps', () => {
     expect(steps.find((step) => step.id === 'my-courses')?.opensNext).toBe(true);
     expect(steps.find((step) => step.id === 'open-measurement')?.opensNext).toBe(true);
     expect(steps.find((step) => step.id === 'create-instrument')?.opensNext).toBeUndefined();
+  });
+
+  it('keeps preview and emptyText on the resolved step', () => {
+    const tour: FlowTour = {
+      id: 'F9',
+      title: 'Prueba',
+      screens: ['/sesiones'],
+      steps: [
+        {
+          id: 'a',
+          roles: ['EVERYONE'],
+          title: 'Paso',
+          text: 'Con datos.',
+          kind: 'step',
+          screen: '/sesiones',
+          anchor: 'sessions-survey-button',
+          preview: { id: 'row-actions-sessions' },
+          emptyText: 'Sin datos.',
+        },
+        {
+          id: 'b',
+          roles: ['EVERYONE'],
+          title: 'Otro',
+          text: 'Texto.',
+          kind: 'step',
+          screen: '/sesiones',
+        },
+      ],
+    };
+    const [first, second] = toFlowSteps(tour, 'PRESIDENT', PRESIDENT, undefined, {
+      currentPath: '/sesiones',
+    });
+
+    expect(first?.preview).toEqual({ id: 'row-actions-sessions' });
+    expect(first?.text).toBe('Con datos.');
+    expect(first?.emptyText).toBe('Sin datos.');
+    expect(second?.preview).toBeUndefined();
+    expect(second?.emptyText).toBeUndefined();
   });
 
   it('never links a screen the user cannot open', () => {

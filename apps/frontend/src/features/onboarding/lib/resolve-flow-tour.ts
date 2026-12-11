@@ -8,6 +8,7 @@ import type {
   TourTarget,
   TourProfile,
 } from '../content/types';
+import type { TourPreviewId } from '../content/tour-previews';
 import type { MilestoneProgress } from './build-role-tour';
 import { matchesScreen } from './flow-tours-for-screen';
 import { screenLabel } from './screen-label';
@@ -30,6 +31,8 @@ export interface ResolvedFlowStep {
   readonly status?: string;
   /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
   readonly opensNext?: true;
+  readonly preview?: { readonly id: TourPreviewId };
+  readonly emptyText?: string;
 }
 
 export interface FlowResolveContext {
@@ -96,6 +99,8 @@ export function resolveFlowTour(
       ...(where ? { where } : {}),
       ...(status ? { status } : {}),
       ...(step.opensNext ? { opensNext: true as const } : {}),
+      ...(step.preview ? { preview: step.preview } : {}),
+      ...(step.emptyText ? { emptyText: step.emptyText } : {}),
     };
     if (!screen || step.kind === 'intro' || step.kind === 'closing') {
       return { ...base, target: { kind: 'center' } };

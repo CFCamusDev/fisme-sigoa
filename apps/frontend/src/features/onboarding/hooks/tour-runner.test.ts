@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Config, Driver } from 'driver.js';
 import { resetSidebarForTests, useSidebarStore } from '@/stores/sidebar.store';
+import { resetTourPreviewForTests, useTourPreviewStore } from '../stores/tour-preview.store';
 import type { ResolvedTourStep } from '../lib/build-role-tour';
 import {
   isTourRunning,
@@ -58,7 +59,7 @@ async function settle(): Promise<void> {
   void settleTourForTests().then(() => {
     done.value = true;
   });
-  for (let turn = 0; turn < MAX_PREPARE_FRAMES + 10 && !done.value; turn += 1) {
+  for (let turn = 0; turn < 2 * MAX_PREPARE_FRAMES + 10 && !done.value; turn += 1) {
     flushFrame();
     await Promise.resolve();
     await Promise.resolve();
@@ -95,6 +96,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetTourForTests();
+  resetTourPreviewForTests();
   setDriverFactoryForTests(null);
   resetSidebarForTests();
   rafSpy.mockRestore();
@@ -411,6 +413,148 @@ describe('highlighted button that navigates (T-095-31)', () => {
     link.click();
 
     expect(onAdvance).not.toHaveBeenCalled();
+  });
+});
+
+describe('example previews for steps without data (T-095-33)', () => {
+  const REAL = 'sessions-survey-button';
+  const PREVIEW = 'preview-row-actions-sessions';
+
+  function addAnchor(id: string): HTMLElement {
+    const node = document.createElement('div');
+    node.setAttribute('data-tour', `page:${id}`);
+    node.getClientRects = () => [{}] as unknown as DOMRectList;
+    node.getBoundingClientRect = () =>
+      ({ left: 10, right: 200, top: 20, width: 190, height: 30 }) as DOMRect;
+    document.body.appendChild(node);
+    return node;
+  }
+
+  const withPreview = (id: string): ResolvedTourStep => ({
+    ...step(id, { kind: 'page', anchor: REAL }),
+    text: 'Con datos.',
+    emptyText: 'Sin datos.',
+    preview: { id: 'row-actions-sessions' },
+  });
+
+  /** Como `TourPreviewSlot`: dibuja el ancla de la vista previa solo mientras el store la pide. */
+  function mountSlot(): () => void {
+    let node: HTMLElement | null = null;
+    return useTourPreviewStore.subscribe((state) => {
+      if (state.activePreview === 'row-actions-sessions' && !node) {
+        node = addAnchor(PREVIEW);
+      } else if (state.activePreview === null && node) {
+        node.remove();
+        node = null;
+      }
+    });
+  }
+
+  it('shows the preview when the real element is missing and anchors the step to it', async () => {
+    const unsubscribe = mountSlot();
+    startTour([step('welcome'), withPreview('open')]);
+    clickNext();
+    await settle();
+
+    const driven = setSteps.mock.calls.at(-1)?.[0][1] as {
+      element?: Element;
+      popover: { description: string };
+    };
+    expect(useTourPreviewStore.getState().activePreview).toBe('row-actions-sessions');
+    expect(driven.element?.getAttribute('data-tour')).toBe(`page:${PREVIEW}`);
+    expect(driven.popover.description).toBe('Sin datos.');
+    unsubscribe();
+  });
+
+  it('anchors to the real element and never shows the preview when it exists', async () => {
+    const real = addAnchor(REAL);
+    const unsubscribe = mountSlot();
+    startTour([step('welcome'), withPreview('open')]);
+    clickNext();
+    await settle();
+
+    const driven = setSteps.mock.calls.at(-1)?.[0][1] as {
+      element?: Element;
+      popover: { description: string };
+    };
+    expect(useTourPreviewStore.getState().activePreview).toBeNull();
+    expect(driven.element).toBe(real);
+    expect(driven.popover.description).toBe('Con datos.');
+    unsubscribe();
+  });
+
+  it('hides the preview on step change, finish and destroy', async () => {
+    const unsubscribe = mountSlot();
+    startTour([step('welcome'), withPreview('open'), step('last')]);
+    clickNext();
+    await settle();
+    expect(useTourPreviewStore.getState().activePreview).toBe('row-actions-sessions');
+
+    activeIndex = 1;
+    clickNext();
+    await settle();
+    expect(useTourPreviewStore.getState().activePreview).toBeNull();
+
+    useTourPreviewStore.getState().show('row-actions-sessions');
+    (config.onDestroyed as unknown as () => void)();
+    expect(useTourPreviewStore.getState().activePreview).toBeNull();
+    unsubscribe();
+  });
+
+  it('centers the step when neither element appears', async () => {
+    startTour([step('welcome'), withPreview('open')]);
+    clickNext();
+    await settle();
+
+    const driven = setSteps.mock.calls.at(-1)?.[0][1] as {
+      element?: Element;
+      popover: { description: string };
+    };
+    expect(driven.element).toBeUndefined();
+    expect(driven.popover.description).toBe('Con datos.');
+  });
+
+  it.each([1, 2, 3, 4, 5])(
+    'shows the preview once and hides it when the tour is destroyed during the wait (round %i)',
+    async () => {
+      resetTourForTests();
+      resetTourPreviewForTests();
+      const unsubscribe = mountSlot();
+      startTour([step('welcome'), withPreview('open')]);
+      clickNext();
+      // Mientras espera la vista previa, el recorrido se destruye.
+      for (let turn = 0; turn < MAX_PREPARE_FRAMES + 2; turn += 1) {
+        flushFrame();
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+      expect(useTourPreviewStore.getState().activePreview).toBe('row-actions-sessions');
+      (config.onDestroyed as unknown as () => void)();
+      resetTourForTests();
+      await settle();
+
+      expect(useTourPreviewStore.getState().activePreview).toBeNull();
+      expect(document.querySelectorAll(`[data-tour="page:${PREVIEW}"]`)).toHaveLength(0);
+      unsubscribe();
+    },
+  );
+
+  it('ignores next clicks while the preview is being shown', async () => {
+    const unsubscribe = mountSlot();
+    startTour([step('welcome'), withPreview('open'), step('last')]);
+    clickNext();
+    clickNext();
+    clickNext();
+    // Los clics repetidos reemplazan la promesa pendiente: se avanzan los fotogramas hasta el final.
+    for (let turn = 0; turn < 2 * MAX_PREPARE_FRAMES + 10; turn += 1) {
+      flushFrame();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    await settle();
+
+    expect(moveTo).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });
 

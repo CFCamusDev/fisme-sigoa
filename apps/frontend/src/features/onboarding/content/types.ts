@@ -1,5 +1,6 @@
 import type { OnboardingMilestoneKey, PermissionScope } from '@sigoa/shared';
 import type { PageAnchorId } from './page-anchors';
+import type { TourPreviewId } from './tour-previews';
 
 /**
  * Perfil del tour (HU-095, D1). Se deduce de los permisos del usuario, no del nombre de su rol
@@ -79,6 +80,13 @@ export interface FlowTourStep {
    * seguir y continúa allí (T-095-31).
    */
   readonly opensNext?: true;
+  /**
+   * Vista previa de ejemplo que se muestra mientras el paso está activo y el elemento real (`anchor`)
+   * no existe por falta de datos (T-095-33).
+   */
+  readonly preview?: { readonly id: TourPreviewId };
+  /** Texto del paso cuando se muestra la vista previa; con datos se usa `text`. */
+  readonly emptyText?: string;
 }
 
 export interface FlowTour {

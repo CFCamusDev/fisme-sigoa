@@ -38,6 +38,19 @@ export const PAGE_ANCHORS = {
   'executions-actions': { screen: '/ejecuciones', label: 'Nueva ejecución' },
   'executions-open-button': { screen: '/ejecuciones', label: 'Ver tablero' },
   'executions-list': { screen: '/ejecuciones', label: 'Ejecuciones' },
+  'preview-row-actions-instruments': {
+    screen: '/cursos-semestre/$offeringId/instrumentos',
+    label: 'Ejemplo de la fila de un instrumento',
+  },
+  'preview-row-actions-sessions': {
+    screen: '/sesiones',
+    label: 'Ejemplo de la fila de una sesión',
+  },
+  'preview-columns-results': { screen: '/resultados', label: 'Ejemplo de las columnas de logro' },
+  'preview-row-actions-executions': {
+    screen: '/ejecuciones',
+    label: 'Ejemplo de la fila de una ejecución',
+  },
 } as const satisfies Readonly<Record<string, { screen: string; label: string }>>;
 
 export type PageAnchorId = keyof typeof PAGE_ANCHORS;
