@@ -72,6 +72,27 @@ describe('MyCoursesPage', () => {
     expect(await screen.findByText('Aún no tienes cursos asignados')).toBeInTheDocument();
   });
 
+  it('explains the section is for assigned teachers when nobody assigned courses', async () => {
+    server.use(
+      http.get('*/my-courses', () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 20 }),
+      ),
+    );
+
+    // Un Administrador, Miembro, Presidente o Director con `academico.ver` global ve el menú pero no tiene cursos.
+    renderWithProviders(<MyCoursesPage />, {
+      permissions: [{ code: 'academico.ver', scope: 'GLOBAL' as const }],
+    });
+
+    expect(await screen.findByText('Aún no tienes cursos asignados')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Esta sección es para docentes con cursos asignados. Los cursos los asigna el Administrador en Cursos del semestre.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/eres docente responsable/i)).not.toBeInTheDocument();
+  });
+
   it('links each row to its instruments and hides the link without instrumento.ver', async () => {
     const permissionsWithView = [
       ...TEACHER_PERMISSIONS,
