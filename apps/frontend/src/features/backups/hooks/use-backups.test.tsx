@@ -2,18 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { StrictMode, type ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
+import * as blobDownload from '@/lib/blob-download';
 import { server } from '@/test/msw/server';
 import { useBackups } from './use-backups';
 import { useDownloadBackup } from './use-download-backup';
 import { useExecuteBackup } from './use-execute-backup';
 
-const saveBlobFile = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/blob-download', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/blob-download')>()),
-  saveBlobFile,
-}));
+let saveBlobFile: ReturnType<typeof vi.spyOn>;
 
 function backup(overrides: Record<string, unknown> = {}) {
   return {
@@ -52,7 +49,11 @@ function createGate() {
 }
 
 beforeEach(() => {
-  saveBlobFile.mockClear();
+  saveBlobFile = vi.spyOn(blobDownload, 'saveBlobFile').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  saveBlobFile.mockRestore();
 });
 
 describe('useBackups (HU-072, T-072-13)', () => {
