@@ -68,3 +68,14 @@ export interface FirstStepMilestone {
   readonly href?: string;
   readonly requires?: TourRequirement;
 }
+
+export type GlossaryGroup = 'Conceptos' | 'Medición' | 'Documentos' | 'Anexos' | 'Estados';
+
+/** Término del glosario del sistema (HU-095, CA7). Sin cifras de parámetros (RN-005). */
+export interface GlossaryTerm {
+  readonly id: string;
+  readonly term: string;
+  readonly definition: string;
+  readonly aliases: readonly string[];
+  readonly group: GlossaryGroup;
+}

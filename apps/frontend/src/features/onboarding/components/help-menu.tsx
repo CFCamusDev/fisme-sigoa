@@ -1,4 +1,5 @@
-import { ChevronDown, CircleHelp, Compass, GraduationCap } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, ChevronDown, CircleHelp, Compass, GraduationCap } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useTour } from '../hooks/use-tour';
+import { GlossaryDialog } from './glossary-dialog';
 
 /**
  * Menú de ayuda de la cabecera (HU-073, CA2; HU-095, CA4): repite el tour del perfil, ofrece el de
@@ -14,40 +16,48 @@ import { useTour } from '../hooks/use-tour';
 export function HelpMenu() {
   const { isReady, seenStatus, secondaryProfile, startTour } = useTour();
   const hasNewTour = seenStatus === 'stale';
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          data-tour="help-menu"
-          aria-label={hasNewTour ? 'Menú de ayuda, hay un recorrido nuevo' : 'Menú de ayuda'}
-          className="relative inline-flex items-center gap-2 rounded-full bg-brand-800/60 px-3 py-1.5 text-meta font-medium text-brand-100 transition-colors motion-color hover:bg-brand-800 focus-ring"
-        >
-          <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
-          <span className="hidden md:inline-block">Ayuda</span>
-          <ChevronDown className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
-          {hasNewTour && (
-            <span
-              aria-hidden="true"
-              data-testid="help-new-dot"
-              className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-brand-900 bg-brand-100"
-            />
-          )}
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={!isReady} onSelect={() => startTour()}>
-          <Compass className="size-4 shrink-0" aria-hidden="true" />
-          <span>{hasNewTour ? 'Ver tour · nuevo' : 'Ver tour'}</span>
-        </DropdownMenuItem>
-        {secondaryProfile && (
-          <DropdownMenuItem disabled={!isReady} onSelect={() => startTour(secondaryProfile)}>
-            <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
-            <span>Ver tour de Docente</span>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            data-tour="help-menu"
+            aria-label={hasNewTour ? 'Menú de ayuda, hay un recorrido nuevo' : 'Menú de ayuda'}
+            className="relative inline-flex items-center gap-2 rounded-full bg-brand-800/60 px-3 py-1.5 text-meta font-medium text-brand-100 transition-colors motion-color hover:bg-brand-800 focus-ring"
+          >
+            <CircleHelp className="size-4 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline-block">Ayuda</span>
+            <ChevronDown className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+            {hasNewTour && (
+              <span
+                aria-hidden="true"
+                data-testid="help-new-dot"
+                className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-brand-900 bg-brand-100"
+              />
+            )}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem disabled={!isReady} onSelect={() => startTour()}>
+            <Compass className="size-4 shrink-0" aria-hidden="true" />
+            <span>{hasNewTour ? 'Ver tour · nuevo' : 'Ver tour'}</span>
           </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {secondaryProfile && (
+            <DropdownMenuItem disabled={!isReady} onSelect={() => startTour(secondaryProfile)}>
+              <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
+              <span>Ver tour de Docente</span>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setGlossaryOpen(true)}>
+            <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+            <span>Glosario</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <GlossaryDialog open={glossaryOpen} onOpenChange={setGlossaryOpen} />
+    </>
   );
 }

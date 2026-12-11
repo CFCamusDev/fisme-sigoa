@@ -62,7 +62,7 @@ describe('HelpMenu', () => {
     await user.keyboard('{Enter}');
     const item = await screen.findByRole('menuitem', { name: 'Ver tour' });
     expect(item).toBeVisible();
-    await user.keyboard('{ArrowDown}{Enter}');
+    await user.keyboard('{Enter}');
 
     await waitFor(() => expect(drive).toHaveBeenCalledTimes(1));
   });
