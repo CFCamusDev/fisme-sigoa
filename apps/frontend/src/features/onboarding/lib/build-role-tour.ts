@@ -15,6 +15,8 @@ export interface ResolvedNeed {
 /** Paso ya filtrado por permisos, con el estado real de sus requisitos si hay avance. */
 export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs'> {
   readonly needs: readonly ResolvedNeed[];
+  /** Carril de roles de un paso de flujo: quién lo hace y si es el usuario («Tú»). */
+  readonly lane?: { readonly roles: readonly string[]; readonly isYours: boolean };
 }
 
 export interface BuiltRoleTour {

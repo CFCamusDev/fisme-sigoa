@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import {
   BookOpen,
   ChevronDown,
@@ -6,6 +7,7 @@ import {
   Compass,
   GraduationCap,
   ListChecks,
+  Route,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -13,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useFlowTours } from '../hooks/use-flow-tours';
 import { useTour } from '../hooks/use-tour';
 import { GlossaryDialog } from './glossary-dialog';
 import { WhatNowDialog } from './what-now-dialog';
@@ -23,6 +26,8 @@ import { WhatNowDialog } from './what-now-dialog';
  */
 export function HelpMenu() {
   const { isReady, seenStatus, secondaryProfile, startTour } = useTour();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const flows = useFlowTours(pathname);
   const hasNewTour = seenStatus === 'stale';
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [whatNowOpen, setWhatNowOpen] = useState(false);
@@ -64,6 +69,16 @@ export function HelpMenu() {
               <span>Ver tour de Docente</span>
             </DropdownMenuItem>
           )}
+          {flows.tours.map((tour) => (
+            <DropdownMenuItem
+              key={tour.id}
+              disabled={!flows.isReady}
+              onSelect={() => flows.startFlow(tour)}
+            >
+              <Route className="size-4 shrink-0" aria-hidden="true" />
+              <span>Cómo funciona: {tour.title}</span>
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuItem onSelect={() => setGlossaryOpen(true)}>
             <BookOpen className="size-4 shrink-0" aria-hidden="true" />
             <span>Glosario</span>

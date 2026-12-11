@@ -76,6 +76,28 @@ describe('renderTourPopover', () => {
     expect(popover.footer.querySelector('button')).toHaveTextContent('Saltar recorrido');
   });
 
+  it('marks who does the step with text, not only color', () => {
+    const popover = buildPopover();
+    renderTourPopover(
+      popover,
+      context({ step: { ...baseStep, lane: { roles: ['Presidente del Comité'], isYours: true } } }),
+    );
+
+    expect(popover.wrapper).toHaveTextContent('Lo hace: Presidente del Comité · Tú');
+    expect(popover.wrapper.querySelector('svg')).not.toBeNull();
+  });
+
+  it('shows the lane without the «Tú» mark when another role does the step', () => {
+    const popover = buildPopover();
+    renderTourPopover(
+      popover,
+      context({ step: { ...baseStep, lane: { roles: ['Docente'], isYours: false } } }),
+    );
+
+    expect(popover.wrapper).toHaveTextContent('Lo hace: Docente');
+    expect(popover.wrapper).not.toHaveTextContent('Tú');
+  });
+
   it('exposes a labelled dialog', () => {
     const popover = buildPopover();
     renderTourPopover(popover, context());

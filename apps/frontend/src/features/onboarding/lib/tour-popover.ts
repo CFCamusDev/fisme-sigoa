@@ -144,6 +144,20 @@ function buildNeeds(step: ResolvedTourStep): HTMLElement | null {
   return block;
 }
 
+function buildLane(step: ResolvedTourStep): HTMLElement | null {
+  if (!step.lane) {
+    return null;
+  }
+  const { roles, isYours } = step.lane;
+  const lane = element(
+    'p',
+    'mt-3 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-meta font-medium text-foreground',
+    `Lo hace: ${roles.join(' / ')}${isYours ? ' · Tú' : ''}`,
+  );
+  lane.prepend(icon(isYours ? 'check' : 'circle', 'size-3.5 shrink-0'));
+  return lane;
+}
+
 function buildLink(ctx: TourPopoverContext): HTMLElement | null {
   if (!ctx.link) {
     return null;
@@ -217,6 +231,10 @@ export function renderTourPopover(popover: PopoverDOM, ctx: TourPopoverContext):
   const needs = buildNeeds(ctx.step);
   if (needs) {
     description.after(needs);
+  }
+  const lane = buildLane(ctx.step);
+  if (lane) {
+    description.after(lane);
   }
 
   const skip = element(
