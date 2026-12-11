@@ -74,4 +74,34 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
     expect(within(row).getByText('Aprobado')).toBeInTheDocument();
     expect(within(row).getByText('3')).toBeInTheDocument();
   });
+
+  it.each([
+    [[{ code: 'plan_mejora.ver', scope: 'GLOBAL' }], 'Consulta el plan de mejora del año'],
+    [
+      [
+        { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+        { code: 'plan_mejora.editar', scope: 'GLOBAL' },
+      ],
+      'La resolución del Decano la registra el Presidente del Comité.',
+    ],
+    [
+      [
+        { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+        { code: 'plan_mejora.editar', scope: 'GLOBAL' },
+        { code: 'resolucion.editar', scope: 'GLOBAL' },
+      ],
+      'registra la resolución del Decano, envía el plan a aprobación',
+    ],
+  ] as const)('shows the subtitle for each permission set', async (permissions, expected) => {
+    server.use(
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions })),
+      http.get('*/improvement-plans', () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 20 }),
+      ),
+    );
+
+    renderWithProviders(<ImprovementPlansPage />, { permissions });
+
+    expect(await screen.findByText(new RegExp(expected))).toBeInTheDocument();
+  });
 });

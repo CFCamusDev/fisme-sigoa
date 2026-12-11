@@ -183,7 +183,7 @@ const MEMBER: RoleTour = {
       'improvement',
       '/planes-mejora',
       'Acciones de mejora',
-      'Desde la alerta de un AG registra la acción de mejora. Puedes crear el plan del año; la resolución la registra el Presidente.',
+      'Desde la alerta de un AG registra la acción de mejora. Puedes agrupar las acciones del año y proponer el plan; la resolución del Decano la registra el Presidente del Comité.',
       view('plan_mejora.ver'),
       { needs: ['COMMITTEE_CURRENT'] },
     ),
