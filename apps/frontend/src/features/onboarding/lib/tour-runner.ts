@@ -74,7 +74,14 @@ function findVisible(target: TourTarget): HTMLElement | null {
     return null;
   }
   const element = document.querySelector(selector);
-  return isVisible(element) ? element : null;
+  if (!isVisible(element)) {
+    return null;
+  }
+  if (target.kind === 'page') {
+    const { width, height } = element.getBoundingClientRect();
+    return width > 0 && height > 0 ? element : null;
+  }
+  return element;
 }
 
 function nextFrame(): Promise<void> {

@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Button } from '@/components/ui/button';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useCourseMeasurement, useInitiateMeasurement, useInstrument } from '../hooks';
@@ -142,7 +142,9 @@ export function MeasurementPage({ offeringId, instrumentId }: MeasurementPagePro
           </div>
         }
       />
-      <MeasurementActions measurement={data.measurement} />
+      <div {...tourAnchor('measurement-actions')}>
+        <MeasurementActions measurement={data.measurement} />
+      </div>
       <MeasurementGrid
         data={data}
         canRegister={canRegister && data.measurement.status === 'IN_PROGRESS'}

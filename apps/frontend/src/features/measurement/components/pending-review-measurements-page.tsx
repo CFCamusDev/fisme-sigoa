@@ -19,7 +19,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
 import { usePendingReviewMeasurements } from '../hooks';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
@@ -66,7 +66,10 @@ export function PendingReviewMeasurementsPage() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="rounded-lg border border-border bg-card text-card-foreground">
+          <div
+            className="rounded-lg border border-border bg-card text-card-foreground"
+            {...tourAnchor('measurements-pending-list')}
+          >
             <Table>
               <TableHeader>
                 <TableRow>

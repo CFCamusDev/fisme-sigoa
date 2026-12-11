@@ -27,7 +27,7 @@ import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-mess
 import { AssignTeacherForm } from './assign-teacher-form';
 import { CourseOfferingsTable } from './course-offerings-table';
 import { OpenCourseOfferingForm } from './open-course-offering-form';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -195,18 +195,20 @@ export function CourseOfferingsPage() {
               description="Abre un curso del plan de estudios vigente para empezar a asignar docentes."
             />
           ) : (
-            <CourseOfferingsTable
-              data={offeringsQuery.data}
-              semesterCode={activeSemester?.code}
-              onPageChange={setPage}
-              onAssignTeacher={(offering) => {
-                remember(
-                  document.activeElement instanceof HTMLElement ? document.activeElement : null,
-                );
-                setAssignError(null);
-                setAssignTarget(offering);
-              }}
-            />
+            <div {...tourAnchor('offerings-list')}>
+              <CourseOfferingsTable
+                data={offeringsQuery.data}
+                semesterCode={activeSemester?.code}
+                onPageChange={setPage}
+                onAssignTeacher={(offering) => {
+                  remember(
+                    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                  );
+                  setAssignError(null);
+                  setAssignTarget(offering);
+                }}
+              />
+            </div>
           )}
         </>
       )}

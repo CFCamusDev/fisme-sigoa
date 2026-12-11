@@ -19,7 +19,7 @@ import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionEvidencesPanel } from './session-evidences-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 type PanelState =
   | { readonly mode: 'closed' }
@@ -113,20 +113,22 @@ export function SessionsPage() {
         actions={
           <>
             <FlowTourButton screen="/sesiones" />
-            <Can permission="sesion.editar">
-              <Button
-                type="button"
-                disabled={!activeExecutionId}
-                onClick={(event) => {
-                  rememberFocus(event.currentTarget);
-                  setStatusMessage(null);
-                  setPanelState({ mode: 'create' });
-                }}
-              >
-                <Plus className="mr-2 size-4" />
-                Nueva sesión
-              </Button>
-            </Can>
+            <span className="inline-flex" {...tourAnchor('sessions-actions')}>
+              <Can permission="sesion.editar">
+                <Button
+                  type="button"
+                  disabled={!activeExecutionId}
+                  onClick={(event) => {
+                    rememberFocus(event.currentTarget);
+                    setStatusMessage(null);
+                    setPanelState({ mode: 'create' });
+                  }}
+                >
+                  <Plus className="mr-2 size-4" />
+                  Nueva sesión
+                </Button>
+              </Can>
+            </span>
           </>
         }
       />
@@ -240,7 +242,7 @@ export function SessionsPage() {
               <p className="text-sm text-muted-foreground">Esta ejecución aún no tiene sesiones.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4" {...tourAnchor('sessions-list')}>
               <SessionsTable
                 items={sessionsQuery.data?.items ?? []}
                 executionNamesById={executionNamesById}

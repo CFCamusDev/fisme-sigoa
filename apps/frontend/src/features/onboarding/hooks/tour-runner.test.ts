@@ -319,7 +319,8 @@ describe('page targets and resume index (HU-095, D13)', () => {
     const node = document.createElement('div');
     node.setAttribute('data-tour', `page:${id}`);
     node.getClientRects = () => [{}] as unknown as DOMRectList;
-    node.getBoundingClientRect = () => ({ left: 10, right: 200, top: 20 }) as DOMRect;
+    node.getBoundingClientRect = () =>
+      ({ left: 10, right: 200, top: 20, width: 190, height: 30 }) as DOMRect;
     document.body.appendChild(node);
     return node;
   }

@@ -23,7 +23,7 @@ import {
 } from './process-executions-filters';
 import { ProcessExecutionsPagination } from './process-executions-pagination';
 import { ProcessExecutionsTable } from './process-executions-table';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -94,20 +94,22 @@ export function ProcessExecutionsPage() {
         actions={
           <>
             <FlowTourButton screen="/ejecuciones" />
-            <Can permission="ejecucion.crear">
-              <Button
-                type="button"
-                onClick={(event) => {
-                  remember(event.currentTarget);
-                  createdJustNowRef.current = false;
-                  setSuccessMessage(null);
-                  setIsCreating(true);
-                }}
-              >
-                <Plus className="mr-2 size-4" aria-hidden="true" />
-                Nueva ejecución
-              </Button>
-            </Can>
+            <span className="inline-flex" {...tourAnchor('executions-actions')}>
+              <Can permission="ejecucion.crear">
+                <Button
+                  type="button"
+                  onClick={(event) => {
+                    remember(event.currentTarget);
+                    createdJustNowRef.current = false;
+                    setSuccessMessage(null);
+                    setIsCreating(true);
+                  }}
+                >
+                  <Plus className="mr-2 size-4" aria-hidden="true" />
+                  Nueva ejecución
+                </Button>
+              </Can>
+            </span>
           </>
         }
       />
@@ -173,7 +175,7 @@ export function ProcessExecutionsPage() {
       ) : null}
 
       {!query.isLoading && !query.isError && items.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-4" {...tourAnchor('executions-list')}>
           <ProcessExecutionsTable items={items} />
           <ProcessExecutionsPagination
             page={page}

@@ -8,7 +8,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import {
   Table,
@@ -83,7 +83,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         title={headerTitle}
         description={headerDescription}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" {...tourAnchor('instrument-actions')}>
             <FlowTourButton screen="/cursos-semestre/$offeringId/instrumentos" />
             {canEdit && (
               <>

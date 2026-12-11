@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/c
 import { useMyCourses } from '../hooks';
 import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-message';
 import { MyCoursesTable } from './my-courses-table';
-import { FlowTourButton } from '@/features/onboarding';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -37,7 +37,9 @@ export function MyCoursesPage() {
           description="Esta sección es para docentes con cursos asignados. Los cursos los asigna el Administrador en Cursos del semestre."
         />
       ) : (
-        <MyCoursesTable data={myCoursesQuery.data} onPageChange={setPage} />
+        <div {...tourAnchor('my-courses-list')}>
+          <MyCoursesTable data={myCoursesQuery.data} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

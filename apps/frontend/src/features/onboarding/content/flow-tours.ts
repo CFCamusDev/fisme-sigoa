@@ -1,4 +1,5 @@
-import type { FlowRole, FlowTour, FlowTourStep, TourRequirement } from './types';
+import type { PageAnchorId } from './page-anchors';
+import type { FlowRole, FlowStepStatus, FlowTour, FlowTourStep, TourRequirement } from './types';
 
 const need = (permission: string, scope: TourRequirement['scope'] = 'GLOBAL'): TourRequirement => ({
   permission,
@@ -21,6 +22,40 @@ const center = (
   text: string,
 ): FlowTourStep => ({ id, roles, title, text, target: { kind: 'center' } });
 
+/** Introducción centrada: qué recorre el flujo, quién interviene y en qué orden. */
+const intro = (id: string, title: string, text: string): FlowTourStep => ({
+  id,
+  roles: ['EVERYONE'],
+  title,
+  text,
+  kind: 'intro',
+});
+
+/** Cierre centrado del recorrido. */
+const closing = (id: string, title: string, text: string): FlowTourStep => ({
+  id,
+  roles: ['EVERYONE'],
+  title,
+  text,
+  kind: 'closing',
+});
+
+interface ScreenStepOptions {
+  readonly anchor?: PageAnchorId;
+  readonly requires?: TourRequirement;
+  readonly status?: FlowStepStatus;
+}
+
+/** Paso hecho en una pantalla por unos roles: resalta su lugar o el enlace del menú (D13). */
+const onScreen = (
+  id: string,
+  roles: readonly FlowRole[],
+  title: string,
+  text: string,
+  screen: string,
+  options: ScreenStepOptions = {},
+): FlowTourStep => ({ id, roles, title, text, kind: 'step', screen, ...options });
+
 const TEACHER_INSTRUMENTS = need('instrumento.editar', 'OWN');
 
 /** F1 · Cómo se mide un curso. */
@@ -40,53 +75,101 @@ const MEASURE_COURSE: FlowTour = {
     '/cursos-semestre/$offeringId/medicion/$instrumentId': TEACHER_INSTRUMENTS,
   },
   steps: [
-    nav(
+    intro(
+      'intro',
+      'Cómo se mide un curso',
+      'Intervienen tres personas, en este orden: el Administrador abre el curso y asigna al docente; el Docente crea su instrumento y registra la medición; el Presidente del Comité aprueba y revisa. Los resultados por AG se actualizan solo con mediciones revisadas.',
+    ),
+    onScreen(
       'open-course',
       ['ADMINISTRATOR'],
       'Abrir el curso y asignar al docente',
-      'El Administrador abre cada curso del semestre y asigna a su docente responsable.',
+      'El Administrador abre cada curso del plan en el semestre y asigna a su docente responsable.',
       '/cursos-semestre',
-      need('academico.ver'),
+      { anchor: 'offerings-list', requires: need('academico.ver') },
     ),
-    nav(
+    onScreen(
+      'my-courses',
+      ['TEACHER'],
+      'Entrar a tu curso',
+      'El docente encuentra aquí los cursos que tiene asignados y entra a «Instrumentos» del curso que va a medir.',
+      '/mis-cursos',
+      {
+        anchor: 'my-courses-list',
+        requires: TEACHER_INSTRUMENTS,
+        status: {
+          key: 'MY_OFFERING',
+          done: 'Ya tienes un curso asignado.',
+          pending: 'Aún no tienes un curso asignado.',
+        },
+      },
+    ),
+    onScreen(
       'create-instrument',
       ['TEACHER'],
       'Crear el instrumento',
-      'El docente crea su rúbrica, lista de cotejo o guía de observación y la relaciona con los indicadores.',
-      '/mis-cursos',
-      TEACHER_INSTRUMENTS,
+      'En los instrumentos del curso, el docente crea su rúbrica, lista de cotejo o guía de observación, la relaciona con los indicadores y la envía a aprobación.',
+      '/cursos-semestre/$offeringId/instrumentos',
+      {
+        anchor: 'instrument-actions',
+        status: {
+          key: 'MY_INSTRUMENT_SENT',
+          done: 'Ya enviaste un instrumento a aprobación.',
+          pending: 'Aún no has enviado un instrumento a aprobación.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'approve-instrument',
       ['PRESIDENT'],
       'Aprobar u observar',
       'El Presidente aprueba el instrumento o lo observa con un comentario. Aprobado, queda bloqueado para el semestre.',
       '/instrumentos-por-aprobar',
-      need('instrumento.aprobar'),
+      {
+        anchor: 'instruments-pending-list',
+        requires: need('instrumento.aprobar'),
+        status: {
+          key: 'INSTRUMENTS_PENDING',
+          done: 'No hay instrumentos esperando tu aprobación.',
+          pending: 'Hay instrumentos esperando tu aprobación.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'register-measurement',
       ['TEACHER'],
       'Registrar y enviar la medición',
-      'El docente registra los puntajes o «No evaluado» con su motivo y envía la medición a revisión.',
-      '/mis-cursos',
-      TEACHER_INSTRUMENTS,
+      'Con el instrumento aprobado, el docente registra los puntajes o «No evaluado» con su motivo y envía la medición a revisión.',
+      '/cursos-semestre/$offeringId/medicion/$instrumentId',
+      {
+        anchor: 'measurement-actions',
+        status: {
+          key: 'MY_MEASUREMENT_SENT',
+          done: 'Ya enviaste una medición a revisión.',
+          pending: 'Aún no has enviado una medición a revisión.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'review-measurement',
       ['PRESIDENT'],
       'Revisar o devolver',
       'El Presidente revisa la medición o la devuelve. Al marcarla Revisada se calcula el Anexo 11.',
       '/mediciones-por-revisar',
-      need('medicion.revisar'),
+      {
+        anchor: 'measurements-pending-list',
+        requires: need('medicion.revisar'),
+        status: {
+          key: 'MEASUREMENTS_PENDING',
+          done: 'No hay mediciones esperando tu revisión.',
+          pending: 'Hay mediciones esperando tu revisión.',
+        },
+      },
     ),
-    nav(
+    closing(
       'see-results',
-      ['EVERYONE'],
       'Ver los resultados por AG',
       'Con las mediciones revisadas se actualizan los Resultados por AG, que ve quien tiene acceso a ellos.',
-      '/resultados',
-      need('resultado.ver'),
     ),
   ],
 };
@@ -150,31 +233,57 @@ const SESSION: FlowTour = {
   title: 'Sesión, encuesta y acta',
   screens: ['/sesiones'],
   steps: [
-    nav(
+    intro(
+      'intro',
+      'Sesión, encuesta y acta',
+      'El Miembro o el Presidente del Comité crea la sesión con su encuesta y envía las invitaciones. Después se redacta el acta y el Presidente la firma. Todo se hace desde Sesiones.',
+    ),
+    onScreen(
       'create-session',
       ['MEMBER', 'PRESIDENT'],
       'Crear la sesión y su encuesta',
-      'Se crea la sesión y la encuesta que responderán los constituyentes.',
+      'Se crea la sesión de una ejecución y la encuesta que responderán los constituyentes.',
       '/sesiones',
-      need('sesion.ver'),
+      {
+        anchor: 'sessions-actions',
+        requires: need('sesion.ver'),
+        status: {
+          key: 'SESSION_WITH_SURVEY',
+          done: 'Ya hay una sesión con encuesta.',
+          pending: 'Aún no hay una sesión con encuesta.',
+        },
+      },
     ),
-    center(
+    onScreen(
       'send-invitations',
       ['MEMBER', 'PRESIDENT'],
       'Enviar las invitaciones',
-      'Los constituyentes externos responden por enlace, QR o token, sin necesidad de una cuenta.',
+      'Desde la sesión se envían las invitaciones. Los constituyentes externos responden por enlace, QR o token, sin necesidad de una cuenta.',
+      '/sesiones',
+      { anchor: 'sessions-list' },
     ),
-    center(
+    onScreen(
       'draft-minutes',
       ['MEMBER', 'PRESIDENT'],
       'Redactar el acta',
       'El acta nace en Borrador. Al enviarla a revisión se fijan los firmantes y las evidencias.',
+      '/sesiones',
+      {
+        anchor: 'sessions-list',
+        status: {
+          key: 'MINUTES_IN_REVIEW_OR_SIGNED',
+          done: 'Ya hay un acta en revisión o firmada.',
+          pending: 'Aún no hay un acta en revisión o firmada.',
+        },
+      },
     ),
-    center(
+    onScreen(
       'sign-minutes',
       ['PRESIDENT'],
       'Firmar el acta',
       'El Presidente firma subiendo el PDF escaneado. Una vez Firmada, el acta ya no se modifica.',
+      '/sesiones',
+      { anchor: 'sessions-list' },
     ),
   ],
 };
@@ -224,33 +333,47 @@ const READ_RESULTS: FlowTour = {
 const EXECUTION: FlowTour = {
   id: 'F5',
   title: 'Ejecución de un proceso',
-  screens: ['/ejecuciones'],
+  screens: ['/ejecuciones', '/sesiones'],
   steps: [
-    nav(
+    intro(
+      'intro',
+      'Ejecución de un proceso',
+      'Cada proceso se ejecuta con su cronograma. El Miembro o el Presidente crea la ejecución y sus sesiones; el Presidente la avanza hasta cerrarla. Al cerrar, todo queda congelado.',
+    ),
+    onScreen(
       'create-execution',
       ['MEMBER', 'PRESIDENT'],
       'Crear la ejecución y su cronograma',
       'Cada proceso se ejecuta con su cronograma (Anexo 1) y sus actividades.',
       '/ejecuciones',
-      need('ejecucion.ver'),
+      {
+        anchor: 'executions-actions',
+        requires: need('ejecucion.ver'),
+        status: {
+          key: 'EXECUTION_THIS_YEAR',
+          done: 'Ya hay una ejecución del año.',
+          pending: 'Aún no hay una ejecución del año.',
+        },
+      },
     ),
-    nav(
+    onScreen(
       'sessions',
       ['MEMBER', 'PRESIDENT'],
       'Sesiones de la ejecución',
       'Una sesión puede cubrir varios procesos; se vincula desde la propia sesión.',
       '/sesiones',
-      need('sesion.ver'),
+      { anchor: 'sessions-actions', requires: need('sesion.ver') },
     ),
-    center(
+    onScreen(
       'consolidate',
       ['PRESIDENT'],
       'Consolidación y aprobación',
       'El Presidente avanza la ejecución: En ejecución, En consolidación y En aprobación.',
+      '/ejecuciones',
+      { anchor: 'executions-list', requires: need('ejecucion.ver') },
     ),
-    center(
+    closing(
       'close',
-      ['PRESIDENT'],
       'Cerrar o anular',
       'Al cerrar la ejecución todo queda congelado. Una ejecución anulada conserva el motivo.',
     ),

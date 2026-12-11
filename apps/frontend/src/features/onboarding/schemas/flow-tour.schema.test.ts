@@ -156,8 +156,13 @@ describe('resolveFlowTour (HU-095, D13)', () => {
       'TEACHER',
     );
 
-    expect(steps.find((entry) => entry.id === 'create-instrument')?.isYours).toBe(true);
-    expect(steps.find((entry) => entry.id === 'create-instrument')?.target.kind).toBe('nav');
+    expect(steps.find((entry) => entry.id === 'my-courses')?.isYours).toBe(true);
+    expect(steps.find((entry) => entry.id === 'my-courses')?.target).toEqual({
+      kind: 'nav',
+      href: '/mis-cursos',
+    });
+    // La pantalla del instrumento lleva un parámetro: no tiene enlace en el menú.
+    expect(steps.find((entry) => entry.id === 'create-instrument')?.target.kind).toBe('center');
   });
 
   it('highlights the exact place on the current screen and the menu link on another', () => {
