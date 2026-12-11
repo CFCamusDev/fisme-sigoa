@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
+import { createCourseFixture } from '../../../../test/factories/courses.js';
 import {
   createCourseOfferingFixture,
   createTeacherFixture,
@@ -72,12 +73,14 @@ describe('PrismaOnboardingProgressReader (PostgreSQL real, HU-095, T-095-12)', (
 
   it('uses the semester containing today and ignores the others', async () => {
     const teacher = await createTeacherFixture(prisma);
+    const { courseId } = await createCourseFixture(prisma);
     const past = await createSemesterFixture(prisma, {
       code: '2020-I',
       startDate: new Date('2020-03-01T00:00:00.000Z'),
       endDate: new Date('2020-07-31T00:00:00.000Z'),
     });
     await createCourseOfferingFixture(prisma, {
+      courseId,
       semesterId: past.semesterId,
       teacherId: teacher.teacherId,
     });
@@ -92,10 +95,15 @@ describe('PrismaOnboardingProgressReader (PostgreSQL real, HU-095, T-095-12)', (
       endDate: dayOffset(30),
     });
     await createCourseOfferingFixture(prisma, {
+      courseId,
       semesterId: current.semesterId,
       teacherId: teacher.teacherId,
     });
-    await createCourseOfferingFixture(prisma, { semesterId: current.semesterId, group: 'B' });
+    await createCourseOfferingFixture(prisma, {
+      courseId,
+      semesterId: current.semesterId,
+      group: 'B',
+    });
 
     const counts = await count(['SEMESTER_CURRENT', 'OFFERING_WITH_TEACHER']);
     expect(counts.get('SEMESTER_CURRENT')).toBe(1);
@@ -105,16 +113,19 @@ describe('PrismaOnboardingProgressReader (PostgreSQL real, HU-095, T-095-12)', (
   it("counts only the actor's own offerings, instruments and measurements", async () => {
     const mine = await createTeacherFixture(prisma);
     const other = await createTeacherFixture(prisma);
+    const { courseId } = await createCourseFixture(prisma);
     const current = await createSemesterFixture(prisma, {
       code: '2026-II',
       startDate: dayOffset(-30),
       endDate: dayOffset(30),
     });
     const myOffering = await createCourseOfferingFixture(prisma, {
+      courseId,
       semesterId: current.semesterId,
       teacherId: mine.teacherId,
     });
     const otherOffering = await createCourseOfferingFixture(prisma, {
+      courseId,
       semesterId: current.semesterId,
       teacherId: other.teacherId,
       group: 'B',
