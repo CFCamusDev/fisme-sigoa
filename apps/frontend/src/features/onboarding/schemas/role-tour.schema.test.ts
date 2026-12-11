@@ -82,4 +82,20 @@ describe('role tour content', () => {
       expect(hasMyCourses, profile).toBe(profile === 'TEACHER');
     }
   });
+
+  describe('teacher progress step (HU-095, T-095-26)', () => {
+    const progress = ROLE_TOURS.TEACHER.steps.find((candidate) => candidate.id === 'dashboard');
+
+    it('names the dashboard states and does not present returned as a state', () => {
+      expect(progress?.text).toContain('Mis mediciones por estado');
+      for (const label of ['En ejecución', 'Enviada', 'Revisada']) {
+        expect(progress?.text).toContain(label);
+      }
+      expect(progress?.text).not.toMatch(/enviadas, revisadas o devueltas/);
+    });
+
+    it('has no fixed parameter figures', () => {
+      expect(progress?.text).not.toMatch(/\d/);
+    });
+  });
 });

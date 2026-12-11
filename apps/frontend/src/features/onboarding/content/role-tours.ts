@@ -254,7 +254,7 @@ const TEACHER: RoleTour = {
       'dashboard',
       '/dashboard',
       'Tu avance',
-      'Ves tus mediciones por estado: en registro, enviadas, revisadas o devueltas.',
+      'En el Dashboard, «Mis mediciones por estado» muestra tus mediciones como En ejecución (la etapa de registro de puntajes), Enviada y Revisada. Si el Presidente te devuelve una, vuelve a En ejecución para que la corrijas y la envíes de nuevo.',
       view('reporte.ver', 'OWN'),
     ),
     nav(
