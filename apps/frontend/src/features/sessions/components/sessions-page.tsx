@@ -14,11 +14,13 @@ import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useExecutionSessions } from '../hooks/use-execution-sessions';
 import { getSessionErrorMessage } from '../lib/session-error-message';
 import { formatSessionDate } from '../lib/session-labels';
+import { SESSION_ROW_ACTIONS } from '../lib/session-row-actions';
 import { SessionAttendeesPanel } from './session-attendees-panel';
 import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionEvidencesPanel } from './session-evidences-panel';
 import { SessionForm } from './session-form';
 import { SessionsTable } from './sessions-table';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 type PanelState =
   | { readonly mode: 'closed' }
@@ -110,20 +112,25 @@ export function SessionsPage() {
         title="Sesiones"
         description="Registra y consulta reuniones con constituyentes vinculadas a las ejecuciones de proceso."
         actions={
-          <Can permission="sesion.editar">
-            <Button
-              type="button"
-              disabled={!activeExecutionId}
-              onClick={(event) => {
-                rememberFocus(event.currentTarget);
-                setStatusMessage(null);
-                setPanelState({ mode: 'create' });
-              }}
-            >
-              <Plus className="mr-2 size-4" />
-              Nueva sesión
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/sesiones" />
+            <span className="inline-flex" {...tourAnchor('sessions-actions')}>
+              <Can permission="sesion.editar">
+                <Button
+                  type="button"
+                  disabled={!activeExecutionId}
+                  onClick={(event) => {
+                    rememberFocus(event.currentTarget);
+                    setStatusMessage(null);
+                    setPanelState({ mode: 'create' });
+                  }}
+                >
+                  <Plus className="mr-2 size-4" />
+                  Nueva sesión
+                </Button>
+              </Can>
+            </span>
+          </>
         }
       />
 
@@ -137,7 +144,9 @@ export function SessionsPage() {
       )}
 
       {executionsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Cargando ejecuciones…</p>
+        <p className="text-sm text-muted-foreground" aria-busy="true">
+          Cargando ejecuciones…
+        </p>
       ) : executionsQuery.isError ? (
         <Alert variant="danger">
           <AlertTriangle className="size-4" />
@@ -154,15 +163,17 @@ export function SessionsPage() {
           </AlertDescription>
         </Alert>
       ) : executions.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
-          <p className="text-sm text-muted-foreground">
-            No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
-            <a href="/ejecuciones" className="text-primary underline underline-offset-2">
-              Ejecuciones
-            </a>
-            .
-          </p>
-        </div>
+        <TourPreviewSlot id="row-actions-sessions" actions={SESSION_ROW_ACTIONS}>
+          <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
+            <p className="text-sm text-muted-foreground">
+              No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
+              <a href="/ejecuciones" className="text-primary underline underline-offset-2">
+                Ejecuciones
+              </a>
+              .
+            </p>
+          </div>
+        </TourPreviewSlot>
       ) : (
         <>
           <div className="max-w-md space-y-1.5">
@@ -215,7 +226,9 @@ export function SessionsPage() {
           </FormDialog>
 
           {sessionsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando sesiones…</p>
+            <p className="text-sm text-muted-foreground" aria-busy="true">
+              Cargando sesiones…
+            </p>
           ) : sessionsQuery.isError ? (
             <Alert variant="danger">
               <AlertTriangle className="size-4" />
@@ -232,11 +245,15 @@ export function SessionsPage() {
               </AlertDescription>
             </Alert>
           ) : (sessionsQuery.data?.items.length ?? 0) === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
-              <p className="text-sm text-muted-foreground">Esta ejecución aún no tiene sesiones.</p>
-            </div>
+            <TourPreviewSlot id="row-actions-sessions" actions={SESSION_ROW_ACTIONS}>
+              <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
+                <p className="text-sm text-muted-foreground">
+                  Esta ejecución aún no tiene sesiones.
+                </p>
+              </div>
+            </TourPreviewSlot>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4" {...tourAnchor('sessions-list')}>
               <SessionsTable
                 items={sessionsQuery.data?.items ?? []}
                 executionNamesById={executionNamesById}

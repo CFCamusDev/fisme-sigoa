@@ -24,6 +24,7 @@ import {
   type ListImprovementPlansParams,
 } from '../api/improvement-plans';
 import { improvementKeys, improvementPlanKeys } from './improvement-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useImprovementPlans(
   params: ListImprovementPlansParams = {},
@@ -68,6 +69,7 @@ export function useCreateImprovementPlan(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<ImprovementPlanDto, ApiError, CreateImprovementPlanRequestDto>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`create-improvement-plan:${JSON.stringify(input)}`, () =>
         createImprovementPlan(input),
@@ -86,6 +88,7 @@ export function useSubmitImprovementPlanForApproval(
   const queryClient = useQueryClient();
 
   return useMutation<ImprovementPlanDto, ApiError, SubmitImprovementPlanRequestDto>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`submit-improvement-plan:${planId}:${JSON.stringify(input)}`, () =>
         submitImprovementPlanForApproval(planId, input),

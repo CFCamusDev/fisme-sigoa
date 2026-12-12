@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { registerQualityCommittee } from '../api/register-quality-committee';
 import { qualityCommitteeKeys } from './quality-committee-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 function buildRegisterCommitteeKey(input: RegisterQualityCommitteeRequest): string {
   const members = input.members
@@ -27,6 +28,7 @@ export function useRegisterQualityCommittee(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<QualityCommitteeDto, ApiError, RegisterQualityCommitteeRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(buildRegisterCommitteeKey(input), () => registerQualityCommittee(input)),
     retry: false,

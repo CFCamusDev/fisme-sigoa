@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { voidStakeholder, type VoidStakeholderVariables } from '../api/void-stakeholder';
 import { stakeholderKeys } from './stakeholder-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /**
  * Anula un constituyente activo con motivo obligatorio. Comparte una sola petición en vuelo por registro.
@@ -16,6 +17,7 @@ export function useVoidStakeholder(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<StakeholderDto, ApiError, VoidStakeholderVariables>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (variables) =>
       shareInFlight(`void-stakeholder:${variables.id}`, () => voidStakeholder(variables)),
     retry: false,

@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import {
@@ -11,6 +12,7 @@ import {
   makeSessionsResponse,
 } from '../test/sessions-fixtures';
 import { SessionsPage } from './sessions-page';
+import { SESSION_ROW_ACTIONS } from '../lib/session-row-actions';
 
 function setupExecutionsHandler() {
   server.use(
@@ -46,7 +48,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
       permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
     });
 
-    expect(await screen.findByText('Cargando sesiones…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando sesiones…')).toHaveAttribute('aria-busy', 'true');
     expect(await screen.findByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
 
     mode = 'error';
@@ -54,6 +56,37 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     await userEvent.selectOptions(select, 'exec-2');
 
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(makeSessionsResponse([])),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
+    });
+    await screen.findByText('Esta ejecución aún no tiene sesiones.');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('row-actions-sessions'));
+    expect(
+      document.querySelector('[data-tour="page:preview-row-actions-sessions"] [data-tour-preview]'),
+    ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(SESSION_ROW_ACTIONS.map((item) => item.label));
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).not.toBeInTheDocument();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
   });
 
   it('lists the sessions of the chosen execution with dd/mm/aaaa dates', async () => {

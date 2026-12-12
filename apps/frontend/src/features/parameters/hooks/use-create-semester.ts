@@ -3,6 +3,7 @@ import type { CreateSemesterRequest, SemesterDto } from '@sigoa/shared';
 import type { ApiError } from '@/lib/api-error';
 import { createSemester } from '../api/create-semester';
 import { semesterKeys } from './semester-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useCreateSemester(): UseMutationResult<
   SemesterDto,
@@ -12,6 +13,7 @@ export function useCreateSemester(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<SemesterDto, ApiError, CreateSemesterRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (body) => createSemester(body),
     retry: false,
     onSuccess: () => {

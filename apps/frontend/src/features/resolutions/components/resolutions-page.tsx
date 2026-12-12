@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCatalogVersions } from '@/features/catalog';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useResolutions } from '../hooks/use-resolutions';
@@ -63,12 +64,14 @@ export function ResolutionsPage() {
   }
 
   const registerButton = (
-    <Can permission="resolucion.registrar" scope="GLOBAL">
-      <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
-        <Plus aria-hidden="true" />
-        Registrar resolución
-      </Button>
-    </Can>
+    <span className="inline-flex" {...tourAnchor('resolutions-actions')}>
+      <Can permission="resolucion.registrar" scope="GLOBAL">
+        <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
+          <Plus aria-hidden="true" />
+          Registrar resolución
+        </Button>
+      </Can>
+    </span>
   );
 
   return (
@@ -76,7 +79,12 @@ export function ResolutionsPage() {
       <PageHeader
         title="Resoluciones"
         description="Resoluciones del Decano que aprueban los objetivos educacionales y los atributos del graduado."
-        actions={registerButton}
+        actions={
+          <>
+            <FlowTourButton screen="/resoluciones" />
+            {registerButton}
+          </>
+        }
       />
 
       {(registered || approved) && (
@@ -146,11 +154,13 @@ export function ResolutionsPage() {
       )}
 
       {!isLoading && !isError && resolutions.length > 0 && (
-        <ResolutionsTable
-          resolutions={resolutions}
-          versionNumberById={versionNumberById}
-          onApproved={handleApproved}
-        />
+        <div {...tourAnchor('resolutions-list')}>
+          <ResolutionsTable
+            resolutions={resolutions}
+            versionNumberById={versionNumberById}
+            onApproved={handleApproved}
+          />
+        </div>
       )}
     </div>
   );

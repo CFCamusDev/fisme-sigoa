@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/components/c
 import { useMyCourses } from '../hooks';
 import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-message';
 import { MyCoursesTable } from './my-courses-table';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -15,7 +16,8 @@ export function MyCoursesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Mis cursos"
-        description="Consulta los cursos del semestre en los que eres docente responsable."
+        description="Consulta los cursos del semestre que tienes asignados."
+        actions={<FlowTourButton screen="/mis-cursos" />}
       />
 
       {myCoursesQuery.isPending ? (
@@ -32,10 +34,12 @@ export function MyCoursesPage() {
         <EmptyState
           icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
           title="Aún no tienes cursos asignados"
-          description="Cuando te asignen un curso en el semestre aparecerá aquí."
+          description="Esta sección es para docentes con cursos asignados. Los cursos los asigna el Administrador en Cursos del semestre."
         />
       ) : (
-        <MyCoursesTable data={myCoursesQuery.data} onPageChange={setPage} />
+        <div {...tourAnchor('my-courses-list')}>
+          <MyCoursesTable data={myCoursesQuery.data} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

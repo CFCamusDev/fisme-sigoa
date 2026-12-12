@@ -83,6 +83,7 @@ import {
   PrismaImprovementActionOwnershipResolver,
 } from './modules/improvement/index.js';
 import { createDashboardPermissionChecker } from './dashboard-scope-adapter.js';
+import { createOnboardingGrantsReader } from './onboarding-grants-adapter.js';
 import {
   type AuditChainVerifierPort,
   AuditController,
@@ -92,7 +93,9 @@ import {
 import { createPrismaAuditServices } from './shared/prisma/create-prisma-audit-services.js';
 import {
   DashboardController,
+  OnboardingProgressController,
   createDashboardRouter,
+  createOnboardingProgressRouter,
   createReportesModule,
 } from './modules/reportes/index.js';
 import {
@@ -680,7 +683,19 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       authorizer: authorizationServices.authorizer,
       myPermissions: authorizationServices.getMyPermissionsUseCase,
     }),
+    onboardingGrantsReader: createOnboardingGrantsReader({
+      myPermissions: authorizationServices.getMyPermissionsUseCase,
+    }),
   });
+  app.use(
+    '/me',
+    createOnboardingProgressRouter({
+      controller: new OnboardingProgressController({
+        getOnboardingProgressUseCase: reportesModule.getOnboardingProgress,
+      }),
+      authenticate: authServices.authenticate,
+    }),
+  );
   app.use(
     '/dashboard',
     createDashboardRouter({

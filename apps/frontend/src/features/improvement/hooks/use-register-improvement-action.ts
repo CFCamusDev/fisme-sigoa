@@ -7,6 +7,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { registerImprovementAction } from '../api/register-improvement-action';
 import { improvementKeys } from './improvement-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /** Misma solicitud, misma clave: un doble clic comparte una sola petición (AGENTS §5). */
 function buildRegisterKey(input: RegisterImprovementActionRequestDto): string {
@@ -25,6 +26,7 @@ export function useRegisterImprovementAction(): UseMutationResult<
     ApiError,
     RegisterImprovementActionRequestDto
   >({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(buildRegisterKey(input), () => registerImprovementAction(input)),
     retry: false,

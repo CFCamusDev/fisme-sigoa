@@ -1,9 +1,10 @@
 import React from 'react';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth.store';
+import { useSidebarStore } from '@/stores/sidebar.store';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { APP_VERSION } from '@/lib/app-version';
@@ -204,5 +205,41 @@ describe('Sidebar grouped navigation (HU-082, T-082-12)', () => {
     });
 
     expect(await screen.findByText(`Versión ${APP_VERSION}`)).toBeInTheDocument();
+  });
+});
+
+describe('Sidebar tour anchors and group requests (HU-095, T-095-04)', () => {
+  it('anchors each nav link with data-tour', async () => {
+    renderWithProviders(<Sidebar isOpen={false} onClose={vi.fn()} />, {
+      initialEntries: ['/usuarios'],
+      permissions: ADMIN_PERMISSIONS,
+    });
+
+    const usersLink = await screen.findByRole('link', { name: 'Usuarios' });
+    expect(usersLink).toHaveAttribute('data-tour', 'nav:/usuarios');
+    expect(screen.getByRole('link', { name: 'Panel' })).toHaveAttribute('data-tour', 'nav:/');
+  });
+
+  it('opens a group when the store requests it and processes the request once', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Sidebar isOpen={false} onClose={vi.fn()} />, {
+      permissions: ADMIN_PERMISSIONS,
+    });
+
+    const configGroup = await screen.findByRole('button', { name: 'Configuración' });
+    expect(configGroup).toHaveAttribute('aria-expanded', 'false');
+
+    act(() => {
+      useSidebarStore.getState().expandGroup('configuracion');
+    });
+    await waitFor(() => expect(configGroup).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByRole('link', { name: 'Semestres' })).toHaveAttribute(
+      'data-tour',
+      'nav:/configuracion/semestres',
+    );
+
+    // El usuario puede volver a cerrarlo: la solicitud ya consumida no lo reabre.
+    await user.click(configGroup);
+    await waitFor(() => expect(configGroup).toHaveAttribute('aria-expanded', 'false'));
   });
 });

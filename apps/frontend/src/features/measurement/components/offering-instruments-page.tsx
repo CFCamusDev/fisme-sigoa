@@ -8,6 +8,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import {
   Table,
@@ -20,6 +21,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { useOfferingInstruments } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
+import { INSTRUMENT_ROW_ACTIONS, instrumentRowActionLabel } from '../lib/instrument-row-actions';
 import { CreateInstrumentDialog } from './create-instrument-dialog';
 import { InstrumentExamplePicker } from './instrument-example-picker';
 
@@ -64,6 +66,9 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
   }
 
   const { courseOffering, items } = query.data;
+  const firstMeasurableId = canViewMeasurement
+    ? items.find((item) => item.status === 'APPROVED')?.id
+    : undefined;
   const headerTitle = courseOffering
     ? `Instrumentos de ${courseOffering.courseName}`
     : 'Instrumentos del curso';
@@ -82,28 +87,36 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
         title={headerTitle}
         description={headerDescription}
         actions={
-          canEdit ? (
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
-                <Copy className="mr-1.5 size-4" aria-hidden="true" />
-                Usar un ejemplo
-              </Button>
-              <Button type="button" onClick={() => setCreateOpen(true)}>
-                <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Crear instrumento
-              </Button>
-            </div>
-          ) : undefined
+          <div className="flex flex-wrap gap-2" {...tourAnchor('instrument-actions')}>
+            <FlowTourButton screen="/cursos-semestre/$offeringId/instrumentos" />
+            {canEdit && (
+              <>
+                <Button type="button" variant="outline" onClick={() => setPickerOpen(true)}>
+                  <Copy className="mr-1.5 size-4" aria-hidden="true" />
+                  Usar un ejemplo
+                </Button>
+                <Button type="button" onClick={() => setCreateOpen(true)}>
+                  <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                  Crear instrumento
+                </Button>
+              </>
+            )}
+          </div>
         }
       />
 
       {items.length === 0 ? (
-        <EmptyState
-          title="Este curso aún no tiene instrumentos"
-          description="Crea un instrumento desde cero o parte de un ejemplo institucional."
-        />
+        <TourPreviewSlot id="row-actions-instruments" actions={INSTRUMENT_ROW_ACTIONS}>
+          <EmptyState
+            title="Este curso aún no tiene instrumentos"
+            description="Crea un instrumento desde cero o parte de un ejemplo institucional."
+          />
+        </TourPreviewSlot>
       ) : (
-        <div className="rounded-lg border border-border bg-card text-card-foreground">
+        <div
+          className="rounded-lg border border-border bg-card text-card-foreground"
+          {...tourAnchor('instruments-table')}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -140,16 +153,19 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                       {item.status === 'APPROVED' && canViewMeasurement ? (
                         <Button size="sm" asChild>
                           <Link
+                            {...(item.id === firstMeasurableId
+                              ? tourAnchor('instrument-measure-link')
+                              : {})}
                             to="/cursos-semestre/$offeringId/medicion/$instrumentId"
                             params={{ offeringId, instrumentId: item.id }}
                           >
-                            Registrar medición
+                            {instrumentRowActionLabel('measure')}
                           </Link>
                         </Button>
                       ) : null}
                       <Button variant="outline" size="sm" asChild>
                         <Link to="/instrumentos/$instrumentId" params={{ instrumentId: item.id }}>
-                          Abrir
+                          {instrumentRowActionLabel('open')}
                         </Link>
                       </Button>
                     </div>

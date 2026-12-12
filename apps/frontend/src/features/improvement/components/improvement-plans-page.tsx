@@ -15,13 +15,24 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDate } from '@/lib/date';
+import { useQuery } from '@tanstack/react-query';
+import { permissionsQueryOptions } from '@/features/authorization';
+import { useAuth } from '@/hooks/use-auth';
 import { useImprovementPlans } from '../hooks';
+import { getImprovementPlansDescription } from '../lib/get-improvement-plans-description';
 import { CreateImprovementPlanForm } from './create-improvement-plan-form';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 export function ImprovementPlansPage() {
   const navigate = useNavigate();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const { user } = useAuth();
+  const permissionsQuery = useQuery({
+    ...permissionsQueryOptions(user?.id ?? ''),
+    enabled: Boolean(user?.id),
+  });
+  const grants = permissionsQuery.data?.permissions;
   const plansQuery = useImprovementPlans({ page: 1, pageSize: 20 });
 
   const plans = plansQuery.data?.items ?? [];
@@ -30,16 +41,21 @@ export function ImprovementPlansPage() {
     <div className="space-y-6 bg-background text-foreground">
       <PageHeader
         title="Plan de mejora"
-        description="Agrupa las acciones de mejora del año y envíalas a aprobación mediante resolución del Decano."
+        description={getImprovementPlansDescription(grants)}
         actions={
-          <Can permission="plan_mejora.editar" scope="GLOBAL">
-            {!showCreateForm && (
-              <Button type="button" onClick={() => setShowCreateForm(true)}>
-                <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Crear plan
-              </Button>
-            )}
-          </Can>
+          <>
+            <FlowTourButton screen="/planes-mejora" />
+            <span className="inline-flex" {...tourAnchor('plans-actions')}>
+              <Can permission="plan_mejora.editar" scope="GLOBAL">
+                {!showCreateForm && (
+                  <Button type="button" onClick={() => setShowCreateForm(true)}>
+                    <Plus className="mr-1.5 size-4" aria-hidden="true" />
+                    Crear plan
+                  </Button>
+                )}
+              </Can>
+            </span>
+          </>
         }
       />
 
@@ -86,7 +102,7 @@ export function ImprovementPlansPage() {
           )}
 
           {plans.length > 0 && (
-            <Table>
+            <Table {...tourAnchor('plans-list')}>
               <caption className="sr-only">Listado de planes de mejora anuales</caption>
               <TableHeader>
                 <TableRow>

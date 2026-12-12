@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { createProcessExecution } from '../api/create-process-execution';
 import { processExecutionKeys } from './process-execution-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 function buildCreateExecutionKey(input: CreateProcessExecutionRequest): string {
   const normalized = {
@@ -24,6 +25,7 @@ export function useCreateProcessExecution(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<ProcessExecutionDto, ApiError, CreateProcessExecutionRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(buildCreateExecutionKey(input), () => createProcessExecution(input)),
     retry: false,

@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { createSession } from '../api/create-session';
 import { sessionKeys } from './session-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 function buildCreateSessionKey(input: CreateSessionRequest): string {
   const normalized = {
@@ -23,6 +24,7 @@ export function useCreateSession(): UseMutationResult<SessionDto, ApiError, Crea
   const queryClient = useQueryClient();
 
   return useMutation<SessionDto, ApiError, CreateSessionRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) => shareInFlight(buildCreateSessionKey(input), () => createSession(input)),
     retry: false,
     onSuccess: () => {

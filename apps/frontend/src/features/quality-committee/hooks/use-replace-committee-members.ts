@@ -7,6 +7,7 @@ import {
   type ReplaceCommitteeMembersVariables,
 } from '../api/replace-committee-members';
 import { qualityCommitteeKeys } from './quality-committee-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 function buildReplaceMembersKey({ committeeId, body }: ReplaceCommitteeMembersVariables): string {
   const members = body.members
@@ -30,6 +31,7 @@ export function useReplaceCommitteeMembers(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<QualityCommitteeDto, ApiError, ReplaceCommitteeMembersVariables>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (variables) =>
       shareInFlight(buildReplaceMembersKey(variables), () => replaceCommitteeMembers(variables)),
     retry: false,

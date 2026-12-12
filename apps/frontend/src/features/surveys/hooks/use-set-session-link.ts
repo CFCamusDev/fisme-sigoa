@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { setSessionLink, type SetSessionLinkParams } from '../api/set-session-link';
 import { surveyKeys } from './survey-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /**
  * Activates, regenerates or deactivates the session link of a survey (HU-037).
@@ -15,6 +16,7 @@ export function useSetSessionLink(
   const queryClient = useQueryClient();
 
   return useMutation<SessionLinkResponse, ApiError, SetSessionLinkParams>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (params) =>
       shareInFlight(`session-link:${params.surveyId}:${String(params.enabled)}`, () =>
         setSessionLink(params),

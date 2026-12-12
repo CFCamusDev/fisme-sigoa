@@ -21,6 +21,8 @@ const PUBLIC_OR_SELF_IDENTITY_USE_CASES = new Set<string>([
   'auth/application/request-password-recovery.ts',
   'auth/application/reset-password.ts',
   'authorization/application/get-my-permissions.ts',
+  // Solo autenticación (`/me/onboarding-progress`, HU-095 D6): filtra por concesiones del propio actor.
+  'reportes/application/get-onboarding-progress.ts',
   'users/application/bootstrap-admin.ts',
   'surveys/application/expire-overdue-invitations.ts',
   'improvement/application/approve-improvement-plan.ts',

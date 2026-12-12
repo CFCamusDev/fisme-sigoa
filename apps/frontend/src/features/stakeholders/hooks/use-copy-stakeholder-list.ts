@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { copyStakeholderList, type CopyStakeholderListInput } from '../api/copy-stakeholder-list';
 import { stakeholderListKeys } from './stakeholder-list-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useCopyStakeholderList(): UseMutationResult<
   CopyStakeholderListResponse,
@@ -13,6 +14,7 @@ export function useCopyStakeholderList(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<CopyStakeholderListResponse, ApiError, CopyStakeholderListInput>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`copy-stakeholder-list:${input.sourceListId}:${input.year}`, () =>
         copyStakeholderList(input),

@@ -45,6 +45,42 @@ describe('PendingInstrumentsPage (HU-057, T-057-19)', () => {
     expect(reviewLink).toHaveAttribute('href', '/instrumentos/inst-1');
   });
 
+  it('renders the pending list anchor with data', async () => {
+    server.use(
+      http.get('*/instruments/pending-approval', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'inst-1',
+              courseOfferingId: 'co-1',
+              courseName: 'Tesis II',
+              semesterCode: '2026-2',
+              type: 'RUBRIC',
+              title: 'Rúbrica de informe final',
+              version: 1,
+              status: 'PENDING_APPROVAL',
+              maxScore: 20,
+              criteriaCount: 5,
+              updatedAt: '2026-12-08T10:00:00.000Z',
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    const { container } = renderWithProviders(<PendingInstrumentsPage />, {
+      permissions: APPROVE_PERMISSIONS,
+    });
+
+    const table = await screen.findByRole('table');
+    const anchors = container.querySelectorAll('[data-tour="page:instruments-pending-list"]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toContainElement(table);
+  });
+
   it('shows the empty state when there are no pending instruments', async () => {
     server.use(
       http.get('*/instruments/pending-approval', () =>
@@ -62,6 +98,23 @@ describe('PendingInstrumentsPage (HU-057, T-057-19)', () => {
     expect(
       await screen.findByText('No hay instrumentos pendientes de aprobación'),
     ).toBeInTheDocument();
+  });
+
+  it('renders the same anchor around the empty state', async () => {
+    server.use(
+      http.get('*/instruments/pending-approval', () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 20 }),
+      ),
+    );
+
+    const { container } = renderWithProviders(<PendingInstrumentsPage />, {
+      permissions: APPROVE_PERMISSIONS,
+    });
+
+    const empty = await screen.findByText('No hay instrumentos pendientes de aprobación');
+    const anchors = container.querySelectorAll('[data-tour="page:instruments-pending-list"]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toContainElement(empty);
   });
 
   it('shows error state with retry and handles pagination', async () => {

@@ -4,6 +4,7 @@ import { Can } from '@/components/common/can';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
 import { STAKEHOLDER_LIST_TYPE_LABELS } from '@/features/stakeholders';
+import { tourAnchor } from '@/features/onboarding';
 import { usePermission } from '@/hooks/use-permission';
 import {
   MINUTES_STATUS_LABELS,
@@ -11,6 +12,7 @@ import {
   SURVEY_STATUS_LABELS,
   formatSessionDate,
 } from '../lib/session-labels';
+import { sessionRowActionLabel } from '../lib/session-row-actions';
 
 const ATTENDEE_COUNT_FORMAT = new Intl.NumberFormat('es-PE');
 
@@ -125,7 +127,7 @@ export function SessionsTable({
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {items.map((session) => {
+          {items.map((session, rowIndex) => {
             const allExecutionsClosedOrVoided =
               session.executionIds.length > 0 &&
               session.executionIds.every((execId) => {
@@ -215,8 +217,9 @@ export function SessionsTable({
                               variant="outline"
                               size="sm"
                               onClick={() => onOpenSurveys(session)}
+                              {...(rowIndex === 0 ? tourAnchor('sessions-survey-button') : {})}
                             >
-                              Encuestas
+                              {sessionRowActionLabel('survey')}
                             </Button>
                           </Can>
                         )}
@@ -227,8 +230,9 @@ export function SessionsTable({
                               variant="outline"
                               size="sm"
                               onClick={() => onOpenMinutes(session)}
+                              {...(rowIndex === 0 ? tourAnchor('sessions-minutes-button') : {})}
                             >
-                              Acta
+                              {sessionRowActionLabel('minutes')}
                             </Button>
                           </Can>
                         )}
@@ -246,7 +250,7 @@ export function SessionsTable({
                               }
                               onClick={() => onManageAttendees(session)}
                             >
-                              Asistentes
+                              {sessionRowActionLabel('attendees')}
                             </Button>
                           )}
                           {onOpenConvocation && (
@@ -256,7 +260,7 @@ export function SessionsTable({
                               size="sm"
                               onClick={() => onOpenConvocation(session)}
                             >
-                              Convocatoria
+                              {sessionRowActionLabel('convocation')}
                             </Button>
                           )}
                           {onOpenEvidences && (
@@ -266,7 +270,7 @@ export function SessionsTable({
                               size="sm"
                               onClick={() => onOpenEvidences(session)}
                             >
-                              Evidencias
+                              {sessionRowActionLabel('evidences')}
                             </Button>
                           )}
                         </Can>
@@ -281,7 +285,7 @@ export function SessionsTable({
                             }
                             onClick={() => onEdit(session)}
                           >
-                            Editar
+                            {sessionRowActionLabel('edit')}
                           </Button>
                         </Can>
                       </div>

@@ -397,3 +397,57 @@ describe('MeasurementPage review actions (HU-059, T-059-19)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
+
+describe('MeasurementPage blocked hint (HU-095, CA9)', () => {
+  function notStartedWithInstrument(status: 'DRAFT' | 'APPROVED') {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments/inst-1/measurement', () =>
+        HttpResponse.json(
+          { error: { code: 'NOT_FOUND', message: 'No iniciada', requestId: 'req-1' } },
+          { status: 404 },
+        ),
+      ),
+      http.get('*/instruments/inst-1', () =>
+        HttpResponse.json({
+          instrument: {
+            id: 'inst-1',
+            courseOfferingId: 'co-1',
+            exampleCode: null,
+            type: 'RUBRIC',
+            title: 'Rúbrica de prueba',
+            version: 1,
+            status,
+            maxScore: 20,
+            sourceInstrumentId: null,
+            observation: null,
+            criteria: [],
+            createdAt: '2027-03-01T10:00:00.000Z',
+            updatedAt: '2027-03-01T10:00:00.000Z',
+          },
+        }),
+      ),
+    );
+  }
+
+  it('explains the instrument is not approved and links back to the instruments', async () => {
+    notStartedWithInstrument('DRAFT');
+
+    renderMeasurementPage([{ code: 'medicion.registrar', scope: 'OWN' }]);
+
+    expect(await screen.findByRole('note')).toHaveTextContent('aún no está Aprobado');
+    expect(screen.getAllByRole('link', { name: /Ver instrumentos/ })[0]).toHaveAttribute(
+      'href',
+      '/cursos-semestre/co-1/instrumentos',
+    );
+    expect(screen.queryByRole('button', { name: /Iniciar registro/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps the start button when the instrument is approved', async () => {
+    notStartedWithInstrument('APPROVED');
+
+    renderMeasurementPage([{ code: 'medicion.registrar', scope: 'OWN' }]);
+
+    expect(await screen.findByRole('button', { name: /Iniciar registro/i })).toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+});

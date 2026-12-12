@@ -53,3 +53,4 @@ export * from './improvement-plan-annex.js';
 export * from './audit-log.js';
 export * from './dashboard.js';
 export * from './backups.js';
+export * from './onboarding-progress.js';

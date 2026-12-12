@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { AppLayout } from '@/components/layout';
 import { UserMenu } from '@/features/auth';
-import { HelpMenu, TourAutoStart } from '@/features/onboarding';
+import { FlowResume, HelpMenu, TourAutoStart } from '@/features/onboarding';
 import { selectIsAuthenticated, useAuthStore } from '@/stores/auth.store';
 
 export const Route = createFileRoute('/_app')({
@@ -24,6 +24,7 @@ function AppRouteLayout() {
       }
     >
       <TourAutoStart />
+      <FlowResume />
       <Outlet />
     </AppLayout>
   );

@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { useSidebarStore } from '@/stores/sidebar.store';
 import { openAllNavGroups } from '@/test/nav-helpers';
 import { renderWithProviders } from '@/test/render';
 import { AppLayout } from './app-layout';
@@ -813,5 +814,34 @@ describe('AppLayout backups menu item (HU-072, T-072-14)', () => {
 
     await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
     expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes the mobile menu from the shared store (HU-095, T-095-04)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+    );
+
+    const opener = await screen.findByRole('button', { name: 'Abrir menú de navegación' });
+    await user.click(opener);
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Cerrar menú de navegación' })).toBeVisible();
+
+    act(() => {
+      useSidebarStore.getState().close();
+    });
+    expect(await screen.findByRole('button', { name: 'Abrir menú de navegación' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    act(() => {
+      useSidebarStore.getState().open();
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Cerrar menú de navegación' }),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 });
