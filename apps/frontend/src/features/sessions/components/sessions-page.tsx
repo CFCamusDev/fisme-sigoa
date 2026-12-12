@@ -162,15 +162,17 @@ export function SessionsPage() {
           </AlertDescription>
         </Alert>
       ) : executions.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
-          <p className="text-sm text-muted-foreground">
-            No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
-            <a href="/ejecuciones" className="text-primary underline underline-offset-2">
-              Ejecuciones
-            </a>
-            .
-          </p>
-        </div>
+        <TourPreviewSlot id="row-actions-sessions">
+          <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
+            <p className="text-sm text-muted-foreground">
+              No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
+              <a href="/ejecuciones" className="text-primary underline underline-offset-2">
+                Ejecuciones
+              </a>
+              .
+            </p>
+          </div>
+        </TourPreviewSlot>
       ) : (
         <>
           <div className="max-w-md space-y-1.5">
@@ -242,9 +244,13 @@ export function SessionsPage() {
               </AlertDescription>
             </Alert>
           ) : (sessionsQuery.data?.items.length ?? 0) === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
-              <p className="text-sm text-muted-foreground">Esta ejecución aún no tiene sesiones.</p>
-            </div>
+            <TourPreviewSlot id="row-actions-sessions">
+              <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
+                <p className="text-sm text-muted-foreground">
+                  Esta ejecución aún no tiene sesiones.
+                </p>
+              </div>
+            </TourPreviewSlot>
           ) : (
             <div className="space-y-4" {...tourAnchor('sessions-list')}>
               <SessionsTable
@@ -405,7 +411,6 @@ export function SessionsPage() {
           )}
         </>
       )}
-      <TourPreviewSlot id="row-actions-sessions" />
     </div>
   );
 }

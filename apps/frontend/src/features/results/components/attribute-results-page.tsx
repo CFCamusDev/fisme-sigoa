@@ -169,11 +169,13 @@ export function AttributeResultsPage() {
               }}
             />
           ) : data.version === 0 ? (
-            <EmptyState
-              icon={<BarChart3 className="h-6 w-6" aria-hidden="true" />}
-              title="Aún no hay mediciones para calcular en este semestre"
-              description="Cuando una medición directa esté revisada, sus resultados aparecerán aquí."
-            />
+            <TourPreviewSlot id="columns-results">
+              <EmptyState
+                icon={<BarChart3 className="h-6 w-6" aria-hidden="true" />}
+                title="Aún no hay mediciones para calcular en este semestre"
+                description="Cuando una medición directa esté revisada, sus resultados aparecerán aquí."
+              />
+            </TourPreviewSlot>
           ) : (
             <>
               {pending > 0 && (
@@ -296,7 +298,6 @@ export function AttributeResultsPage() {
           )}
         </>
       )}
-      <TourPreviewSlot id="columns-results" />
     </div>
   );
 }

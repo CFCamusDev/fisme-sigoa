@@ -150,8 +150,14 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     expect(
       document.querySelector('[data-tour="page:preview-columns-results"] [data-tour-preview]'),
     ).not.toBeNull();
+    expect(
+      screen.queryByText('Aún no hay mediciones para calcular en este semestre'),
+    ).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(
+      screen.queryByText('Aún no hay mediciones para calcular en este semestre'),
+    ).toBeInTheDocument();
   });
 
   it('shows loading and error states with a Spanish message', async () => {

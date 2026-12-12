@@ -148,8 +148,10 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
         '[data-tour="page:preview-row-actions-instruments"] [data-tour-preview]',
       ),
     ).not.toBeNull();
+    expect(screen.queryByText('Este curso aún no tiene instrumentos')).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(screen.queryByText('Este curso aún no tiene instrumentos')).toBeInTheDocument();
   });
 
   it('creates an instrument and opens the builder', async () => {

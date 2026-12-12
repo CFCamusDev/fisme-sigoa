@@ -105,10 +105,12 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
       />
 
       {items.length === 0 ? (
-        <EmptyState
-          title="Este curso aún no tiene instrumentos"
-          description="Crea un instrumento desde cero o parte de un ejemplo institucional."
-        />
+        <TourPreviewSlot id="row-actions-instruments">
+          <EmptyState
+            title="Este curso aún no tiene instrumentos"
+            description="Crea un instrumento desde cero o parte de un ejemplo institucional."
+          />
+        </TourPreviewSlot>
       ) : (
         <div className="rounded-lg border border-border bg-card text-card-foreground">
           <Table>
@@ -170,8 +172,6 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
           </Table>
         </div>
       )}
-
-      <TourPreviewSlot id="row-actions-instruments" />
 
       <CreateInstrumentDialog
         courseOfferingId={offeringId}

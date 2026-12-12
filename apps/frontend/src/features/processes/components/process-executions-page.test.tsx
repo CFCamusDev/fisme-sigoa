@@ -71,8 +71,10 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
         '[data-tour="page:preview-row-actions-executions"] [data-tour-preview]',
       ),
     ).not.toBeNull();
+    expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).toBeInTheDocument();
   });
 
   it('lists executions with a status badge', async () => {

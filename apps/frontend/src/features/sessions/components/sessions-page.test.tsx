@@ -76,8 +76,10 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(
       document.querySelector('[data-tour="page:preview-row-actions-sessions"] [data-tour-preview]'),
     ).not.toBeNull();
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
   });
 
   it('lists the sessions of the chosen execution with dd/mm/aaaa dates', async () => {

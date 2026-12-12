@@ -158,20 +158,22 @@ export function ProcessExecutionsPage() {
       ) : null}
 
       {!query.isLoading && !query.isError && items.length === 0 ? (
-        <EmptyState
-          title={
-            hasFilters
-              ? 'No se encontraron ejecuciones con esos filtros.'
-              : 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
-          }
-          action={
-            hasFilters ? (
-              <Button type="button" variant="outline" onClick={handleResetFilters}>
-                Limpiar filtros
-              </Button>
-            ) : undefined
-          }
-        />
+        <TourPreviewSlot id="row-actions-executions">
+          <EmptyState
+            title={
+              hasFilters
+                ? 'No se encontraron ejecuciones con esos filtros.'
+                : 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
+            }
+            action={
+              hasFilters ? (
+                <Button type="button" variant="outline" onClick={handleResetFilters}>
+                  Limpiar filtros
+                </Button>
+              ) : undefined
+            }
+          />
+        </TourPreviewSlot>
       ) : null}
 
       {!query.isLoading && !query.isError && items.length > 0 ? (
@@ -186,7 +188,6 @@ export function ProcessExecutionsPage() {
           />
         </div>
       ) : null}
-      <TourPreviewSlot id="row-actions-executions" />
     </section>
   );
 }
