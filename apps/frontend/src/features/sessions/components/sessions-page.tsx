@@ -143,7 +143,9 @@ export function SessionsPage() {
       )}
 
       {executionsQuery.isLoading ? (
-        <p className="text-sm text-muted-foreground">Cargando ejecuciones…</p>
+        <p className="text-sm text-muted-foreground" aria-busy="true">
+          Cargando ejecuciones…
+        </p>
       ) : executionsQuery.isError ? (
         <Alert variant="danger">
           <AlertTriangle className="size-4" />
@@ -221,7 +223,9 @@ export function SessionsPage() {
           </FormDialog>
 
           {sessionsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando sesiones…</p>
+            <p className="text-sm text-muted-foreground" aria-busy="true">
+              Cargando sesiones…
+            </p>
           ) : sessionsQuery.isError ? (
             <Alert variant="danger">
               <AlertTriangle className="size-4" />

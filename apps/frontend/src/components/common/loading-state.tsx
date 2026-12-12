@@ -13,6 +13,7 @@ export function LoadingState({
     <div
       role="status"
       aria-live="polite"
+      aria-busy="true"
       className={cn('flex flex-col items-center justify-center p-8 text-center', className)}
     >
       <div className="size-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-700" />

@@ -47,7 +47,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
       permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
     });
 
-    expect(await screen.findByText('Cargando sesiones…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando sesiones…')).toHaveAttribute('aria-busy', 'true');
     expect(await screen.findByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
 
     mode = 'error';

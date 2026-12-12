@@ -26,6 +26,12 @@ export interface StartTourOptions {
 
 /** Tope de fotogramas que se espera a que un enlace del menú quede visible y quieto (~1,5 s a 60 Hz). */
 export const MAX_PREPARE_FRAMES = 90;
+/** Fotogramas que se espera un elemento de pantalla ausente si la pantalla no está cargando. */
+export const ABSENT_GRACE_FRAMES = 3;
+/** Tope de fotogramas que se sigue esperando un elemento de pantalla ausente mientras la pantalla carga (~0,5 s). */
+export const MAX_BUSY_FRAMES = 30;
+/** Fotogramas que tarda una preparación antes de deshabilitar «Anterior» y «Siguiente». */
+export const BUTTON_GRACE_FRAMES = 3;
 /** Ancho (px) por debajo del cual el menú lateral es un panel móvil (`lg` de Tailwind = 1024 px). */
 const COMPACT_VIEWPORT_QUERY = '(max-width: 1023px)';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -99,12 +105,26 @@ function nextFrame(): Promise<void> {
   });
 }
 
+async function waitFrames(count: number): Promise<void> {
+  for (let frame = 0; frame < count; frame += 1) {
+    await nextFrame();
+  }
+}
+
+/** La pantalla abierta marca con `aria-busy="true"` lo que aún está cargando (`LoadingState` y cargas propias). */
+export function isScreenBusy(): boolean {
+  return document.querySelector('main [aria-busy="true"]') !== null;
+}
+
 /**
  * Espera por señal, sin temporizadores: el enlace debe estar visible y su posición no cambiar entre
  * dos fotogramas (así termina la transición del panel o el despliegue del grupo). Con tope de fotogramas.
  */
 async function waitForSettledElement(target: TourTarget): Promise<void> {
+  const isScreenTarget = target.kind === 'page';
   let previous: string | null = null;
+  let absentFrames = 0;
+  let busyFrames = 0;
   for (let frame = 0; frame < MAX_PREPARE_FRAMES; frame += 1) {
     const element = findVisible(target);
     if (element) {
@@ -116,6 +136,21 @@ async function waitForSettledElement(target: TourTarget): Promise<void> {
       previous = position;
     } else {
       previous = null;
+      if (isScreenTarget) {
+        // Un lugar de pantalla ausente: espera corta si la pantalla ya cargó, algo más si carga.
+        if (isScreenBusy()) {
+          absentFrames = 0;
+          busyFrames += 1;
+          if (busyFrames >= MAX_BUSY_FRAMES) {
+            return;
+          }
+        } else {
+          absentFrames += 1;
+          if (absentFrames >= ABSENT_GRACE_FRAMES) {
+            return;
+          }
+        }
+      }
     }
     await nextFrame();
   }
@@ -125,8 +160,10 @@ async function waitForSettledElement(target: TourTarget): Promise<void> {
 async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> {
   const { target } = step;
   const store = useSidebarStore.getState();
-  // La vista previa del paso anterior se retira siempre; la de este solo se monta si hace falta.
-  useTourPreviewStore.getState().hide();
+  const previews = useTourPreviewStore.getState();
+  if (target.kind !== 'page') {
+    previews.hide();
+  }
   if (target.kind === 'page') {
     // El lugar está en la pantalla, no en el menú: si el tour abrió el menú móvil, se cierra antes.
     if (run.openedMenu) {
@@ -134,12 +171,20 @@ async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> 
       store.close();
     }
     await waitForSettledElement(target);
-    if (step.preview && !findVisible(target) && activeRun === run) {
-      useTourPreviewStore.getState().show(step.preview.id);
-      await waitForSettledElement(previewTarget(step.preview.id));
-      if (activeRun !== run) {
-        useTourPreviewStore.getState().hide();
-      }
+    if (activeRun !== run) {
+      previews.hide();
+      return;
+    }
+    if (findVisible(target) || !step.preview) {
+      // Con elemento real, o sin vista de ejemplo para este paso, no queda ninguna montada.
+      previews.hide();
+      return;
+    }
+    // `show` es idempotente: entre pasos consecutivos con la misma vista no se desmonta ni se remonta.
+    previews.show(step.preview.id);
+    await waitForSettledElement(previewTarget(step.preview.id));
+    if (activeRun !== run) {
+      previews.hide();
     }
     return;
   }
@@ -213,9 +258,17 @@ async function move(run: TourRun, instance: Driver, delta: 1 | -1): Promise<void
     return;
   }
   run.isPreparing = true;
-  instance.updatePopover({ disableButtons: ['next', 'previous'] });
   try {
-    await prepareStep(run, step);
+    const preparation = prepareStep(run, step);
+    // Los botones solo se deshabilitan si la preparación tarda más de unos fotogramas.
+    const slow = await Promise.race([
+      preparation.then(() => false),
+      waitFrames(BUTTON_GRACE_FRAMES).then(() => true),
+    ]);
+    if (slow) {
+      instance.updatePopover({ disableButtons: ['next', 'previous'] });
+    }
+    await preparation;
     if (activeRun !== run) {
       useTourPreviewStore.getState().hide();
       return;
@@ -229,11 +282,15 @@ async function move(run: TourRun, instance: Driver, delta: 1 | -1): Promise<void
 
 function track(run: TourRun, promise: Promise<void>): void {
   const tracked = promise.finally(() => {
-    if (run.pending === tracked) {
+    if (run.pending === combined) {
       run.pending = null;
     }
   });
-  run.pending = tracked;
+  // Una pulsación ignorada no debe ocultar la preparación que sigue en curso.
+  const combined: Promise<void> = run.pending
+    ? Promise.all([run.pending, tracked]).then(() => undefined)
+    : tracked;
+  run.pending = combined;
 }
 
 function navLabel(

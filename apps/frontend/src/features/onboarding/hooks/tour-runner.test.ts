@@ -4,7 +4,10 @@ import { resetSidebarForTests, useSidebarStore } from '@/stores/sidebar.store';
 import { resetTourPreviewForTests, useTourPreviewStore } from '../stores/tour-preview.store';
 import type { ResolvedTourStep } from '../lib/build-role-tour';
 import {
+  ABSENT_GRACE_FRAMES,
+  BUTTON_GRACE_FRAMES,
   isTourRunning,
+  MAX_BUSY_FRAMES,
   MAX_PREPARE_FRAMES,
   resetTourForTests,
   setDriverFactoryForTests,
@@ -556,6 +559,178 @@ describe('example previews for steps without data (T-095-33)', () => {
     expect(moveTo).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
+});
+
+describe('transitions without delay (T-095-34)', () => {
+  function addAnchor(id: string): HTMLElement {
+    const node = document.createElement('div');
+    node.setAttribute('data-tour', `page:${id}`);
+    node.getClientRects = () => [{}] as unknown as DOMRectList;
+    node.getBoundingClientRect = () =>
+      ({ left: 10, right: 200, top: 20, width: 190, height: 30 }) as DOMRect;
+    document.body.appendChild(node);
+    return node;
+  }
+
+  const pageStep = (id: string, anchor: 'sessions-list' | 'results-list' = 'sessions-list') =>
+    step(id, { kind: 'page', anchor });
+
+  /** Avanza fotogramas de uno en uno hasta que se cumpla la condición; devuelve cuántos hicieron falta. */
+  async function pumpUntil(condition: () => boolean, max: number): Promise<number> {
+    for (let frames = 0; frames < max; frames += 1) {
+      await flushMicrotasks();
+      if (condition()) {
+        return frames;
+      }
+      flushFrame();
+    }
+    await flushMicrotasks();
+    return max;
+  }
+
+  async function flushMicrotasks(): Promise<void> {
+    for (let turn = 0; turn < 8; turn += 1) {
+      await Promise.resolve();
+    }
+  }
+
+  function addBusyScreen(): void {
+    const main = document.createElement('main');
+    const loading = document.createElement('p');
+    loading.setAttribute('aria-busy', 'true');
+    main.appendChild(loading);
+    document.body.appendChild(main);
+  }
+
+  it('gives up after three frames when the element is absent and the screen is not busy', async () => {
+    startTour([step('welcome'), pageStep('missing')]);
+    clickNext();
+
+    const frames = await pumpUntil(() => moveTo.mock.calls.length > 0, 20);
+
+    expect(moveTo).toHaveBeenCalledWith(1);
+    expect(frames).toBeLessThanOrEqual(ABSENT_GRACE_FRAMES + BUTTON_GRACE_FRAMES);
+    expect(setSteps.mock.calls.at(-1)?.[0][1].element).toBeUndefined();
+  });
+
+  it('waits up to thirty frames while the screen is busy', async () => {
+    addBusyScreen();
+    startTour([step('welcome'), pageStep('loading')]);
+    clickNext();
+
+    const early = await pumpUntil(() => moveTo.mock.calls.length > 0, ABSENT_GRACE_FRAMES + 8);
+    expect(moveTo).not.toHaveBeenCalled();
+    expect(early).toBe(ABSENT_GRACE_FRAMES + 8);
+
+    const frames = await pumpUntil(() => moveTo.mock.calls.length > 0, MAX_BUSY_FRAMES + 10);
+    expect(moveTo).toHaveBeenCalledWith(1);
+    expect(frames).toBeLessThanOrEqual(MAX_BUSY_FRAMES);
+  });
+
+  it('highlights an element that appears while the screen is busy', async () => {
+    addBusyScreen();
+    startTour([step('welcome'), pageStep('loading')]);
+    clickNext();
+    await pumpUntil(() => false, 5);
+    const anchor = addAnchor('sessions-list');
+
+    await pumpUntil(() => moveTo.mock.calls.length > 0, 20);
+
+    expect(setSteps.mock.calls.at(-1)?.[0][1].element).toBe(anchor);
+  });
+
+  it('keeps the 90-frame wait for menu links', async () => {
+    startTour(centered);
+    clickNext();
+
+    const early = await pumpUntil(() => moveTo.mock.calls.length > 0, 40);
+    expect(moveTo).not.toHaveBeenCalled();
+    expect(early).toBe(40);
+
+    await pumpUntil(() => moveTo.mock.calls.length > 0, MAX_PREPARE_FRAMES);
+    expect(moveTo).toHaveBeenCalledWith(1);
+  });
+
+  it('does not disable the buttons when the step prepares within three frames', async () => {
+    addAnchor('sessions-list');
+    startTour([step('welcome'), pageStep('quick')]);
+    clickNext();
+
+    await pumpUntil(() => moveTo.mock.calls.length > 0, 10);
+
+    expect(moveTo).toHaveBeenCalledWith(1);
+    expect(updatePopover).not.toHaveBeenCalled();
+  });
+
+  it('disables and re-enables the buttons when it takes longer', async () => {
+    addBusyScreen();
+    startTour([step('welcome'), pageStep('slow')]);
+    clickNext();
+
+    await pumpUntil(() => updatePopover.mock.calls.length > 0, 20);
+    expect(updatePopover).toHaveBeenCalledWith({ disableButtons: ['next', 'previous'] });
+    expect(moveTo).not.toHaveBeenCalled();
+
+    await pumpUntil(() => moveTo.mock.calls.length > 0, MAX_BUSY_FRAMES + 10);
+    // El paso siguiente vuelve a dibujar el popover con los botones habilitados.
+    expect(moveTo).toHaveBeenCalledWith(1);
+  });
+
+  it.each([1, 2, 3, 4, 5])(
+    'ignores repeated next clicks while a step prepares (round %i)',
+    async () => {
+      resetTourForTests();
+      moveTo.mockClear();
+      addAnchor('sessions-list');
+      startTour([step('welcome'), pageStep('quick'), step('last')]);
+      clickNext();
+      clickNext();
+      clickNext();
+
+      await pumpUntil(() => moveTo.mock.calls.length > 0, 10);
+      await pumpUntil(() => false, 5);
+
+      expect(moveTo).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([1, 2, 3, 4, 5])(
+    'keeps the same preview mounted between consecutive steps (round %i)',
+    async () => {
+      resetTourForTests();
+      resetTourPreviewForTests();
+      document.body.innerHTML = '';
+      let mounts = 0;
+      let unmounts = 0;
+      let node: HTMLElement | null = null;
+      const unsubscribe = useTourPreviewStore.subscribe((state) => {
+        if (state.activePreview === 'row-actions-sessions' && !node) {
+          mounts += 1;
+          node = addAnchor('preview-row-actions-sessions' as never);
+        } else if (state.activePreview === null && node) {
+          unmounts += 1;
+          node.remove();
+          node = null;
+        }
+      });
+      const previewStep = (id: string): ResolvedTourStep => ({
+        ...step(id, { kind: 'page', anchor: 'sessions-survey-button' }),
+        emptyText: 'Sin datos.',
+        preview: { id: 'row-actions-sessions' },
+      });
+      startTour([step('welcome'), previewStep('first'), previewStep('second')]);
+      clickNext();
+      await pumpUntil(() => moveTo.mock.calls.length > 0, 20);
+      activeIndex = 1;
+      clickNext();
+      await pumpUntil(() => moveTo.mock.calls.length > 1, 20);
+
+      expect(moveTo).toHaveBeenCalledTimes(2);
+      expect(mounts).toBe(1);
+      expect(unmounts).toBe(0);
+      unsubscribe();
+    },
+  );
 });
 
 describe('page targets and resume index (HU-095, D13)', () => {
