@@ -13,6 +13,44 @@ describe('TourPreview (HU-095, T-095-33)', () => {
     },
   );
 
+  it('renders the real column and button labels with empty cells', () => {
+    const columns = [
+      { key: 'direct', label: 'Logro directo' },
+      { key: 'goal', label: 'Meta' },
+    ];
+    const actions = [
+      { key: 'measure', label: 'Registrar medición' },
+      { key: 'open', label: 'Abrir' },
+    ];
+    const { container, rerender } = render(<TourPreview shape="columns" columns={columns} />);
+
+    expect(container.textContent).toBe('EjemploLogro directoMeta');
+    expect(container.querySelectorAll('.bg-muted\\/60')).toHaveLength(columns.length * 2);
+
+    rerender(<TourPreview shape="row-actions" actions={actions} />);
+    expect(container.textContent).toBe('EjemploRegistrar mediciónAbrir');
+    expect(container.textContent).not.toMatch(/\d/);
+  });
+
+  it('each item has its data-tour-item', () => {
+    const { container, rerender } = render(
+      <TourPreview
+        shape="columns"
+        columns={[
+          { key: 'direct', label: 'Logro directo' },
+          { key: 'goal', label: 'Meta' },
+        ]}
+      />,
+    );
+    expect(container.querySelector('[data-tour-item="direct"]')).toHaveTextContent('Logro directo');
+    expect(container.querySelector('[data-tour-item="goal"]')).toHaveTextContent('Meta');
+
+    rerender(
+      <TourPreview shape="row-actions" actions={[{ key: 'board', label: 'Ver tablero' }]} />,
+    );
+    expect(container.querySelector('[data-tour-item="board"]')).toHaveTextContent('Ver tablero');
+  });
+
   it('is aria-hidden inert and not clickable', () => {
     const { container } = render(<TourPreview shape="row-actions" />);
     const root = container.firstElementChild as HTMLElement;

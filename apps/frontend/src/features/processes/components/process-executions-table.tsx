@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { executionRowActionLabel } from '../lib/execution-row-actions';
 import { PROCESS_TYPE_LABELS } from '../lib/process-type-labels';
 
 export interface ProcessExecutionsTableProps {
@@ -71,14 +72,14 @@ export function ProcessExecutionsTable({ items }: ProcessExecutionsTableProps) {
                         {...(rowIndex === 0 ? tourAnchor('executions-open-button') : {})}
                       >
                         <Link to="/ejecuciones/$executionId" params={{ executionId: item.id }}>
-                          Ver tablero
+                          {executionRowActionLabel('board')}
                         </Link>
                       </Button>
                     </Can>
                     <Can permission="cronograma.ver">
                       <Button variant="outline" size="sm" asChild>
                         <Link to="/cronograma/$executionId" params={{ executionId: item.id }}>
-                          Cronograma
+                          {executionRowActionLabel('schedule')}
                         </Link>
                       </Button>
                     </Can>

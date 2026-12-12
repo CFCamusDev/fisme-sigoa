@@ -27,6 +27,7 @@ import {
   useAttributesBelowTarget,
   useRecalculateAttributeResults,
 } from '../hooks';
+import { resultColumnLabel } from '../lib/result-columns';
 import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
@@ -233,20 +234,20 @@ export function AttributeResultsPage() {
                   </caption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">Atributo del Graduado</TableHead>
+                      <TableHead scope="col">{resultColumnLabel('attribute')}</TableHead>
                       <TableHead scope="col" {...tourAnchor('results-direct-column')}>
-                        Logro directo
+                        {resultColumnLabel('direct')}
                       </TableHead>
                       <TableHead scope="col" {...tourAnchor('results-indirect-column')}>
-                        Logro indirecto
+                        {resultColumnLabel('indirect')}
                       </TableHead>
                       <TableHead scope="col" {...tourAnchor('results-combined-column')}>
-                        Logro combinado
+                        {resultColumnLabel('combined')}
                       </TableHead>
                       <TableHead scope="col" {...tourAnchor('results-goal-column')}>
-                        Meta
+                        {resultColumnLabel('goal')}
                       </TableHead>
-                      <TableHead scope="col">Estado</TableHead>
+                      <TableHead scope="col">{resultColumnLabel('status')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

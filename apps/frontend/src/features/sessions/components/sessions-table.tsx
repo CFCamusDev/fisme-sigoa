@@ -12,6 +12,7 @@ import {
   SURVEY_STATUS_LABELS,
   formatSessionDate,
 } from '../lib/session-labels';
+import { sessionRowActionLabel } from '../lib/session-row-actions';
 
 const ATTENDEE_COUNT_FORMAT = new Intl.NumberFormat('es-PE');
 
@@ -218,7 +219,7 @@ export function SessionsTable({
                               onClick={() => onOpenSurveys(session)}
                               {...(rowIndex === 0 ? tourAnchor('sessions-survey-button') : {})}
                             >
-                              Encuestas
+                              {sessionRowActionLabel('survey')}
                             </Button>
                           </Can>
                         )}
@@ -231,7 +232,7 @@ export function SessionsTable({
                               onClick={() => onOpenMinutes(session)}
                               {...(rowIndex === 0 ? tourAnchor('sessions-minutes-button') : {})}
                             >
-                              Acta
+                              {sessionRowActionLabel('minutes')}
                             </Button>
                           </Can>
                         )}
@@ -249,7 +250,7 @@ export function SessionsTable({
                               }
                               onClick={() => onManageAttendees(session)}
                             >
-                              Asistentes
+                              {sessionRowActionLabel('attendees')}
                             </Button>
                           )}
                           {onOpenConvocation && (
@@ -259,7 +260,7 @@ export function SessionsTable({
                               size="sm"
                               onClick={() => onOpenConvocation(session)}
                             >
-                              Convocatoria
+                              {sessionRowActionLabel('convocation')}
                             </Button>
                           )}
                           {onOpenEvidences && (
@@ -269,7 +270,7 @@ export function SessionsTable({
                               size="sm"
                               onClick={() => onOpenEvidences(session)}
                             >
-                              Evidencias
+                              {sessionRowActionLabel('evidences')}
                             </Button>
                           )}
                         </Can>
@@ -284,7 +285,7 @@ export function SessionsTable({
                             }
                             onClick={() => onEdit(session)}
                           >
-                            Editar
+                            {sessionRowActionLabel('edit')}
                           </Button>
                         </Can>
                       </div>

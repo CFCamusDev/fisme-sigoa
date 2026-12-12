@@ -21,6 +21,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { useOfferingInstruments } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
+import { instrumentRowActionLabel } from '../lib/instrument-row-actions';
 import { CreateInstrumentDialog } from './create-instrument-dialog';
 import { InstrumentExamplePicker } from './instrument-example-picker';
 
@@ -158,13 +159,13 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                             to="/cursos-semestre/$offeringId/medicion/$instrumentId"
                             params={{ offeringId, instrumentId: item.id }}
                           >
-                            Registrar medición
+                            {instrumentRowActionLabel('measure')}
                           </Link>
                         </Button>
                       ) : null}
                       <Button variant="outline" size="sm" asChild>
                         <Link to="/instrumentos/$instrumentId" params={{ instrumentId: item.id }}>
-                          Abrir
+                          {instrumentRowActionLabel('open')}
                         </Link>
                       </Button>
                     </div>
