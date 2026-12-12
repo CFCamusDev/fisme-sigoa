@@ -26,6 +26,7 @@ export function toFlowSteps(
     ...(step.status ? { status: step.status } : {}),
     ...(step.opensNext ? { opensNext: true as const } : {}),
     ...(step.preview ? { preview: step.preview } : {}),
+    ...(step.container ? { container: step.container } : {}),
     ...(step.emptyText ? { emptyText: step.emptyText } : {}),
     needs: [],
     ...(step.kind === 'step'

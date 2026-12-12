@@ -147,6 +147,31 @@ describe('flow tour contract (HU-095, D13)', () => {
     expect(flowTourStepSchema.safeParse({ ...ok, preview: { id: 'nope' } }).success).toBe(false);
   });
 
+  it('a container belongs to the screen of its step', () => {
+    const screens = ['/sesiones', '/resultados'];
+    const ok = step({
+      id: 'a',
+      screen: '/sesiones',
+      anchor: 'sessions-survey-button',
+      container: 'sessions-list',
+      emptyText: 'Aún no hay sesiones.',
+    });
+    expect(flowTourSchema.safeParse(tour([intro, ok, closing], screens)).success).toBe(true);
+    // Contenedor de otra pantalla.
+    const other = step({ ...ok, id: 'b', container: 'results-list' });
+    expect(flowTourSchema.safeParse(tour([intro, other, closing], screens)).success).toBe(false);
+    // Sin ancla real a la que ceder.
+    const { anchor: _anchor, ...withoutAnchor } = ok;
+    expect(
+      flowTourSchema.safeParse(tour([intro, step(withoutAnchor), closing], screens)).success,
+    ).toBe(false);
+    // El contenedor y su texto van juntos.
+    const { emptyText: _emptyText, ...withoutText } = ok;
+    expect(
+      flowTourSchema.safeParse(tour([intro, step(withoutText), closing], screens)).success,
+    ).toBe(false);
+  });
+
   it('F1 marks my-courses and open-measurement', () => {
     const f1 = FLOW_TOURS.find((flow) => flow.id === 'F1');
     const marked = f1?.steps.filter((entry) => entry.opensNext).map((entry) => entry.id);

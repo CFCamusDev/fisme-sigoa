@@ -11,6 +11,10 @@ export const PAGE_ANCHORS = {
     screen: '/cursos-semestre/$offeringId/instrumentos',
     label: 'Crear instrumento',
   },
+  'instruments-table': {
+    screen: '/cursos-semestre/$offeringId/instrumentos',
+    label: 'Instrumentos del curso',
+  },
   'instrument-measure-link': {
     screen: '/cursos-semestre/$offeringId/instrumentos',
     label: 'Registrar medición',

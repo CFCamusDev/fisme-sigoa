@@ -112,7 +112,10 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
           />
         </TourPreviewSlot>
       ) : (
-        <div className="rounded-lg border border-border bg-card text-card-foreground">
+        <div
+          className="rounded-lg border border-border bg-card text-card-foreground"
+          {...tourAnchor('instruments-table')}
+        >
           <Table>
             <TableHeader>
               <TableRow>

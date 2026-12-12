@@ -175,8 +175,10 @@ async function prepareStep(run: TourRun, step: ResolvedTourStep): Promise<void> 
       previews.hide();
       return;
     }
-    if (findVisible(target) || !step.preview) {
-      // Con elemento real, o sin vista de ejemplo para este paso, no queda ninguna montada.
+    const containerSpec = containerTarget(step);
+    if (findVisible(target) || (containerSpec && findVisible(containerSpec)) || !step.preview) {
+      // Con elemento real o contenedor con datos, o sin vista de ejemplo para este paso, no queda
+      // ninguna montada: la vista nunca se muestra junto a una tabla con registros.
       previews.hide();
       return;
     }
@@ -211,35 +213,48 @@ function previewTarget(id: keyof typeof TOUR_PREVIEWS): TourTarget {
   return { kind: 'page', anchor: TOUR_PREVIEWS[id].anchor };
 }
 
+function containerTarget(step: ResolvedTourStep): TourTarget | null {
+  return step.container ? { kind: 'page', anchor: step.container } : null;
+}
+
+type StepMode = 'real' | 'container' | 'preview' | 'none';
+
 /**
- * Elemento del paso: el real si existe; si no, la vista previa que el ejecutor montó para este paso;
- * si tampoco, ninguno y el paso sale centrado.
+ * Regla de anclaje de tres niveles: (1) el elemento real del paso; (2) el contenedor real con datos,
+ * cuando falta el elemento exacto; (3) la vista de ejemplo que el ejecutor montó, solo si el
+ * contenedor no tiene registros. Si ninguno existe, el paso sale centrado.
  */
 function resolveStepElement(step: ResolvedTourStep): {
   element: HTMLElement | null;
-  preview: boolean;
+  mode: StepMode;
 } {
   const real = findVisible(step.target);
   if (real) {
-    return { element: real, preview: false };
+    return { element: real, mode: 'real' };
+  }
+  const containerSpec = containerTarget(step);
+  const container = containerSpec ? findVisible(containerSpec) : null;
+  if (container) {
+    return { element: container, mode: 'container' };
   }
   if (step.preview && useTourPreviewStore.getState().activePreview === step.preview.id) {
     const element = findVisible(previewTarget(step.preview.id));
     if (element) {
-      return { element, preview: true };
+      return { element, mode: 'preview' };
     }
   }
-  return { element: null, preview: false };
+  return { element: null, mode: 'none' };
 }
 
 /** Un paso sin elemento visible sale centrado en pantalla (lo resuelve Driver sin `element`). */
 function toDriveStep(step: ResolvedTourStep): DriveStep {
-  const { element, preview } = resolveStepElement(step);
+  const { element, mode } = resolveStepElement(step);
   return {
     ...(element ? { element } : {}),
     popover: {
       title: step.title,
-      description: preview ? (step.emptyText ?? step.text) : step.text,
+      description:
+        mode === 'container' || mode === 'preview' ? (step.emptyText ?? step.text) : step.text,
     },
   };
 }

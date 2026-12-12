@@ -639,6 +639,75 @@ describe('transitions without delay (T-095-34)', () => {
     expect(setSteps.mock.calls.at(-1)?.[0][1].element).toBe(anchor);
   });
 
+  describe('three-level anchoring (T-095-36)', () => {
+    const levels = (): ResolvedTourStep => ({
+      ...step('levels', { kind: 'page', anchor: 'sessions-survey-button' }),
+      text: 'Con el botón.',
+      emptyText: 'Sin botón.',
+      container: 'sessions-list',
+      preview: { id: 'row-actions-sessions' },
+    });
+
+    function mountSlot(): () => void {
+      let node: HTMLElement | null = null;
+      return useTourPreviewStore.subscribe((state) => {
+        if (state.activePreview === 'row-actions-sessions' && !node) {
+          node = addAnchor('preview-row-actions-sessions' as never);
+        } else if (state.activePreview === null && node) {
+          node.remove();
+          node = null;
+        }
+      });
+    }
+
+    async function driven() {
+      startTour([step('welcome'), levels()]);
+      clickNext();
+      await pumpUntil(() => moveTo.mock.calls.length > 0, 30);
+      return setSteps.mock.calls.at(-1)?.[0][1] as {
+        element?: Element;
+        popover: { description: string };
+      };
+    }
+
+    it('anchors on the real element, then on the container, then on the preview', async () => {
+      const unsubscribe = mountSlot();
+      const real = addAnchor('sessions-survey-button');
+      const container = addAnchor('sessions-list');
+      const first = await driven();
+      expect(first.element).toBe(real);
+      expect(first.popover.description).toBe('Con el botón.');
+
+      resetTourForTests();
+      resetTourPreviewForTests();
+      moveTo.mockClear();
+      real.remove();
+      const second = await driven();
+      expect(second.element).toBe(container);
+      expect(second.popover.description).toBe('Sin botón.');
+      expect(useTourPreviewStore.getState().activePreview).toBeNull();
+
+      resetTourForTests();
+      resetTourPreviewForTests();
+      moveTo.mockClear();
+      container.remove();
+      const third = await driven();
+      expect(third.element?.getAttribute('data-tour')).toBe('page:preview-row-actions-sessions');
+      expect(third.popover.description).toBe('Sin botón.');
+      unsubscribe();
+    });
+
+    it('never mounts the preview next to a table with data', async () => {
+      const unsubscribe = mountSlot();
+      addAnchor('sessions-list');
+      await driven();
+
+      expect(useTourPreviewStore.getState().activePreview).toBeNull();
+      expect(document.querySelector('[data-tour="page:preview-row-actions-sessions"]')).toBeNull();
+      unsubscribe();
+    });
+  });
+
   it('keeps the 90-frame wait for menu links', async () => {
     startTour(centered);
     clickNext();

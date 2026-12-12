@@ -1,5 +1,6 @@
 import type { MyPermissionGrant, OnboardingMilestoneKey } from '@sigoa/shared';
 import { isPermissionGranted } from '@/hooks/use-permission';
+import type { PageAnchorId } from '../content/page-anchors';
 import type { TourPreviewId } from '../content/tour-previews';
 import type { RoleTour, RoleTourStep, TourProfile, TourTarget } from '../content/types';
 
@@ -32,6 +33,8 @@ export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs' | 'target'>
   readonly opensNext?: true;
   /** Vista previa de ejemplo cuando el elemento real no existe por falta de datos. */
   readonly preview?: { readonly id: TourPreviewId };
+  /** Contenedor real donde anclar el paso cuando falta el elemento exacto. */
+  readonly container?: PageAnchorId;
   /** Texto del paso mientras se muestra la vista previa. */
   readonly emptyText?: string;
 }

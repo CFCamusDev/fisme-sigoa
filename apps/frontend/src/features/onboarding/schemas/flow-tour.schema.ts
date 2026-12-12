@@ -43,6 +43,7 @@ export const flowTourStepSchema = z
       .object({ id: z.enum(TOUR_PREVIEW_IDS) })
       .strict()
       .optional(),
+    container: z.enum(anchorIds).optional(),
     emptyText: tourTextSchema.pipe(z.string().max(TOUR_TEXT_MAX)).optional(),
   })
   .strict();
@@ -91,21 +92,38 @@ export const flowTourSchema = z
           });
         }
       }
-      if (step.preview || step.emptyText) {
-        const previewScreen = step.preview ? TOUR_PREVIEWS[step.preview.id].screen : undefined;
-        if (!step.preview || !step.emptyText) {
+      if (step.container) {
+        const containerScreen = PAGE_ANCHORS[step.container].screen;
+        if (containerScreen !== step.screen) {
           ctx.addIssue({
             code: 'custom',
-            path: [...path, 'preview'],
-            message: 'La vista previa y su texto sin datos (emptyText) van juntos',
+            path: [...path, 'container'],
+            message: `El contenedor «${step.container}» pertenece a ${containerScreen}`,
           });
-        } else if (previewScreen !== step.screen) {
+        } else if (!step.anchor) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'container'],
+            message: 'El contenedor necesita un paso con ancla real a la que ceder',
+          });
+        }
+      }
+      if (step.preview || step.container || step.emptyText) {
+        const previewScreen = step.preview ? TOUR_PREVIEWS[step.preview.id].screen : undefined;
+        if ((!step.preview && !step.container) || !step.emptyText) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'emptyText'],
+            message:
+              'El contenedor o la vista previa y su texto sin elemento (emptyText) van juntos',
+          });
+        } else if (step.preview && previewScreen !== step.screen) {
           ctx.addIssue({
             code: 'custom',
             path: [...path, 'preview'],
             message: `La vista previa «${step.preview.id}» pertenece a ${previewScreen}`,
           });
-        } else if (!step.anchor) {
+        } else if (step.preview && !step.anchor) {
           ctx.addIssue({
             code: 'custom',
             path: [...path, 'preview'],

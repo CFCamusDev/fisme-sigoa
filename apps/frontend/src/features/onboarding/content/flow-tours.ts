@@ -30,6 +30,7 @@ interface ScreenStepOptions {
   readonly status?: FlowStepStatus;
   readonly opensNext?: true;
   readonly preview?: FlowTourStep['preview'];
+  readonly container?: FlowTourStep['container'];
   readonly emptyText?: string;
 }
 
@@ -131,9 +132,10 @@ const MEASURE_COURSE: FlowTour = {
       '/cursos-semestre/$offeringId/instrumentos',
       {
         anchor: 'instrument-measure-link',
+        container: 'instruments-table',
         preview: { id: 'row-actions-instruments' },
         emptyText:
-          'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento, en los instrumentos del curso. Aquí aparecerá ese botón cuando tengas un instrumento aprobado; por ahora es solo un ejemplo.',
+          'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento. Aún no hay un instrumento aprobado: cuando lo haya, aquí aparecerá «Registrar medición».',
         opensNext: true,
         status: {
           key: 'MY_INSTRUMENT_SENT',
@@ -299,9 +301,10 @@ const SESSION: FlowTour = {
       '/sesiones',
       {
         anchor: 'sessions-survey-button',
+        container: 'sessions-list',
         preview: { id: 'row-actions-sessions' },
         emptyText:
-          'En Sesiones, el botón «Encuestas» de la fila de cada sesión lleva a sus invitaciones. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
+          'En Sesiones, el botón «Encuestas» de la fila de cada sesión lleva a sus invitaciones. Aquí aparecerá ese botón cuando haya una sesión.',
       },
     ),
     onScreen(
@@ -312,9 +315,10 @@ const SESSION: FlowTour = {
       '/sesiones',
       {
         anchor: 'sessions-minutes-button',
+        container: 'sessions-list',
         preview: { id: 'row-actions-sessions' },
         emptyText:
-          'En Sesiones, el botón «Acta» de la fila de la sesión abre el acta, que nace en Borrador. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
+          'En Sesiones, el botón «Acta» de la fila de la sesión abre el acta, que nace en Borrador. Aquí aparecerá ese botón cuando haya una sesión.',
         status: {
           key: 'MINUTES_IN_REVIEW_OR_SIGNED',
           done: 'Ya hay un acta en revisión o firmada.',
@@ -330,9 +334,10 @@ const SESSION: FlowTour = {
       '/sesiones',
       {
         anchor: 'sessions-minutes-button',
+        container: 'sessions-list',
         preview: { id: 'row-actions-sessions' },
         emptyText:
-          'En Sesiones, el botón «Acta» de la fila abre el acta: el Presidente firma subiendo el PDF escaneado. Aquí aparecerá ese botón cuando haya una sesión; por ahora es solo un ejemplo.',
+          'En Sesiones, el botón «Acta» de la fila abre el acta: el Presidente firma subiendo el PDF escaneado. Aquí aparecerá ese botón cuando haya una sesión.',
       },
     ),
   ],
@@ -357,9 +362,10 @@ const READ_RESULTS: FlowTour = {
       '/resultados',
       {
         anchor: 'results-direct-column',
+        container: 'results-list',
         preview: { id: 'columns-results' },
         emptyText:
-          'En Resultados por AG, la columna «Logro directo» sale de las mediciones revisadas de los cursos que aportan al atributo. Aquí aparecerá esa columna cuando haya mediciones revisadas; por ahora es solo un ejemplo.',
+          'En Resultados por AG, la columna «Logro directo» sale de las mediciones revisadas de los cursos que aportan al atributo. Aquí aparecerá esa columna cuando haya mediciones revisadas.',
         requires: need('resultado.ver'),
         status: {
           key: 'RESULTS_AVAILABLE',
@@ -376,9 +382,10 @@ const READ_RESULTS: FlowTour = {
       '/resultados',
       {
         anchor: 'results-indirect-column',
+        container: 'results-list',
         preview: { id: 'columns-results' },
         emptyText:
-          'En Resultados por AG, la columna «Logro indirecto» sale de las encuestas que responden los constituyentes sobre el atributo. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+          'En Resultados por AG, la columna «Logro indirecto» sale de las encuestas que responden los constituyentes sobre el atributo. Aquí aparecerá esa columna cuando haya resultados.',
       },
     ),
     onScreen(
@@ -389,9 +396,10 @@ const READ_RESULTS: FlowTour = {
       '/resultados',
       {
         anchor: 'results-combined-column',
+        container: 'results-list',
         preview: { id: 'columns-results' },
         emptyText:
-          'En Resultados por AG, la columna «Logro combinado» une el directo y el indirecto con los pesos vigentes del semestre. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+          'En Resultados por AG, la columna «Logro combinado» une el directo y el indirecto con los pesos vigentes del semestre. Aquí aparecerá esa columna cuando haya resultados.',
       },
     ),
     onScreen(
@@ -402,9 +410,10 @@ const READ_RESULTS: FlowTour = {
       '/resultados',
       {
         anchor: 'results-goal-column',
+        container: 'results-list',
         preview: { id: 'columns-results' },
         emptyText:
-          'En Resultados por AG, la columna «Meta» es la meta vigente; el logro se compara con ella. Aquí aparecerá esa columna cuando haya resultados; por ahora es solo un ejemplo.',
+          'En Resultados por AG, la columna «Meta» es la meta vigente; el logro se compara con ella. Aquí aparecerá esa columna cuando haya resultados.',
       },
     ),
     closing(
@@ -461,7 +470,7 @@ const EXECUTION: FlowTour = {
         requires: need('ejecucion.ver'),
         preview: { id: 'row-actions-executions' },
         emptyText:
-          'En Ejecuciones, el Presidente avanza la ejecución: En ejecución, En consolidación y En aprobación. Aquí aparecerá la lista de ejecuciones cuando exista una; por ahora es solo un ejemplo.',
+          'En Ejecuciones, el Presidente avanza la ejecución: En ejecución, En consolidación y En aprobación. Aquí aparecerá la lista de ejecuciones cuando exista una.',
       },
     ),
     onScreen(
@@ -472,10 +481,11 @@ const EXECUTION: FlowTour = {
       '/ejecuciones',
       {
         anchor: 'executions-open-button',
+        container: 'executions-list',
         requires: need('ejecucion.ver'),
         preview: { id: 'row-actions-executions' },
         emptyText:
-          'En Ejecuciones, el botón «Ver tablero» de la fila abre la ejecución para cerrarla o anularla. Aquí aparecerá ese botón cuando haya una ejecución; por ahora es solo un ejemplo.',
+          'En Ejecuciones, el botón «Ver tablero» de la fila abre la ejecución para cerrarla o anularla. Aquí aparecerá ese botón cuando haya una ejecución.',
       },
     ),
   ],

@@ -85,7 +85,12 @@ export interface FlowTourStep {
    * no existe por falta de datos (T-095-33).
    */
   readonly preview?: { readonly id: TourPreviewId };
-  /** Texto del paso cuando se muestra la vista previa; con datos se usa `text`. */
+  /**
+   * Contenedor real (tabla, lista o columna de acciones) donde el paso se ancla cuando tiene registros
+   * pero no el elemento exacto; mismo `screen` que el paso (T-095-36).
+   */
+  readonly container?: PageAnchorId;
+  /** Texto del paso cuando se muestra el contenedor o la vista previa; con el elemento real se usa `text`. */
   readonly emptyText?: string;
 }
 

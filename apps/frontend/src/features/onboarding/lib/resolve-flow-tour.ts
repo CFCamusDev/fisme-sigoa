@@ -8,6 +8,7 @@ import type {
   TourTarget,
   TourProfile,
 } from '../content/types';
+import type { PageAnchorId } from '../content/page-anchors';
 import type { TourPreviewId } from '../content/tour-previews';
 import type { MilestoneProgress } from './build-role-tour';
 import { matchesScreen } from './flow-tours-for-screen';
@@ -32,6 +33,7 @@ export interface ResolvedFlowStep {
   /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
   readonly opensNext?: true;
   readonly preview?: { readonly id: TourPreviewId };
+  readonly container?: PageAnchorId;
   readonly emptyText?: string;
 }
 
@@ -100,6 +102,7 @@ export function resolveFlowTour(
       ...(status ? { status } : {}),
       ...(step.opensNext ? { opensNext: true as const } : {}),
       ...(step.preview ? { preview: step.preview } : {}),
+      ...(step.container ? { container: step.container } : {}),
       ...(step.emptyText ? { emptyText: step.emptyText } : {}),
     };
     if (!screen || step.kind === 'intro' || step.kind === 'closing') {

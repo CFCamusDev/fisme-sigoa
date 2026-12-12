@@ -63,7 +63,7 @@ describe('toFlowSteps', () => {
     expect(steps.find((step) => step.id === 'create-instrument')?.opensNext).toBeUndefined();
   });
 
-  it('keeps preview and emptyText on the resolved step', () => {
+  it('keeps the container and uses emptyText for container and preview', () => {
     const tour: FlowTour = {
       id: 'F9',
       title: 'Prueba',
@@ -77,6 +77,7 @@ describe('toFlowSteps', () => {
           kind: 'step',
           screen: '/sesiones',
           anchor: 'sessions-survey-button',
+          container: 'sessions-list',
           preview: { id: 'row-actions-sessions' },
           emptyText: 'Sin datos.',
         },
@@ -97,6 +98,8 @@ describe('toFlowSteps', () => {
     expect(first?.preview).toEqual({ id: 'row-actions-sessions' });
     expect(first?.text).toBe('Con datos.');
     expect(first?.emptyText).toBe('Sin datos.');
+    expect(first?.container).toBe('sessions-list');
+    expect(second?.container).toBeUndefined();
     expect(second?.preview).toBeUndefined();
     expect(second?.emptyText).toBeUndefined();
   });
