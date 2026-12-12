@@ -13,6 +13,7 @@ import {
   makeProcessExecutionsResponse,
 } from '../test/process-executions-fixtures';
 import { ProcessExecutionsPage } from './process-executions-page';
+import { EXECUTION_ROW_ACTIONS } from '../lib/execution-row-actions';
 
 describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
   it('shows loading, empty and error states', async () => {
@@ -54,7 +55,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     expect(screen.getByRole('button', { name: /Reintentar/i })).toBeInTheDocument();
   });
 
-  it('renders the example slot only during the tour', async () => {
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
     server.use(
       http.get('*/process-executions', () => HttpResponse.json(makeProcessExecutionsResponse([]))),
     );
@@ -71,6 +72,12 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
         '[data-tour="page:preview-row-actions-executions"] [data-tour-preview]',
       ),
     ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(EXECUTION_ROW_ACTIONS.map((item) => item.label));
     expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();

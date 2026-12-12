@@ -32,7 +32,7 @@ export interface ResolvedTourStep extends Omit<RoleTourStep, 'needs' | 'target'>
   /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
   readonly opensNext?: true;
   /** Vista previa de ejemplo cuando el elemento real no existe por falta de datos. */
-  readonly preview?: { readonly id: TourPreviewId };
+  readonly preview?: { readonly id: TourPreviewId; readonly item?: string };
   /** Contenedor real donde anclar el paso cuando falta el elemento exacto. */
   readonly container?: PageAnchorId;
   /** Texto del paso mientras se muestra la vista previa. */

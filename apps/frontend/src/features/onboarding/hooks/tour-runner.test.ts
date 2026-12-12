@@ -697,6 +697,33 @@ describe('transitions without delay (T-095-34)', () => {
       unsubscribe();
     });
 
+    it('highlights the item of the step inside the preview', async () => {
+      const unsubscribe = useTourPreviewStore.subscribe((state) => {
+        if (state.activePreview === 'row-actions-sessions') {
+          const slot = addAnchor('preview-row-actions-sessions' as never);
+          for (const key of ['survey', 'minutes']) {
+            const item = document.createElement('span');
+            item.setAttribute('data-tour-item', key);
+            slot.appendChild(item);
+          }
+        }
+      });
+      startTour([
+        step('welcome'),
+        {
+          ...levels(),
+          container: undefined,
+          preview: { id: 'row-actions-sessions', item: 'minutes' },
+        },
+      ]);
+      clickNext();
+      await pumpUntil(() => moveTo.mock.calls.length > 0, 30);
+
+      const driven = setSteps.mock.calls.at(-1)?.[0][1] as { element?: Element };
+      expect(driven.element?.getAttribute('data-tour-item')).toBe('minutes');
+      unsubscribe();
+    });
+
     it('never mounts the preview next to a table with data', async () => {
       const unsubscribe = mountSlot();
       addAnchor('sessions-list');

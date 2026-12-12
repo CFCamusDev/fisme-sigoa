@@ -12,6 +12,7 @@ import {
   makeSessionsResponse,
 } from '../test/sessions-fixtures';
 import { SessionsPage } from './sessions-page';
+import { SESSION_ROW_ACTIONS } from '../lib/session-row-actions';
 
 function setupExecutionsHandler() {
   server.use(
@@ -57,7 +58,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 
-  it('renders the example slot only during the tour', async () => {
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
     setupExecutionsHandler();
     server.use(
       http.get('*/process-executions/:id/sessions', () =>
@@ -76,6 +77,12 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(
       document.querySelector('[data-tour="page:preview-row-actions-sessions"] [data-tour-preview]'),
     ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(SESSION_ROW_ACTIONS.map((item) => item.label));
     expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();

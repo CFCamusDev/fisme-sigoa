@@ -32,7 +32,7 @@ export interface ResolvedFlowStep {
   readonly status?: string;
   /** Pulsar el elemento resaltado abre la pantalla del paso siguiente. */
   readonly opensNext?: true;
-  readonly preview?: { readonly id: TourPreviewId };
+  readonly preview?: { readonly id: TourPreviewId; readonly item?: string };
   readonly container?: PageAnchorId;
   readonly emptyText?: string;
 }

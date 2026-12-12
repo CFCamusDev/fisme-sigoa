@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAV_GROUPS } from '@/components/layout/nav-items';
 import { FLOW_TOURS } from '../content/flow-tours';
 import { PAGE_ANCHORS, PAGE_SCREEN_LABELS } from '../content/page-anchors';
+import { TOUR_PREVIEWS } from '../content/tour-previews';
 import type { FlowTour, FlowTourStep } from '../content/types';
 import { resolveFlowTour } from '../lib/resolve-flow-tour';
 import { flowTourSchema, flowTourStepSchema, MAX_FLOW_STEPS } from './flow-tour.schema';
@@ -170,6 +171,35 @@ describe('flow tour contract (HU-095, D13)', () => {
     expect(
       flowTourSchema.safeParse(tour([intro, step(withoutText), closing], screens)).success,
     ).toBe(false);
+  });
+
+  it('every preview item exists in its shape', () => {
+    const screens = ['/sesiones'];
+    const make = (item: string) =>
+      tour(
+        [
+          intro,
+          step({
+            id: 'a',
+            screen: '/sesiones',
+            anchor: 'sessions-survey-button',
+            preview: { id: 'row-actions-sessions', item },
+            emptyText: 'Aún no hay sesiones.',
+          }),
+          closing,
+        ],
+        screens,
+      );
+    expect(flowTourSchema.safeParse(make('survey')).success).toBe(true);
+    expect(flowTourSchema.safeParse(make('nonexistent')).success).toBe(false);
+    // Los pasos de los recorridos reales solo nombran elementos que la vista declara.
+    for (const flow of FLOW_TOURS) {
+      for (const flowStep of flow.steps) {
+        if (flowStep.preview?.item) {
+          expect(TOUR_PREVIEWS[flowStep.preview.id].items).toContain(flowStep.preview.item);
+        }
+      }
+    }
   });
 
   it('F1 marks my-courses and open-measurement', () => {

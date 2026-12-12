@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { OfferingInstrumentsPage } from './offering-instruments-page';
+import { INSTRUMENT_ROW_ACTIONS } from '../lib/instrument-row-actions';
 
 const EDIT_PERMISSIONS = [
   { code: 'instrumento.ver', scope: 'OWN' as const },
@@ -123,7 +124,7 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     expect(await screen.findByText('Este curso aún no tiene instrumentos')).toBeInTheDocument();
   });
 
-  it('renders the example slot only during the tour', async () => {
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
     server.use(
       http.get('*/instruments', () =>
         HttpResponse.json({
@@ -148,6 +149,12 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
         '[data-tour="page:preview-row-actions-instruments"] [data-tour-preview]',
       ),
     ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(INSTRUMENT_ROW_ACTIONS.map((item) => item.label));
     expect(screen.queryByText('Este curso aún no tiene instrumentos')).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();

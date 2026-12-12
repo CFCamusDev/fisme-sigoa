@@ -12,6 +12,7 @@ import {
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { AttributeResultsPage } from './attribute-results-page';
+import { RESULT_COLUMNS } from '../lib/result-columns';
 
 const VIEW = [{ code: 'resultado.ver', scope: 'GLOBAL' as const }];
 const RECALCULATE = [...VIEW, { code: 'resultado.recalcular', scope: 'GLOBAL' as const }];
@@ -139,7 +140,7 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('renders the example slot only during the tour', async () => {
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
     useHandlers(buildResultsResponse({ version: 0, results: [], calculatedAt: null }));
 
     renderWithProviders(<AttributeResultsPage />, { permissions: VIEW });
@@ -150,6 +151,12 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     expect(
       document.querySelector('[data-tour="page:preview-columns-results"] [data-tour-preview]'),
     ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(RESULT_COLUMNS.map((item) => item.label));
     expect(
       screen.queryByText('Aún no hay mediciones para calcular en este semestre'),
     ).not.toBeInTheDocument();

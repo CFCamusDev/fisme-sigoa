@@ -133,7 +133,7 @@ const MEASURE_COURSE: FlowTour = {
       {
         anchor: 'instrument-measure-link',
         container: 'instruments-table',
-        preview: { id: 'row-actions-instruments' },
+        preview: { id: 'row-actions-instruments', item: 'measure' },
         emptyText:
           'Con el instrumento aprobado, pulsa «Registrar medición» en la fila del instrumento. Aún no hay un instrumento aprobado: cuando lo haya, aquí aparecerá «Registrar medición».',
         opensNext: true,
@@ -302,7 +302,7 @@ const SESSION: FlowTour = {
       {
         anchor: 'sessions-survey-button',
         container: 'sessions-list',
-        preview: { id: 'row-actions-sessions' },
+        preview: { id: 'row-actions-sessions', item: 'survey' },
         emptyText:
           'En Sesiones, el botón «Encuestas» de la fila de cada sesión lleva a sus invitaciones. Aquí aparecerá ese botón cuando haya una sesión.',
       },
@@ -316,7 +316,7 @@ const SESSION: FlowTour = {
       {
         anchor: 'sessions-minutes-button',
         container: 'sessions-list',
-        preview: { id: 'row-actions-sessions' },
+        preview: { id: 'row-actions-sessions', item: 'minutes' },
         emptyText:
           'En Sesiones, el botón «Acta» de la fila de la sesión abre el acta, que nace en Borrador. Aquí aparecerá ese botón cuando haya una sesión.',
         status: {
@@ -335,7 +335,7 @@ const SESSION: FlowTour = {
       {
         anchor: 'sessions-minutes-button',
         container: 'sessions-list',
-        preview: { id: 'row-actions-sessions' },
+        preview: { id: 'row-actions-sessions', item: 'minutes' },
         emptyText:
           'En Sesiones, el botón «Acta» de la fila abre el acta: el Presidente firma subiendo el PDF escaneado. Aquí aparecerá ese botón cuando haya una sesión.',
       },
@@ -363,7 +363,7 @@ const READ_RESULTS: FlowTour = {
       {
         anchor: 'results-direct-column',
         container: 'results-list',
-        preview: { id: 'columns-results' },
+        preview: { id: 'columns-results', item: 'direct' },
         emptyText:
           'En Resultados por AG, la columna «Logro directo» sale de las mediciones revisadas de los cursos que aportan al atributo. Aquí aparecerá esa columna cuando haya mediciones revisadas.',
         requires: need('resultado.ver'),
@@ -383,7 +383,7 @@ const READ_RESULTS: FlowTour = {
       {
         anchor: 'results-indirect-column',
         container: 'results-list',
-        preview: { id: 'columns-results' },
+        preview: { id: 'columns-results', item: 'indirect' },
         emptyText:
           'En Resultados por AG, la columna «Logro indirecto» sale de las encuestas que responden los constituyentes sobre el atributo. Aquí aparecerá esa columna cuando haya resultados.',
       },
@@ -397,7 +397,7 @@ const READ_RESULTS: FlowTour = {
       {
         anchor: 'results-combined-column',
         container: 'results-list',
-        preview: { id: 'columns-results' },
+        preview: { id: 'columns-results', item: 'combined' },
         emptyText:
           'En Resultados por AG, la columna «Logro combinado» une el directo y el indirecto con los pesos vigentes del semestre. Aquí aparecerá esa columna cuando haya resultados.',
       },
@@ -411,7 +411,7 @@ const READ_RESULTS: FlowTour = {
       {
         anchor: 'results-goal-column',
         container: 'results-list',
-        preview: { id: 'columns-results' },
+        preview: { id: 'columns-results', item: 'goal' },
         emptyText:
           'En Resultados por AG, la columna «Meta» es la meta vigente; el logro se compara con ella. Aquí aparecerá esa columna cuando haya resultados.',
       },
@@ -483,7 +483,7 @@ const EXECUTION: FlowTour = {
         anchor: 'executions-open-button',
         container: 'executions-list',
         requires: need('ejecucion.ver'),
-        preview: { id: 'row-actions-executions' },
+        preview: { id: 'row-actions-executions', item: 'board' },
         emptyText:
           'En Ejecuciones, el botón «Ver tablero» de la fila abre la ejecución para cerrarla o anularla. Aquí aparecerá ese botón cuando haya una ejecución.',
       },

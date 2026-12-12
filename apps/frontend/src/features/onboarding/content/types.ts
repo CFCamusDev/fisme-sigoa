@@ -84,7 +84,7 @@ export interface FlowTourStep {
    * Vista previa de ejemplo que se muestra mientras el paso está activo y el elemento real (`anchor`)
    * no existe por falta de datos (T-095-33).
    */
-  readonly preview?: { readonly id: TourPreviewId };
+  readonly preview?: { readonly id: TourPreviewId; readonly item?: string };
   /**
    * Contenedor real (tabla, lista o columna de acciones) donde el paso se ancla cuando tiene registros
    * pero no el elemento exacto; mismo `screen` que el paso (T-095-36).

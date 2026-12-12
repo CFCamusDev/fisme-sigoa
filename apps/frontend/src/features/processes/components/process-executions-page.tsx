@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useProcessExecutions } from '../hooks/use-process-executions';
 import { getProcessExecutionErrorMessage } from '../lib/process-execution-error-message';
+import { EXECUTION_ROW_ACTIONS } from '../lib/execution-row-actions';
 import { ProcessExecutionForm } from './process-execution-form';
 import {
   ProcessExecutionsFilters,
@@ -158,7 +159,7 @@ export function ProcessExecutionsPage() {
       ) : null}
 
       {!query.isLoading && !query.isError && items.length === 0 ? (
-        <TourPreviewSlot id="row-actions-executions">
+        <TourPreviewSlot id="row-actions-executions" actions={EXECUTION_ROW_ACTIONS}>
           <EmptyState
             title={
               hasFilters

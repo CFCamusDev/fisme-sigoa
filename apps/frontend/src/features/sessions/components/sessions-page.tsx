@@ -14,6 +14,7 @@ import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useExecutionSessions } from '../hooks/use-execution-sessions';
 import { getSessionErrorMessage } from '../lib/session-error-message';
 import { formatSessionDate } from '../lib/session-labels';
+import { SESSION_ROW_ACTIONS } from '../lib/session-row-actions';
 import { SessionAttendeesPanel } from './session-attendees-panel';
 import { SessionConvocationPanel } from './session-convocation-panel';
 import { SessionEvidencesPanel } from './session-evidences-panel';
@@ -162,7 +163,7 @@ export function SessionsPage() {
           </AlertDescription>
         </Alert>
       ) : executions.length === 0 ? (
-        <TourPreviewSlot id="row-actions-sessions">
+        <TourPreviewSlot id="row-actions-sessions" actions={SESSION_ROW_ACTIONS}>
           <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
             <p className="text-sm text-muted-foreground">
               No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
@@ -244,7 +245,7 @@ export function SessionsPage() {
               </AlertDescription>
             </Alert>
           ) : (sessionsQuery.data?.items.length ?? 0) === 0 ? (
-            <TourPreviewSlot id="row-actions-sessions">
+            <TourPreviewSlot id="row-actions-sessions" actions={SESSION_ROW_ACTIONS}>
               <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
                 <p className="text-sm text-muted-foreground">
                   Esta ejecución aún no tiene sesiones.

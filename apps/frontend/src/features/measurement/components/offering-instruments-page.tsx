@@ -21,7 +21,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { useOfferingInstruments } from '../hooks';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
-import { instrumentRowActionLabel } from '../lib/instrument-row-actions';
+import { INSTRUMENT_ROW_ACTIONS, instrumentRowActionLabel } from '../lib/instrument-row-actions';
 import { CreateInstrumentDialog } from './create-instrument-dialog';
 import { InstrumentExamplePicker } from './instrument-example-picker';
 
@@ -106,7 +106,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
       />
 
       {items.length === 0 ? (
-        <TourPreviewSlot id="row-actions-instruments">
+        <TourPreviewSlot id="row-actions-instruments" actions={INSTRUMENT_ROW_ACTIONS}>
           <EmptyState
             title="Este curso aún no tiene instrumentos"
             description="Crea un instrumento desde cero o parte de un ejemplo institucional."

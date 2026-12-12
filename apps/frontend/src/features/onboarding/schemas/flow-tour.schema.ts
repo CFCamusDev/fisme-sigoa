@@ -40,7 +40,7 @@ export const flowTourStepSchema = z
     requires: tourRequirementSchema.optional(),
     opensNext: z.literal(true).optional(),
     preview: z
-      .object({ id: z.enum(TOUR_PREVIEW_IDS) })
+      .object({ id: z.enum(TOUR_PREVIEW_IDS), item: z.string().min(1).optional() })
       .strict()
       .optional(),
     container: z.enum(anchorIds).optional(),
@@ -122,6 +122,15 @@ export const flowTourSchema = z
             code: 'custom',
             path: [...path, 'preview'],
             message: `La vista previa «${step.preview.id}» pertenece a ${previewScreen}`,
+          });
+        } else if (
+          step.preview?.item &&
+          !(TOUR_PREVIEWS[step.preview.id].items as readonly string[]).includes(step.preview.item)
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, 'preview', 'item'],
+            message: `«${step.preview.item}» no es un elemento de la vista «${step.preview.id}»`,
           });
         } else if (step.preview && !step.anchor) {
           ctx.addIssue({

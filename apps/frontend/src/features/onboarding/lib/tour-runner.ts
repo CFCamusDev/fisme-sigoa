@@ -240,7 +240,11 @@ function resolveStepElement(step: ResolvedTourStep): {
   if (step.preview && useTourPreviewStore.getState().activePreview === step.preview.id) {
     const element = findVisible(previewTarget(step.preview.id));
     if (element) {
-      return { element, mode: 'preview' };
+      // Cada paso resalta su encabezado o botón dentro de la vista; sin `item`, la vista completa.
+      const item = step.preview.item
+        ? element.querySelector<HTMLElement>(`[data-tour-item="${step.preview.item}"]`)
+        : null;
+      return { element: item ?? element, mode: 'preview' };
     }
   }
   return { element: null, mode: 'none' };

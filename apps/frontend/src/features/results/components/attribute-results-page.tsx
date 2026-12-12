@@ -27,7 +27,7 @@ import {
   useAttributesBelowTarget,
   useRecalculateAttributeResults,
 } from '../hooks';
-import { resultColumnLabel } from '../lib/result-columns';
+import { RESULT_COLUMNS, resultColumnLabel } from '../lib/result-columns';
 import { AttributeHistoryPanel } from './attribute-history-panel';
 import { AttributeResultParameters } from './attribute-result-parameters';
 import { BelowTargetAlert } from './below-target-alert';
@@ -170,7 +170,7 @@ export function AttributeResultsPage() {
               }}
             />
           ) : data.version === 0 ? (
-            <TourPreviewSlot id="columns-results">
+            <TourPreviewSlot id="columns-results" columns={RESULT_COLUMNS}>
               <EmptyState
                 icon={<BarChart3 className="h-6 w-6" aria-hidden="true" />}
                 title="Aún no hay mediciones para calcular en este semestre"
