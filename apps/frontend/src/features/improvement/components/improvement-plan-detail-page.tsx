@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table';
 import { formatDate } from '@/lib/date';
 import { useImprovementPlan } from '../hooks';
+import { CloseImprovementPlanButton } from './close-improvement-plan-button';
 import { DownloadAnnex4Button } from './download-annex-4-button';
 import { SubmitImprovementPlanForm } from './submit-improvement-plan-form';
 
@@ -57,6 +58,21 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
             description={`Periodo ${plan.year}-I y ${plan.year}-II · Creado el ${formatDate(plan.createdAt)}`}
             actions={
               <div className="flex flex-wrap items-start gap-3">
+                {plan.status === 'IN_FOLLOW_UP' && (
+                  <Can permission="plan_mejora.editar" scope="GLOBAL">
+                    <CloseImprovementPlanButton
+                      planId={plan.id}
+                      year={plan.year}
+                      hasActions={plan.actions.length > 0}
+                      pendingEvaluationCount={
+                        plan.actions.filter((action) => action.status !== 'EVALUATED').length
+                      }
+                      onClosed={() => {
+                        setFeedback('Plan de mejora cerrado.');
+                      }}
+                    />
+                  </Can>
+                )}
                 <DownloadAnnex4Button planId={plan.id} />
                 <StatusBadge
                   status={plan.status}
