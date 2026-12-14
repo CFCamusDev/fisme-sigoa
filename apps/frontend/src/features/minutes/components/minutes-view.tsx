@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import {
   MINUTES_CONTRIBUTION_KIND_LABELS,
   MINUTES_MODALITY_LABELS,
+  MINUTES_STATUSES_WITH_FROZEN_EVIDENCE,
   formatMinutesCount,
   formatMinutesDate,
   formatMinutesDateTime,
@@ -164,7 +165,7 @@ export function MinutesView({ minutes, onCorrected }: MinutesViewProps) {
         </Section>
       )}
 
-      {(minutes.status === 'IN_REVIEW' || minutes.status === 'SIGNED') &&
+      {MINUTES_STATUSES_WITH_FROZEN_EVIDENCE.includes(minutes.status) &&
         minutes.reviewSnapshot &&
         (minutes.reviewSnapshot.evidences.length > 0 ||
           minutes.reviewSnapshot.omittedEvidenceCount > 0) && (
