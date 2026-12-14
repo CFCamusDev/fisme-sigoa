@@ -7,7 +7,7 @@ const SHARED_SRC_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../../../packages/shared/src',
 );
-const HAND_WRITTEN_MIN_LENGTH_PATTERN = /\$\{[^}]*MIN[^}]*\}\s*caracteres|\b1\s+caracter\b/i;
+const HAND_WRITTEN_MIN_LENGTH_PATTERN = /al menos\s+\$\{[^}]+\}\s+caracteres|\b1\s+caracter\b/i;
 
 describe('shared validation-messages guard (HU-096, T-096-36)', () => {
   it('scans the shared sources for hand written character counts', async () => {
