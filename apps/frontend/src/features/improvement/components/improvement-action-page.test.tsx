@@ -203,6 +203,7 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
     );
     await user.click(screen.getByRole('checkbox', { name: /OEP1/i }));
     await user.type(screen.getByLabelText(/Plazo/i), '2027-06-30');
+    await user.selectOptions(screen.getByLabelText(/Responsable/i), 'member-1');
     await user.type(screen.getByLabelText(/Recursos/i), 'Laboratorio de cómputo');
     await user.type(screen.getByLabelText(/Metas/i), 'Superar el 70 % de logro');
   }
@@ -251,7 +252,7 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
     );
 
     await fillValidForm(user);
-    const submitButton = screen.getByRole('button', { name: /Registrar acción de mejora/i });
+    const submitButton = screen.getByRole('button', { name: /^Registrar acción$/i });
     await Promise.all([
       user.click(submitButton),
       (async () => {
@@ -313,7 +314,7 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
     );
 
     await fillValidForm(user);
-    await user.click(screen.getByRole('button', { name: /Registrar acción de mejora/i }));
+    await user.click(screen.getByRole('button', { name: /^Registrar acción$/i }));
 
     expect(await screen.findByText(/Identificada/i)).toBeInTheDocument();
     expect(screen.getByText(/hasta agruparla en un plan de mejora/i)).toBeInTheDocument();
