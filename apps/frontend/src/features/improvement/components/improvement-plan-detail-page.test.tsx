@@ -146,9 +146,28 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
 
     expect(
       await screen.findByText(
-        'Todas las acciones están evaluadas: el plan de mejora puede cerrarse.',
+        'Todas las acciones están evaluadas. Quien tenga permiso para editar planes ya puede cerrarlo.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('does not promise a button without permission', async () => {
+    server.use(
+      http.get('*/improvement-plans/plan-1', () =>
+        HttpResponse.json({ ...DETAIL, status: 'IN_FOLLOW_UP', canClose: true }),
+      ),
+    );
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText(
+        'Todas las acciones están evaluadas. Quien tenga permiso para editar planes ya puede cerrarlo.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
   });
 
   it('does not say the plan can be closed while an action is pending', async () => {

@@ -161,7 +161,7 @@ const CONCEPTS: readonly GlossaryTerm[] = [
     id: 'improvement-plan',
     term: 'Plan de mejora',
     definition:
-      'Agrupa las acciones de mejora del año. Se aprueba con una resolución firmada y se evalúa al final.',
+      'Agrupa las acciones de mejora del año. Se aprueba con una resolución firmada y pasa a Cerrado cuando todas sus acciones quedan evaluadas.',
     aliases: ['plan', 'plan anual'],
     group: 'Documentos',
   },

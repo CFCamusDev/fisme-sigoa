@@ -91,7 +91,8 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
           {plan.canClose && (
             <Alert>
               <AlertDescription>
-                Todas las acciones están evaluadas: el plan de mejora puede cerrarse.
+                Todas las acciones están evaluadas. Quien tenga permiso para editar planes ya puede
+                cerrarlo.
               </AlertDescription>
             </Alert>
           )}

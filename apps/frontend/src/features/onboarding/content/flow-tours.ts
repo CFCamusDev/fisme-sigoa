@@ -261,7 +261,7 @@ const IMPROVEMENT: FlowTour = {
     closing(
       'evaluate-impact',
       'Evaluar el impacto y cerrar',
-      'El Presidente evalúa el impacto de la acción y cierra el plan cuando corresponde.',
+      'El Presidente evalúa el impacto de cada acción y, cuando todas están evaluadas, usa «Cerrar plan» en el detalle del plan.',
     ),
   ],
 };
