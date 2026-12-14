@@ -6,6 +6,7 @@ import { InvalidImportFileError } from '../../domain/errors/invalid-import-file-
 import type { RawCourseImportRow } from '../../domain/policies/analyze-course-import.js';
 import type { CourseImportFileReader } from '../../domain/ports/course-import-file-reader.js';
 import { ConcurrencyLimiter } from './concurrency-limiter.js';
+import { selectImportDataSheet } from './select-import-data-sheet.js';
 
 const DEFAULT_MAX_CONCURRENT_READS = 2;
 const DEFAULT_READ_TIMEOUT_MS = 5_000;
@@ -125,14 +126,8 @@ export class ExcelJsCourseImportFileReader implements CourseImportFileReader {
       throw new InvalidImportFileError();
     }
 
-    if (workbook.worksheets.length !== 1) {
-      throw new InvalidImportFileError(
-        'El archivo Excel debe contener exactamente una hoja con la plantilla de cursos.',
-      );
-    }
-
-    const worksheet = workbook.worksheets[0];
-    if (!worksheet || worksheet.actualRowCount === 0) {
+    const worksheet = selectImportDataSheet(workbook);
+    if (worksheet.actualRowCount === 0) {
       throw new InvalidImportFileError();
     }
 
