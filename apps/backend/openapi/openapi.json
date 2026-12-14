@@ -21897,40 +21897,6 @@
                   "resources": "Laboratorio y horas docentes",
                   "goals": "Subir el logro combinado al 70 %",
                   "responsibleMemberId": "member-1",
-                  "responsible": {
-                    "id": "member-1",
-                    "fullName": "Elena Quispe Huamán",
-                    "degree": "Mg."
-                  },
-                  "objectives": [
-                    {
-                      "id": "oe-1",
-                      "code": "OEP1",
-                      "statement": "Formar profesionales competentes en sistemas de información."
-                    }
-                  ],
-                  "attributes": [
-                    {
-                      "id": "ag-1",
-                      "code": "AG-C01",
-                      "name": "Conocimientos de ingeniería"
-                    },
-                    {
-                      "id": "ag-2",
-                      "code": "AG-C02",
-                      "name": "Análisis de problemas"
-                    }
-                  ],
-                  "source": {
-                    "type": "ATTRIBUTE_RESULT",
-                    "attributeResult": {
-                      "attributeCode": "AG-C01",
-                      "attributeName": "Conocimientos de ingeniería",
-                      "semesterCode": "2026-II",
-                      "combinedAchievement": 64.5,
-                      "target": 70
-                    }
-                  },
                   "status": "IN_PROGRESS",
                   "planId": "plan-1",
                   "startedAt": "2027-04-05T14:00:00.000Z",
