@@ -13,6 +13,7 @@ import { useAdvanceImprovementAction, useImprovementAction } from '../hooks';
 import { ActionFollowUpForm } from './action-follow-up-form';
 import { ActionImpactForm } from './action-impact-form';
 import { ActionReportForm } from './action-report-form';
+import { ImprovementActionSourceSummary } from './improvement-action-source-summary';
 
 export interface ImprovementActionDetailPageProps {
   readonly actionId: string;
@@ -180,6 +181,13 @@ export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetai
             </Alert>
           )}
 
+          {action.source.attributeResult && (
+            <ImprovementActionSourceSummary
+              item={action.source.attributeResult}
+              semester={action.source.attributeResult.semesterCode}
+            />
+          )}
+
           <section
             aria-label="Datos de la acción"
             className="rounded-lg border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
@@ -190,6 +198,14 @@ export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetai
                 <dd className="whitespace-pre-line text-foreground">{action.description}</dd>
               </div>
               <div>
+                <dt className="font-semibold text-foreground">Responsable</dt>
+                <dd className="text-foreground">
+                  {action.responsible.degree
+                    ? `${action.responsible.degree} ${action.responsible.fullName}`
+                    : action.responsible.fullName}
+                </dd>
+              </div>
+              <div>
                 <dt className="font-semibold text-foreground">Plazo</dt>
                 <dd className="text-foreground">{formatDate(action.deadline)}</dd>
               </div>
@@ -197,6 +213,38 @@ export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetai
                 <dt className="font-semibold text-foreground">Inicio de la ejecución</dt>
                 <dd className="text-foreground">
                   {action.startedAt ? formatDate(action.startedAt) : 'Aún no iniciada'}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Objetivos educacionales</dt>
+                <dd className="text-foreground">
+                  {action.objectives.length > 0 ? (
+                    <ul className="space-y-1">
+                      {action.objectives.map((objective) => (
+                        <li key={objective.id}>
+                          {objective.code} · {objective.statement}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    '—'
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-semibold text-foreground">Atributos del graduado</dt>
+                <dd className="text-foreground">
+                  {action.attributes.length > 0 ? (
+                    <ul className="space-y-1">
+                      {action.attributes.map((attribute) => (
+                        <li key={attribute.id}>
+                          {attribute.code} · {attribute.name}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    '—'
+                  )}
                 </dd>
               </div>
               <div>

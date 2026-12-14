@@ -639,4 +639,42 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
     expect((await form.findAllByRole('alert')).length).toBeGreaterThan(0);
     expect(posts).toBe(0);
   });
+
+  it('shows responsible, objectives, attributes and source result', async () => {
+    serveAction(BASE);
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: OWN_PERMISSIONS,
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Resultado de origen' });
+    expect(
+      within(sourceSection).getByText(/AG-C01 · Conocimientos de ingeniería/),
+    ).toBeInTheDocument();
+    expect(within(sourceSection).getByText(/Semestre 2026-II/)).toBeInTheDocument();
+
+    const detailsSection = screen.getByRole('region', { name: 'Datos de la acción' });
+    expect(within(detailsSection).getByText('Mg. Elena Quispe Huamán')).toBeInTheDocument();
+    expect(
+      within(detailsSection).getByText(/OEP1 · Formar profesionales competentes en sistemas/),
+    ).toBeInTheDocument();
+    expect(
+      within(detailsSection).getByText(/AG-C01 · Conocimientos de ingeniería/),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the source card for minutes-origin actions', async () => {
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-1',
+      source: { type: 'MINUTES', attributeResult: null },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: OWN_PERMISSIONS,
+    });
+
+    await screen.findByRole('region', { name: 'Datos de la acción' });
+    expect(screen.queryByRole('region', { name: 'Resultado de origen' })).not.toBeInTheDocument();
+  });
 });
