@@ -24224,11 +24224,13 @@
                       "sequence": "2",
                       "occurredAt": "2026-12-10T15:00:00.000Z",
                       "actor": "user-a",
+                      "actorName": "Alba Prueba Ficticia",
                       "ip": "203.0.113.10",
                       "requestId": null,
                       "action": "UPDATE",
                       "entity": "Parameter",
                       "entityId": "param-1",
+                      "entityLabel": null,
                       "before": {
                         "value": 1
                       },
@@ -33734,11 +33736,13 @@
           "sequence",
           "occurredAt",
           "actor",
+          "actorName",
           "ip",
           "requestId",
           "action",
           "entity",
           "entityId",
+          "entityLabel",
           "before",
           "after",
           "previousHash",
@@ -33759,6 +33763,9 @@
           },
           "actor": {
             "type": "string"
+          },
+          "actorName": {
+            "type": ["string", "null"]
           },
           "ip": {
             "type": ["string", "null"]
@@ -33788,6 +33795,9 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "entityLabel": {
+            "type": ["string", "null"]
           },
           "before": {
             "description": "Estado anterior (JSON) o null en altas."

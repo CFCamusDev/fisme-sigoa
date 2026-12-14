@@ -82,6 +82,7 @@ export const auditLogItemSchema = z
       .string()
       .min(1)
       .max(AUDIT_ACTOR_MAX_LENGTH + 64),
+    actorName: z.string().nullable(),
     ip: z.string().max(64).nullable(),
     requestId: z.string().max(128).nullable(),
     action: auditActionSchema,
@@ -90,6 +91,7 @@ export const auditLogItemSchema = z
       .min(1)
       .max(AUDIT_ENTITY_MAX_LENGTH + 64),
     entityId: z.string().min(1).max(128),
+    entityLabel: z.string().nullable(),
     before: jsonValueSchema.nullable(),
     after: jsonValueSchema.nullable(),
     previousHash: z.string().max(128).nullable(),

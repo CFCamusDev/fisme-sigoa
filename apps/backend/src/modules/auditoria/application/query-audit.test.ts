@@ -4,6 +4,7 @@ import { mock } from 'vitest-mock-extended';
 import { AUDIT_ACTIONS } from '../../../shared/audit/audit-action.js';
 import { ForbiddenError, ValidationError } from '../../../shared/errors/app-error.js';
 import type { AuditAccessChecker } from '../domain/ports/audit-access-checker.js';
+import type { AuditLabelReader } from '../domain/ports/audit-label-reader.js';
 import type { AuditLogReader, AuditLogRow } from '../domain/ports/audit-log-reader.js';
 import { QueryAuditUseCase } from './query-audit.js';
 
@@ -27,9 +28,17 @@ const ROW: AuditLogRow = {
 function build() {
   const accessChecker = mock<AuditAccessChecker>();
   const reader = mock<AuditLogReader>();
+  const labelReader = mock<AuditLabelReader>();
   accessChecker.assertAllowed.mockResolvedValue(undefined);
   reader.search.mockResolvedValue({ items: [ROW], total: 1 });
-  return { accessChecker, reader, useCase: new QueryAuditUseCase({ accessChecker, reader }) };
+  labelReader.resolveActorNames.mockResolvedValue(new Map());
+  labelReader.resolveEntityLabels.mockResolvedValue(new Map());
+  return {
+    accessChecker,
+    reader,
+    labelReader,
+    useCase: new QueryAuditUseCase({ accessChecker, reader, labelReader }),
+  };
 }
 
 describe('QueryAuditUseCase (HU-071, RF-071)', () => {
@@ -65,11 +74,13 @@ describe('QueryAuditUseCase (HU-071, RF-071)', () => {
           sequence: '9007199254740993',
           occurredAt: '2026-12-10T15:00:00.000Z',
           actor: 'user-1',
+          actorName: null,
           ip: null,
           requestId: null,
           action: 'UPDATE',
           entity: 'Parameter',
           entityId: 'p-1',
+          entityLabel: null,
           before: { value: 1 },
           after: { value: 2 },
           previousHash: null,
@@ -149,5 +160,55 @@ describe('QueryAuditUseCase (HU-071, RF-071)', () => {
 
   it('keeps the shared action list aligned with the backend one', () => {
     expect([...AUDIT_ACTION_VALUES]).toEqual([...AUDIT_ACTIONS]);
+  });
+
+  it('returns the actor name and the entity label', async () => {
+    const { reader, labelReader, useCase } = build();
+    reader.search.mockResolvedValue({
+      items: [{ ...ROW, actor: 'user-1', entity: 'ImprovementAction', entityId: 'act-1' }],
+      total: 1,
+    });
+    labelReader.resolveActorNames.mockResolvedValue(new Map([['user-1', 'Elena Quispe Huamán']]));
+    labelReader.resolveEntityLabels.mockResolvedValue(
+      new Map([['ImprovementAction:act-1', 'AM-EPIS-01/2027']]),
+    );
+
+    const result = await useCase.execute({ actorId: 'admin-1', page: 1, pageSize: 20 });
+
+    expect(result.items[0]?.actorName).toBe('Elena Quispe Huamán');
+    expect(result.items[0]?.entityLabel).toBe('AM-EPIS-01/2027');
+  });
+
+  it('returns Sistema for the system actor', async () => {
+    const { reader, labelReader, useCase } = build();
+    reader.search.mockResolvedValue({
+      items: [{ ...ROW, actor: 'system' }],
+      total: 1,
+    });
+    labelReader.resolveActorNames.mockResolvedValue(new Map([['system', 'Sistema']]));
+
+    const result = await useCase.execute({ actorId: 'admin-1', page: 1, pageSize: 20 });
+
+    expect(result.items[0]?.actorName).toBe('Sistema');
+  });
+
+  it('returns null labels when the record no longer exists', async () => {
+    const { useCase } = build();
+
+    const result = await useCase.execute({ actorId: 'admin-1', page: 1, pageSize: 20 });
+
+    expect(result.items[0]?.actorName).toBeNull();
+    expect(result.items[0]?.entityLabel).toBeNull();
+  });
+
+  it('keeps the technical identifiers', async () => {
+    const { labelReader, useCase } = build();
+    labelReader.resolveActorNames.mockResolvedValue(new Map([['user-1', 'Elena Quispe']]));
+
+    const result = await useCase.execute({ actorId: 'admin-1', page: 1, pageSize: 20 });
+
+    expect(result.items[0]?.actor).toBe('user-1');
+    expect(result.items[0]?.entity).toBe('Parameter');
+    expect(result.items[0]?.entityId).toBe('p-1');
   });
 });

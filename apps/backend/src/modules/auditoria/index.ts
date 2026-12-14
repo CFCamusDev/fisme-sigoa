@@ -5,6 +5,7 @@ import {
   type AuditChainVerifierPort,
 } from './application/verify-audit-integrity.js';
 import type { AuditAccessChecker } from './domain/ports/audit-access-checker.js';
+import { PrismaAuditLabelReader } from './infrastructure/prisma/prisma-audit-label-reader.js';
 import { PrismaAuditLogReader } from './infrastructure/prisma/prisma-audit-log-reader.js';
 
 export interface AuditoriaModuleDependencies {
@@ -29,6 +30,7 @@ export function createAuditoriaModule(deps: AuditoriaModuleDependencies): Audito
     queryAudit: new QueryAuditUseCase({
       accessChecker: deps.accessChecker,
       reader: new PrismaAuditLogReader(deps.dbProvider),
+      labelReader: new PrismaAuditLabelReader(deps.dbProvider),
     }),
     verifyAuditIntegrity: new VerifyAuditIntegrityUseCase({
       accessChecker: deps.accessChecker,
