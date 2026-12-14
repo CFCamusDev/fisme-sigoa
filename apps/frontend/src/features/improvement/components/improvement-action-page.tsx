@@ -142,21 +142,13 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
   }
 
   const members = committee.data.committee?.members ?? [];
-  if (!currentVersion || members.length === 0) {
+  if (members.length === 0 || !currentVersion) {
     return (
       <div className="space-y-6">
         {header}
-        <Alert variant="warning">
-          <AlertTitle>No se puede registrar todavía</AlertTitle>
-          <AlertDescription>
-            {members.length === 0
-              ? 'No hay un Comité de Calidad vigente con miembros para asignar el responsable.'
-              : 'No hay una versión aprobada del catálogo de OE y AG.'}
-          </AlertDescription>
-        </Alert>
         {members.length === 0 ? (
           <BlockedHint
-            reason="Antes de registrar la acción, el Comité de Calidad vigente debe tener miembros."
+            reason="No se puede registrar todavía: el Comité de Calidad vigente debe tener miembros para asignar el responsable."
             action={{
               to: '/comite-calidad',
               label: 'Ir a Comité de Calidad',
@@ -164,7 +156,17 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
             }}
             askTo="al Presidente del Comité"
           />
-        ) : null}
+        ) : (
+          <BlockedHint
+            reason="No se puede registrar todavía: no hay una versión aprobada del catálogo de OE y AG."
+            action={{
+              to: '/catalogo/versiones',
+              label: 'Ir a Catálogo',
+              permission: 'catalogo.editar',
+            }}
+            askTo="al Presidente del Comité"
+          />
+        )}
       </div>
     );
   }
