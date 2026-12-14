@@ -86,6 +86,26 @@ describe('ResolutionsPage Component (HU-048, T-048-23, CA1-CA3)', () => {
     ).toBeInTheDocument();
   });
 
+  it('mentions the three resolution types in the subtitle and empty state', async () => {
+    server.use(
+      http.get(VERSIONS, () => HttpResponse.json(buildCatalogVersionsResponse())),
+      http.get(RESOLUTIONS, () => HttpResponse.json(buildResolutionsResponse([]))),
+    );
+
+    renderWithProviders(<ResolutionsPage />, { permissions: president });
+
+    expect(
+      await screen.findByText(
+        'Resoluciones del Decano que aprueban los objetivos educacionales, los atributos del graduado y el plan de mejora.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /objetivos educacionales, atributos del graduado o plan de mejora y aprobarla después con su PDF firmado/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('shows the resolutions in an accessible table with status and pdf text', async () => {
     useResolutionsServer([
       buildApprovedResolution({ id: 'res-2', type: 'GRADUATE_ATTRIBUTE', number: 'RD-020/2027' }),

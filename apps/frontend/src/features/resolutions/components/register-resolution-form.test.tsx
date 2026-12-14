@@ -217,4 +217,43 @@ describe('RegisterResolutionForm (HU-081, T-081-21)', () => {
       issuedOn: '2026-11-10',
     });
   });
+
+  it('asks for the catalog version only for objectives and attributes', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <RegisterResolutionForm
+        versions={[]}
+        versionsLoading={false}
+        versionsDenied={false}
+        onCancel={vi.fn()}
+        onRegistered={vi.fn()}
+      />,
+      { withRouter: false },
+    );
+
+    expect(screen.getByLabelText('Versión del catálogo')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'GRADUATE_ATTRIBUTE');
+    expect(screen.getByLabelText('Versión del catálogo')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'IMPROVEMENT_PLAN');
+    expect(screen.queryByLabelText('Versión del catálogo')).not.toBeInTheDocument();
+  });
+
+  it('explains that the plan is linked later for improvement plans', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <RegisterResolutionForm
+        versions={[]}
+        versionsLoading={false}
+        versionsDenied={false}
+        onCancel={vi.fn()}
+        onRegistered={vi.fn()}
+      />,
+      { withRouter: false },
+    );
+
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'IMPROVEMENT_PLAN');
+    expect(
+      screen.getByText(/El plan de mejora se vincula después al enviarlo desde Planes de mejora/i),
+    ).toBeInTheDocument();
+  });
 });

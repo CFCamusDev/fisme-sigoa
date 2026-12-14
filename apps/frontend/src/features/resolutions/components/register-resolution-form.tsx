@@ -215,7 +215,7 @@ export function RegisterResolutionForm({
           )}
         </div>
 
-        {requiresCatalogVersion && (
+        {requiresCatalogVersion ? (
           <div className="space-y-1.5">
             <Label htmlFor={versionId}>Versión del catálogo</Label>
             <Select
@@ -255,6 +255,12 @@ export function RegisterResolutionForm({
                   'Selecciona la versión del catálogo que aprueba la resolución.'}
               </p>
             )}
+          </div>
+        ) : (
+          <div className="flex items-end">
+            <p className="text-xs text-muted-foreground">
+              El plan de mejora se vincula después al enviarlo desde Planes de mejora.
+            </p>
           </div>
         )}
       </div>
