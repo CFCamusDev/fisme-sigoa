@@ -70,6 +70,15 @@ export interface ImprovementPlanRepository {
    */
   markFollowUpStarted(plan: ImprovementPlan): Promise<boolean>;
 
+  /** Lee los estados actuales de las acciones del plan dentro de la transacción de cierre. */
+  listActionStatuses(planId: string): Promise<readonly ImprovementActionStatus[]>;
+
+  /**
+   * Transiciona el plan de `IN_FOLLOW_UP` a `CLOSED` de forma condicional (LS 5.12, HU-096).
+   * Devuelve `false` si otra ejecución cambió el estado antes.
+   */
+  closeFollowUp(plan: ImprovementPlan): Promise<boolean>;
+
   list(filter: ListImprovementPlansFilter): Promise<ImprovementPlanPage>;
 
   findDetailById(id: string): Promise<ImprovementPlanDetail | null>;
