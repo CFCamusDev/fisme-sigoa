@@ -185,7 +185,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'CLOSED');
     await createImprovementActionFixture(prisma, scenario, 1, {}, { status: 'EVALUATED', planId });
-    await createPublishedOfficialTemplateFixture(prisma, 'ANEXO-4');
+    await createPublishedOfficialTemplateFixture(prisma, 'FO-04');
 
     const response = await request(app)
       .get(`/improvement-plans/${planId}/annex-4/pdf`)

@@ -49,9 +49,8 @@ describe('POST /improvement-plans/:id/close concurrency (PostgreSQL real, HU-096
       jwtSecret: env.AUTH_JWT_SECRET,
       roles: ['COMMITTEE_PRESIDENT'],
     });
-    const scenario = await createImprovementScenario(prisma);
-
     for (let round = 1; round <= 3; round += 1) {
+      const scenario = await createImprovementScenario(prisma);
       const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
       await createImprovementActionFixture(
         prisma,
