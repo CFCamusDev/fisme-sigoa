@@ -79,7 +79,6 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
 
     const audits = await prisma.auditLog.findMany({
       where: { entity: 'ImprovementPlan', entityId: planId, action: 'STATE_CHANGE' },
-      orderBy: { createdAt: 'desc' },
     });
     expect(audits).toHaveLength(1);
     expect(audits[0]?.before).toMatchObject({ status: 'IN_FOLLOW_UP' });
@@ -186,7 +185,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'CLOSED');
     await createImprovementActionFixture(prisma, scenario, 1, {}, { status: 'EVALUATED', planId });
-    await createPublishedOfficialTemplateFixture(prisma, { code: 'ANEXO-4' });
+    await createPublishedOfficialTemplateFixture(prisma, 'ANEXO-4');
 
     const response = await request(app)
       .get(`/improvement-plans/${planId}/annex-4/pdf`)
