@@ -107,9 +107,9 @@ export function EnrollmentsTable({
                               ? `Inhabilitar a ${item.student.fullName}`
                               : `Habilitar a ${item.student.fullName}`
                           }
-                          onClick={() => {
+                          onClick={(event) => {
                             if (isActive) {
-                              remember();
+                              remember(event.currentTarget);
                               setConfirmTarget(item);
                               return;
                             }

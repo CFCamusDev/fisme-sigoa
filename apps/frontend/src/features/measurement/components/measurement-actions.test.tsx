@@ -54,7 +54,9 @@ describe('MeasurementActions (HU-096, T-096-36)', () => {
             courseOfferingId: 'co-1',
             instrumentId: 'inst-1',
             status: 'SENT',
+            observations: null,
             submittedAt: '2026-12-09T10:00:00.000Z',
+            reviewedAt: null,
             createdAt: '2026-12-08T10:00:00.000Z',
           }}
         />

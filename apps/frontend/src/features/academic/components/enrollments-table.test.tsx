@@ -15,7 +15,7 @@ const ACTIVE_ENROLLMENT: EnrollmentDto = {
     code: '20260001',
     fullName: 'Estudiante 1 Prueba',
   },
-  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-10T10:00:00.000Z',
 };
 
 const DISABLED_ENROLLMENT: EnrollmentDto = {
@@ -34,9 +34,10 @@ const DATA: EnrollmentListResponseDto = {
   offering: {
     id: 'off-1',
     group: 'A',
-    course: { id: 'c-1', code: 'IS-101', name: 'Algoritmos' },
+    course: { id: 'c-1', code: 'IS-101', name: 'Algoritmos', cycle: 1, credits: 4 },
     semester: { id: 'sem-1', code: '2026-2' },
     teacher: null,
+    updatedAt: '2026-12-10T10:00:00.000Z',
   },
   items: [ACTIVE_ENROLLMENT, DISABLED_ENROLLMENT],
   total: 2,

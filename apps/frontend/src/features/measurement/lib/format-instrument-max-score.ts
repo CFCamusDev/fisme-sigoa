@@ -1,9 +1,9 @@
-import type { InstrumentTypeValue } from '@sigoa/shared';
+import type { InstrumentDto } from '@sigoa/shared';
 
 const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 /** Formatea el puntaje máximo del instrumento (es-PE) y distingue instrumentos sin puntaje. */
-export function formatInstrumentMaxScore(type: InstrumentTypeValue, maxScore: number): string {
+export function formatInstrumentMaxScore(type: InstrumentDto['type'], maxScore: number): string {
   if (maxScore > 0) {
     return INTEGER_FORMATTER.format(maxScore);
   }

@@ -392,13 +392,12 @@ describe('PlanAssessmentPage', () => {
           ],
           items: [
             {
-              id: 'item-1',
               attributeId: 'ag-1',
               measurementType: 'DIRECT',
               focus: 'Evaluación sumativa',
               weight: 70,
               method: 'Rúbrica',
-              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería', group: 'A' }],
+              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería' }],
               evidence: 'Informe final',
               responsible: 'Coordinador',
               frequency: 'Semestral',
@@ -441,13 +440,12 @@ describe('PlanAssessmentPage', () => {
           ],
           items: [
             {
-              id: 'item-1',
               attributeId: 'ag-1',
               measurementType: 'DIRECT',
               focus: 'Evaluación sumativa',
               weight: 70,
               method: 'Rúbrica',
-              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería', group: 'A' }],
+              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería' }],
               evidence: 'Informe final',
               responsible: 'Coordinador',
               frequency: 'Semestral',
