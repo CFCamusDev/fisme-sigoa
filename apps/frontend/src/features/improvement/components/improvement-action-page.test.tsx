@@ -19,27 +19,44 @@ function setupPermissions(permissions: readonly { code: string; scope: 'GLOBAL' 
 }
 
 function mockCatalogWithApprovedVersion() {
+  const version = {
+    id: 'ver-1',
+    programId: 'prog-1',
+    number: 1,
+    status: 'APPROVED' as const,
+    basedOnVersionId: null,
+    objectiveCount: 1,
+    attributeCount: 1,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
   server.use(
-    http.get('*/catalog-versions', () =>
-      HttpResponse.json({
-        items: [
-          {
-            id: 'ver-1',
-            number: 1,
-            status: 'APPROVED',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      }),
-    ),
+    http.get('*/catalog-versions', () => HttpResponse.json({ items: [version] })),
     http.get('*/catalog-versions/ver-1', () =>
       HttpResponse.json({
-        id: 'ver-1',
-        number: 1,
-        status: 'APPROVED',
-        objectives: [{ id: 'oe-1', code: 'OEP1', statement: 'Objetivo 1', order: 1 }],
+        version,
+        history: {
+          validFrom: '2026-01-01T00:00:00.000Z',
+          validUntil: null,
+          resolutions: [],
+        },
+        objectives: [
+          {
+            id: 'oe-1',
+            code: 'OEP1',
+            statement: 'Objetivo 1',
+            order: 1,
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
         attributes: [
-          { id: 'ag-1', code: 'AG-C01', name: 'Conocimientos', statement: 'Stmt', order: 1 },
+          {
+            id: 'ag-1',
+            code: 'AG-C01',
+            name: 'Conocimientos',
+            statement: 'Stmt',
+            order: 1,
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
         ],
       }),
     ),
@@ -54,6 +71,7 @@ function mockCommitteeWithMembers() {
           id: 'com-1',
           periodStart: '2026-01-01',
           periodEnd: '2027-12-31',
+          isCurrent: true,
           members: [
             {
               id: 'member-1',
@@ -61,6 +79,7 @@ function mockCommitteeWithMembers() {
               degree: 'Mg.',
               position: 'PRESIDENT',
               userId: 'user-1',
+              linkedUserName: 'Elena Quispe Huamán',
             },
           ],
         },
@@ -79,6 +98,7 @@ function mockCommitteeWithoutMembers() {
           id: 'com-1',
           periodStart: '2026-01-01',
           periodEnd: '2027-12-31',
+          isCurrent: true,
           members: [],
         },
         actorMembership: null,
