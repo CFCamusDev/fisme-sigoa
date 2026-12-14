@@ -78,7 +78,7 @@ export function AuditTable({
                 <td className="py-3 pr-4 text-foreground">
                   {item.entityLabel
                     ? `${labelEntityType(item.entity)} ${item.entityLabel}`
-                    : labelEntityType(item.entity)}
+                    : `${labelEntityType(item.entity)} · registro no disponible`}
                 </td>
                 <td className="py-3 text-right">
                   <Button

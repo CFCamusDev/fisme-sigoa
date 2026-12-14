@@ -41,7 +41,9 @@ function JsonBlock({ title, value }: { readonly title: string; readonly value: u
 
 function formatEntityHeading(item: AuditLogItemDto): string {
   const typeLabel = labelEntityType(item.entity);
-  return item.entityLabel ? `${typeLabel} ${item.entityLabel}` : typeLabel;
+  return item.entityLabel
+    ? `${typeLabel} ${item.entityLabel}`
+    : `${typeLabel} · registro no disponible`;
 }
 
 /** Detalle de un registro: resumen legible, cambios campo por campo y datos técnicos plegados (CA7). */
