@@ -310,4 +310,57 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(surveysButton).toBeEnabled();
     await user.click(surveysButton);
   });
+
+  it('updates the attendees column without reloading', async () => {
+    const user = userEvent.setup({ delay: null });
+    let saved = false;
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(
+          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeesCount: saved ? 1 : 0 }]),
+        ),
+      ),
+      http.get('*/sessions/sess-1/attendees', () =>
+        HttpResponse.json(
+          makeSessionAttendeesResponse({
+            attendees: [],
+            availableMembers: [
+              {
+                listMemberId: 'mem-1',
+                fullName: 'Lucía Paredes',
+                institution: 'Empresa Demo',
+                position: 'Gerente',
+              },
+            ],
+          }),
+        ),
+      ),
+      http.put('*/sessions/sess-1/attendees', () => {
+        saved = true;
+        return HttpResponse.json(makeSessionAttendeesResponse(), { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [
+        { code: 'sesion.ver', scope: 'GLOBAL' },
+        { code: 'sesion.editar', scope: 'GLOBAL' },
+      ],
+    });
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('0')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Asistentes' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox', { name: /Lucía Paredes/i }));
+    const startedAt = performance.now();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar asistentes' }));
+
+    expect(await screen.findByText('Se registró 1 asistente en la sesión.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('table')).getByText('1')).toBeInTheDocument();
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
 });

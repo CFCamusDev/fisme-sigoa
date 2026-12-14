@@ -33,11 +33,15 @@ export function useRegisterSessionAttendees(): UseMutationResult<
         registerSessionAttendees(variables),
       ),
     retry: false,
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: sessionKeys.attendees(variables.sessionId),
-      });
-    },
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: sessionKeys.attendees(variables.sessionId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: sessionKeys.lists(),
+        }),
+      ]),
     onError: (error, variables) => {
       if (error.status === 404 || error.status === 409) {
         void queryClient.invalidateQueries({
