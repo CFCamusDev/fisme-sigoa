@@ -139,4 +139,63 @@ describe('SemestersPage Component (HU-010, T-010-18)', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /registrar semestre/i })).not.toBeInTheDocument();
   });
+
+  it('shows the newly created semester immediately even while the refetch is pending', async () => {
+    const existingSemester = {
+      id: 'sem-2026-ii',
+      code: '2026-II',
+      startDate: '2026-08-01',
+      endDate: '2026-12-15',
+      createdAt: '2026-07-01T00:00:00.000Z',
+      updatedAt: '2026-07-01T00:00:00.000Z',
+    };
+    const createdSemester = {
+      id: 'sem-2027-i',
+      code: '2027-I',
+      startDate: '2027-03-01',
+      endDate: '2027-07-31',
+      createdAt: '2026-12-14T00:00:00.000Z',
+      updatedAt: '2026-12-14T00:00:00.000Z',
+    };
+
+    let releaseRefetch!: () => void;
+    const refetchGate = new Promise<void>((resolve) => {
+      releaseRefetch = resolve;
+    });
+    let getCalls = 0;
+
+    server.use(
+      http.get('http://localhost:3000/semesters', async () => {
+        getCalls += 1;
+        if (getCalls > 1) {
+          await refetchGate;
+        }
+        return HttpResponse.json({
+          items: getCalls === 1 ? [existingSemester] : [createdSemester, existingSemester],
+        });
+      }),
+      http.post('http://localhost:3000/semesters', () => {
+        return HttpResponse.json(createdSemester, { status: 201 });
+      }),
+    );
+
+    const user = userEvent.setup({ delay: null });
+    renderWithProviders(<SemestersPage />, {
+      withRouter: false,
+      permissions: [
+        { code: 'parametro.ver', scope: 'GLOBAL' },
+        { code: 'parametro.editar', scope: 'GLOBAL' },
+      ],
+    });
+
+    expect(await screen.findByText('2026-II')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Código'), '2027-I');
+    await user.type(screen.getByLabelText('Fecha de inicio'), '2027-03-01');
+    await user.type(screen.getByLabelText('Fecha de fin'), '2027-07-31');
+    await user.click(screen.getByRole('button', { name: /registrar semestre/i }));
+
+    expect(await screen.findByText('2027-I')).toBeInTheDocument();
+    releaseRefetch();
+  });
 });
