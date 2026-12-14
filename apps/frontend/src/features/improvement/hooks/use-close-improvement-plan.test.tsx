@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
-import { createTestQueryClient, createWrapper } from '@/test/render';
+import { createTestQueryClient } from '@/test/render';
 import { useCloseImprovementPlan } from './use-close-improvement-plan';
 
 function createGate() {
@@ -36,7 +38,9 @@ describe('useCloseImprovementPlan (HU-096, T-096-13)', () => {
     );
 
     const queryClient = createTestQueryClient();
-    const wrapper = createWrapper(queryClient);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
     const { result: first } = renderHook(() => useCloseImprovementPlan('plan-1'), { wrapper });
     const { result: second } = renderHook(() => useCloseImprovementPlan('plan-1'), { wrapper });
 
