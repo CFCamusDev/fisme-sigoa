@@ -445,6 +445,7 @@ export function createCourseMeasurementModule(
     levelRepository,
     indicatorRepository,
     indicatorCriterionRepository,
+    rosterReader,
     thresholdReader: deps.thresholdReader,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,

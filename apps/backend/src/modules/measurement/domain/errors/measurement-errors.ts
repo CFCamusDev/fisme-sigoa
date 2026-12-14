@@ -68,6 +68,12 @@ export class MeasurementNotEditableError extends ConflictError {
   }
 }
 
+export class DisabledStudentNotScorableError extends ConflictError {
+  constructor(studentId: string) {
+    super(`El estudiante «${studentId}» está inhabilitado y no puede ser calificado.`);
+  }
+}
+
 export class InvalidReturnObservationsError extends ValidationError {
   constructor(reason: string) {
     super(reason);
