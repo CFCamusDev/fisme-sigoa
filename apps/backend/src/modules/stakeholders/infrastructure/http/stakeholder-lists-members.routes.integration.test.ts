@@ -79,6 +79,7 @@ describe('POST /stakeholder-lists/:id/members (PostgreSQL real, HU-022, T-022-25
     expect(dto.ruc).toBe('20123456789');
     expect(dto.sector).toBe('Tecnologia');
     expect(dto.representative).toBe('Carlos Mendoza');
+    expect(dto.representativeDni).toBe('70000001');
     expect(dto.missingRepresentativeDni).toBe(false);
     expect(dto.email).toBe('contacto@techamazonas.example.test');
     expect(dto.mobile).toBe('987654321');

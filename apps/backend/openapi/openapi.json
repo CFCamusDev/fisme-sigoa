@@ -27064,6 +27064,7 @@
           "ruc",
           "sector",
           "representative",
+          "representativeDni",
           "activity",
           "email",
           "mobile",
@@ -27096,6 +27097,9 @@
             "type": ["string", "null"]
           },
           "representative": {
+            "type": ["string", "null"]
+          },
+          "representativeDni": {
             "type": ["string", "null"]
           },
           "activity": {

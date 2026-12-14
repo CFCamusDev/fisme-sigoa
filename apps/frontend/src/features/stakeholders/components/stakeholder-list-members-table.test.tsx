@@ -9,6 +9,7 @@ import { StakeholderListMembersTable } from './stakeholder-list-members-table';
 
 const MISSING_DNI_MEMBER = {
   ...EMPLOYER_LIST_MEMBER,
+  representativeDni: null,
   missingRepresentativeDni: true,
 };
 
@@ -67,6 +68,7 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         return HttpResponse.json({
           ...EMPLOYER_LIST_MEMBER,
           representative: 'María Paredes',
+          representativeDni: '70000002',
           missingRepresentativeDni: false,
         });
       }),
