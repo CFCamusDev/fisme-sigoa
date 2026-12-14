@@ -144,4 +144,16 @@ describe('ParticipationPanel (HU-039, T-039-09, CA1, CA2)', () => {
     expect(await screen.findByText('No se pudo cargar la participación')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reintentar/ })).toBeInTheDocument();
   });
+
+  it('explains that pending and expired count invited members without a response', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/participation', () =>
+        HttpResponse.json(makeParticipation({}), { status: 200 }),
+      ),
+    );
+
+    renderWithProviders(<ParticipationPanel surveyId="survey-1" />, { permissions: PERMISSIONS });
+
+    expect(await screen.findByText(/invitados que aún no respondieron/i)).toBeInTheDocument();
+  });
 });

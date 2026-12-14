@@ -227,6 +227,11 @@ export function InvitationsPanel({ surveyId, surveyStatus }: InvitationsPanelPro
                       </td>
                       <td className="px-3 py-2">
                         <StatusBadge status={item.status} />
+                        {item.answeredAt && item.status !== 'ANSWERED' && (
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            Respondió el {formatInvitationDate(item.answeredAt)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">
                         {formatInvitationDate(item.expiresAt)}

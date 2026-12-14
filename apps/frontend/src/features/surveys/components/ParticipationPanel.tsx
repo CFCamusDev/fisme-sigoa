@@ -95,6 +95,10 @@ export function ParticipationPanel({ surveyId, refetchIntervalMs }: Participatio
         <Counter label="Vencidos" value={data.expired} />
       </dl>
 
+      <p className="text-xs text-muted-foreground">
+        Pendientes y vencidos cuentan únicamente a los invitados que aún no respondieron.
+      </p>
+
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium">
