@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { useCatalogVersionDetail, useCatalogVersions } from '@/features/catalog';
 import { useCurrentQualityCommittee } from '@/features/quality-committee';
 import { useAttributesBelowTarget } from '@/features/results';
+import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useRegisterImprovementAction } from '../hooks';
@@ -39,6 +40,8 @@ const RESULTS_LINK_CLASS = buttonVariants({ variant: 'outline' });
 export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
   const [created, setCreated] = useState<RegisterImprovementActionResponseDto | null>(null);
   const register = useRegisterImprovementAction();
+  const { allowed: canViewPlan, isLoading: isPlanPermissionLoading } =
+    usePermission('plan_mejora.ver');
   const committee = useCurrentQualityCommittee();
   const versions = useCatalogVersions();
   const currentVersion = useMemo(
@@ -106,12 +109,38 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
         <Alert variant="success">
           <AlertTitle>Acción de mejora registrada</AlertTitle>
           <AlertDescription>
-            Se registró <strong>{created.code}</strong> en estado Identificada.
+            Se registró <strong>{created.code}</strong>. Queda en estado{' '}
+            <strong>Identificada</strong> hasta agruparla en un plan de mejora.
           </AlertDescription>
         </Alert>
-        <Link to="/resultados" className={cn(RESULTS_LINK_CLASS)}>
-          Volver a Resultados por AG
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/acciones-mejora/$actionId"
+            params={{ actionId: created.id }}
+            className={cn(buttonVariants({ variant: 'default' }))}
+          >
+            Ver la acción
+          </Link>
+          {canViewPlan && (
+            <Link to="/planes-mejora" className={cn(RESULTS_LINK_CLASS)}>
+              Ir al plan de mejora
+            </Link>
+          )}
+          <Link to="/resultados" className={cn(RESULTS_LINK_CLASS)}>
+            Volver a Resultados por AG
+          </Link>
+        </div>
+        {!isPlanPermissionLoading && !canViewPlan && (
+          <BlockedHint
+            reason="Para agrupar esta acción en un plan de mejora necesitas acceso a Planes de mejora."
+            action={{
+              to: '/planes-mejora',
+              label: 'Ir al plan de mejora',
+              permission: 'plan_mejora.ver',
+            }}
+            askTo="al Presidente del Comité"
+          />
+        )}
       </div>
     );
   }
