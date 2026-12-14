@@ -136,7 +136,11 @@ describe('PgDumpBackupRunner smoke (PostgreSQL real, HU-096, T-096-04)', () => {
 
       const gzBuffer = await readFile(path.join(backupDir, MANUAL_BACKUP_SUBDIRECTORY, fileName));
       const sqlPath = path.join(backupDir, 'restore.sql');
-      await writeFile(sqlPath, gunzipSync(gzBuffer));
+      // pg_dump 17+ (preinstalado en ubuntu-latest) emite transaction_timeout, desconocido en postgres:16.
+      const compatibleSql = gunzipSync(gzBuffer)
+        .toString('utf8')
+        .replace(/^SET transaction_timeout = [^;]+;\r?\n/gm, '');
+      await writeFile(sqlPath, compatibleSql, 'utf8');
 
       await adminClient.query(`CREATE DATABASE "${restoreDbName}"`);
       const restoreUrl = new URL(databaseUrl);
