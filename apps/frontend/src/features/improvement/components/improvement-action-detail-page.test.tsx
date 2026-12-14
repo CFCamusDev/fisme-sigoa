@@ -317,6 +317,10 @@ const COMMITTEE_PERMISSIONS = [
 
 function withoutDetail(detail: ImprovementActionDetailDto) {
   const {
+    responsible: _responsible,
+    objectives: _objectives,
+    attributes: _attributes,
+    source: _source,
     followUps: _followUps,
     report: _report,
     impactEvaluation: _evaluation,
