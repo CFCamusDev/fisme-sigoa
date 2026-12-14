@@ -120,4 +120,26 @@ describe('ImprovementPlan (HU-065)', () => {
       ImprovementPlanResolutionNotEligibleError,
     );
   });
+
+  it('close() rejects plans that are not in follow-up and closes plans in follow-up', () => {
+    const draft = ImprovementPlan.create(createInput());
+    expect(() => draft.close({ now: approvedAt })).toThrow(InvalidImprovementPlanTransitionError);
+
+    const approved = draft
+      .submitForApproval({ resolutionId: 'res-1', now: submittedAt })
+      .approve({ now: approvedAt });
+    expect(() => approved.close({ now: approvedAt })).toThrow(
+      InvalidImprovementPlanTransitionError,
+    );
+
+    const inFollowUp = approved.startFollowUp({ now: approvedAt });
+    const closedAt = new Date('2027-07-01T12:00:00.000Z');
+    const closed = inFollowUp.close({ now: closedAt });
+
+    expect(closed.snapshot()).toMatchObject({
+      status: 'CLOSED',
+      updatedAt: closedAt,
+    });
+    expect(() => closed.close({ now: closedAt })).toThrow(InvalidImprovementPlanTransitionError);
+  });
 });

@@ -80,6 +80,18 @@ export class InvalidImprovementPlanTransitionError extends ConflictError {
   }
 }
 
+export class ImprovementPlanNotClosableError extends ConflictError {
+  constructor(pendingCount: number) {
+    super(
+      pendingCount === 0
+        ? 'No se puede cerrar un plan de mejora sin acciones. Evalúa el impacto de cada acción antes de cerrar el plan.'
+        : pendingCount === 1
+          ? 'Falta 1 acción por evaluar. Evalúa el impacto de cada acción antes de cerrar el plan.'
+          : `Faltan ${pendingCount} acciones por evaluar. Evalúa el impacto de cada acción antes de cerrar el plan.`,
+    );
+  }
+}
+
 export class ImprovementPlanResolutionNotEligibleError extends ConflictError {
   constructor(
     reason = 'La resolución indicada debe ser de tipo Plan de mejora, estar Registrada y no estar vinculada a otro plan.',

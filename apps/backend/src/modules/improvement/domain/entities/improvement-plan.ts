@@ -131,6 +131,16 @@ export class ImprovementPlan {
     });
   }
 
+  /** Cierra el plan de En seguimiento a Cerrado (LS 5.12, HU-096). */
+  close(input: { readonly now: Date }): ImprovementPlan {
+    assertImprovementPlanTransition(this.props.status, 'CLOSED');
+    return new ImprovementPlan({
+      ...this.props,
+      status: 'CLOSED',
+      updatedAt: input.now,
+    });
+  }
+
   snapshot(): ImprovementPlanProps {
     return {
       ...this.props,

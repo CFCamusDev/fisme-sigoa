@@ -23,6 +23,15 @@ describe('improvement-plan-transitions (HU-065)', () => {
     ['PENDING_APPROVAL', 'IN_FOLLOW_UP', false],
     ['IN_FOLLOW_UP', 'APPROVED', false],
     ['IN_FOLLOW_UP', 'IN_FOLLOW_UP', false],
+    ['IN_FOLLOW_UP', 'CLOSED', true],
+    ['DRAFT', 'CLOSED', false],
+    ['PENDING_APPROVAL', 'CLOSED', false],
+    ['APPROVED', 'CLOSED', false],
+    ['CLOSED', 'DRAFT', false],
+    ['CLOSED', 'PENDING_APPROVAL', false],
+    ['CLOSED', 'APPROVED', false],
+    ['CLOSED', 'IN_FOLLOW_UP', false],
+    ['CLOSED', 'CLOSED', false],
   ] as const satisfies readonly [ImprovementPlanStatus, ImprovementPlanStatus, boolean][])(
     'evaluates %s -> %s as %s',
     (from, to, expected) => {
@@ -51,10 +60,28 @@ describe('isImprovementPlanClosable (HU-067, CA3)', () => {
     expect(isImprovementPlanClosable('IN_FOLLOW_UP', [])).toBe(false);
   });
 
-  it.each(['DRAFT', 'PENDING_APPROVAL', 'APPROVED'] as const)(
+  it.each(['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'CLOSED'] as const)(
     'is false for a %s plan even if its actions are evaluated',
     (status) => {
       expect(isImprovementPlanClosable(status, ['EVALUATED'])).toBe(false);
     },
   );
+
+  it('allows IN_FOLLOW_UP to CLOSED only', () => {
+    expect(canTransitionImprovementPlan('IN_FOLLOW_UP', 'CLOSED')).toBe(true);
+    expect(canTransitionImprovementPlan('APPROVED', 'CLOSED')).toBe(false);
+    expect(canTransitionImprovementPlan('DRAFT', 'CLOSED')).toBe(false);
+  });
+
+  it('treats CLOSED as terminal', () => {
+    for (const target of [
+      'DRAFT',
+      'PENDING_APPROVAL',
+      'APPROVED',
+      'IN_FOLLOW_UP',
+      'CLOSED',
+    ] as const) {
+      expect(canTransitionImprovementPlan('CLOSED', target)).toBe(false);
+    }
+  });
 });
