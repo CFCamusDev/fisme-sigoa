@@ -82,7 +82,7 @@ describe('GET /minutes/:id/signed-pdf (PostgreSQL real, HU-096, T-096-30)', () =
 
   it('downloads the exact signed pdf bytes with headers and DOWNLOAD audit', async () => {
     const actor = await createActor(['COMMITTEE_MEMBER']);
-    const minutesId = await seedSignedMinutes(actor.userId);
+    const minutesId = await seedSignedMinutes(actor.user.id);
 
     const res = await request(app)
       .get(`/minutes/${minutesId}/signed-pdf`)

@@ -76,7 +76,7 @@ describe('Import downloaded templates HTTP integration (PostgreSQL real, HU-096,
       .set('Authorization', `Bearer ${member.token}`)
       .set('Content-Type', COURSE_IMPORT_XLSX_MIME)
       .send(filledBuffer);
-    expect(importRes.status).toBe(200);
+    expect(importRes.status).toBe(201);
     const dto = importCoursesResponseSchema.parse(importRes.body);
     expect(dto.importedCount).toBe(1);
 
@@ -118,7 +118,7 @@ describe('Import downloaded templates HTTP integration (PostgreSQL real, HU-096,
       .set('Authorization', `Bearer ${member.token}`)
       .set('Content-Type', ENROLLMENT_IMPORT_XLSX_MIME)
       .send(filledBuffer);
-    expect(importRes.status).toBe(200);
+    expect(importRes.status).toBe(201);
     const dto = importEnrollmentResponseSchema.parse(importRes.body);
     expect(dto.importedCount).toBe(1);
 

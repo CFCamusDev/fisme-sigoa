@@ -10,7 +10,7 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-storage.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization-fast.js';
-import { createMinutesRow } from '../../../../test/factories/minutes.js';
+import { createClosedSurveyRow } from '../../../../test/factories/closed-surveys.js';
 import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
@@ -70,13 +70,38 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
   const createActor = (roles: string[]) =>
     createAuthenticatedActor({ prisma, jwtSecret: env.AUTH_JWT_SECRET, roles });
 
-  async function seedSignedMinutesWithFrozenEvidence(actorId: string) {
-    const { sessionId } = await createSessionFixture(prisma);
-    const minutes = await createMinutesRow(prisma, { sessionId, status: 'SIGNED' });
-    await prisma.templateVersion.update({
-      where: { id: minutes.templateVersionId },
-      data: { content: ACTA_HTML },
+  async function seedSignedMinutesWithFrozenEvidence(actorId: string, token: string) {
+    const template =
+      (await prisma.template.findUnique({ where: { code: 'ACTA' } })) ??
+      (await prisma.template.create({
+        data: {
+          code: 'ACTA',
+          name: 'Acta de sesión',
+          type: 'MINUTES',
+        },
+      }));
+    const existingVersion = await prisma.templateVersion.findFirst({
+      where: { templateId: template.id, status: 'PUBLISHED' },
     });
+    if (!existingVersion) {
+      await prisma.templateVersion.create({
+        data: {
+          templateId: template.id,
+          number: 1,
+          status: 'PUBLISHED',
+          content: ACTA_HTML,
+          publishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        },
+      });
+    }
+    const { sessionId } = await createSessionFixture(prisma);
+    await createClosedSurveyRow(prisma, { sessionId });
+    const createRes = await request(app)
+      .post(`/sessions/${sessionId}/minutes`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(createRes.status).toBe(201);
+    const createdMinutes = createRes.body as { id: string };
 
     const evUpload = await fileStorage.upload({
       content: PNG_1X1,
@@ -84,19 +109,24 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
       mimeType: 'image/png',
       folder: 'session-evidences',
     });
-    const evRow = await prisma.sessionEvidence.create({
+    const evFile = await prisma.storedFile.create({
       data: {
-        sessionId,
-        kind: 'PHOTO',
-        description: 'Foto congelada antes de firmar',
-        fileName: 'evidencia-congelada.png',
         provider: evUpload.provider,
         publicId: evUpload.publicId,
         url: evUpload.url,
         mimeType: 'image/png',
         sizeBytes: evUpload.sizeBytes,
         sha256: evUpload.sha256,
-        uploadedById: actorId,
+      },
+    });
+    const evRow = await prisma.evidence.create({
+      data: {
+        sessionId,
+        kind: 'PHOTO',
+        description: 'Foto congelada antes de firmar',
+        fileName: 'evidencia-congelada.png',
+        storedFileId: evFile.id,
+        uploadedBy: actorId,
       },
     });
 
@@ -118,8 +148,9 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
     });
 
     await prisma.minutes.update({
-      where: { id: minutes.id },
+      where: { id: createdMinutes.id },
       data: {
+        status: 'SIGNED',
         signedFileId: signedFileRow.id,
         signedAt: new Date('2026-12-12T10:00:00.000Z'),
         signedBy: actorId,
@@ -129,12 +160,11 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
           evidences: [
             {
               evidenceId: evRow.id,
-              kind: 'PHOTO',
+              order: 1,
               description: 'Foto congelada antes de firmar',
               fileName: 'evidencia-congelada.png',
               sizeBytes: evUpload.sizeBytes,
               sha256: evUpload.sha256,
-              publicId: evUpload.publicId,
               mimeType: 'image/png',
             },
           ],
@@ -143,12 +173,12 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
       },
     });
 
-    return { minutesId: minutes.id, sessionId };
+    return { minutesId: createdMinutes.id, sessionId };
   }
 
   it('the signed download has the same hash as the uploaded file', async () => {
     const actor = await createActor(['COMMITTEE_MEMBER']);
-    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.userId);
+    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.user.id, actor.token);
 
     const res = await request(app)
       .get(`/minutes/${minutesId}/signed-pdf`)
@@ -164,7 +194,10 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
 
   it('the system pdf stays frozen after the session evidence changes', async () => {
     const actor = await createActor(['COMMITTEE_MEMBER']);
-    const { minutesId, sessionId } = await seedSignedMinutesWithFrozenEvidence(actor.userId);
+    const { minutesId, sessionId } = await seedSignedMinutesWithFrozenEvidence(
+      actor.user.id,
+      actor.token,
+    );
 
     const beforeRes = await request(app)
       .get(`/minutes/${minutesId}/pdf`)
@@ -183,19 +216,24 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
       mimeType: 'image/png',
       folder: 'session-evidences',
     });
-    await prisma.sessionEvidence.create({
+    const extraFile = await prisma.storedFile.create({
       data: {
-        sessionId,
-        kind: 'PHOTO',
-        description: 'Foto posterior no congelada',
-        fileName: 'evidencia-posterior.png',
         provider: extraUpload.provider,
         publicId: extraUpload.publicId,
         url: extraUpload.url,
         mimeType: 'image/png',
         sizeBytes: extraUpload.sizeBytes,
         sha256: extraUpload.sha256,
-        uploadedById: actor.userId,
+      },
+    });
+    await prisma.evidence.create({
+      data: {
+        sessionId,
+        kind: 'PHOTO',
+        description: 'Foto posterior no congelada',
+        fileName: 'evidencia-posterior.png',
+        storedFileId: extraFile.id,
+        uploadedBy: actor.user.id,
       },
     });
 
@@ -213,7 +251,7 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
 
   it('audits both downloads as DOWNLOAD', async () => {
     const actor = await createActor(['COMMITTEE_MEMBER']);
-    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.userId);
+    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.user.id, actor.token);
 
     const signedRes = await request(app)
       .get(`/minutes/${minutesId}/signed-pdf`)
@@ -235,7 +273,7 @@ describe('Minutes signed and frozen system PDF downloads (PostgreSQL real, HU-09
 
   it('audits every concurrent download once each', async () => {
     const actor = await createActor(['COMMITTEE_MEMBER']);
-    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.userId);
+    const { minutesId } = await seedSignedMinutesWithFrozenEvidence(actor.user.id, actor.token);
 
     const responses = await Promise.all(
       Array.from({ length: 5 }, () =>
