@@ -28,6 +28,35 @@ const BASE: ImprovementActionDetailDto = {
   resources: 'Laboratorio',
   goals: 'Subir al 70 %',
   responsibleMemberId: 'member-1',
+  responsible: {
+    id: 'member-1',
+    fullName: 'Elena Quispe Huamán',
+    degree: 'Mg.',
+  },
+  objectives: [
+    {
+      id: 'oe-1',
+      code: 'OEP1',
+      statement: 'Formar profesionales competentes en sistemas.',
+    },
+  ],
+  attributes: [
+    {
+      id: 'ag-1',
+      code: 'AG-C01',
+      name: 'Conocimientos de ingeniería',
+    },
+  ],
+  source: {
+    type: 'ATTRIBUTE_RESULT',
+    attributeResult: {
+      attributeCode: 'AG-C01',
+      attributeName: 'Conocimientos de ingeniería',
+      semesterCode: '2026-II',
+      combinedAchievement: 64.5,
+      target: 70,
+    },
+  },
   status: 'APPROVED',
   planId: 'plan-1',
   startedAt: null,

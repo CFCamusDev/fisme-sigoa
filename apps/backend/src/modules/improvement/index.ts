@@ -24,6 +24,7 @@ import { PrismaActionReportRepository } from './infrastructure/prisma/prisma-act
 import { PrismaActionFollowUpRepository } from './infrastructure/prisma/prisma-action-follow-up-repository.js';
 import { PrismaImprovementAnnexReader } from './infrastructure/prisma/prisma-improvement-annex-reader.js';
 import type { ImprovementAnnexPdfGenerator } from './domain/ports/improvement-annex-pdf-generator.js';
+import { PrismaImprovementActionLabelReader } from './infrastructure/prisma/prisma-improvement-action-label-reader.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
 import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
 import { PrismaImprovementReferenceReader } from './infrastructure/prisma/prisma-improvement-reference-reader.js';
@@ -100,6 +101,7 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       followUpRepository,
       reportRepository,
       evaluationRepository,
+      labelReader: new PrismaImprovementActionLabelReader(deps.dbProvider),
     }),
     registerActionFollowUp: new RegisterActionFollowUpUseCase({
       permissionChecker: deps.permissionChecker,

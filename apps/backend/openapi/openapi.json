@@ -21727,6 +21727,40 @@
                   "resources": "Laboratorio y horas docentes",
                   "goals": "Subir el logro combinado al 70 %",
                   "responsibleMemberId": "member-1",
+                  "responsible": {
+                    "id": "member-1",
+                    "fullName": "Elena Quispe Huamán",
+                    "degree": "Mg."
+                  },
+                  "objectives": [
+                    {
+                      "id": "oe-1",
+                      "code": "OEP1",
+                      "statement": "Formar profesionales competentes en sistemas de información."
+                    }
+                  ],
+                  "attributes": [
+                    {
+                      "id": "ag-1",
+                      "code": "AG-C01",
+                      "name": "Conocimientos de ingeniería"
+                    },
+                    {
+                      "id": "ag-2",
+                      "code": "AG-C02",
+                      "name": "Análisis de problemas"
+                    }
+                  ],
+                  "source": {
+                    "type": "ATTRIBUTE_RESULT",
+                    "attributeResult": {
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Conocimientos de ingeniería",
+                      "semesterCode": "2026-II",
+                      "combinedAchievement": 64.5,
+                      "target": 70
+                    }
+                  },
                   "status": "IN_PROGRESS",
                   "planId": "plan-1",
                   "startedAt": "2027-04-05T14:00:00.000Z",
@@ -21863,6 +21897,40 @@
                   "resources": "Laboratorio y horas docentes",
                   "goals": "Subir el logro combinado al 70 %",
                   "responsibleMemberId": "member-1",
+                  "responsible": {
+                    "id": "member-1",
+                    "fullName": "Elena Quispe Huamán",
+                    "degree": "Mg."
+                  },
+                  "objectives": [
+                    {
+                      "id": "oe-1",
+                      "code": "OEP1",
+                      "statement": "Formar profesionales competentes en sistemas de información."
+                    }
+                  ],
+                  "attributes": [
+                    {
+                      "id": "ag-1",
+                      "code": "AG-C01",
+                      "name": "Conocimientos de ingeniería"
+                    },
+                    {
+                      "id": "ag-2",
+                      "code": "AG-C02",
+                      "name": "Análisis de problemas"
+                    }
+                  ],
+                  "source": {
+                    "type": "ATTRIBUTE_RESULT",
+                    "attributeResult": {
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Conocimientos de ingeniería",
+                      "semesterCode": "2026-II",
+                      "combinedAchievement": 64.5,
+                      "target": 70
+                    }
+                  },
                   "status": "IN_PROGRESS",
                   "planId": "plan-1",
                   "startedAt": "2027-04-05T14:00:00.000Z",
@@ -33109,6 +33177,10 @@
           "startedAt",
           "createdAt",
           "planId",
+          "responsible",
+          "objectives",
+          "attributes",
+          "source",
           "followUps",
           "report",
           "impactEvaluation"
@@ -33183,6 +33255,73 @@
           },
           "planId": {
             "type": ["string", "null"]
+          },
+          "responsible": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "fullName", "degree"],
+            "properties": {
+              "id": { "type": "string" },
+              "fullName": { "type": "string" },
+              "degree": { "type": "string" }
+            }
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "statement"],
+              "properties": {
+                "id": { "type": "string" },
+                "code": { "type": "string" },
+                "statement": { "type": "string" }
+              }
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "code": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "attributeResult"],
+            "properties": {
+              "type": { "type": "string", "enum": ["ATTRIBUTE_RESULT", "MINUTES"] },
+              "attributeResult": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "attributeCode",
+                      "attributeName",
+                      "semesterCode",
+                      "combinedAchievement",
+                      "target"
+                    ],
+                    "properties": {
+                      "attributeCode": { "type": "string" },
+                      "attributeName": { "type": "string" },
+                      "semesterCode": { "type": "string" },
+                      "combinedAchievement": { "type": "number" },
+                      "target": { "type": "integer" }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              }
+            }
           },
           "followUps": {
             "type": "array",
@@ -33421,7 +33560,15 @@
           },
           "failureReason": {
             "type": ["string", "null"],
-            "enum": ["DUMP_FAILED", "TIMEOUT", "INTERRUPTED", null]
+            "enum": [
+              "DUMP_FAILED",
+              "TIMEOUT",
+              "INTERRUPTED",
+              "TOOL_MISSING",
+              "STORAGE_NOT_WRITABLE",
+              "DATABASE_UNREACHABLE",
+              null
+            ]
           },
           "fileAvailable": {
             "type": "boolean",

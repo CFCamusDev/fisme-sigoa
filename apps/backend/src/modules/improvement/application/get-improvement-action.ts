@@ -3,6 +3,7 @@ import { ImprovementActionNotFoundError } from '../domain/errors/improvement-err
 import type { ActionImpactEvaluationRepository } from '../domain/ports/action-impact-evaluation-repository.js';
 import type { ActionReportRepository } from '../domain/ports/action-report-repository.js';
 import type { ActionFollowUpRepository } from '../domain/ports/action-follow-up-repository.js';
+import type { ImprovementActionLabelReader } from '../domain/ports/improvement-action-label-reader.js';
 import type { ImprovementActionRepository } from '../domain/ports/improvement-action-repository.js';
 import type { ImprovementPermissionChecker } from '../domain/ports/improvement-permission-checker.js';
 import { IMPROVEMENT_ACTION_RESOURCE_TYPE } from '../domain/ports/improvement-permission-checker.js';
@@ -21,6 +22,7 @@ export interface GetImprovementActionDependencies {
   readonly followUpRepository: ActionFollowUpRepository;
   readonly reportRepository: ActionReportRepository;
   readonly evaluationRepository: ActionImpactEvaluationRepository;
+  readonly labelReader: ImprovementActionLabelReader;
 }
 
 /**
@@ -42,12 +44,20 @@ export class GetImprovementActionUseCase {
     if (!action) {
       throw new ImprovementActionNotFoundError();
     }
-    const followUps = await this.deps.followUpRepository.listByAction(query.actionId);
-    const report = await this.deps.reportRepository.findByAction(query.actionId);
-    const evaluation = await this.deps.evaluationRepository.findByAction(query.actionId);
+    const actionProps = action.toProps();
+    const [followUps, report, evaluation, labels] = await Promise.all([
+      this.deps.followUpRepository.listByAction(query.actionId),
+      this.deps.reportRepository.findByAction(query.actionId),
+      this.deps.evaluationRepository.findByAction(query.actionId),
+      this.deps.labelReader.resolve(actionProps),
+    ]);
 
     return improvementActionDetailSchema.parse({
-      ...toImprovementActionDto(action.toProps()),
+      ...toImprovementActionDto(actionProps),
+      responsible: labels.responsible,
+      objectives: [...labels.objectives],
+      attributes: [...labels.attributes],
+      source: labels.source,
       followUps: followUps.map((followUp) => toActionFollowUpDto(followUp)),
       report: report ? toActionReportDto(report) : null,
       impactEvaluation: evaluation ? toActionImpactEvaluationDto(evaluation) : null,
