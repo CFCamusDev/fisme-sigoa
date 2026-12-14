@@ -6,6 +6,7 @@ import {
   ROLE_NAME_MIN_LENGTH,
   ROLE_NAME_MAX_LENGTH,
   ROLE_DESCRIPTION_MAX_LENGTH,
+  minLengthMessage,
   type RoleDto,
   type CreateRoleRequest,
   type UpdateRoleRequest,
@@ -25,7 +26,7 @@ export const roleFormSchema = z.object({
     .string()
     .min(1, 'El nombre de rol es requerido')
     .refine((val) => val.trim().length >= ROLE_NAME_MIN_LENGTH, {
-      message: `El nombre de rol debe tener al menos ${ROLE_NAME_MIN_LENGTH} caracteres`,
+      message: minLengthMessage('El nombre de rol', ROLE_NAME_MIN_LENGTH),
     })
     .refine((val) => val.trim().length <= ROLE_NAME_MAX_LENGTH, {
       message: `El nombre de rol no puede exceder ${ROLE_NAME_MAX_LENGTH} caracteres`,
