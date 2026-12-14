@@ -156,6 +156,10 @@ describe('GetCourseMeasurementUseCase (HU-058, INC-2)', () => {
   });
 
   it('returns enrolled students, scores and indicator results without personal contact fields', async () => {
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'ACTIVE' },
+    ]);
     const records: StudentRecord[] = [
       {
         id: 'rec-1',
@@ -247,6 +251,7 @@ describe('GetCourseMeasurementUseCase (HU-058, INC-2)', () => {
   });
 
   it('derives NOT_EVALUATED with reason DISABLED for a disabled student with PENDING record', async () => {
+    criterionScoreRepository.listByRecords.mockResolvedValue([]);
     rosterReader.listEnrollments.mockResolvedValue([
       { studentId: 'stu-1', enrollmentStatus: 'DISABLED' },
     ]);

@@ -100,7 +100,7 @@ describe('ResolutionsPage Component (HU-048, T-048-23, CA1-CA3)', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
+      await screen.findByText(
         /objetivos educacionales, atributos del graduado o plan de mejora y aprobarla después con su PDF firmado/i,
       ),
     ).toBeInTheDocument();

@@ -213,6 +213,7 @@ describe('ResendPendingInvitationsUseCase (HU-036, T-036-21)', () => {
     sut.invitationRepository.rotateToken.mockResolvedValue(
       makeInvitation('inv-2', 'mem-2', 'PENDING'),
     );
+    sut.invitationMailer.sendBatch.mockResolvedValue([{ tokenHash: 'new-hash-1', sent: true }]);
 
     const result = await sut.useCase.execute({ surveyId: 'srv-1', actorId: 'user-1' });
 

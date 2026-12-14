@@ -190,7 +190,7 @@ describe('SemestersPage Component (HU-010, T-010-18)', () => {
 
     expect(await screen.findByText('2026-II')).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Código'), '2027-I');
+    await user.type(await screen.findByLabelText('Código'), '2027-I');
     await user.type(screen.getByLabelText('Fecha de inicio'), '2027-03-01');
     await user.type(screen.getByLabelText('Fecha de fin'), '2027-07-31');
     await user.click(screen.getByRole('button', { name: /registrar semestre/i }));

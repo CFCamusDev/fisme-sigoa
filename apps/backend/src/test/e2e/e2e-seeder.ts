@@ -509,6 +509,7 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
       const program = await prisma.program.findFirstOrThrow({
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
+      await this.resetImprovementPlans();
       await prisma.committeeMember.deleteMany();
       await prisma.qualityCommittee.deleteMany();
       if (options?.withCommittee === false) {
@@ -1174,6 +1175,9 @@ export function createE2ESeeder(databaseUrl: string): E2ESeeder {
     },
 
     async resetImprovementPlans() {
+      await prisma.actionImpactEvaluation.deleteMany();
+      await prisma.actionReport.deleteMany();
+      await prisma.actionFollowUp.deleteMany();
       await prisma.improvementActionAttribute.deleteMany();
       await prisma.improvementActionObjective.deleteMany();
       await prisma.improvementAction.deleteMany();

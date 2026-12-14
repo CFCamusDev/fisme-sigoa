@@ -183,6 +183,10 @@ describe('InitiateMeasurementUseCase (HU-058, T-058-21)', () => {
 
   it('loads every enrolled student as pending', async () => {
     const measurement = makeMeasurement();
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'ACTIVE' },
+    ]);
     courseMeasurementRepository.createIfAbsent.mockResolvedValue({ measurement, created: true });
     studentRecordRepository.createMissing.mockResolvedValue(2);
     studentRecordRepository.listByMeasurement.mockResolvedValue([
@@ -327,6 +331,13 @@ describe('InitiateMeasurementUseCase (HU-058, T-058-21)', () => {
   });
 
   it('passes disabledStudentIds to createMissing when enrollments include disabled students', async () => {
+    const measurement = makeMeasurement();
+    courseMeasurementRepository.createIfAbsent.mockResolvedValue({ measurement, created: true });
+    studentRecordRepository.createMissing.mockResolvedValue(2);
+    studentRecordRepository.listByMeasurement.mockResolvedValue([
+      makeRecord('stu-1'),
+      makeRecord('stu-2'),
+    ]);
     rosterReader.listEnrollments.mockResolvedValueOnce([
       { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
       { studentId: 'stu-2', enrollmentStatus: 'DISABLED' },

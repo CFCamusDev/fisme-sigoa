@@ -530,9 +530,11 @@ describe('ExecutionBoardPage (HU-031, T-031-09)', () => {
       ),
     );
 
+    const user = userEvent.setup({ delay: null });
     const { queryClient } = renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, {
       permissions: BOARD_PERMS,
     });
+    await user.click(await screen.findByRole('tab', { name: 'Cronograma' }));
     expect(await screen.findByText('50%')).toBeInTheDocument();
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (

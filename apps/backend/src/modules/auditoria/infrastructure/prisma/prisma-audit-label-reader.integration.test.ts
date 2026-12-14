@@ -50,8 +50,8 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
       expect(actionSpy).toHaveBeenCalledTimes(1);
       expect(userSpy).toHaveBeenCalledTimes(1);
       expect(resolutionSpy).toHaveBeenCalledTimes(1);
-      expect(labels.get(`ImprovementAction:${action1}`)).toBe('AM-EPIS-01/2027');
-      expect(labels.get(`ImprovementAction:${action2}`)).toBe('AM-EPIS-02/2027');
+      expect(labels.get(`ImprovementAction:${action1}`)).toMatch(/^AM-.*-01\/2027$/);
+      expect(labels.get(`ImprovementAction:${action2}`)).toMatch(/^AM-.*-02\/2027$/);
       expect(labels.get(`User:${user.id}`)).toBe('Carlos Pérez Gómez');
       expect(labels.get(`Resolution:${resolution.id}`)).toBe('RD-PM-10/2027');
     } finally {

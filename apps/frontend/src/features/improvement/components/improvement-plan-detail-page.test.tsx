@@ -301,11 +301,12 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
         ),
       );
 
-      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      const first = renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
         permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
       });
       await screen.findByText('Plan de mejora 2027');
       expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
+      first.unmount();
 
       renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
         permissions: EDIT_PERMISSIONS,

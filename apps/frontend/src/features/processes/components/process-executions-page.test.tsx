@@ -63,7 +63,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     renderWithProviders(<ProcessExecutionsPage />, {
       permissions: [{ code: 'ejecucion.ver', scope: 'GLOBAL' }],
     });
-    await screen.findByText(/Aún no hay ejecuciones\. Crea la primera/i);
+    await screen.findByText('Aún no hay ejecuciones registradas.');
 
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
     act(() => useTourPreviewStore.getState().show('row-actions-executions'));
@@ -81,7 +81,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
-    expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).toBeInTheDocument();
+    expect(screen.getByText('Aún no hay ejecuciones registradas.')).toBeInTheDocument();
   });
 
   it('lists executions with a status badge', async () => {
@@ -236,9 +236,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
         await permsGate;
         return HttpResponse.json({ permissions: [{ code: 'ejecucion.ver', scope: 'GLOBAL' }] });
       }),
-      http.get('*/process-executions', () =>
-        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 20 }),
-      ),
+      http.get('*/process-executions', () => HttpResponse.json(makeProcessExecutionsResponse([]))),
     );
 
     renderWithProviders(<ProcessExecutionsPage />, { permissions: null });

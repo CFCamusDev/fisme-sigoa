@@ -19,9 +19,9 @@ const INDICATORS: CourseMeasurementDetailResponseDto['instrument']['indicators']
   {
     id: 'ind-1',
     code: 'ID01',
-    description: 'Indicador 1',
     attributeId: 'ag-1',
     calculationMode: 'AVERAGE',
+    criterionIds: ['crit-1'],
   },
 ];
 

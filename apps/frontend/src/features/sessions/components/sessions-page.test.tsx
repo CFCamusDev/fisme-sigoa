@@ -8,6 +8,7 @@ import { renderWithProviders } from '@/test/render';
 import {
   SAMPLE_OPEN_EXECUTIONS,
   SAMPLE_SESSION_DTO,
+  SAMPLE_SESSION_LIST_ITEM,
   makeSessionAttendeesResponse,
   makeSessionsResponse,
 } from '../test/sessions-fixtures';
@@ -318,7 +319,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     server.use(
       http.get('*/process-executions/:id/sessions', () =>
         HttpResponse.json(
-          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeeCount: saved ? 1 : 0 }]),
+          makeSessionsResponse([{ ...SAMPLE_SESSION_LIST_ITEM, attendeeCount: saved ? 1 : 0 }]),
         ),
       ),
       http.get('*/sessions/sess-1/attendees', () =>
@@ -370,7 +371,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
   it('hides the create execution link when no executions exist without ejecucion.crear', async () => {
     server.use(
       http.get('*/process-executions', () =>
-        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 100 }),
+        HttpResponse.json({ items: [], total: 0, totalPages: 0, page: 1, pageSize: 100 }),
       ),
     );
 
