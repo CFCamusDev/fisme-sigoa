@@ -104,6 +104,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=256M
+    volumes:
+      - pg_backups:/backups
 
   frontend:
     build:
@@ -133,6 +135,8 @@ services:
       POSTGRES_DB: ${DB_NAME:?Falta DB_NAME en las variables del entorno}
       POSTGRES_USER: ${DB_USER:?Falta DB_USER en las variables del entorno}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en las variables del entorno}
+      UID: 1000
+      GID: 1000
       SCHEDULE: ${BACKUP_SCHEDULE:-@daily}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
       BACKUP_KEEP_WEEKS: ${BACKUP_KEEP_WEEKS:-0}
