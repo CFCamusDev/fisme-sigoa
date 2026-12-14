@@ -19,8 +19,8 @@ export function sanitizeDumpStderr(
     .replace(/\b(PGPASSWORD|password|passwd)(\s*[=:]\s*)(\S+)/gi, '$1$2[REDACTED]')
     // Rutas absolutas de Windows (ej. C:\backups\manual\dump.sql)
     .replace(/[A-Za-z]:\\[^\s"'(),;]+/g, '[PATH]')
-    // Rutas absolutas Unix fuera de URLs (empiezan tras inicio, espacio o delimitador)
-    .replace(/(^|[\s"'(=:])\/(?:[^\s"'(),:;]+)/g, '$1[PATH]');
+    // Rutas absolutas Unix fuera de URLs (empiezan tras inicio, espacio o delimitador, no `//`)
+    .replace(/(^|[\s"'(=:])\/(?!\/)(?:[^\s"'(),:;]+)/g, '$1[PATH]');
 
   if (sanitized.length > maxLength) {
     sanitized = sanitized.slice(0, maxLength);
