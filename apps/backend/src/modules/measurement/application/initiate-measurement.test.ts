@@ -325,4 +325,24 @@ describe('InitiateMeasurementUseCase (HU-058, T-058-21)', () => {
       useCase.execute({ courseOfferingId: 'offering-1', instrumentId: 'inst-1', actorId: 't1' }),
     ).rejects.toThrow(CourseHasNoEnrolledStudentsError);
   });
+
+  it('passes disabledStudentIds to createMissing when enrollments include disabled students', async () => {
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'DISABLED' },
+    ]);
+
+    await useCase.execute({
+      courseOfferingId: 'offering-1',
+      instrumentId: 'inst-1',
+      actorId: 'teacher-1',
+    });
+
+    expect(studentRecordRepository.createMissing).toHaveBeenCalledWith({
+      measurementId: 'meas-1',
+      studentIds: ['stu-1', 'stu-2'],
+      disabledStudentIds: ['stu-2'],
+      actorId: 'teacher-1',
+    });
+  });
 });

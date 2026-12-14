@@ -16,17 +16,21 @@ export class PrismaStudentRecordRepository implements StudentRecordRepository {
       return 0;
     }
 
+    const disabledSet = new Set(input.disabledStudentIds ?? []);
     const result = await this.dbProvider.get().studentRecord.createMany({
-      data: input.studentIds.map((studentId) => ({
-        measurementId: input.measurementId,
-        studentId,
-        status: 'PENDING',
-        notEvaluatedReason: null,
-        notEvaluatedDetail: null,
-        teacherComment: null,
-        createdBy: input.actorId,
-        updatedBy: null,
-      })),
+      data: input.studentIds.map((studentId) => {
+        const isDisabled = disabledSet.has(studentId);
+        return {
+          measurementId: input.measurementId,
+          studentId,
+          status: isDisabled ? 'NOT_EVALUATED' : 'PENDING',
+          notEvaluatedReason: isDisabled ? 'DISABLED' : null,
+          notEvaluatedDetail: null,
+          teacherComment: null,
+          createdBy: input.actorId,
+          updatedBy: null,
+        };
+      }),
       skipDuplicates: true,
     });
 
