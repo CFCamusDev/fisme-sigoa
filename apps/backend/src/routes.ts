@@ -779,6 +779,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new ImprovementPlansController({
         createImprovementPlanUseCase: improvementModule.createImprovementPlan,
         submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
+        closeImprovementPlanUseCase: improvementModule.closeImprovementPlan,
         listImprovementPlansUseCase: improvementModule.listImprovementPlans,
         getImprovementPlanUseCase: improvementModule.getImprovementPlan,
         exportImprovementPlanAnnexUseCase: createExportImprovementPlanAnnexUseCase({

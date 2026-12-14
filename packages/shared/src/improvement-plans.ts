@@ -55,6 +55,12 @@ export const submitImprovementPlanRequestSchema = z
   .strict();
 export type SubmitImprovementPlanRequestDto = z.infer<typeof submitImprovementPlanRequestSchema>;
 
+export const closeImprovementPlanRequestSchema = z.preprocess(
+  (value) => (value === undefined ? {} : value),
+  z.object({}).strict(),
+);
+export type CloseImprovementPlanRequestDto = z.infer<typeof closeImprovementPlanRequestSchema>;
+
 export const improvementPlanSchema = z
   .object({
     id: z.string(),

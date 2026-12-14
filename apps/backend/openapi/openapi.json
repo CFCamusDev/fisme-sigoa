@@ -23376,6 +23376,123 @@
         }
       }
     },
+    "/improvement-plans/{id}/close": {
+      "post": {
+        "tags": ["Planes de mejora"],
+        "summary": "Cerrar un plan de mejora",
+        "description": "Cierra un plan de mejora En seguimiento cuando todas sus acciones están Evaluadas y registra la auditoría en la misma transacción (HU-096, T-096-12, LS 5.12, RF-065, RF-067, RS-003, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan de mejora cerrado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementPlan"
+                },
+                "example": {
+                  "id": "plan-1",
+                  "programId": "prog-1",
+                  "year": 2027,
+                  "status": "CLOSED",
+                  "resolutionId": "res-1",
+                  "submittedAt": "2027-04-05T12:00:00.000Z",
+                  "approvedAt": "2027-04-06T12:00:00.000Z",
+                  "actionCount": 1,
+                  "createdAt": "2027-04-01T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o cuerpo con campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_mejora.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de mejora no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El plan no está En seguimiento, ya está Cerrado o tiene acciones sin evaluar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/improvement-actions/{id}/report": {
       "post": {
         "tags": ["Acciones de mejora"],

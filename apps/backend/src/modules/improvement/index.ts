@@ -6,6 +6,7 @@ import { EvaluateActionImpactUseCase } from './application/evaluate-action-impac
 import { RegisterActionReportUseCase } from './application/register-action-report.js';
 import { AdvanceImprovementActionUseCase } from './application/advance-improvement-action.js';
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
+import { CloseImprovementPlanUseCase } from './application/close-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
 import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
 import { GetImprovementActionUseCase } from './application/get-improvement-action.js';
@@ -49,6 +50,7 @@ export interface ImprovementModule {
   readonly evaluateActionImpact: EvaluateActionImpactUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
+  readonly closeImprovementPlan: CloseImprovementPlanUseCase;
   readonly listImprovementPlans: ListImprovementPlansUseCase;
   readonly getImprovementPlan: GetImprovementPlanUseCase;
   readonly resolutionApprovedSubscriber: (
@@ -138,6 +140,13 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository: planRepository,
       resolutionReader,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    closeImprovementPlan: new CloseImprovementPlanUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),
