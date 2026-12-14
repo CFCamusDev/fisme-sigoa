@@ -11,9 +11,10 @@ describe('MinutesView (HU-096, T-096-28)', () => {
     evidences: [
       {
         evidenceId: 'ev-1',
-        kind: 'PHOTO' as const,
+        order: 1,
         description: 'Foto de apertura de sesión',
         fileName: 'apertura.jpg',
+        mimeType: 'image/jpeg' as const,
         sizeBytes: 2048,
       },
     ],
@@ -23,7 +24,6 @@ describe('MinutesView (HU-096, T-096-28)', () => {
   it('lists the frozen evidence of a voided minutes', () => {
     const voided = makeMinutes({
       status: 'VOIDED',
-      voidReason: 'Error en fecha de cierre',
       voidedAt: '2026-12-14T11:00:00.000Z',
       reviewSnapshot: baseSnapshot,
     });
@@ -38,7 +38,6 @@ describe('MinutesView (HU-096, T-096-28)', () => {
   it('shows the omitted evidence note in a voided minutes', () => {
     const voidedWithOmitted = makeMinutes({
       status: 'VOIDED',
-      voidReason: 'Corregida por acta nueva',
       voidedAt: '2026-12-14T11:00:00.000Z',
       reviewSnapshot: {
         ...baseSnapshot,
