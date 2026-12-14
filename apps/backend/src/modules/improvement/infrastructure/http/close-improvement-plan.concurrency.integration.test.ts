@@ -47,7 +47,7 @@ describe('POST /improvement-plans/:id/close concurrency (PostgreSQL real, HU-096
     const president = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
-      roles: ['QUALITY_COMMITTEE_PRESIDENT'],
+      roles: ['COMMITTEE_PRESIDENT'],
     });
     const scenario = await createImprovementScenario(prisma);
 

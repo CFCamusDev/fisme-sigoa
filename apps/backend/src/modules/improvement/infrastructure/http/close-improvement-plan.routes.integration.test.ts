@@ -65,7 +65,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
       .send(body);
 
   it('closes an improvement plan', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
     await createImprovementActionFixture(prisma, scenario, 1, {}, { status: 'EVALUATED', planId });
@@ -86,7 +86,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
   }, 5_000);
 
   it('returns 409 when actions are pending', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
     await createImprovementActionFixture(prisma, scenario, 1, {}, { status: 'EVALUATED', planId });
@@ -105,7 +105,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
   }, 5_000);
 
   it('returns 409 when the plan is already closed', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'CLOSED');
 
@@ -115,7 +115,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
   }, 5_000);
 
   it('returns 409 when the plan is not in follow-up', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'APPROVED');
 
@@ -147,19 +147,19 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
   }, 5_000);
 
   it('returns 400 for unknown body fields', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const response = await closePlan(president.token, 'plan-1', { extra: true });
     expect(response.status).toBe(400);
   }, 5_000);
 
   it('returns 400 for an oversized id', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const response = await closePlan(president.token, 'a'.repeat(65));
     expect(response.status).toBe(400);
   }, 5_000);
 
   it('keeps the closed plan immutable', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'CLOSED');
     const resolution = await prisma.resolution.create({
@@ -181,7 +181,7 @@ describe('POST /improvement-plans/:id/close (PostgreSQL real, HU-096, T-096-14)'
   }, 5_000);
 
   it('downloads the annex of a closed plan', async () => {
-    const president = await createActor(['QUALITY_COMMITTEE_PRESIDENT']);
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'CLOSED');
     await createImprovementActionFixture(prisma, scenario, 1, {}, { status: 'EVALUATED', planId });
