@@ -2091,6 +2091,9 @@ enum BackupFailureReason {
   DUMP_FAILED
   TIMEOUT
   INTERRUPTED
+  TOOL_MISSING
+  STORAGE_NOT_WRITABLE
+  DATABASE_UNREACHABLE
 }
 
 /// Registro de un backup de la base de datos (RF-072, RS-075). La migración agrega a mano un índice

@@ -31,6 +31,11 @@ if (mode === 'ok') {
   process.stdout.write('partial output');
   process.stderr.write('connection to postgresql://user:secret@db/app failed');
   process.exit(2);
+} else if (mode === 'conn-refused') {
+  process.stderr.write(
+    'pg_dump: error: connection to server at "db.internal", port 5432 failed: Connection refused\\n',
+  );
+  process.exit(1);
 } else if (mode === 'hang') {
   process.stdout.write('x');
   setInterval(() => {}, 1000);
@@ -173,7 +178,7 @@ describe('PgDumpBackupRunner', () => {
     });
 
     await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
-      reason: 'DUMP_FAILED',
+      reason: 'TOOL_MISSING',
     });
     expect(await readdir(manualDirectory())).toEqual([]);
   }, 2000);
@@ -190,7 +195,7 @@ describe('PgDumpBackupRunner', () => {
     await expect(runner.run({ fileName: FILE_NAME })).rejects.toBeInstanceOf(BackupRunFailedError);
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({
-        reason: 'DUMP_FAILED',
+        reason: 'TOOL_MISSING',
         spawnErrorCode: 'ENOENT',
       }),
       'pg_dump did not complete',
@@ -210,15 +215,58 @@ describe('PgDumpBackupRunner', () => {
     });
 
     await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
-      reason: 'DUMP_FAILED',
+      reason: 'STORAGE_NOT_WRITABLE',
     });
     expect(logger.error).toHaveBeenCalledWith(
       expect.objectContaining({
-        reason: 'DUMP_FAILED',
+        reason: 'STORAGE_NOT_WRITABLE',
         storageErrorCode: expect.stringMatching(/^(EEXIST|ENOTDIR|EACCES|ENOENT)$/),
       }),
       'pg_dump storage directory could not be created',
     );
+  }, 2000);
+
+  it('classifies a missing pg_dump as TOOL_MISSING', async () => {
+    const runner = new PgDumpBackupRunner({
+      databaseUrl: DATABASE_URL,
+      backupDir: path.join(directory, 'backups'),
+      pgDumpPath: path.join(directory, 'no-pg-dump'),
+      timeoutMs: 1500,
+      logger,
+    });
+
+    await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'TOOL_MISSING',
+    });
+  }, 2000);
+
+  it('classifies an unwritable directory as STORAGE_NOT_WRITABLE', async () => {
+    const lockedPath = path.join(directory, 'locked-dir');
+    await writeFile(lockedPath, 'not-a-dir');
+    const runner = new PgDumpBackupRunner({
+      databaseUrl: DATABASE_URL,
+      backupDir: lockedPath,
+      pgDumpPath: process.execPath,
+      executableArgs: [script, 'ok'],
+      timeoutMs: 1500,
+      logger,
+    });
+
+    await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'STORAGE_NOT_WRITABLE',
+    });
+  }, 2000);
+
+  it('classifies a refused connection as DATABASE_UNREACHABLE', async () => {
+    await expect(createRunner('conn-refused').run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'DATABASE_UNREACHABLE',
+    });
+  }, 2000);
+
+  it('keeps DUMP_FAILED for other exits', async () => {
+    await expect(createRunner('fail').run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'DUMP_FAILED',
+    });
   }, 2000);
 
   it('rejects a file name that could escape the backups directory', async () => {

@@ -12,7 +12,14 @@ export interface CreateBackupRecordFixtureOptions {
   readonly startedAt?: Date;
   readonly completedAt?: Date | null;
   readonly requestedById?: string | null;
-  readonly failureReason?: 'DUMP_FAILED' | 'TIMEOUT' | 'INTERRUPTED' | null;
+  readonly failureReason?:
+    | 'DUMP_FAILED'
+    | 'TIMEOUT'
+    | 'INTERRUPTED'
+    | 'TOOL_MISSING'
+    | 'STORAGE_NOT_WRITABLE'
+    | 'DATABASE_UNREACHABLE'
+    | null;
 }
 
 /** Crea un usuario ficticio que pide backups (sin datos reales). */

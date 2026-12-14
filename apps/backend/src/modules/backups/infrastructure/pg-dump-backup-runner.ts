@@ -6,8 +6,10 @@ import path from 'node:path';
 import { PassThrough, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
+import type { BackupFailureReason } from '../domain/entities/backup-record.js';
 import { BackupRunFailedError } from '../domain/errors/backup-errors.js';
 import { assertValidBackupFileName } from '../domain/policies/backup-file-name.js';
+import { sanitizeDumpStderr } from '../domain/policies/sanitize-dump-stderr.js';
 import type { BackupLogger } from '../domain/ports/backup-logger.js';
 import type { BackupRunner, BackupRunResult } from '../domain/ports/backup-runner.js';
 import { buildPgConnectionEnvironment } from './pg-connection.js';
@@ -25,6 +27,9 @@ export interface PgDumpBackupRunnerOptions {
 /** Subcarpeta de los backups manuales dentro de `BACKUP_DIR`. */
 export const MANUAL_BACKUP_SUBDIRECTORY = 'manual';
 const STDERR_LOG_LIMIT = 4096;
+const STORAGE_ERROR_CODES = new Set(['EACCES', 'EROFS', 'ENOSPC', 'ENOENT', 'ENOTDIR', 'EEXIST']);
+const DATABASE_UNREACHABLE_PATTERN =
+  /could not connect|connection refused|password authentication failed|could not translate host name/i;
 
 function getErrorCode(error: unknown): string | undefined {
   if (error !== null && typeof error === 'object' && 'code' in error) {
@@ -32,6 +37,33 @@ function getErrorCode(error: unknown): string | undefined {
     return typeof code === 'string' ? code : undefined;
   }
   return undefined;
+}
+
+function classifyBackupFailure(input: {
+  timedOut: boolean;
+  spawnErrorCode?: string;
+  writeErrorCode?: string;
+  hasExitError: boolean;
+  exitCode: number | null;
+  hasWriteError: boolean;
+  stderr: string;
+}): BackupFailureReason | null {
+  if (input.timedOut) {
+    return 'TIMEOUT';
+  }
+  if (input.spawnErrorCode === 'ENOENT') {
+    return 'TOOL_MISSING';
+  }
+  if (input.writeErrorCode && STORAGE_ERROR_CODES.has(input.writeErrorCode)) {
+    return 'STORAGE_NOT_WRITABLE';
+  }
+  if (!input.hasExitError && input.exitCode === 0 && !input.hasWriteError) {
+    return null;
+  }
+  if (DATABASE_UNREACHABLE_PATTERN.test(input.stderr)) {
+    return 'DATABASE_UNREACHABLE';
+  }
+  return 'DUMP_FAILED';
 }
 
 /**
@@ -53,15 +85,20 @@ export class PgDumpBackupRunner implements BackupRunner {
     try {
       await mkdir(directory, { recursive: true });
     } catch (error) {
+      const storageErrorCode = getErrorCode(error);
+      const reason: BackupFailureReason =
+        storageErrorCode && STORAGE_ERROR_CODES.has(storageErrorCode)
+          ? 'STORAGE_NOT_WRITABLE'
+          : 'DUMP_FAILED';
       this.options.logger.error(
         {
-          reason: 'DUMP_FAILED',
-          storageErrorCode: getErrorCode(error),
+          reason,
+          storageErrorCode,
           storageError: error instanceof Error ? error.message : undefined,
         },
         'pg_dump storage directory could not be created',
       );
-      throw new BackupRunFailedError('DUMP_FAILED');
+      throw new BackupRunFailedError(reason);
     }
 
     const child = spawn(
@@ -123,22 +160,28 @@ export class PgDumpBackupRunner implements BackupRunner {
     const [exit, writeResult] = await Promise.all([exited, written]);
     clearTimeout(timer);
 
-    const failure = timedOut
-      ? 'TIMEOUT'
-      : exit.error !== undefined || exit.code !== 0 || writeResult !== undefined
-        ? 'DUMP_FAILED'
-        : null;
+    const spawnErrorCode = getErrorCode(exit.error);
+    const writeErrorCode = getErrorCode(writeResult?.error);
+    const failure = classifyBackupFailure({
+      timedOut,
+      spawnErrorCode,
+      writeErrorCode,
+      hasExitError: exit.error !== undefined,
+      exitCode: exit.code,
+      hasWriteError: writeResult !== undefined,
+      stderr,
+    });
     if (failure) {
       await rm(partialPath, { force: true });
       this.options.logger.error(
         {
           reason: failure,
           exitCode: exit.code,
-          spawnErrorCode: getErrorCode(exit.error),
+          spawnErrorCode,
           spawnError: exit.error instanceof Error ? exit.error.message : undefined,
-          writeErrorCode: getErrorCode(writeResult?.error),
+          writeErrorCode,
           writeError: writeResult?.error instanceof Error ? writeResult.error.message : undefined,
-          stderr,
+          stderr: sanitizeDumpStderr(stderr),
         },
         'pg_dump did not complete',
       );
