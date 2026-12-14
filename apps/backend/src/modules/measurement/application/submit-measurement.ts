@@ -4,11 +4,13 @@ import {
   CourseMeasurementNotFoundError,
   MeasurementIncompleteError,
 } from '../domain/errors/measurement-errors.js';
+import { resolveDisabledRecord } from '../domain/policies/disabled-student-record.js';
 import {
   assertCanSubmit,
   findIncompleteRecords,
 } from '../domain/policies/measurement-transitions.js';
 import type { CourseMeasurementRepository } from '../domain/ports/course-measurement-repository.js';
+import type { CriterionScoreRepository } from '../domain/ports/criterion-score-repository.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
 import type { MeasurementRosterReader } from '../domain/ports/measurement-roster-reader.js';
 import type { StudentRecordRepository } from '../domain/ports/student-record-repository.js';
@@ -22,6 +24,7 @@ export interface SubmitMeasurementDependencies {
   readonly permissionChecker: MeasurementPermissionChecker;
   readonly courseMeasurementRepository: CourseMeasurementRepository;
   readonly studentRecordRepository: StudentRecordRepository;
+  readonly criterionScoreRepository: CriterionScoreRepository;
   readonly rosterReader: MeasurementRosterReader;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
@@ -56,8 +59,53 @@ export class SubmitMeasurementUseCase {
 
       assertCanSubmit(measurement.status);
 
-      const records = await this.deps.studentRecordRepository.listByMeasurement(measurement.id);
-      const incomplete = findIncompleteRecords(records);
+      const [records, enrollments] = await Promise.all([
+        this.deps.studentRecordRepository.listByMeasurement(measurement.id),
+        this.deps.rosterReader.listEnrollments(measurement.courseOfferingId),
+      ]);
+
+      const enrollmentByStudentId = new Map(
+        enrollments.map((enrollment) => [enrollment.studentId, enrollment.enrollmentStatus]),
+      );
+
+      const effectiveRecords = [];
+      for (const record of records) {
+        const reconciled = resolveDisabledRecord(
+          record,
+          enrollmentByStudentId.get(record.studentId),
+        );
+        if (reconciled === record) {
+          effectiveRecords.push(record);
+          continue;
+        }
+
+        await this.deps.criterionScoreRepository.deleteAllByRecord(record.id);
+        const updatedRecord = await this.deps.studentRecordRepository.update(record.id, {
+          status: reconciled.status,
+          notEvaluatedReason: reconciled.notEvaluatedReason,
+          notEvaluatedDetail: reconciled.notEvaluatedDetail,
+          teacherComment: record.teacherComment,
+          updatedBy: command.actorId,
+        });
+        await this.deps.auditLogger.log({
+          action: 'UPDATE',
+          entity: 'StudentRecord',
+          entityId: record.id,
+          actor: command.actorId,
+          ip: command.ip ?? undefined,
+          before: {
+            status: record.status,
+            notEvaluatedReason: record.notEvaluatedReason,
+          },
+          after: {
+            status: reconciled.status,
+            notEvaluatedReason: reconciled.notEvaluatedReason,
+          },
+        });
+        effectiveRecords.push(updatedRecord ?? reconciled);
+      }
+
+      const incomplete = findIncompleteRecords(effectiveRecords);
       if (incomplete.length > 0) {
         const summaries = await this.deps.rosterReader.listStudentSummaries(
           incomplete.map((record) => record.studentId),

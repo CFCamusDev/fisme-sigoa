@@ -480,6 +480,7 @@ export function createCourseMeasurementModule(
     permissionChecker: deps.permissionChecker,
     courseMeasurementRepository,
     studentRecordRepository,
+    criterionScoreRepository,
     rosterReader,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
