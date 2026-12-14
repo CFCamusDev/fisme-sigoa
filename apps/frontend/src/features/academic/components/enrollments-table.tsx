@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import type { EnrollmentDto, EnrollmentListResponseDto, EnrollmentStatusDto } from '@sigoa/shared';
+import { ConfirmDialog } from '@/components/common';
 import { Can } from '@/components/common/can';
 import { StatusBadge } from '@/components/common/status-badge';
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/use-permission';
+import { useRestoreFocus } from '@/hooks/use-restore-focus';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es-PE');
 
@@ -10,7 +13,10 @@ export interface EnrollmentsTableProps {
   readonly data: EnrollmentListResponseDto;
   readonly pendingEnrollmentId: string | null;
   readonly onPageChange: (page: number) => void;
-  readonly onChangeStatus: (enrollment: EnrollmentDto, nextStatus: EnrollmentStatusDto) => void;
+  readonly onChangeStatus: (
+    enrollment: EnrollmentDto,
+    nextStatus: EnrollmentStatusDto,
+  ) => Promise<void> | void;
 }
 
 export function EnrollmentsTable({
@@ -20,7 +26,20 @@ export function EnrollmentsTable({
   onChangeStatus,
 }: EnrollmentsTableProps) {
   const { allowed: canEdit } = usePermission('academico.editar');
+  const [confirmTarget, setConfirmTarget] = useState<EnrollmentDto | null>(null);
+  const { remember, restore } = useRestoreFocus();
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const isConfirmPending = confirmTarget !== null && pendingEnrollmentId === confirmTarget.id;
+
+  async function handleConfirmDisable() {
+    if (!confirmTarget) {
+      return;
+    }
+    const target = confirmTarget;
+    await onChangeStatus(target, 'DISABLED');
+    setConfirmTarget(null);
+    restore();
+  }
 
   return (
     <section
@@ -88,7 +107,14 @@ export function EnrollmentsTable({
                               ? `Inhabilitar a ${item.student.fullName}`
                               : `Habilitar a ${item.student.fullName}`
                           }
-                          onClick={() => onChangeStatus(item, nextStatus)}
+                          onClick={() => {
+                            if (isActive) {
+                              remember();
+                              setConfirmTarget(item);
+                              return;
+                            }
+                            void onChangeStatus(item, nextStatus);
+                          }}
                         >
                           {isPending ? 'Actualizando…' : isActive ? 'Inhabilitar' : 'Habilitar'}
                         </Button>
@@ -129,6 +155,24 @@ export function EnrollmentsTable({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !isConfirmPending) {
+            setConfirmTarget(null);
+            restore();
+          }
+        }}
+        title={confirmTarget ? `¿Inhabilitar a ${confirmTarget.student.fullName}?` : ''}
+        description="Sus mediciones pendientes pasarán a «No evaluado – inhabilitado» y no podrá recibir puntajes. Podrás habilitarlo nuevamente."
+        confirmLabel="Inhabilitar"
+        pendingLabel="Inhabilitando…"
+        cancelLabel="Cancelar"
+        tone="destructive"
+        isPending={isConfirmPending}
+        onConfirm={handleConfirmDisable}
+      />
     </section>
   );
 }
