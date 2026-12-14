@@ -98,6 +98,11 @@
       "file": "apps/backend/src/modules/backups/infrastructure/pg-dump-backup-runner.smoke.integration.test.ts",
       "ms": 30000,
       "reason": "Ejecuta pg_dump y psql reales contra una base de pruebas temporal con el rol de aplicación para validar volcado y restauración completos (HU-096, T-096-04)."
+    },
+    {
+      "file": "apps/backend/src/modules/improvement/infrastructure/http/close-improvement-plan.concurrency.integration.test.ts",
+      "ms": 15000,
+      "reason": "Ejecuta 3 rondas de 8 solicitudes HTTP concurrentes contra PostgreSQL real para verificar el bloqueo de cierre del plan (HU-096, T-096-14)."
     }
   ]
 }
