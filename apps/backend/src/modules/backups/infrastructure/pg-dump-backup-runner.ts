@@ -26,6 +26,14 @@ export interface PgDumpBackupRunnerOptions {
 export const MANUAL_BACKUP_SUBDIRECTORY = 'manual';
 const STDERR_LOG_LIMIT = 4096;
 
+function getErrorCode(error: unknown): string | undefined {
+  if (error !== null && typeof error === 'object' && 'code' in error) {
+    const { code } = error as { code?: unknown };
+    return typeof code === 'string' ? code : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Genera el volcado con `pg_dump` (RS-075, D2 y D3 del tramo 2). Proceso hijo asíncrono sin shell:
  * la salida se comprime con gzip, se mide y se hashea sobre el mismo flujo mientras se escribe en
@@ -42,7 +50,19 @@ export class PgDumpBackupRunner implements BackupRunner {
     const directory = path.join(this.options.backupDir, MANUAL_BACKUP_SUBDIRECTORY);
     const finalPath = path.join(directory, input.fileName);
     const partialPath = `${finalPath}.partial`;
-    await mkdir(directory, { recursive: true });
+    try {
+      await mkdir(directory, { recursive: true });
+    } catch (error) {
+      this.options.logger.error(
+        {
+          reason: 'DUMP_FAILED',
+          storageErrorCode: getErrorCode(error),
+          storageError: error instanceof Error ? error.message : undefined,
+        },
+        'pg_dump storage directory could not be created',
+      );
+      throw new BackupRunFailedError('DUMP_FAILED');
+    }
 
     const child = spawn(
       this.options.pgDumpPath,
@@ -114,7 +134,9 @@ export class PgDumpBackupRunner implements BackupRunner {
         {
           reason: failure,
           exitCode: exit.code,
+          spawnErrorCode: getErrorCode(exit.error),
           spawnError: exit.error instanceof Error ? exit.error.message : undefined,
+          writeErrorCode: getErrorCode(writeResult?.error),
           writeError: writeResult?.error instanceof Error ? writeResult.error.message : undefined,
           stderr,
         },

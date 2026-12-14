@@ -178,6 +178,49 @@ describe('PgDumpBackupRunner', () => {
     expect(await readdir(manualDirectory())).toEqual([]);
   }, 2000);
 
+  it('logs the spawn error code when the executable does not exist', async () => {
+    const runner = new PgDumpBackupRunner({
+      databaseUrl: DATABASE_URL,
+      backupDir: path.join(directory, 'backups'),
+      pgDumpPath: path.join(directory, 'missing-pg-dump'),
+      timeoutMs: 1500,
+      logger,
+    });
+
+    await expect(runner.run({ fileName: FILE_NAME })).rejects.toBeInstanceOf(BackupRunFailedError);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: 'DUMP_FAILED',
+        spawnErrorCode: 'ENOENT',
+      }),
+      'pg_dump did not complete',
+    );
+  }, 2000);
+
+  it('logs the storage error code when the directory cannot be created', async () => {
+    const fileAsBackupDir = path.join(directory, 'not-a-directory');
+    await writeFile(fileAsBackupDir, 'locked');
+    const runner = new PgDumpBackupRunner({
+      databaseUrl: DATABASE_URL,
+      backupDir: fileAsBackupDir,
+      pgDumpPath: process.execPath,
+      executableArgs: [script, 'ok'],
+      timeoutMs: 1500,
+      logger,
+    });
+
+    await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'DUMP_FAILED',
+    });
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: 'DUMP_FAILED',
+        storageErrorCode: expect.stringMatching(/^(EEXIST|ENOTDIR|EACCES|ENOENT)$/),
+      }),
+      'pg_dump storage directory could not be created',
+    );
+  }, 2000);
+
   it('rejects a file name that could escape the backups directory', async () => {
     await expect(createRunner('ok').run({ fileName: '../escape.sql.gz' })).rejects.toThrow();
   }, 2000);
