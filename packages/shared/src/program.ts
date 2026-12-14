@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { minLengthMessage } from './validation-messages.js';
 
 export const PROGRAM_CODE_MIN_LENGTH = 2;
 export const PROGRAM_CODE_MAX_LENGTH = 20;
@@ -13,10 +14,7 @@ export const PROGRAM_FACULTY_MAX_LENGTH = 150;
 export const programCodeSchema = z
   .string()
   .trim()
-  .min(
-    PROGRAM_CODE_MIN_LENGTH,
-    `El código del programa debe tener al menos ${PROGRAM_CODE_MIN_LENGTH} caracteres`,
-  )
+  .min(PROGRAM_CODE_MIN_LENGTH, minLengthMessage('El código del programa', PROGRAM_CODE_MIN_LENGTH))
   .max(
     PROGRAM_CODE_MAX_LENGTH,
     `El código del programa no puede exceder ${PROGRAM_CODE_MAX_LENGTH} caracteres`,
@@ -29,10 +27,7 @@ export const programCodeSchema = z
 export const programNameSchema = z
   .string()
   .trim()
-  .min(
-    PROGRAM_NAME_MIN_LENGTH,
-    `El nombre del programa debe tener al menos ${PROGRAM_NAME_MIN_LENGTH} caracteres`,
-  )
+  .min(PROGRAM_NAME_MIN_LENGTH, minLengthMessage('El nombre del programa', PROGRAM_NAME_MIN_LENGTH))
   .max(
     PROGRAM_NAME_MAX_LENGTH,
     `El nombre del programa no puede exceder ${PROGRAM_NAME_MAX_LENGTH} caracteres`,
@@ -41,10 +36,7 @@ export const programNameSchema = z
 export const programFacultySchema = z
   .string()
   .trim()
-  .min(
-    PROGRAM_FACULTY_MIN_LENGTH,
-    `La facultad debe tener al menos ${PROGRAM_FACULTY_MIN_LENGTH} caracteres`,
-  )
+  .min(PROGRAM_FACULTY_MIN_LENGTH, minLengthMessage('La facultad', PROGRAM_FACULTY_MIN_LENGTH))
   .max(
     PROGRAM_FACULTY_MAX_LENGTH,
     `La facultad no puede exceder ${PROGRAM_FACULTY_MAX_LENGTH} caracteres`,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { studyPlanStatusSchema } from './study-plans.js';
+import { minLengthMessage } from './validation-messages.js';
 
 export const ALIGNMENT_ID_MAX_LENGTH = 64;
 export const ALIGNMENT_MARK_SCALE_MAX_LABELS = 6;
@@ -30,7 +31,7 @@ function idSchema(label: string) {
 export const alignmentMarkLabelSchema = z
   .string({ message: 'Cada etiqueta de la escala debe ser texto' })
   .trim()
-  .min(1, 'Cada etiqueta de la escala debe tener al menos 1 caracter')
+  .min(1, minLengthMessage('Cada etiqueta de la escala', 1))
   .max(
     ALIGNMENT_MARK_LABEL_MAX_LENGTH,
     `Cada etiqueta de la escala no puede superar ${ALIGNMENT_MARK_LABEL_MAX_LENGTH} caracteres`,
@@ -96,7 +97,7 @@ export const alignmentCellChangeSchema = z
     mark: z
       .string({ message: 'La marca debe ser texto o nulo' })
       .trim()
-      .min(1, 'La marca debe tener al menos 1 caracter')
+      .min(1, minLengthMessage('La marca', 1))
       .max(
         ALIGNMENT_MARK_LABEL_MAX_LENGTH,
         `La marca no puede superar ${ALIGNMENT_MARK_LABEL_MAX_LENGTH} caracteres`,
