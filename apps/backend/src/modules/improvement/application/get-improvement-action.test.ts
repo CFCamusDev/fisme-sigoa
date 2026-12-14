@@ -38,8 +38,9 @@ function makeAction(
     | { type: 'ATTRIBUTE_RESULT'; attributeResultId: string }
     | { type: 'MINUTES'; minutesId: string },
 ) {
-  return ImprovementAction.rehydrate({
+  return ImprovementAction.restore({
     id: 'action-1',
+    programId: 'prog-1',
     code: 'AM-EPIS-01/2027',
     year: 2027,
     sequence: 1,
@@ -57,6 +58,7 @@ function makeAction(
     startedAt: null,
     createdBy: 'user-1',
     createdAt: new Date('2027-03-10T15:00:00.000Z'),
+    updatedAt: new Date('2027-03-10T15:00:00.000Z'),
   });
 }
 

@@ -88,7 +88,7 @@ describe('Improvement readers Integration (PostgreSQL real, T-064-15)', () => {
       prisma,
       scenario,
       1,
-      { minutesId },
+      { source: { type: 'MINUTES', minutesId } },
       { status: 'IDENTIFIED' },
     );
     const action = await actionRepository.findById(actionId);
