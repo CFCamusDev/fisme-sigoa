@@ -289,4 +289,18 @@ describe('StakeholdersPage (HU-021, T-021-17, T-021-29)', () => {
     expect(screen.getByRole('dialog')).toBe(dialog);
     expect(dialog).toHaveTextContent('Editar constituyente');
   });
+
+  it('hides create description in empty state without constituyente.editar', async () => {
+    server.use(http.get('*/stakeholders', () => HttpResponse.json(makeListResponse([]))));
+
+    renderWithProviders(<StakeholdersPage />, {
+      withRouter: false,
+      permissions: [{ code: 'constituyente.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(await screen.findByText('No hay constituyentes registrados')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Registra una persona o institución para iniciar/i),
+    ).not.toBeInTheDocument();
+  });
 });

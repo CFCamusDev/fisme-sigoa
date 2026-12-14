@@ -16,6 +16,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { saveBlobFile } from '@/lib/blob-download';
 import { useDownloadStakeholderListPdf } from '../hooks/use-download-stakeholder-list-pdf';
@@ -38,6 +39,10 @@ type ActivePanel = 'none' | 'create' | 'picker' | 'copy' | 'import';
 const numberFormatter = new Intl.NumberFormat('es-PE');
 
 export function StakeholderListsPage() {
+  const { allowed: canEditStakeholder, isLoading: isPermLoading } = usePermission(
+    'constituyente.editar',
+    'GLOBAL',
+  );
   const [filters, setFilters] = useState<StakeholderListFiltersValue>({
     type: 'EMPLOYER' as StakeholderListTypeValue,
     year: new Date().getFullYear(),
@@ -172,7 +177,11 @@ export function StakeholderListsPage() {
         <div className="space-y-4">
           <EmptyState
             title={`No existe lista de ${STAKEHOLDER_LIST_TYPE_LABELS[filters.type]} para ${filters.year}`}
-            description="Crea la lista para empezar a incorporar constituyentes del registro maestro."
+            description={
+              !isPermLoading && canEditStakeholder
+                ? 'Crea la lista para empezar a incorporar constituyentes del registro maestro.'
+                : undefined
+            }
             action={
               <Can permission="constituyente.editar">
                 <Button
@@ -298,7 +307,11 @@ export function StakeholderListsPage() {
               <div>
                 <EmptyState
                   title="La lista aún no tiene miembros"
-                  description="Usa el botón «Agregar constituyentes» para seleccionar personas o instituciones del registro maestro."
+                  description={
+                    !isPermLoading && canEditStakeholder
+                      ? 'Usa el botón «Agregar constituyentes» para seleccionar personas o instituciones del registro maestro.'
+                      : undefined
+                  }
                 />
               </div>
             ) : null}

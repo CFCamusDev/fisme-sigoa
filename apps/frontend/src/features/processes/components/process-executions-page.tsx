@@ -13,6 +13,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useProcessExecutions } from '../hooks/use-process-executions';
 import { getProcessExecutionErrorMessage } from '../lib/process-execution-error-message';
@@ -35,6 +36,10 @@ const INITIAL_FILTERS: ProcessExecutionsFiltersState = {
 };
 
 export function ProcessExecutionsPage() {
+  const { allowed: canCreateExecution, isLoading: isPermLoading } = usePermission(
+    'ejecucion.crear',
+    'GLOBAL',
+  );
   const [filters, setFilters] = useState<ProcessExecutionsFiltersState>(INITIAL_FILTERS);
   const [page, setPage] = useState(1);
   const [isCreating, setIsCreating] = useState(false);
@@ -164,7 +169,9 @@ export function ProcessExecutionsPage() {
             title={
               hasFilters
                 ? 'No se encontraron ejecuciones con esos filtros.'
-                : 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
+                : !isPermLoading && canCreateExecution
+                  ? 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
+                  : 'Aún no hay ejecuciones registradas.'
             }
             action={
               hasFilters ? (

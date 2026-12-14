@@ -366,4 +366,22 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     expect(within(await screen.findByRole('table')).getByText('1')).toBeInTheDocument();
     expect(performance.now() - startedAt).toBeLessThan(500);
   });
+
+  it('hides the create execution link when no executions exist without ejecucion.crear', async () => {
+    server.use(
+      http.get('*/process-executions', () =>
+        HttpResponse.json({ items: [], total: 0, page: 1, pageSize: 100 }),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText('No existen ejecuciones de proceso registradas.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ejecuciones' })).not.toBeInTheDocument();
+  });
 });

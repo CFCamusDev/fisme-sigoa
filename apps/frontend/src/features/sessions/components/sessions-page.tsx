@@ -35,6 +35,10 @@ const PAGE_SIZE = 20;
 export function SessionsPage() {
   const navigate = useNavigate();
   const { allowed: canEditSession } = usePermission('sesion.editar', 'GLOBAL');
+  const { allowed: canCreateExecution, isLoading: isExecPermLoading } = usePermission(
+    'ejecucion.crear',
+    'GLOBAL',
+  );
   const executionSelectId = useId();
   const [selectedExecutionId, setSelectedExecutionId] = useState<string>('');
   const [page, setPage] = useState<number>(1);
@@ -166,11 +170,17 @@ export function SessionsPage() {
         <TourPreviewSlot id="row-actions-sessions" actions={SESSION_ROW_ACTIONS}>
           <div className="rounded-lg border border-border bg-card p-6 text-center text-card-foreground">
             <p className="text-sm text-muted-foreground">
-              No existen ejecuciones de proceso registradas. Crea una ejecución primero en{' '}
-              <a href="/ejecuciones" className="text-primary underline underline-offset-2">
-                Ejecuciones
-              </a>
-              .
+              No existen ejecuciones de proceso registradas.
+              {!isExecPermLoading && canCreateExecution ? (
+                <>
+                  {' '}
+                  Crea una ejecución primero en{' '}
+                  <a href="/ejecuciones" className="text-primary underline underline-offset-2">
+                    Ejecuciones
+                  </a>
+                  .
+                </>
+              ) : null}
             </p>
           </div>
         </TourPreviewSlot>

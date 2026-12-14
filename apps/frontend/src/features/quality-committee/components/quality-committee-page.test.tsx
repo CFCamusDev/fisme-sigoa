@@ -628,4 +628,26 @@ describe('QualityCommitteePage (HU-025, T-025-28)', () => {
       await screen.findByText('Miembros del Comité de Calidad actualizados correctamente.'),
     ).toBeInTheDocument();
   });
+
+  it('hides the register invitation in empty state without comite.editar', async () => {
+    server.use(
+      http.get('*/quality-committees/current', () =>
+        HttpResponse.json(makeCurrentCommitteeResponse({ committee: null })),
+      ),
+      http.get('*/quality-committees', () =>
+        HttpResponse.json(makeCommitteeListResponse({ items: [], total: 0 })),
+      ),
+    );
+
+    renderWithProviders(<QualityCommitteePage />, {
+      withRouter: true,
+      permissions: [{ code: 'comite.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText('Aún no se registró el Comité del periodo actual.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Registra el Comité del periodo actual/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Registrar Comité/i })).not.toBeInTheDocument();
+  });
 });
