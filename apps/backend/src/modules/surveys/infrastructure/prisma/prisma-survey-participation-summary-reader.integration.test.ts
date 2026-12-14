@@ -94,4 +94,26 @@ describe('PrismaSurveyParticipationSummaryReader Integration (PostgreSQL real, H
       expired: 0,
     });
   }, 5_000);
+
+  it('does not count an invited member as pending or expired after responding via session link', async () => {
+    const fixture = await seedPublicSurveyFixture(prisma, {
+      suffix: 'sum-6',
+      invitationStatus: 'SENT',
+    });
+    await prisma.surveyResponse.create({
+      data: {
+        surveyId: fixture.surveyId,
+        listMemberId: fixture.member1Id,
+        channel: 'SESSION_LINK',
+        respondentName: 'Persona Ficticia',
+        respondentPosition: 'Cargo de prueba',
+        declarationAccepted: true,
+        submittedAt: new Date(),
+      },
+    });
+
+    const counts = await reader.getCounts(fixture.surveyId, new Date());
+
+    expect(counts).toEqual({ invited: 1, answered: 1, pending: 0, expired: 0 });
+  }, 5_000);
 });
