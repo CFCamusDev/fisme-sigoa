@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -318,19 +318,22 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     server.use(
       http.get('*/process-executions/:id/sessions', () =>
         HttpResponse.json(
-          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeesCount: saved ? 1 : 0 }]),
+          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeeCount: saved ? 1 : 0 }]),
         ),
       ),
       http.get('*/sessions/sess-1/attendees', () =>
         HttpResponse.json(
           makeSessionAttendeesResponse({
-            attendees: [],
-            availableMembers: [
+            items: [
               {
                 listMemberId: 'mem-1',
                 fullName: 'Lucía Paredes',
                 institution: 'Empresa Demo',
-                position: 'Gerente',
+                ruc: null,
+                representative: null,
+                memberPosition: 'Gerente',
+                attended: false,
+                position: null,
               },
             ],
           }),

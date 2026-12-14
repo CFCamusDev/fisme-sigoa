@@ -189,7 +189,7 @@ describe('useChangeScheduleActivityStatus (HU-028, T-028-13)', () => {
             (await apiClient.get('/process-executions/exec-1/next-transition')).data,
         });
         useQuery({
-          queryKey: processExecutionKeys.list({ page: 1, limit: 20 }),
+          queryKey: processExecutionKeys.list({ page: 1, pageSize: 20 }),
           queryFn: async () => (await apiClient.get('/process-executions')).data,
         });
       },

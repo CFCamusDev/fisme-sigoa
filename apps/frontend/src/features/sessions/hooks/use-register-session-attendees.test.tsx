@@ -109,7 +109,7 @@ describe('useRegisterSessionAttendees (HU-033, T-033-08)', () => {
       http.get('*/process-executions/exec-1/sessions', () => {
         listCalls += 1;
         return HttpResponse.json(
-          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeesCount: listCalls > 1 ? 1 : 0 }]),
+          makeSessionsResponse([{ ...SAMPLE_SESSION_DTO, attendeeCount: listCalls > 1 ? 1 : 0 }]),
         );
       }),
       http.put('*/sessions/sess-1/attendees', () => HttpResponse.json(payload, { status: 200 })),
@@ -133,6 +133,6 @@ describe('useRegisterSessionAttendees (HU-033, T-033-08)', () => {
     });
 
     await waitFor(() => expect(listCalls).toBe(2));
-    expect(listHook.result.current.data?.items[0]?.attendeesCount).toBe(1);
+    expect(listHook.result.current.data?.items[0]?.attendeeCount).toBe(1);
   });
 });
