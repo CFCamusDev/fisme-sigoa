@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCopyInstrument, useExampleInstruments } from '../hooks';
+import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 
 export interface InstrumentExamplePickerProps {
@@ -146,8 +147,10 @@ export function InstrumentExamplePicker({
                         </label>
                         <div className="text-xs text-muted-foreground">
                           {formatInstrumentType(example.type)} ·{' '}
-                          {INTEGER_FORMATTER.format(example.criteriaCount)} criterios · Puntaje
-                          máximo {INTEGER_FORMATTER.format(example.maxScore)}
+                          {INTEGER_FORMATTER.format(example.criteriaCount)} criterios ·{' '}
+                          {example.maxScore > 0
+                            ? `Puntaje máximo ${formatInstrumentMaxScore(example.type, example.maxScore)}`
+                            : formatInstrumentMaxScore(example.type, example.maxScore)}
                         </div>
                       </div>
                     </div>

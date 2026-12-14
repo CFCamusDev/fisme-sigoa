@@ -345,4 +345,36 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
     gate.release();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('shows Sin puntaje instead of 0', async () => {
+    server.use(
+      http.get('*/course-offerings/co-1/instruments', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'inst-obs',
+              courseOfferingId: 'co-1',
+              exampleCode: null,
+              type: 'OBSERVATION_GUIDE',
+              title: 'Guía de sustentación',
+              version: 1,
+              status: 'DRAFT',
+              maxScore: 0,
+              criteriaCount: 3,
+              updatedAt: '2026-12-08T10:00:00.000Z',
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<OfferingInstrumentsPage offeringId="co-1" />, {
+      permissions: EDIT_PERMISSIONS,
+    });
+
+    expect(await screen.findByText('Sin puntaje (guía cualitativa)')).toBeInTheDocument();
+  });
 });

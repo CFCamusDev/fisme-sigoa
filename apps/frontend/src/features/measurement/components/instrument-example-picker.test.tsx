@@ -279,6 +279,7 @@ describe('InstrumentExamplePicker (HU-055, T-055-31)', () => {
     );
 
     await screen.findByText('Usar un instrumento de ejemplo');
+    expect(screen.getByText(/10 criterios · Sin puntaje \(guía cualitativa\)/)).toBeInTheDocument();
     await user.keyboard('{Escape}');
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
