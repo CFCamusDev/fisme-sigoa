@@ -59,7 +59,7 @@ describe('GET /auditoria readable records (PostgreSQL real, HU-096, T-096-19)', 
       roles: ['COMMITTEE_PRESIDENT'],
       names: actorUser.names,
       firstSurname: actorUser.firstSurname,
-      secondSurname: actorUser.secondSurname,
+      secondSurname: actorUser.secondSurname ?? undefined,
     });
     const scenario = await createImprovementScenario(prisma);
     const planId = await createImprovementPlanFixture(prisma, scenario, 'IN_FOLLOW_UP');
