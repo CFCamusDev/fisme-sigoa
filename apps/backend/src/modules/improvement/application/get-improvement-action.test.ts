@@ -11,7 +11,7 @@ import { GetImprovementActionUseCase } from './get-improvement-action.js';
 
 function createUseCase() {
   const permissionChecker = mock<ImprovementPermissionChecker>();
-  permissionChecker.assertAllowedOnResource.mockResolvedValue({ scope: 'GLOBAL' });
+  permissionChecker.assertAllowedOnResource.mockResolvedValue(undefined);
   const repository = mock<ImprovementActionRepository>();
   const followUpRepository = mock<ActionFollowUpRepository>();
   followUpRepository.listByAction.mockResolvedValue([]);

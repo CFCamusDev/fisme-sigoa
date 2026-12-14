@@ -209,7 +209,7 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
   }
 
   it('offers to view the action and go to the plan', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const gate = createGate();
     mockCommitteeWithMembers();
     mockCatalogWithApprovedVersion();
@@ -273,7 +273,7 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
   });
 
   it('says the action stays Identified until grouped', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mockCommitteeWithMembers();
     mockCatalogWithApprovedVersion();
     mockResultsBelowTarget();
