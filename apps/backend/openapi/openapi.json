@@ -32941,7 +32941,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP", "CLOSED"]
           },
           "resolutionId": {
             "type": ["string", "null"]
@@ -32992,7 +32992,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP", "CLOSED"]
           },
           "resolutionId": {
             "type": ["string", "null"]

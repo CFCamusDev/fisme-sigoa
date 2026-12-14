@@ -202,7 +202,7 @@ export async function createImprovementActionFixture(
 export async function createImprovementPlanFixture(
   prisma: PrismaClient,
   scenario: ImprovementScenario,
-  status: 'APPROVED' | 'IN_FOLLOW_UP' = 'APPROVED',
+  status: 'APPROVED' | 'IN_FOLLOW_UP' | 'CLOSED' = 'APPROVED',
 ): Promise<string> {
   const resolutionId = await createRegisteredResolution(prisma, null, {
     type: 'IMPROVEMENT_PLAN',

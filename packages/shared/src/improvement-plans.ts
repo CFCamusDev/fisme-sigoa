@@ -13,6 +13,7 @@ export const improvementPlanStatusSchema = z.enum([
   'PENDING_APPROVAL',
   'APPROVED',
   'IN_FOLLOW_UP',
+  'CLOSED',
 ]);
 export type ImprovementPlanStatusDto = z.infer<typeof improvementPlanStatusSchema>;
 

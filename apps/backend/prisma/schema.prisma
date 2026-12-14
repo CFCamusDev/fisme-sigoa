@@ -1888,6 +1888,7 @@ enum ImprovementPlanStatus {
   PENDING_APPROVAL
   APPROVED
   IN_FOLLOW_UP
+  CLOSED
 }
 
 /// Plan de mejora anual (RF-065, RN-093). Agrupa acciones identificadas de un programa y año
