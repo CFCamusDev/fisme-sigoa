@@ -38,7 +38,6 @@ export function EnrollmentsTable({
     const target = confirmTarget;
     await onChangeStatus(target, 'DISABLED');
     setConfirmTarget(null);
-    restore();
   }
 
   return (
@@ -161,9 +160,9 @@ export function EnrollmentsTable({
         onOpenChange={(open) => {
           if (!open && !isConfirmPending) {
             setConfirmTarget(null);
-            restore();
           }
         }}
+        onCloseAutoFocus={restore}
         title={confirmTarget ? `¿Inhabilitar a ${confirmTarget.student.fullName}?` : ''}
         description="Sus mediciones pendientes pasarán a «No evaluado – inhabilitado» y no podrá recibir puntajes. Podrás habilitarlo nuevamente."
         confirmLabel="Inhabilitar"

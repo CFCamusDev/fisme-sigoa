@@ -41,7 +41,10 @@ describe('MeasurementActions (HU-096, T-096-36)', () => {
           courseOfferingId: 'co-1',
           instrumentId: 'inst-1',
           status: 'IN_PROGRESS',
-          createdAt: '2026-12-08T10:00:00.000Z',
+          observations: 'Corregir puntaje',
+          submittedAt: '2026-12-09T10:00:00.000Z',
+          reviewedAt: null,
+          parametersUsed: null,
         });
       }),
     );
@@ -67,12 +70,12 @@ describe('MeasurementActions (HU-096, T-096-36)', () => {
 
     expect(screen.getByText('Mínimo 1 carácter')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Confirmar devolución/i }));
+    await user.click(screen.getByRole('button', { name: 'Devolver' }));
     expect(screen.getByText('El motivo debe tener al menos 1 carácter.')).toBeInTheDocument();
     expect(capturedBody).toBeNull();
 
-    await user.type(screen.getByLabelText(/Observaciones/i), 'Corregir puntaje');
-    await user.click(screen.getByRole('button', { name: /Confirmar devolución/i }));
+    await user.type(screen.getByLabelText('Observaciones'), 'Corregir puntaje');
+    await user.click(screen.getByRole('button', { name: 'Devolver' }));
 
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

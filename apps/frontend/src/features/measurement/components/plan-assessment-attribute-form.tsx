@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2 } from 'lucide-react';
@@ -157,12 +157,16 @@ export function PlanAssessmentAttributeForm({
   const directIncluded = form.watch('direct.included');
   const indirectIncluded = form.watch('indirect.included');
   const isDirty = form.formState.isDirty;
+  const prevDirtyRef = useRef(false);
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  onDirtyChangeRef.current = onDirtyChange;
 
   useEffect(() => {
-    if (isDirty) {
-      onDirtyChange?.(true);
+    if (isDirty && !prevDirtyRef.current) {
+      onDirtyChangeRef.current?.(true);
     }
-  }, [isDirty, onDirtyChange]);
+    prevDirtyRef.current = isDirty;
+  }, [isDirty]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
     form.clearErrors();

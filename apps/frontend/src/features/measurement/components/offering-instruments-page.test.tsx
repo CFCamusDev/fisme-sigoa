@@ -348,12 +348,12 @@ describe('OfferingInstrumentsPage (HU-055, T-055-31)', () => {
 
   it('shows Sin puntaje instead of 0', async () => {
     server.use(
-      http.get('*/course-offerings/co-1/instruments', () =>
+      http.get('*/instruments', () =>
         HttpResponse.json({
+          courseOffering: { id: 'co-1', courseName: 'Tesis II', semesterCode: '2026-II' },
           items: [
             {
               id: 'inst-obs',
-              courseOfferingId: 'co-1',
               exampleCode: null,
               type: 'OBSERVATION_GUIDE',
               title: 'Guía de sustentación',

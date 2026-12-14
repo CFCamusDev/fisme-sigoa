@@ -57,7 +57,7 @@ describe('EnrollmentsTable (HU-096, T-096-39)', () => {
         onPageChange={vi.fn()}
         onChangeStatus={onChangeStatus}
       />,
-      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }] },
+      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }], withRouter: false },
     );
 
     await user.click(screen.getByRole('button', { name: /Inhabilitar a Estudiante 1 Prueba/i }));
@@ -88,7 +88,7 @@ describe('EnrollmentsTable (HU-096, T-096-39)', () => {
         onPageChange={vi.fn()}
         onChangeStatus={onChangeStatus}
       />,
-      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }] },
+      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }], withRouter: false },
     );
 
     await user.click(screen.getByRole('button', { name: /Inhabilitar a Estudiante 1 Prueba/i }));
@@ -109,7 +109,7 @@ describe('EnrollmentsTable (HU-096, T-096-39)', () => {
         onPageChange={vi.fn()}
         onChangeStatus={onChangeStatus}
       />,
-      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }] },
+      { permissions: [{ code: 'academico.editar', scope: 'GLOBAL' }], withRouter: false },
     );
 
     await user.click(screen.getByRole('button', { name: /Habilitar a Estudiante 2 Prueba/i }));
