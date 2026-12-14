@@ -24,11 +24,10 @@ describe('MinutesView (HU-096, T-096-28)', () => {
   it('lists the frozen evidence of a voided minutes', () => {
     const voided = makeMinutes({
       status: 'VOIDED',
-      voidedAt: '2026-12-14T11:00:00.000Z',
       reviewSnapshot: baseSnapshot,
     });
 
-    renderWithProviders(<MinutesView minutes={voided} />);
+    renderWithProviders(<MinutesView minutes={voided} />, { withRouter: false });
 
     expect(screen.getByRole('heading', { name: 'Evidencias fotográficas' })).toBeInTheDocument();
     expect(screen.getByText('Foto de apertura de sesión')).toBeInTheDocument();
@@ -38,7 +37,6 @@ describe('MinutesView (HU-096, T-096-28)', () => {
   it('shows the omitted evidence note in a voided minutes', () => {
     const voidedWithOmitted = makeMinutes({
       status: 'VOIDED',
-      voidedAt: '2026-12-14T11:00:00.000Z',
       reviewSnapshot: {
         ...baseSnapshot,
         evidences: [],
@@ -46,7 +44,7 @@ describe('MinutesView (HU-096, T-096-28)', () => {
       },
     });
 
-    renderWithProviders(<MinutesView minutes={voidedWithOmitted} />);
+    renderWithProviders(<MinutesView minutes={voidedWithOmitted} />, { withRouter: false });
 
     expect(screen.getByRole('heading', { name: 'Evidencias fotográficas' })).toBeInTheDocument();
     expect(
@@ -60,7 +58,7 @@ describe('MinutesView (HU-096, T-096-28)', () => {
       reviewSnapshot: baseSnapshot,
     });
 
-    renderWithProviders(<MinutesView minutes={draft} />);
+    renderWithProviders(<MinutesView minutes={draft} />, { withRouter: false });
 
     expect(
       screen.queryByRole('heading', { name: 'Evidencias fotográficas' }),

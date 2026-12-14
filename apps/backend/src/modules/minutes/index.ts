@@ -139,12 +139,13 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     auditLogger: deps.auditLogger,
     clock: deps.clock,
   });
+  const signedFileStorage = new FileStorageMinutesSignedFileStorage(deps.fileStorage);
   const signMinutesUseCase = new SignMinutesUseCase({
     minutesRepository,
     contributionRepository,
     sourceReader,
     templateReader,
-    fileStorage: new FileStorageMinutesSignedFileStorage(deps.fileStorage),
+    fileStorage: signedFileStorage,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
