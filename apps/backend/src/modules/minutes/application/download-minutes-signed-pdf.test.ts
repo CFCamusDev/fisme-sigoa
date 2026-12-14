@@ -4,7 +4,7 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import { InMemoryAuditLogger } from '../../../shared/audit/in-memory-audit-logger.js';
 import { ForbiddenError } from '../../../shared/errors/app-error.js';
 import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
-import type { Minutes } from '../domain/entities/minutes.js';
+import { Minutes, type MinutesProps } from '../domain/entities/minutes.js';
 import {
   MinutesIdNotFoundError,
   MinutesSignedFileIntegrityError,
@@ -21,31 +21,36 @@ import { DownloadMinutesSignedPdfUseCase } from './download-minutes-signed-pdf.j
 const PDF_BYTES = Buffer.from('%PDF-1.4\n% acta firmada de prueba\n');
 const PDF_SHA256 = createHash('sha256').update(PDF_BYTES).digest('hex');
 
-function makeMinutes(overrides: Partial<Minutes> = {}): Minutes {
+function makeMinutes(overrides: Partial<MinutesProps> = {}): Minutes {
   const now = new Date('2026-12-10T10:00:00.000Z');
-  return {
+  return Minutes.restore({
     id: 'min-1',
     sessionId: 'sess-1',
+    programId: 'prog-1',
+    year: 2026,
+    sequence: 1,
     number: 'AM-EPIS-01/2026',
-    version: 1,
     status: 'SIGNED',
     templateVersionId: 'tpl-1',
-    generalData: {
-      sessionDate: '2026-12-10',
-      startTime: '10:00',
-      modality: 'VIRTUAL',
-      stakeholderType: 'EMPLOYER',
-      stakeholderListId: 'list-1',
-      executionIds: ['exec-1'],
-      attendees: [{ listMemberId: 'mem-1', fullName: 'Ana Pérez', position: 'Gerente' }],
-      participationPercent: 100,
+    content: {
+      schemaVersion: 1,
+      general: {
+        sessionDate: '2026-12-10',
+        startTime: '10:00',
+        modality: 'VIRTUAL',
+        meetingUrl: null,
+        recordingUrl: null,
+        convenedBy: 'Presidente',
+      },
+      agenda: [{ number: 1, item: 'Agenda 1' }],
+      attendees: [{ number: 1, name: 'Ana Pérez', role: 'Gerente' }],
+      results: [],
     },
-    agenda: ['Agenda 1'],
-    agreements: ['Acuerdo 1'],
     reviewSnapshot: null,
+    returnComment: null,
     signature: {
       signedAt: now,
-      signedById: 'user-pres',
+      signedBy: 'user-pres',
       file: {
         provider: 'cloudinary',
         publicId: 'minutes-signed/acta-1',
@@ -55,16 +60,14 @@ function makeMinutes(overrides: Partial<Minutes> = {}): Minutes {
         sha256: PDF_SHA256,
       },
     },
-    voidReason: null,
-    voidedAt: null,
-    voidedById: null,
-    replacesMinutesId: null,
+    correctedMinutesId: null,
+    correctionReason: null,
+    replacedByMinutesId: null,
     createdBy: 'user-1',
-    updatedBy: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
-  };
+  });
 }
 
 describe('DownloadMinutesSignedPdfUseCase (HU-096, T-096-30)', () => {
@@ -141,9 +144,6 @@ describe('DownloadMinutesSignedPdfUseCase (HU-096, T-096-30)', () => {
     minutesRepository.findById.mockResolvedValueOnce(
       makeMinutes({
         status: 'VOIDED',
-        voidReason: 'Anulada por error',
-        voidedAt: new Date('2026-12-11T10:00:00.000Z'),
-        voidedById: 'user-pres',
       }),
     );
 
