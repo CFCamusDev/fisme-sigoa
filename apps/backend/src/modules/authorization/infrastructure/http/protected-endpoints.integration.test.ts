@@ -644,6 +644,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'documento.descargar',
   },
   {
+    method: 'get',
+    openApiPath: '/minutes/{id}/signed-pdf',
+    requestPath: '/minutes/min-1/signed-pdf',
+    requiredPermission: 'documento.descargar',
+  },
+  {
     method: 'delete',
     openApiPath: '/evidences/{id}',
     requestPath: '/evidences/ev-1',

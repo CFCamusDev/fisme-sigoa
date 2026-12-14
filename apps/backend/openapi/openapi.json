@@ -3892,6 +3892,131 @@
         }
       }
     },
+    "/minutes/{id}/signed-pdf": {
+      "get": {
+        "tags": ["Actas"],
+        "summary": "Descargar archivo firmado del acta",
+        "description": "Entrega sin cambios el PDF escaneado y firmado que se subió al firmar el acta (HU-096, T-096-30, CA13, RF-045, RF-047, RS-063, RS-072). Verifica el SHA-256 contra la firma registrada y audita la descarga (DOWNLOAD) antes de entregar el archivo. Disponible en actas Firmadas y Anuladas; responde 409 en Borrador o En revisión. Requiere documento.descargar (GLOBAL).",
+        "operationId": "downloadMinutesSignedPdf",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador del acta."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF firmado del acta entregado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                },
+                "description": "Evita almacenar la descarga en caché."
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "example": "attachment; filename=\"acta-am-epis-01-2026-firmada.pdf\""
+                },
+                "description": "Nombre de descarga del acta firmada."
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador no válido o parámetros de consulta desconocidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso documento.descargar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El acta todavía no tiene un archivo firmado (Borrador o En revisión).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "El archivo firmado no superó la verificación de integridad SHA-256.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "El archivo firmado no se encuentra disponible en el almacenamiento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/permissions": {
       "get": {
         "tags": ["Auth"],
