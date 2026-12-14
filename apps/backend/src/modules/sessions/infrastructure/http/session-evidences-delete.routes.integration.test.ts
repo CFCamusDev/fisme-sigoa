@@ -8,6 +8,10 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-storage.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization.js';
+import {
+  createMinutesEvidenceLinkRow,
+  createMinutesRow,
+} from '../../../../test/factories/minutes.js';
 import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
@@ -161,5 +165,54 @@ describe('DELETE /evidences/:id (PostgreSQL real, HU-041, RF-041, RS-071, RNF-00
     expect(res.status).toBe(409);
     expect(await prisma.evidence.count()).toBe(1);
     expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('returns 409 and keeps the evidence and its file when the minutes is in review', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'IN_REVIEW' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(409);
+    expect(await prisma.evidence.count()).toBe(1);
+    expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('returns 409 and keeps the evidence and its file when the minutes is signed', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'SIGNED' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(409);
+    expect(await prisma.evidence.count()).toBe(1);
+    expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('deletes the evidence and releases the link when the minutes is voided', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'VOIDED' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(204);
+    expect(await prisma.evidence.count()).toBe(0);
+    expect(await prisma.minutesEvidence.count()).toBe(0);
+    expect(fileStorage.size).toBe(0);
   }, 5_000);
 });
