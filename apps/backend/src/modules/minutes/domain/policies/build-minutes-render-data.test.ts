@@ -362,4 +362,56 @@ describe('buildMinutesRenderData (HU-047)', () => {
       '1 evidencia(s) no se incluyó(yeron) por superar el límite de cantidad o de peso.',
     );
   });
+
+  it('prints the early close row even without items', () => {
+    const minutes = Minutes.createDraft({
+      id: 'min-early',
+      sessionId: 'sess-early',
+      programId: 'prog-1',
+      number: MinutesNumber.of({ programCode: 'EPIS', year: 2026, sequence: 3 }),
+      templateVersionId: 'tv-acta-1',
+      content: {
+        schemaVersion: 1,
+        general: {
+          sessionDate: '2026-12-10',
+          startTime: '10:00',
+          modality: 'VIRTUAL',
+          meetingUrl: 'https://meet.example.test/early',
+          recordingUrl: null,
+          convenedBy: 'Dirección EPIS',
+        },
+        agenda: [{ number: 1, item: 'Agenda' }],
+        attendees: [{ number: 1, name: 'Ana Prueba', role: null }],
+        results: [
+          {
+            surveyId: 'surv-early',
+            surveyTitle: 'Encuesta sin respuestas',
+            totalRespondents: 0,
+            items: [],
+            earlyClose: {
+              minRequired: 3,
+              reason: 'Ventana sin respuestas',
+            },
+          },
+        ],
+      },
+      createdBy: 'user-1',
+      createdAt: new Date('2026-12-10T10:00:00.000Z'),
+    });
+
+    const data = buildMinutesRenderData(minutes, [], {
+      items: [],
+      omittedCount: 0,
+      isDraftPreview: true,
+    });
+
+    expect(data.collections.results).toEqual([
+      {
+        code: '—',
+        statement: 'Cierre anticipado: 0 de 3 respuestas mínimas. Motivo: Ventana sin respuestas',
+        levels: '—',
+        total: '0',
+      },
+    ]);
+  });
 });
