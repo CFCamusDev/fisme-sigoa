@@ -19,6 +19,16 @@ export interface GenerateAnnexPdfCommand {
    * Docente, HU-060). Omite solo la comprobación global; el resto del flujo no cambia.
    */
   readonly permissionVerifiedOnResource?: boolean;
+  /**
+   * Fecha determinista del documento (p. ej. fecha de congelamiento de revisión del acta).
+   * Cuando se envía junto con `deterministicSeed`, fija el pie de página, los proveedores y la
+   * normalización de metadatos del PDF resultante.
+   */
+  readonly documentDate?: Date;
+  /**
+   * Semilla determinista para normalizar `/ID` y metadatos equivalentes cuando se usa `documentDate`.
+   */
+  readonly deterministicSeed?: string;
 }
 
 export interface GenerateAnnexPdfResult {

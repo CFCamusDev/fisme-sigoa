@@ -439,4 +439,50 @@ describe('GenerateAnnexPdfUseCase (T-070-09, RF-070)', () => {
     ).rejects.toThrow(TemplateVersionNotFoundError);
     expect(pdfGenerator.render).not.toHaveBeenCalled();
   });
+
+  it('uses documentDate and deterministicSeed to freeze footer, provider date, audit and normalized PDF bytes', async () => {
+    const frozenDate = new Date('2026-12-01T14:00:00.000Z');
+    const makePdfWithTs = (ts: string, id: string): Buffer =>
+      Buffer.from(
+        `%PDF-1.4\n/CreationDate (${ts}) /ModDate (${ts}) /ID [<${id}><${id}>]\n%%EOF\n`,
+        'latin1',
+      );
+
+    pdfGenerator.render
+      .mockResolvedValueOnce(
+        makePdfWithTs("D:20261216010101+00'00'", 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'),
+      )
+      .mockResolvedValueOnce(
+        makePdfWithTs("D:20261217020202+00'00'", 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'),
+      );
+
+    const first = await useCase.execute({
+      actorId: 'user-1',
+      annexCode: 'FO-01',
+      documentDate: frozenDate,
+      deterministicSeed: 'min-1:2026-12-01T14:00:00.000Z',
+    });
+    const second = await useCase.execute({
+      actorId: 'user-1',
+      annexCode: 'FO-01',
+      documentDate: frozenDate,
+      deterministicSeed: 'min-1:2026-12-01T14:00:00.000Z',
+    });
+
+    expect(first.pdf.equals(second.pdf)).toBe(true);
+    expect(provider.provide).toHaveBeenCalledWith({
+      annexCode: 'FO-01',
+      generatedAt: frozenDate,
+    });
+    const renderOptions = pdfGenerator.render.mock.calls[0]?.[0].options;
+    expect(renderOptions?.footerTemplate).toContain('01/12/2026');
+    expect(auditLogger.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        after: expect.objectContaining({
+          documentDate: frozenDate.toISOString(),
+          pdfSha256: createHash('sha256').update(first.pdf).digest('hex'),
+        }),
+      }),
+    );
+  });
 });
