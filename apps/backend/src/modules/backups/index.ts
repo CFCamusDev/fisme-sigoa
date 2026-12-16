@@ -45,13 +45,13 @@ export function createBackupsModule(deps: BackupsModuleDependencies): BackupsMod
   if (deps.backupDir) {
     const resolvedBackupDir = path.resolve(deps.backupDir);
     if (!path.isAbsolute(deps.backupDir)) {
-      deps.logger.info(
+      deps.logger.info?.(
         { backupDir: deps.backupDir, resolvedBackupDir },
         'BACKUP_DIR es relativo; se resolverá respecto al directorio de trabajo actual',
       );
     }
     void access(resolvedBackupDir).catch(() => {
-      deps.logger.warn(
+      deps.logger.warn?.(
         { resolvedBackupDir },
         'La carpeta configurada en BACKUP_DIR aún no existe; se intentará crear al ejecutar el respaldo manual',
       );
