@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { formatCriteriaCount } from '../lib/format-criteria-count';
 
 interface ScaleLevelForm {
   label: string;
@@ -353,7 +354,7 @@ export function InstrumentCriteriaEditor({
                   : 'Aspectos de la guía de observación'}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {criteriaArray.fields.length} de {INSTRUMENT_MAX_CRITERIA} criterios registrados.
+              {formatCriteriaCount(instrument.type, criteriaArray.fields.length)}
             </p>
           </div>
           {!effectiveReadOnly ? (
