@@ -81,7 +81,7 @@ describe('Minutes PDF reproducibility (Chromium real, HU-096, T-096-54)', () => 
   beforeAll(async () => {
     generator = new PuppeteerPdfGenerator({
       executablePath: findChromiumExecutable(),
-      maxConcurrency: 2,
+      concurrency: 2,
     });
     await generator.render({ html: '<html><body><p>warmup</p></body></html>' });
 
@@ -140,6 +140,7 @@ describe('Minutes PDF reproducibility (Chromium real, HU-096, T-096-54)', () => 
     const minutesData = buildMinutesRenderData(minutes, [], {
       items: [],
       omittedCount: 0,
+      isDraftPreview: false,
     });
     const provider = new InstitutionalAnnexDataProvider();
     const provided = await provider.provide({ annexCode: 'ACTA', generatedAt: frozenAt });
