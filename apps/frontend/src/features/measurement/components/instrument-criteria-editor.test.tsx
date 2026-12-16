@@ -7,31 +7,28 @@ import { InstrumentCriteriaEditor } from './instrument-criteria-editor';
 function makeInstrument(type: InstrumentTypeDto, count: number): InstrumentDto {
   return {
     id: 'inst-1',
-    assessmentPlanItemId: 'item-1',
-    courseOfferingId: 'off-1',
+    courseOfferingId: type === 'OBSERVATION_GUIDE' ? null : 'off-1',
+    exampleCode: type === 'OBSERVATION_GUIDE' ? 'GO-EJ-01' : null,
     type,
     title: 'Instrumento de prueba',
+    version: 1,
     status: 'DRAFT',
-    maxScore: type === 'OBSERVATION_GUIDE' ? 0 : count,
-    scaleLevels:
-      type === 'RUBRIC'
-        ? [
-            { id: 'lvl-1', label: 'Inicial', score: 1, order: 1 },
-            { id: 'lvl-2', label: 'Logrado', score: 2, order: 2 },
-          ]
-        : [],
+    maxScore: type === 'OBSERVATION_GUIDE' ? 0 : count * (type === 'RUBRIC' ? 2 : 1),
+    sourceInstrumentId: null,
+    observation: null,
     criteria: Array.from({ length: count }, (_, index) => ({
       id: `crit-${index + 1}`,
       order: index + 1,
       description: `Elemento registrado ${index + 1}`,
-      yesScore: type === 'CHECKLIST' ? 1 : 0,
-      descriptors:
+      levels:
         type === 'RUBRIC'
           ? [
-              { scaleLevelId: 'lvl-1', description: 'Desc 1' },
-              { scaleLevelId: 'lvl-2', description: 'Desc 2' },
+              { id: `lvl-${index}-1`, order: 1, label: 'Inicial', descriptor: 'Desc 1', score: 1 },
+              { id: `lvl-${index}-2`, order: 2, label: 'Logrado', descriptor: 'Desc 2', score: 2 },
             ]
-          : [],
+          : type === 'CHECKLIST'
+            ? [{ id: `lvl-${index}-1`, order: 1, label: 'Sí', descriptor: '', score: 1 }]
+            : [{ id: `lvl-${index}-1`, order: 1, label: 'Observado', descriptor: '', score: 0 }],
     })),
     createdAt: '2026-12-10T10:00:00.000Z',
     updatedAt: '2026-12-10T10:00:00.000Z',
