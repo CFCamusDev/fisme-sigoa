@@ -152,7 +152,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     ]);
     expect(listRes.status()).toBe(200);
 
-    await expect(page.getByText('En acta')).toHaveCount(2);
+    await expect(page.getByText('En acta', { exact: true })).toHaveCount(2);
     const deleteButtons = page.getByRole('button', { name: /^Eliminar evidencia / });
     await expect(deleteButtons).toHaveCount(2);
     await expect(deleteButtons.first()).toHaveAttribute('aria-disabled', 'true');
