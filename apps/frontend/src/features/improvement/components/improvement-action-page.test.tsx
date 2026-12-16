@@ -262,6 +262,9 @@ describe('ImprovementActionPage (HU-096, T-096-09)', () => {
     ]);
 
     expect(await screen.findByText(/Acción de mejora registrada/i)).toBeInTheDocument();
+    expect(screen.getByText(/Se registró la acción de mejora/i)).toHaveTextContent(
+      'Se registró la acción de mejora AM-EPIS-01/2027.',
+    );
     expect(screen.getByRole('link', { name: 'Ver la acción' })).toHaveAttribute(
       'href',
       '/acciones-mejora/action-1',

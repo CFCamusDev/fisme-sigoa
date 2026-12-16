@@ -409,5 +409,33 @@ describe('AuditPage (HU-071, T-071-16)', () => {
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).getByText(/Sin cambios de campos registrados/i)).toBeInTheDocument();
     });
+
+    it('prefixes document type before AM-EPIS codes for ImprovementAction and Minutes (HU-096, T-096-53)', async () => {
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                id: 'aud-action',
+                sequence: '10',
+                entity: 'ImprovementAction',
+                entityLabel: 'AM-EPIS-01/2026',
+              }),
+              buildItem({
+                id: 'aud-minutes',
+                sequence: '11',
+                entity: 'Minutes',
+                entityLabel: 'AM-EPIS-01/2026',
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+
+      expect(await screen.findByText('Acción de mejora AM-EPIS-01/2026')).toBeInTheDocument();
+      expect(screen.getByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
+    });
   });
 });

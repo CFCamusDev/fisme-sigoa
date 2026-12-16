@@ -111,6 +111,7 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     });
 
     expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Acción de mejora' })).toBeInTheDocument();
     expect(screen.getByText('AM-EPIS-01/2027')).toBeInTheDocument();
 
     const select = await screen.findByLabelText('Resolución de Plan de mejora');

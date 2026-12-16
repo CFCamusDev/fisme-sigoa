@@ -109,7 +109,7 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
         <Alert variant="success">
           <AlertTitle>Acción de mejora registrada</AlertTitle>
           <AlertDescription>
-            Se registró <strong>{created.code}</strong>. Queda en estado{' '}
+            Se registró la acción de mejora <strong>{created.code}</strong>. Queda en estado{' '}
             <strong>Identificada</strong> hasta agruparla en un plan de mejora.
           </AlertDescription>
         </Alert>

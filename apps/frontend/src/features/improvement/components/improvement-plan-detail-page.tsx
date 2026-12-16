@@ -126,7 +126,7 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
                   <caption className="sr-only">Acciones del plan de mejora {plan.year}</caption>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">Código</TableHead>
+                      <TableHead scope="col">Acción de mejora</TableHead>
                       <TableHead scope="col">Nombre</TableHead>
                       <TableHead scope="col">Plazo</TableHead>
                       <TableHead scope="col">Metas</TableHead>
