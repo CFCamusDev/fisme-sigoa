@@ -19,7 +19,7 @@ describe('ResolutionsTable (HU-096, T-096-47)', () => {
       await screen.findByRole('heading', { level: 2, name: 'Listado de resoluciones' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(RESOLUTIONS_SCOPE_TEXT).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/plan de mejora/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/plan de mejora/i).length).toBeGreaterThanOrEqual(1);
   });
 
   it('hides approve for a plan resolution without a linked plan and explains why', async () => {
