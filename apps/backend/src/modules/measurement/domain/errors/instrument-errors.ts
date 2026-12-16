@@ -1,3 +1,4 @@
+import { statusLabelEs } from '@sigoa/shared';
 import {
   ConflictError,
   NotFoundError,
@@ -48,7 +49,12 @@ export class InstrumentCourseOfferingNotAssignedError extends ConflictError {
 
 export class InvalidInstrumentTransitionError extends ConflictError {
   constructor(from: string, to: string) {
-    super(`No es posible pasar el instrumento de estado ${from} a ${to}.`);
+    const toLabel = statusLabelEs(to);
+    super(
+      from === to
+        ? `No es posible cambiar el estado del instrumento porque ya está ${toLabel}.`
+        : `No es posible pasar el instrumento de estado ${statusLabelEs(from)} a ${toLabel}.`,
+    );
   }
 }
 
