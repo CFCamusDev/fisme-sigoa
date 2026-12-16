@@ -141,6 +141,7 @@ export const resolutionDtoSchema = z
     pdfFileId: z.string().min(1).nullable(),
     approvedAt: z.string().datetime().nullable(),
     approvedBy: z.string().min(1).nullable(),
+    hasLinkedImprovementPlan: z.boolean(),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   })

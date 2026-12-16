@@ -224,7 +224,7 @@ describe('PrismaResolutionRepository Integration (PostgreSQL real, T-048-19)', (
       const page = await repository.list({ page: 1, pageSize: 10 });
 
       expect(page.total).toBe(3);
-      expect(page.items.map((item) => item.id)).toEqual(['r3', 'r2', 'r1']);
+      expect(page.items.map((item) => item.resolution.id)).toEqual(['r3', 'r2', 'r1']);
     }, 20_000);
 
     it('paginates without losing the total', async () => {
@@ -234,7 +234,7 @@ describe('PrismaResolutionRepository Integration (PostgreSQL real, T-048-19)', (
       const beyond = await repository.list({ page: 3, pageSize: 2 });
 
       expect(second.total).toBe(3);
-      expect(second.items.map((item) => item.id)).toEqual(['r1']);
+      expect(second.items.map((item) => item.resolution.id)).toEqual(['r1']);
       expect(beyond.items).toEqual([]);
       expect(beyond.total).toBe(3);
     }, 20_000);
@@ -252,10 +252,10 @@ describe('PrismaResolutionRepository Integration (PostgreSQL real, T-048-19)', (
         pageSize: 10,
       });
 
-      expect(byType.items.map((item) => item.id)).toEqual(['r2']);
-      expect(byStatus.items.map((item) => item.id)).toEqual(['r3']);
-      expect(byVersion.items.map((item) => item.id)).toEqual(['r1']);
-      expect(combined.items.map((item) => item.id)).toEqual(['r1']);
+      expect(byType.items.map((item) => item.resolution.id)).toEqual(['r2']);
+      expect(byStatus.items.map((item) => item.resolution.id)).toEqual(['r3']);
+      expect(byVersion.items.map((item) => item.resolution.id)).toEqual(['r1']);
+      expect(combined.items.map((item) => item.resolution.id)).toEqual(['r1']);
       expect(combined.total).toBe(1);
     }, 20_000);
 

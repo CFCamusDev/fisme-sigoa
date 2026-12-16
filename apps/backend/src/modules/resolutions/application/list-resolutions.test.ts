@@ -33,7 +33,10 @@ describe('ListResolutionsUseCase (T-048-11, RF-048)', () => {
 
   it('lists a page with its totals and passes the filters to the reader', async () => {
     resolutionReader.list.mockResolvedValue({
-      items: [registered('r1'), registered('r2')],
+      items: [
+        { resolution: registered('r1'), hasLinkedImprovementPlan: false },
+        { resolution: registered('r2'), hasLinkedImprovementPlan: true },
+      ],
       total: 5,
     });
 
@@ -65,7 +68,9 @@ describe('ListResolutionsUseCase (T-048-11, RF-048)', () => {
       pdfFileId: null,
       approvedAt: null,
       approvedBy: null,
+      hasLinkedImprovementPlan: false,
     });
+    expect(result.items[1]?.hasLinkedImprovementPlan).toBe(true);
   });
 
   it('omits the filters that were not given', async () => {
@@ -85,7 +90,10 @@ describe('ListResolutionsUseCase (T-048-11, RF-048)', () => {
   });
 
   it('rounds the total pages up', async () => {
-    resolutionReader.list.mockResolvedValue({ items: [registered('r1')], total: 21 });
+    resolutionReader.list.mockResolvedValue({
+      items: [{ resolution: registered('r1'), hasLinkedImprovementPlan: false }],
+      total: 21,
+    });
 
     const result = await useCase.execute({ actorId: 'user-1', page: 1, pageSize: 20 });
 

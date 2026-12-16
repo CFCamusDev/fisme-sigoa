@@ -52,12 +52,19 @@ export class PrismaResolutionRepository implements ResolutionReader, ResolutionR
     const db = this.dbProvider.get();
     const rows = await db.resolution.findMany({
       where,
+      include: { improvementPlan: { select: { id: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: (filter.page - 1) * filter.pageSize,
       take: filter.pageSize,
     });
     const total = await db.resolution.count({ where });
-    return { items: rows.map(mapPrismaResolutionRowToDomain), total };
+    return {
+      items: rows.map((row) => ({
+        resolution: mapPrismaResolutionRowToDomain(row),
+        hasLinkedImprovementPlan: row.improvementPlan !== null,
+      })),
+      total,
+    };
   }
 
   async save(resolution: Resolution): Promise<void> {

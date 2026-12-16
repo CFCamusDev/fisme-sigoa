@@ -115,7 +115,7 @@ export class ApproveResolutionUseCase {
           },
         });
 
-        return buildResolutionDto(resolution);
+        return buildResolutionDto(resolution, linkedImprovementPlanId !== null);
       });
     } catch (error) {
       await this.discardUploaded(uploaded.publicId);

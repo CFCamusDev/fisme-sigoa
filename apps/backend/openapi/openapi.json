@@ -26326,6 +26326,7 @@
           "pdfFileId",
           "approvedAt",
           "approvedBy",
+          "hasLinkedImprovementPlan",
           "createdAt",
           "updatedAt"
         ],
@@ -26369,6 +26370,10 @@
           "approvedBy": {
             "type": ["string", "null"],
             "minLength": 1
+          },
+          "hasLinkedImprovementPlan": {
+            "type": "boolean",
+            "description": "Indica si la resolución de plan de mejora ya está vinculada a un plan."
           },
           "createdAt": {
             "type": "string",
