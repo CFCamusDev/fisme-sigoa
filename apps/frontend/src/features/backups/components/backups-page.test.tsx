@@ -133,7 +133,11 @@ describe('BackupsPage (HU-072, T-072-22)', () => {
     expect(within(table).getByText('Completado')).toBeInTheDocument();
     expect(within(table).getByText('En curso')).toBeInTheDocument();
     expect(within(table).getByText('Fallida')).toBeInTheDocument();
-    expect(within(table).getByText('Superó el tiempo máximo permitido.')).toBeInTheDocument();
+    expect(
+      within(table).getByText(
+        'El respaldo superó el tiempo máximo permitido. Aumenta BACKUP_TIMEOUT_SECONDS si la base creció.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Hay un backup en curso');
   });
 
