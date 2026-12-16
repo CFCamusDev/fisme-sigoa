@@ -49,13 +49,19 @@ describe('AuditPage (HU-071, T-071-16)', () => {
         searches.push(url.search);
         return HttpResponse.json(buildPage([buildItem()]));
       }),
+      http.get('*/auditoria/actores', () =>
+        HttpResponse.json({
+          items: [{ id: 'user-a', name: 'Alba Prueba' }],
+        }),
+      ),
     );
 
     renderWithProviders(<AuditPage />);
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Usuario'), 'user-a');
-    await user.type(screen.getByLabelText('Entidad'), 'Parameter');
+    await user.click(screen.getByRole('combobox', { name: 'Usuario' }));
+    await user.click(await screen.findByRole('option', { name: 'Alba Prueba' }));
+    await user.selectOptions(screen.getByLabelText('Entidad'), 'Parameter');
     await user.selectOptions(screen.getByLabelText('Acción'), 'UPDATE');
     await user.type(screen.getByLabelText('Desde'), '2026-12-01');
     await user.type(screen.getByLabelText('Hasta'), '2026-12-10');
