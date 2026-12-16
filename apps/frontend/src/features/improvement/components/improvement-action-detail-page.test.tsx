@@ -648,7 +648,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
   it('shows responsible, objectives, attributes and source result', async () => {
     serveAction(BASE);
     renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
-      permissions: OWN_PERMISSIONS,
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
     });
 
     const sourceSection = await screen.findByRole('region', { name: 'Resultado de origen' });
@@ -668,6 +668,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
   });
 
   it('shows the signed origin minutes with number, state and link', async () => {
+    servePermissions([...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }]);
     serveAction({
       ...BASE,
       sourceType: 'MINUTES',
@@ -699,6 +700,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
   });
 
   it('shows an annulled origin minutes with a notice and keeps the data', async () => {
+    servePermissions([...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }]);
     serveAction({
       ...BASE,
       sourceType: 'MINUTES',
@@ -731,6 +733,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
   });
 
   it('shows the origin without a link when the user cannot view minutes', async () => {
+    servePermissions([{ code: 'accion_mejora.ver', scope: 'OWN' }]);
     serveAction({
       ...BASE,
       sourceType: 'MINUTES',
@@ -748,7 +751,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
       },
     });
     renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
-      permissions: OWN_PERMISSIONS,
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
     });
 
     const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
@@ -769,7 +772,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
       },
     });
     renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
-      permissions: OWN_PERMISSIONS,
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
     });
 
     const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });

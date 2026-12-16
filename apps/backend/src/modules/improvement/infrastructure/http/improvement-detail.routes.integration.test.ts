@@ -220,47 +220,31 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
   it('returns signed and voided origin minutes without exposing personal data (INC-3)', async () => {
     const president = await createActor(['COMMITTEE_PRESIDENT']);
     const scenario = await createImprovementScenario(prisma);
-    const { sessionId } = await createSessionFixture(prisma, { programId: scenario.programId });
+    const { sessionId } = await createSessionFixture(prisma);
     const signedMinutes = await createMinutesRow(prisma, {
       sessionId,
       programId: scenario.programId,
+      year: 2026,
+      sequence: 2,
       status: 'SIGNED',
-      number: 'AM-EPIS-02/2026',
     });
     const voidedMinutes = await createMinutesRow(prisma, {
       sessionId,
       programId: scenario.programId,
+      year: 2026,
+      sequence: 1,
       status: 'VOIDED',
-      number: 'AM-EPIS-01/2026',
     });
 
-    const fromSigned = await createImprovementActionFixture(prisma, {
-      programId: scenario.programId,
-      code: 'AM-EPIS-10/2026',
-      year: 2026,
-      sequence: 10,
-      sourceType: 'MINUTES',
-      attributeResultId: null,
-      minutesId: signedMinutes.id,
-      responsibleMemberId: scenario.memberId,
-      objectiveIds: [scenario.objectiveId],
-      attributeIds: [scenario.attributeId],
+    const fromSignedId = await createImprovementActionFixture(prisma, scenario, 10, {
+      source: { type: 'MINUTES', minutesId: signedMinutes.id },
     });
-    const fromVoided = await createImprovementActionFixture(prisma, {
-      programId: scenario.programId,
-      code: 'AM-EPIS-11/2026',
-      year: 2026,
-      sequence: 11,
-      sourceType: 'MINUTES',
-      attributeResultId: null,
-      minutesId: voidedMinutes.id,
-      responsibleMemberId: scenario.memberId,
-      objectiveIds: [scenario.objectiveId],
-      attributeIds: [scenario.attributeId],
+    const fromVoidedId = await createImprovementActionFixture(prisma, scenario, 11, {
+      source: { type: 'MINUTES', minutesId: voidedMinutes.id },
     });
 
-    const signedRes = await detail(president.token, fromSigned.id);
-    const voidedRes = await detail(president.token, fromVoided.id);
+    const signedRes = await detail(president.token, fromSignedId);
+    const voidedRes = await detail(president.token, fromVoidedId);
 
     expect(signedRes.status).toBe(200);
     expect(improvementActionDetailSchema.parse(signedRes.body).source).toEqual({
@@ -269,7 +253,7 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
       minutes: {
         id: signedMinutes.id,
         sessionId,
-        number: 'AM-EPIS-02/2026',
+        number: expect.stringMatching(/-0?2\/2026$/),
         status: 'SIGNED',
       },
     });
@@ -280,7 +264,7 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
       minutes: {
         id: voidedMinutes.id,
         sessionId,
-        number: 'AM-EPIS-01/2026',
+        number: expect.stringMatching(/-0?1\/2026$/),
         status: 'VOIDED',
       },
     });

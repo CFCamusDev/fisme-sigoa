@@ -11,7 +11,7 @@ export interface ImprovementActionMinutesSourceProps {
 
 /** Resumen de solo lectura del acta desde la que se registró la acción de mejora (T-096-60). */
 export function ImprovementActionMinutesSource({ minutes }: ImprovementActionMinutesSourceProps) {
-  const canViewMinutes = usePermission('acta.ver');
+  const { allowed: canViewMinutes } = usePermission('acta.ver');
 
   return (
     <section

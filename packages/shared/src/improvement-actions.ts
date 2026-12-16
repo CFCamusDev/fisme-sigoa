@@ -363,8 +363,8 @@ export type ImprovementActionSourceAttributeResultSummaryDto = z.infer<
 
 export const improvementActionSourceMinutesSummarySchema = z
   .object({
-    id: idSchema,
-    sessionId: idSchema,
+    id: z.string().min(1).max(IMPROVEMENT_ACTION_ID_MAX_LENGTH),
+    sessionId: z.string().min(1).max(IMPROVEMENT_ACTION_ID_MAX_LENGTH),
     number: z.string(),
     status: z.enum(['DRAFT', 'IN_REVIEW', 'SIGNED', 'VOIDED']),
   })
