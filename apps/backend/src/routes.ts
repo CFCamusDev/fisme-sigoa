@@ -742,6 +742,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     fileStore: deps.backupFileStore ?? new FsBackupFileStore(deps.env.BACKUP_DIR),
     logger: backupLogger,
     staleAfterMs: deps.env.BACKUP_STALE_AFTER_SECONDS * 1000,
+    backupDir: deps.env.BACKUP_DIR,
     ...(deps.backupJobScheduler ? { scheduler: deps.backupJobScheduler } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
   });

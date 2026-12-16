@@ -9,7 +9,8 @@ export const BACKUP_FAILURE_LABELS: Record<BackupFailureReasonDto, string> = {
   DUMP_FAILED: 'Falló el volcado de la base de datos.',
   TIMEOUT: 'Superó el tiempo máximo permitido.',
   INTERRUPTED: 'Se interrumpió antes de terminar.',
-  TOOL_MISSING: 'No se encontró la herramienta de respaldo (pg_dump) en el servidor.',
+  TOOL_MISSING:
+    'No se encontró la herramienta de respaldo (pg_dump) en el servidor. Verifica que el cliente de PostgreSQL esté instalado o configura BACKUP_PG_DUMP_PATH.',
   STORAGE_NOT_WRITABLE:
     'No se pudo escribir en la carpeta de respaldos. Verifica los permisos o el volumen.',
   DATABASE_UNREACHABLE: 'No se pudo conectar a la base de datos para generar el respaldo.',
