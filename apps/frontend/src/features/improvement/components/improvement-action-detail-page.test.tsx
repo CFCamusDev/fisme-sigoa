@@ -667,19 +667,116 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
     ).toBeInTheDocument();
   });
 
-  it('hides the source card for minutes-origin actions', async () => {
+  it('shows the signed origin minutes with number, state and link', async () => {
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-2',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-2',
+          sessionId: 'sess-2',
+          number: 'AM-EPIS-02/2026',
+          status: 'SIGNED',
+        },
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-02/2026')).toBeInTheDocument();
+    expect(within(sourceSection).getByText('Firmada')).toBeInTheDocument();
+    expect(within(sourceSection).getByRole('link', { name: 'Ver acta' })).toHaveAttribute(
+      'href',
+      '/sesiones/sess-2/acta',
+    );
+    expect(screen.queryByRole('region', { name: 'Resultado de origen' })).not.toBeInTheDocument();
+  });
+
+  it('shows an annulled origin minutes with a notice and keeps the data', async () => {
     serveAction({
       ...BASE,
       sourceType: 'MINUTES',
       attributeResultId: null,
       minutesId: 'min-1',
-      source: { type: 'MINUTES', attributeResult: null },
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-1',
+          sessionId: 'sess-1',
+          number: 'AM-EPIS-01/2026',
+          status: 'VOIDED',
+        },
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
+    expect(within(sourceSection).getByText('Anulada')).toBeInTheDocument();
+    expect(
+      within(sourceSection).getByText(
+        'Esta acta está anulada; el origen se conserva como registro.',
+      ),
+    ).toBeInTheDocument();
+    expect(within(sourceSection).getByRole('link', { name: 'Ver acta' })).toBeInTheDocument();
+  });
+
+  it('shows the origin without a link when the user cannot view minutes', async () => {
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-2',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-2',
+          sessionId: 'sess-2',
+          number: 'AM-EPIS-02/2026',
+          status: 'SIGNED',
+        },
+      },
     });
     renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
       permissions: OWN_PERMISSIONS,
     });
 
-    await screen.findByRole('region', { name: 'Datos de la acción' });
-    expect(screen.queryByRole('region', { name: 'Resultado de origen' })).not.toBeInTheDocument();
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-02/2026')).toBeInTheDocument();
+    expect(within(sourceSection).queryByRole('link', { name: 'Ver acta' })).not.toBeInTheDocument();
+  });
+
+  it('shows a fallback notice when the origin minutes is missing', async () => {
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-missing',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: null,
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: OWN_PERMISSIONS,
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(
+      within(sourceSection).getByText(
+        'No se pudo mostrar el acta de origen, pero la acción sigue vinculada a ella.',
+      ),
+    ).toBeInTheDocument();
   });
 });

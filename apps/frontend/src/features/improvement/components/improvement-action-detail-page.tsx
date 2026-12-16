@@ -13,6 +13,7 @@ import { useAdvanceImprovementAction, useImprovementAction } from '../hooks';
 import { ActionFollowUpForm } from './action-follow-up-form';
 import { ActionImpactForm } from './action-impact-form';
 import { ActionReportForm } from './action-report-form';
+import { ImprovementActionMinutesSource } from './improvement-action-minutes-source';
 import { ImprovementActionSourceSummary } from './improvement-action-source-summary';
 
 export interface ImprovementActionDetailPageProps {
@@ -186,6 +187,10 @@ export function ImprovementActionDetailPage({ actionId }: ImprovementActionDetai
               item={action.source.attributeResult}
               semester={action.source.attributeResult.semesterCode}
             />
+          )}
+
+          {action.source.type === 'MINUTES' && (
+            <ImprovementActionMinutesSource minutes={action.source.minutes} />
           )}
 
           <section
