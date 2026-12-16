@@ -21888,7 +21888,8 @@
                       "semesterCode": "2026-II",
                       "combinedAchievement": 64.5,
                       "target": 70
-                    }
+                    },
+                    "minutes": null
                   },
                   "status": "IN_PROGRESS",
                   "planId": "plan-1",
