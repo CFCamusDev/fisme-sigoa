@@ -95,8 +95,8 @@ export function SubmitImprovementPlanForm({ planId, onSubmitted }: SubmitImprove
           reason="Aún no hay una resolución de Plan de mejora en estado Registrada para vincular."
           action={{
             to: '/resoluciones',
-            label: 'Ir a Resoluciones',
-            permission: 'resolucion.editar',
+            label: 'Regístrala en Resoluciones',
+            permission: 'resolucion.registrar',
           }}
           askTo="al Presidente del Comité"
         />

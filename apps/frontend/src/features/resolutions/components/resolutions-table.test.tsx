@@ -21,4 +21,48 @@ describe('ResolutionsTable (HU-096, T-096-47)', () => {
     expect(screen.getAllByText(RESOLUTIONS_SCOPE_TEXT).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/plan de mejora/i)).toBeInTheDocument();
   });
+
+  it('hides approve for a plan resolution without a linked plan and explains why', () => {
+    renderWithProviders(
+      <ResolutionsTable
+        resolutions={[
+          buildResolution({
+            id: 'res-plan-unlinked',
+            type: 'IMPROVEMENT_PLAN',
+            number: 'RD-PM-01/2027',
+            catalogVersionId: null,
+            hasLinkedImprovementPlan: false,
+          }),
+          buildResolution({
+            id: 'res-plan-linked',
+            type: 'IMPROVEMENT_PLAN',
+            number: 'RD-PM-02/2027',
+            catalogVersionId: null,
+            hasLinkedImprovementPlan: true,
+          }),
+        ]}
+        versionNumberById={new Map()}
+      />,
+      {
+        permissions: [
+          { code: 'resolucion.ver', scope: 'GLOBAL' },
+          { code: 'resolucion.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Aprobar resolución RD-PM-01/2027' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Primero envía el plan a aprobación vinculando esta resolución/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a Planes de mejora' })).toHaveAttribute(
+      'href',
+      '/planes-mejora',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Aprobar resolución RD-PM-02/2027' }),
+    ).toBeInTheDocument();
+  });
 });

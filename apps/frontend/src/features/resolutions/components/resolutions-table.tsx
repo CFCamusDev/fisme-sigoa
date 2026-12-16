@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { CircleCheck, Clock } from 'lucide-react';
 import type { ResolutionDto } from '@sigoa/shared';
 import { Can } from '@/components/common/can';
@@ -93,22 +94,34 @@ export function ResolutionsTable({
                       )}
                     </TableCell>
                     <TableCell>
-                      {resolution.status === 'REGISTERED' && (
-                        <Can permission="resolucion.aprobar" scope="GLOBAL">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Aprobar resolución ${resolution.number}`}
-                            aria-expanded={approvingId === resolution.id}
-                            onClick={() =>
-                              setApprovingId(approvingId === resolution.id ? null : resolution.id)
-                            }
-                          >
-                            Aprobar
-                          </Button>
-                        </Can>
-                      )}
+                      {resolution.status === 'REGISTERED' &&
+                        (resolution.type === 'IMPROVEMENT_PLAN' &&
+                        !resolution.hasLinkedImprovementPlan ? (
+                          <span className="text-xs text-muted-foreground">
+                            Primero envía el plan a aprobación vinculando esta resolución{' '}
+                            <Link
+                              to="/planes-mejora"
+                              className="font-medium text-brand-700 underline underline-offset-2"
+                            >
+                              Ir a Planes de mejora
+                            </Link>
+                          </span>
+                        ) : (
+                          <Can permission="resolucion.aprobar" scope="GLOBAL">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Aprobar resolución ${resolution.number}`}
+                              aria-expanded={approvingId === resolution.id}
+                              onClick={() =>
+                                setApprovingId(approvingId === resolution.id ? null : resolution.id)
+                              }
+                            >
+                              Aprobar
+                            </Button>
+                          </Can>
+                        ))}
                     </TableCell>
                   </TableRow>
                   {approvingId === resolution.id && (

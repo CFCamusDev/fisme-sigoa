@@ -11,7 +11,7 @@ export function getImprovementPlansDescription(
   if (!isPermissionGranted(grants, 'plan_mejora.editar')) {
     return 'Consulta el plan de mejora del año y el estado de cada acción.';
   }
-  if (!isPermissionGranted(grants, 'resolucion.editar')) {
+  if (!isPermissionGranted(grants, 'resolucion.registrar')) {
     return 'Agrupa las acciones de mejora del año y propón el plan. La resolución del Decano la registra el Presidente del Comité.';
   }
   return 'Agrupa las acciones de mejora del año, registra la resolución del Decano, envía el plan a aprobación y evalúa el impacto de cada acción.';
