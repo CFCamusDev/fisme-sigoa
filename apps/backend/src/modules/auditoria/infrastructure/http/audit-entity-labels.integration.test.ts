@@ -167,7 +167,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     const processExecution = await prisma.processExecution.create({
       data: {
         programId: program.id,
-        type: 'P611',
+        type: 'P622',
         name: 'Proceso 2027',
         year: 2027,
         semesterId: semester.id,
@@ -439,7 +439,10 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         type: 'MANUAL',
         status: 'COMPLETED',
         fileName: 'cov-backup.dump',
+        sizeBytes: 1024n,
+        sha256: 'a'.repeat(64),
         startedAt: new Date('2027-04-01T10:00:00.000Z'),
+        completedAt: new Date('2027-04-01T10:01:00.000Z'),
       },
     });
 

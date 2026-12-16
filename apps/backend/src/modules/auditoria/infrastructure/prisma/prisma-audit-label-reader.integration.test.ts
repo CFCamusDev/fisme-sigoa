@@ -77,6 +77,8 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
         type: 'MANUAL',
         status: 'COMPLETED',
         fileName: 'sigoa-2027-04-01.dump',
+        sizeBytes: 1024n,
+        sha256: 'a'.repeat(64),
         startedAt: new Date('2027-04-01T10:00:00.000Z'),
         completedAt: new Date('2027-04-01T10:01:00.000Z'),
       },
