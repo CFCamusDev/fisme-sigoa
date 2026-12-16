@@ -79,7 +79,6 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
         fileName: 'sigoa-2027-04-01.dump',
         startedAt: new Date('2027-04-01T10:00:00.000Z'),
         completedAt: new Date('2027-04-01T10:01:00.000Z'),
-        triggeredBy: 'seed',
       },
     });
     const session = await prisma.session.create({

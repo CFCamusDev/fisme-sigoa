@@ -129,6 +129,8 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         number: 1,
         status: 'PUBLISHED',
         content: '<p>Acta</p>',
+        publishedAt: new Date('2027-03-01T00:00:00.000Z'),
+        publishedBy: user.id,
       },
     });
     const committee = await prisma.qualityCommittee.create({
@@ -438,7 +440,6 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         status: 'COMPLETED',
         fileName: 'cov-backup.dump',
         startedAt: new Date('2027-04-01T10:00:00.000Z'),
-        triggeredBy: user.id,
       },
     });
 
