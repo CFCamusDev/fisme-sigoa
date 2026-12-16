@@ -25,6 +25,12 @@ export interface ImprovementActionResolvedLabels {
       readonly combinedAchievement: number;
       readonly target: number;
     } | null;
+    readonly minutes: {
+      readonly id: string;
+      readonly sessionId: string;
+      readonly number: string;
+      readonly status: 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED';
+    } | null;
   };
 }
 

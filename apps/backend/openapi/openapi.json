@@ -33605,7 +33605,7 @@
           "source": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["type", "attributeResult"],
+            "required": ["type", "attributeResult", "minutes"],
             "properties": {
               "type": { "type": "string", "enum": ["ATTRIBUTE_RESULT", "MINUTES"] },
               "attributeResult": {
@@ -33626,6 +33626,25 @@
                       "semesterCode": { "type": "string" },
                       "combinedAchievement": { "type": "number" },
                       "target": { "type": "integer" }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "minutes": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "sessionId", "number", "status"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "sessionId": { "type": "string" },
+                      "number": { "type": "string" },
+                      "status": {
+                        "type": "string",
+                        "enum": ["DRAFT", "IN_REVIEW", "SIGNED", "VOIDED"]
+                      }
                     }
                   },
                   { "type": "null" }

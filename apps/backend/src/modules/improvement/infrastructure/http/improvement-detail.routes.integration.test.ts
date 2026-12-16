@@ -13,6 +13,8 @@ import {
   createImprovementPlanFixture,
   createImprovementScenario,
 } from '../../../../test/factories/improvement-actions.js';
+import { createMinutesRow } from '../../../../test/factories/minutes.js';
+import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { expectForbiddenWithoutPermission } from '../../../../test/http/expect-forbidden-without-permission.js';
 import { createTestEnv } from '../../../../test/test-env.js';
@@ -213,5 +215,74 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
     const response = await detail(president.token, 'missing-action');
 
     expect(response.status).toBe(404);
+  }, 5_000);
+
+  it('returns signed and voided origin minutes without exposing personal data (INC-3)', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+    const scenario = await createImprovementScenario(prisma);
+    const { sessionId } = await createSessionFixture(prisma, { programId: scenario.programId });
+    const signedMinutes = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      status: 'SIGNED',
+      number: 'AM-EPIS-02/2026',
+    });
+    const voidedMinutes = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      status: 'VOIDED',
+      number: 'AM-EPIS-01/2026',
+    });
+
+    const fromSigned = await createImprovementActionFixture(prisma, {
+      programId: scenario.programId,
+      code: 'AM-EPIS-10/2026',
+      year: 2026,
+      sequence: 10,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: signedMinutes.id,
+      responsibleMemberId: scenario.memberId,
+      objectiveIds: [scenario.objectiveId],
+      attributeIds: [scenario.attributeId],
+    });
+    const fromVoided = await createImprovementActionFixture(prisma, {
+      programId: scenario.programId,
+      code: 'AM-EPIS-11/2026',
+      year: 2026,
+      sequence: 11,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: voidedMinutes.id,
+      responsibleMemberId: scenario.memberId,
+      objectiveIds: [scenario.objectiveId],
+      attributeIds: [scenario.attributeId],
+    });
+
+    const signedRes = await detail(president.token, fromSigned.id);
+    const voidedRes = await detail(president.token, fromVoided.id);
+
+    expect(signedRes.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(signedRes.body).source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: signedMinutes.id,
+        sessionId,
+        number: 'AM-EPIS-02/2026',
+        status: 'SIGNED',
+      },
+    });
+    expect(voidedRes.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(voidedRes.body).source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: voidedMinutes.id,
+        sessionId,
+        number: 'AM-EPIS-01/2026',
+        status: 'VOIDED',
+      },
+    });
   }, 5_000);
 });

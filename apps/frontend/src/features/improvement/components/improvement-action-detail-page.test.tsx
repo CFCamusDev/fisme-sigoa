@@ -56,6 +56,7 @@ const BASE: ImprovementActionDetailDto = {
       combinedAchievement: 64.5,
       target: 70,
     },
+    minutes: null,
   },
   status: 'APPROVED',
   planId: 'plan-1',

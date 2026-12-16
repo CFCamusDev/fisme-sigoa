@@ -361,10 +361,23 @@ export type ImprovementActionSourceAttributeResultSummaryDto = z.infer<
   typeof improvementActionSourceAttributeResultSummarySchema
 >;
 
+export const improvementActionSourceMinutesSummarySchema = z
+  .object({
+    id: idSchema,
+    sessionId: idSchema,
+    number: z.string(),
+    status: z.enum(['DRAFT', 'IN_REVIEW', 'SIGNED', 'VOIDED']),
+  })
+  .strict();
+export type ImprovementActionSourceMinutesSummaryDto = z.infer<
+  typeof improvementActionSourceMinutesSummarySchema
+>;
+
 export const improvementActionSourceSummarySchema = z
   .object({
     type: improvementActionSourceTypeSchema,
     attributeResult: improvementActionSourceAttributeResultSummarySchema.nullable(),
+    minutes: improvementActionSourceMinutesSummarySchema.nullable(),
   })
   .strict();
 export type ImprovementActionSourceSummaryDto = z.infer<

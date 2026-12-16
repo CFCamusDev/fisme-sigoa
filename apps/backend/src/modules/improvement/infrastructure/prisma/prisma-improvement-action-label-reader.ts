@@ -11,7 +11,7 @@ export class PrismaImprovementActionLabelReader implements ImprovementActionLabe
   async resolve(action: ImprovementActionProps): Promise<ImprovementActionResolvedLabels> {
     const db = this.dbProvider.get();
 
-    const [member, objectives, attributes, attributeResult] = await Promise.all([
+    const [member, objectives, attributes, attributeResult, minutes] = await Promise.all([
       db.committeeMember.findUnique({
         where: { id: action.responsibleMemberId },
         select: { id: true, fullName: true, degree: true },
@@ -37,6 +37,12 @@ export class PrismaImprovementActionLabelReader implements ImprovementActionLabe
             },
           })
         : Promise.resolve(null),
+      action.source.type === 'MINUTES'
+        ? db.minutes.findUnique({
+            where: { id: action.source.minutesId },
+            select: { id: true, sessionId: true, number: true, status: true },
+          })
+        : Promise.resolve(null),
     ]);
 
     return {
@@ -56,6 +62,14 @@ export class PrismaImprovementActionLabelReader implements ImprovementActionLabe
               semesterCode: attributeResult.semester.code,
               combinedAchievement: Number(attributeResult.combinedAchievement),
               target: attributeResult.target,
+            }
+          : null,
+        minutes: minutes
+          ? {
+              id: minutes.id,
+              sessionId: minutes.sessionId,
+              number: minutes.number,
+              status: minutes.status,
             }
           : null,
       },

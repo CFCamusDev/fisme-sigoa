@@ -81,6 +81,7 @@ describe('GetImprovementActionUseCase (HU-096, T-096-06)', () => {
           combinedAchievement: 64.5,
           target: 70,
         },
+        minutes: null,
       },
     });
 
@@ -104,10 +105,11 @@ describe('GetImprovementActionUseCase (HU-096, T-096-06)', () => {
         combinedAchievement: 64.5,
         target: 70,
       },
+      minutes: null,
     });
   });
 
-  it('returns a null source result for minutes-origin actions', async () => {
+  it('resolves the origin minutes when the action comes from minutes', async () => {
     const { useCase, repository, labelReader } = createUseCase();
     repository.findById.mockResolvedValue(makeAction({ type: 'MINUTES', minutesId: 'min-1' }));
     labelReader.resolve.mockResolvedValue({
@@ -117,11 +119,45 @@ describe('GetImprovementActionUseCase (HU-096, T-096-06)', () => {
       source: {
         type: 'MINUTES',
         attributeResult: null,
+        minutes: {
+          id: 'min-1',
+          sessionId: 'sess-1',
+          number: 'AM-EPIS-02/2026',
+          status: 'SIGNED',
+        },
       },
     });
 
     const detail = await useCase.execute({ actionId: 'action-1', actorId: 'user-1' });
 
-    expect(detail.source).toEqual({ type: 'MINUTES', attributeResult: null });
+    expect(detail.source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: 'min-1',
+        sessionId: 'sess-1',
+        number: 'AM-EPIS-02/2026',
+        status: 'SIGNED',
+      },
+    });
+  });
+
+  it('returns a null source result and null minutes when the origin minutes is missing', async () => {
+    const { useCase, repository, labelReader } = createUseCase();
+    repository.findById.mockResolvedValue(makeAction({ type: 'MINUTES', minutesId: 'min-1' }));
+    labelReader.resolve.mockResolvedValue({
+      responsible: { id: 'member-1', fullName: 'Elena Quispe', degree: 'Mg.' },
+      objectives: [{ id: 'oe-1', code: 'OEP1', statement: 'Objetivo 1' }],
+      attributes: [{ id: 'ag-1', code: 'AG-C01', name: 'Conocimientos de ingeniería' }],
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: null,
+      },
+    });
+
+    const detail = await useCase.execute({ actionId: 'action-1', actorId: 'user-1' });
+
+    expect(detail.source).toEqual({ type: 'MINUTES', attributeResult: null, minutes: null });
   });
 });
