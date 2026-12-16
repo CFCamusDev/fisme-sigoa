@@ -1,4 +1,4 @@
-import { auditLogQuerySchema, auditVerifyBodySchema } from '@sigoa/shared';
+import { auditActorsQuerySchema, auditLogQuerySchema, auditVerifyBodySchema } from '@sigoa/shared';
 import { Router, type RequestHandler } from 'express';
 import { validateRequest } from '../../../../shared/middleware/validate-request.js';
 import type { AuditController } from './audit.controller.js';
@@ -19,6 +19,14 @@ export function createAuditRouter(deps: AuditRouterDependencies): Router {
     deps.requirePermission('auditoria.ver', 'GLOBAL'),
     validateRequest({ query: auditLogQuerySchema }),
     deps.controller.queryAudit,
+  );
+
+  router.get(
+    '/actores',
+    deps.authenticate,
+    deps.requirePermission('auditoria.ver', 'GLOBAL'),
+    validateRequest({ query: auditActorsQuerySchema }),
+    deps.controller.searchActors,
   );
 
   // POST /auditoria/verificar (HU-071, T-071-07, RF-071, RS-042). Cuerpo vacío estricto.

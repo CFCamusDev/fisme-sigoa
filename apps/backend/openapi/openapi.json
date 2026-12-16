@@ -24372,6 +24372,79 @@
         }
       }
     },
+    "/auditoria/actores": {
+      "get": {
+        "tags": ["Auditoría"],
+        "summary": "Buscar actores de auditoría por nombre",
+        "description": "Lista hasta 50 usuarios que coinciden con la búsqueda (más «Sistema» si aplica), devolviendo solo identificador y nombre para los filtros de auditoría. Exige auditoria.ver con alcance Global (HU-096, INC-1).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Texto de búsqueda por nombre o apellidos (máximo 80 caracteres).",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Cantidad máxima de resultados (1 a 50, por defecto 20).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado acotado de actores (solo id y nombre).",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Parámetros inválidos." },
+          "401": { "description": "No autenticado." },
+          "403": { "description": "Sin permiso auditoria.ver." }
+        }
+      }
+    },
     "/auditoria/verificar": {
       "post": {
         "tags": ["Auditoría"],
