@@ -1,5 +1,6 @@
 export * from './health.js';
 export * from './errors.js';
+export * from './status-labels.js';
 export * from './validation-messages.js';
 export * from './logo-variants.js';
 export * from './auth.js';
