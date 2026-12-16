@@ -60,4 +60,102 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
       resolutionSpy.mockRestore();
     }
   }, 5_000);
+
+  it('labels backup, session, instrument, committee, offering and study plan', async () => {
+    const program = await prisma.program.create({
+      data: { code: 'EPIS-AUD', name: 'Sistemas', faculty: 'FISME' },
+    });
+    const semester = await prisma.semester.create({
+      data: {
+        code: '2027-I',
+        startDate: new Date('2027-03-01T00:00:00.000Z'),
+        endDate: new Date('2027-07-31T00:00:00.000Z'),
+      },
+    });
+    const backup = await prisma.backupRecord.create({
+      data: {
+        type: 'MANUAL',
+        status: 'COMPLETED',
+        fileName: 'sigoa-2027-04-01.dump',
+        startedAt: new Date('2027-04-01T10:00:00.000Z'),
+        completedAt: new Date('2027-04-01T10:01:00.000Z'),
+        triggeredBy: 'seed',
+      },
+    });
+    const session = await prisma.session.create({
+      data: {
+        stakeholderType: 'EMPLOYER',
+        sessionDate: new Date('2027-05-15T00:00:00.000Z'),
+        startTime: '15:00',
+        modality: 'VIRTUAL',
+        createdBy: 'seed',
+      },
+    });
+    const committee = await prisma.qualityCommittee.create({
+      data: {
+        programId: program.id,
+        periodStart: new Date('2027-01-01T00:00:00.000Z'),
+        periodEnd: new Date('2027-12-31T00:00:00.000Z'),
+        createdBy: 'seed',
+      },
+    });
+    const studyPlan = await prisma.studyPlan.create({
+      data: {
+        programId: program.id,
+        curriculumNumber: 3,
+        version: 2,
+        status: 'ACTIVE',
+        createdBy: 'seed',
+      },
+    });
+    const course = await prisma.course.create({
+      data: {
+        studyPlanId: studyPlan.id,
+        cycle: 5,
+        code: 'SI-501',
+        name: 'Ingeniería de Software',
+        credits: 4,
+        createdBy: 'seed',
+      },
+    });
+    const offering = await prisma.courseOffering.create({
+      data: {
+        courseId: course.id,
+        semesterId: semester.id,
+        group: 'A',
+        createdBy: 'seed',
+      },
+    });
+    const instrument = await prisma.instrument.create({
+      data: {
+        courseOfferingId: offering.id,
+        type: 'RUBRIC',
+        title: 'Rúbrica Proyecto',
+        version: 2,
+        status: 'DRAFT',
+        maxScore: 20,
+        createdBy: 'seed',
+      },
+    });
+
+    const labels = await labelReader.resolveEntityLabels([
+      { entity: 'BackupRecord', entityId: backup.id },
+      { entity: 'Session', entityId: session.id },
+      { entity: 'QualityCommittee', entityId: committee.id },
+      { entity: 'StudyPlan', entityId: studyPlan.id },
+      { entity: 'CourseOffering', entityId: offering.id },
+      { entity: 'Instrument', entityId: instrument.id },
+    ]);
+
+    expect(labels.get(`BackupRecord:${backup.id}`)).toBe('sigoa-2027-04-01.dump');
+    expect(labels.get(`Session:${session.id}`)).toBe('15/05/2027 · Empleadores');
+    expect(labels.get(`QualityCommittee:${committee.id}`)).toBe(
+      'EPIS-AUD · 01/01/2027 – 31/12/2027',
+    );
+    expect(labels.get(`StudyPlan:${studyPlan.id}`)).toBe('EPIS-AUD · plan 3 v2');
+    expect(labels.get(`CourseOffering:${offering.id}`)).toBe(
+      'SI-501 · Ingeniería de Software · grupo A · 2027-I',
+    );
+    expect(labels.get(`Instrument:${instrument.id}`)).toBe('Rúbrica Proyecto v2');
+  }, 5_000);
 });

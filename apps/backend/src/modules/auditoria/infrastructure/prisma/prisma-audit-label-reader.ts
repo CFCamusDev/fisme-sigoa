@@ -1,16 +1,20 @@
+import type { AuditEntityType } from '@sigoa/shared';
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 import type { AuditEntityRef, AuditLabelReader } from '../../domain/ports/audit-label-reader.js';
+import {
+  AUDIT_ENTITY_LABEL_RESOLVERS,
+  formatAuditUserName,
+} from './audit-entity-label-resolvers.js';
 
-function formatUserName(user: {
-  readonly names: string;
-  readonly firstSurname: string;
-  readonly secondSurname: string | null;
-}): string {
-  return [user.names, user.firstSurname, user.secondSurname].filter(Boolean).join(' ');
+export interface AuditLabelReaderLogger {
+  warn(obj: Record<string, unknown>, message: string): void;
 }
 
 export class PrismaAuditLabelReader implements AuditLabelReader {
-  constructor(private readonly dbProvider: DbProvider) {}
+  constructor(
+    private readonly dbProvider: DbProvider,
+    private readonly logger?: AuditLabelReaderLogger,
+  ) {}
 
   async resolveActorNames(actors: readonly string[]): Promise<Map<string, string>> {
     const map = new Map<string, string>();
@@ -34,7 +38,7 @@ export class PrismaAuditLabelReader implements AuditLabelReader {
         select: { id: true, names: true, firstSurname: true, secondSurname: true },
       });
       for (const user of users) {
-        map.set(user.id, formatUserName(user));
+        map.set(user.id, formatAuditUserName(user));
       }
     }
 
@@ -60,196 +64,21 @@ export class PrismaAuditLabelReader implements AuditLabelReader {
     const db = this.dbProvider.get();
     const tasks: Promise<void>[] = [];
 
-    const addEntries = (entity: string, entries: readonly [string, string][]) => {
-      for (const [id, label] of entries) {
-        map.set(`${entity}:${id}`, label);
+    for (const [entity, ids] of idsByEntity) {
+      const resolver = AUDIT_ENTITY_LABEL_RESOLVERS[entity as AuditEntityType] as
+        (typeof AUDIT_ENTITY_LABEL_RESOLVERS)[AuditEntityType] | undefined;
+
+      if (!resolver) {
+        this.logger?.warn({ entity }, 'Missing audit entity label resolver');
+        continue;
       }
-    };
 
-    const userIds = idsByEntity.get('User');
-    if (userIds) {
       tasks.push(
-        db.user
-          .findMany({
-            where: { id: { in: [...userIds] } },
-            select: { id: true, names: true, firstSurname: true, secondSurname: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'User',
-              rows.map((r) => [r.id, formatUserName(r)]),
-            ),
-          ),
-      );
-    }
-
-    const actionIds = idsByEntity.get('ImprovementAction');
-    if (actionIds) {
-      tasks.push(
-        db.improvementAction
-          .findMany({
-            where: { id: { in: [...actionIds] } },
-            select: { id: true, code: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'ImprovementAction',
-              rows.map((r) => [r.id, r.code]),
-            ),
-          ),
-      );
-    }
-
-    const planIds = idsByEntity.get('ImprovementPlan');
-    if (planIds) {
-      tasks.push(
-        db.improvementPlan
-          .findMany({
-            where: { id: { in: [...planIds] } },
-            select: { id: true, year: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'ImprovementPlan',
-              rows.map((r) => [r.id, String(r.year)]),
-            ),
-          ),
-      );
-    }
-
-    const resolutionIds = idsByEntity.get('Resolution');
-    if (resolutionIds) {
-      tasks.push(
-        db.resolution
-          .findMany({
-            where: { id: { in: [...resolutionIds] } },
-            select: { id: true, number: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Resolution',
-              rows.map((r) => [r.id, r.number]),
-            ),
-          ),
-      );
-    }
-
-    const minutesIds = idsByEntity.get('Minutes');
-    if (minutesIds) {
-      tasks.push(
-        db.minutes
-          .findMany({
-            where: { id: { in: [...minutesIds] } },
-            select: { id: true, number: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Minutes',
-              rows.map((r) => [r.id, r.number]),
-            ),
-          ),
-      );
-    }
-
-    const semesterIds = idsByEntity.get('Semester');
-    if (semesterIds) {
-      tasks.push(
-        db.semester
-          .findMany({
-            where: { id: { in: [...semesterIds] } },
-            select: { id: true, code: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Semester',
-              rows.map((r) => [r.id, r.code]),
-            ),
-          ),
-      );
-    }
-
-    const programIds = idsByEntity.get('Program');
-    if (programIds) {
-      tasks.push(
-        db.program
-          .findMany({
-            where: { id: { in: [...programIds] } },
-            select: { id: true, code: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Program',
-              rows.map((r) => [r.id, r.code]),
-            ),
-          ),
-      );
-    }
-
-    const courseIds = idsByEntity.get('Course');
-    if (courseIds) {
-      tasks.push(
-        db.course
-          .findMany({
-            where: { id: { in: [...courseIds] } },
-            select: { id: true, code: true, name: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Course',
-              rows.map((r) => [r.id, `${r.code} · ${r.name}`]),
-            ),
-          ),
-      );
-    }
-
-    const stakeholderIds = idsByEntity.get('Stakeholder');
-    if (stakeholderIds) {
-      tasks.push(
-        db.stakeholder
-          .findMany({
-            where: { id: { in: [...stakeholderIds] } },
-            select: { id: true, fullName: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'Stakeholder',
-              rows.map((r) => [r.id, r.fullName]),
-            ),
-          ),
-      );
-    }
-
-    const executionIds = idsByEntity.get('ProcessExecution');
-    if (executionIds) {
-      tasks.push(
-        db.processExecution
-          .findMany({
-            where: { id: { in: [...executionIds] } },
-            select: { id: true, name: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'ProcessExecution',
-              rows.map((r) => [r.id, r.name]),
-            ),
-          ),
-      );
-    }
-
-    const versionIds = idsByEntity.get('CatalogVersion');
-    if (versionIds) {
-      tasks.push(
-        db.catalogVersion
-          .findMany({
-            where: { id: { in: [...versionIds] } },
-            select: { id: true, number: true },
-          })
-          .then((rows) =>
-            addEntries(
-              'CatalogVersion',
-              rows.map((r) => [r.id, `v${r.number}`]),
-            ),
-          ),
+        resolver(db, [...ids]).then((entries) => {
+          for (const [id, label] of entries) {
+            map.set(`${entity}:${id}`, label);
+          }
+        }),
       );
     }
 
