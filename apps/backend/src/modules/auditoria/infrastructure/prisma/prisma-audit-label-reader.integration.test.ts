@@ -158,4 +158,41 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
     );
     expect(labels.get(`Instrument:${instrument.id}`)).toBe('Rúbrica Proyecto v2');
   }, 5_000);
+
+  it('labels session and activation tokens with the user and never the hash', async () => {
+    const user = await prisma.user.create({
+      data: {
+        names: 'Lucía',
+        firstSurname: 'Torres',
+        secondSurname: null,
+        email: 'lucia.tokens@example.test',
+      },
+    });
+    const refresh = await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: 'secret-refresh-hash-do-not-leak',
+        expiresAt: new Date('2027-12-31T00:00:00.000Z'),
+      },
+    });
+    const activation = await prisma.activationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: 'secret-activation-hash-do-not-leak',
+        expiresAt: new Date('2027-12-31T00:00:00.000Z'),
+      },
+    });
+
+    const labels = await labelReader.resolveEntityLabels([
+      { entity: 'RefreshToken', entityId: refresh.id },
+      { entity: 'ActivationToken', entityId: activation.id },
+    ]);
+
+    const refreshLabel = labels.get(`RefreshToken:${refresh.id}`);
+    const activationLabel = labels.get(`ActivationToken:${activation.id}`);
+    expect(refreshLabel).toBe('Sesión de usuario · Lucía Torres');
+    expect(activationLabel).toBe('Activación de cuenta · Lucía Torres');
+    expect(refreshLabel).not.toContain('secret-refresh-hash');
+    expect(activationLabel).not.toContain('secret-activation-hash');
+  }, 5_000);
 });

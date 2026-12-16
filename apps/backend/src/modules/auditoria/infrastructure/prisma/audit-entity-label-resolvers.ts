@@ -67,7 +67,16 @@ export const AUDIT_ENTITY_LABEL_RESOLVERS: Record<AuditEntityType, AuditEntityLa
       return rows.map((r) => [r.id, `${r.action.code} · informe`]);
     },
 
-    ActivationToken: async () => [],
+    ActivationToken: async (db, ids) => {
+      const rows = await db.activationToken.findMany({
+        where: { id: { in: [...ids] } },
+        select: {
+          id: true,
+          user: { select: { names: true, firstSurname: true, secondSurname: true } },
+        },
+      });
+      return rows.map((r) => [r.id, `Activación de cuenta · ${formatAuditUserName(r.user)}`]);
+    },
 
     AlignmentMatrix: async (db, ids) => {
       const rows = await db.alignmentMatrix.findMany({
@@ -336,7 +345,16 @@ export const AUDIT_ENTITY_LABEL_RESOLVERS: Record<AuditEntityType, AuditEntityLa
 
     ReferenceItem: async () => [],
 
-    RefreshToken: async () => [],
+    RefreshToken: async (db, ids) => {
+      const rows = await db.refreshToken.findMany({
+        where: { id: { in: [...ids] } },
+        select: {
+          id: true,
+          user: { select: { names: true, firstSurname: true, secondSurname: true } },
+        },
+      });
+      return rows.map((r) => [r.id, `Sesión de usuario · ${formatAuditUserName(r.user)}`]);
+    },
 
     Resolution: async (db, ids) => {
       const rows = await db.resolution.findMany({
