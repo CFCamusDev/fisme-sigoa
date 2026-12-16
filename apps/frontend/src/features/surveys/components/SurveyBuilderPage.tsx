@@ -278,7 +278,11 @@ export function SurveyBuilderPage({ sessionId }: SurveyBuilderPageProps) {
 
                   {!isDraft && (
                     <TabsContent value="participation" className="mt-4">
-                      <ParticipationPanel surveyId={survey.id} />
+                      <ParticipationPanel
+                        surveyId={survey.id}
+                        status={survey.status}
+                        closeReason={survey.closeReason}
+                      />
                     </TabsContent>
                   )}
 

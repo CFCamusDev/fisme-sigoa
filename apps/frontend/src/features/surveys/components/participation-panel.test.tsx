@@ -156,4 +156,35 @@ describe('ParticipationPanel (HU-039, T-039-09, CA1, CA2)', () => {
 
     expect(await screen.findByText(/invitados que aún no respondieron/i)).toBeInTheDocument();
   });
+
+  it('shows the early close warning when the survey is closed below minimum', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/participation', () =>
+        HttpResponse.json(
+          makeParticipation({
+            answered: 1,
+            minRequired: 3,
+            remainingToMinimum: 2,
+            minimumReached: false,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    renderWithProviders(
+      <ParticipationPanel
+        surveyId="survey-1"
+        status="CLOSED"
+        closeReason="Cierre por fin de semestre"
+      />,
+      { permissions: PERMISSIONS },
+    );
+
+    expect(
+      await screen.findByText(
+        'Cierre anticipado: 1 de 3 respuestas mínimas. Motivo: Cierre por fin de semestre',
+      ),
+    ).toBeInTheDocument();
+  });
 });

@@ -64,4 +64,42 @@ describe('MinutesView (HU-096, T-096-28)', () => {
       screen.queryByRole('heading', { name: 'Evidencias fotográficas' }),
     ).not.toBeInTheDocument();
   });
+
+  it('shows the early close warning with the reason', () => {
+    const withEarlyClose = makeMinutes({
+      content: {
+        schemaVersion: 1,
+        general: {
+          sessionDate: '2026-12-10',
+          startTime: '10:00',
+          modality: 'VIRTUAL',
+          meetingUrl: 'https://meet.example.test/1',
+          recordingUrl: null,
+          convenedBy: 'Dirección EPIS',
+        },
+        agenda: [{ number: 1, item: 'Agenda' }],
+        attendees: [{ number: 1, name: 'Ana Prueba', role: null }],
+        results: [
+          {
+            surveyId: 'surv-1',
+            surveyTitle: 'Encuesta de OE',
+            totalRespondents: 1,
+            items: [],
+            earlyClose: {
+              minRequired: 3,
+              reason: 'Fin de periodo académico',
+            },
+          },
+        ],
+      },
+    });
+
+    renderWithProviders(<MinutesView minutes={withEarlyClose} />, { withRouter: false });
+
+    expect(
+      screen.getByText(
+        'Cierre anticipado: 1 de 3 respuestas mínimas. Motivo: Fin de periodo académico',
+      ),
+    ).toBeInTheDocument();
+  });
 });

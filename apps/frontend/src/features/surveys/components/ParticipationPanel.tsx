@@ -1,7 +1,8 @@
 import type { SurveyParticipationResponse } from '@sigoa/shared';
-import { CircleCheck, Clock, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Clock, RefreshCw } from 'lucide-react';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useSurveyParticipation } from '../hooks/use-survey-participation';
@@ -18,6 +19,8 @@ const numberFormatter = new Intl.NumberFormat('es-PE');
 export interface ParticipationPanelProps {
   readonly surveyId: string;
   readonly refetchIntervalMs?: number;
+  readonly status?: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  readonly closeReason?: string | null;
 }
 
 interface CounterProps {
@@ -43,7 +46,12 @@ function progressPercent(data: SurveyParticipationResponse): number {
   return Math.min(100, Math.round((data.answered / data.minRequired) * 100));
 }
 
-export function ParticipationPanel({ surveyId, refetchIntervalMs }: ParticipationPanelProps) {
+export function ParticipationPanel({
+  surveyId,
+  refetchIntervalMs,
+  status,
+  closeReason,
+}: ParticipationPanelProps) {
   const query = useSurveyParticipation(surveyId, { refetchIntervalMs });
 
   if (query.isLoading) {
@@ -136,6 +144,17 @@ export function ParticipationPanel({ surveyId, refetchIntervalMs }: Participatio
 
       {isEmpty && (
         <p className="text-sm text-muted-foreground">Aún no hay invitaciones ni respuestas.</p>
+      )}
+
+      {status === 'CLOSED' && !data.minimumReached && (
+        <Alert variant="warning">
+          <AlertTriangle aria-hidden="true" />
+          <AlertDescription>
+            Cierre anticipado: {numberFormatter.format(data.answered)} de{' '}
+            {numberFormatter.format(data.minRequired)} respuestas mínimas.
+            {closeReason?.trim() ? ` Motivo: ${closeReason.trim()}` : ''}
+          </AlertDescription>
+        </Alert>
       )}
 
       <p aria-live="polite" className="sr-only">
