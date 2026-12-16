@@ -100,6 +100,15 @@ describe('Improvement readers Integration (PostgreSQL real, T-064-15)', () => {
     expect(labels.responsible.fullName.length).toBeGreaterThan(0);
     expect(labels.objectives.length).toBeGreaterThan(0);
     expect(labels.attributes.length).toBeGreaterThan(0);
-    expect(labels.source).toEqual({ type: 'MINUTES', attributeResult: null });
+    expect(labels.source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: expect.objectContaining({
+        id: minutesId,
+        sessionId: expect.any(String),
+        number: expect.any(String),
+        status: expect.any(String),
+      }),
+    });
   }, 5_000);
 });
