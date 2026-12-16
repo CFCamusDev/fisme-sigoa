@@ -83,6 +83,11 @@ export class GenerateMinutesUseCase {
         surveys: source.surveys.map((survey) => ({
           surveyId: survey.surveyId,
           title: survey.title,
+          status: survey.status,
+          ...(survey.minParticipation !== undefined
+            ? { minParticipation: survey.minParticipation }
+            : {}),
+          ...(survey.closeReason !== undefined ? { closeReason: survey.closeReason } : {}),
           totalRespondents: survey.result?.totalRespondents ?? 0,
           items: survey.result?.items ?? [],
           openAnswers: survey.result?.openAnswers ?? [],

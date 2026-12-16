@@ -28682,6 +28682,20 @@
                       "items": {
                         "$ref": "#/components/schemas/SurveyResultItem"
                       }
+                    },
+                    "earlyClose": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["minRequired", "reason"],
+                      "properties": {
+                        "minRequired": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": ["string", "null"]
+                        }
+                      }
                     }
                   }
                 }

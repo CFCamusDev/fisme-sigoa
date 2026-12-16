@@ -54,12 +54,21 @@ export const minutesAttendeeSchema = z
   .object({ number: z.number().int().min(1), name: z.string().min(1), role: z.string().nullable() })
   .strict();
 
+export const minutesEarlyCloseSchema = z
+  .object({
+    minRequired: countSchema,
+    reason: z.string().nullable(),
+  })
+  .strict();
+export type MinutesEarlyCloseDto = z.infer<typeof minutesEarlyCloseSchema>;
+
 export const minutesSurveyResultsSchema = z
   .object({
     surveyId: idSchema,
     surveyTitle: z.string(),
     totalRespondents: countSchema,
     items: z.array(surveyResultItemSchema),
+    earlyClose: minutesEarlyCloseSchema.optional(),
   })
   .strict();
 
