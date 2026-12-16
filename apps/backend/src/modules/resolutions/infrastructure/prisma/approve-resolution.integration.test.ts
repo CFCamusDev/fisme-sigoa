@@ -205,7 +205,8 @@ describe('ApproveResolutionUseCase Integration (PostgreSQL real, T-048-18, RF-04
       });
 
       const { useCase } = build();
-      const linkOperation = uow.run(async (tx) => {
+      const linkOperation = uow.run(async () => {
+        const tx = uow.get();
         await tx.$queryRawUnsafe(
           'SELECT "id" FROM "resolutions" WHERE "id" = $1 FOR UPDATE',
           resolutionId,

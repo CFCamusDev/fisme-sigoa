@@ -1,8 +1,8 @@
 import type { AuditEntityType } from '@sigoa/shared';
-import type { PrismaClient } from '../../../../shared/prisma/generated/client.js';
+import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
 
 export type AuditEntityLabelBatchResolver = (
-  db: PrismaClient,
+  db: ReturnType<DbProvider['get']>,
   ids: readonly string[],
 ) => Promise<readonly [string, string][]>;
 

@@ -89,7 +89,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
       data: { key: 'COV_PARAM', value: 70, effectiveFromSemesterId: semester.id },
     });
     const scale = await prisma.responseScale.create({
-      data: { code: 'COV_SCALE', name: 'Escala Cobertura', type: 'SATISFACTION' },
+      data: { code: 'COV_SCALE', name: 'Escala Cobertura', type: 'LIKERT' },
     });
     const catalogVersion = await prisma.catalogVersion.create({
       data: { programId: program.id, number: 1, status: 'APPROVED' },
@@ -113,7 +113,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     });
     const resolution = await prisma.resolution.create({
       data: {
-        type: 'OBJECTIVES',
+        type: 'EDUCATIONAL_OBJECTIVE',
         number: 'RD-COV-01/2027',
         issuedOn: new Date('2027-03-10T00:00:00.000Z'),
         status: 'REGISTERED',
@@ -165,7 +165,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     const processExecution = await prisma.processExecution.create({
       data: {
         programId: program.id,
-        type: 'OE_ESTABLISH_VALIDATE',
+        type: 'P611',
         name: 'Proceso 2027',
         year: 2027,
         semesterId: semester.id,
@@ -205,11 +205,11 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     const sessionConvocation = await prisma.sessionConvocation.create({
       data: {
         sessionId: session.id,
-        kind: 'INITIAL',
+        kind: 'CONVOCATION',
         snapshotDate: new Date('2027-04-10T00:00:00.000Z'),
         snapshotStartTime: '10:00',
         snapshotModality: 'VIRTUAL',
-        sentBy: user.id,
+        createdBy: user.id,
       },
     });
     const minutes = await prisma.minutes.create({
@@ -237,18 +237,20 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     const surveySection = await prisma.surveySection.create({
       data: {
         surveyId: survey.id,
-        kind: 'CUSTOM',
+        kind: 'OPEN',
         title: 'Sección 1',
         order: 1,
+        createdBy: user.id,
       },
     });
     const surveyQuestion = await prisma.surveyQuestion.create({
       data: {
         sectionId: surveySection.id,
-        type: 'SCALE',
+        type: 'OPEN',
         text: 'Pregunta 1',
         scaleId: scale.id,
         order: 1,
+        createdBy: user.id,
       },
     });
     const invitation = await prisma.invitation.create({
@@ -258,6 +260,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         tokenHash: 'inv-hash-cov',
         status: 'SENT',
         expiresAt: new Date('2027-12-31T00:00:00.000Z'),
+        createdBy: user.id,
       },
     });
     const surveyResponse = await prisma.surveyResponse.create({
@@ -267,6 +270,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         channel: 'INVITATION',
         invitationId: invitation.id,
         declarationAccepted: true,
+        submittedAt: new Date('2027-04-15T10:00:00.000Z'),
       },
     });
     const studyPlan = await prisma.studyPlan.create({
@@ -274,7 +278,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         programId: program.id,
         curriculumNumber: 1,
         version: 1,
-        status: 'ACTIVE',
+        status: 'CURRENT',
         createdBy: user.id,
       },
     });
@@ -340,7 +344,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         instrumentId: instrument.id,
         attributeId: attribute.id,
         code: 'ID01',
-        calculationMode: 'DIRECT_AVERAGE',
+        calculationMode: 'AVERAGE',
       },
     });
     const courseMeasurement = await prisma.courseMeasurement.create({
@@ -393,9 +397,12 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         year: 2027,
         sequence: 1,
         code: 'AM-EPIS-01/2027',
-        sourceType: 'DIRECT',
+        name: 'Acción cobertura',
+        sourceType: 'ATTRIBUTE_RESULT',
         attributeResultId: attributeResult.id,
         description: 'Acción cobertura',
+        resources: 'Equipo',
+        goals: 'Meta 70%',
         deadline: new Date('2027-12-01T00:00:00.000Z'),
         responsibleMemberId: committeeMember.id,
         status: 'IDENTIFIED',
@@ -495,9 +502,9 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     const persistedTypes = AUDIT_ENTITY_TYPES.filter((t) => !NON_PERSISTED_TYPES.has(t));
     expect(Object.keys(entityIds).sort()).toEqual([...persistedTypes].sort());
 
-    await unitOfWork.transaction(async (tx) => {
+    await unitOfWork.run(async () => {
       for (const entity of persistedTypes) {
-        await auditServices.auditLogger.record(tx, {
+        await auditServices.auditLogger.log({
           actor: user.id,
           action: 'CREATE',
           entity,
@@ -522,8 +529,8 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
     }
 
     await prisma.backupRecord.delete({ where: { id: backupRecord.id } });
-    await unitOfWork.transaction(async (tx) => {
-      await auditServices.auditLogger.record(tx, {
+    await unitOfWork.run(async () => {
+      await auditServices.auditLogger.log({
         actor: user.id,
         action: 'UPDATE',
         entity: 'BackupRecord',

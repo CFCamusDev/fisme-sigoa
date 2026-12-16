@@ -104,7 +104,7 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
         programId: program.id,
         curriculumNumber: 3,
         version: 2,
-        status: 'ACTIVE',
+        status: 'CURRENT',
         createdBy: 'seed',
       },
     });

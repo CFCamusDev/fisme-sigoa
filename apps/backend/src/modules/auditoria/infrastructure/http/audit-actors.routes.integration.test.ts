@@ -44,7 +44,7 @@ describe('GET /auditoria/actores (PostgreSQL real, HU-096, INC-1)', () => {
     createAuthenticatedActor({ prisma, jwtSecret: env.AUTH_JWT_SECRET, roles });
 
   it('returns users matching the search', async () => {
-    const admin = await createActor(['ADMIN']);
+    const admin = await createActor(['ADMINISTRATOR']);
     const maria = await prisma.user.create({
       data: {
         names: 'María José',
@@ -75,7 +75,7 @@ describe('GET /auditoria/actores (PostgreSQL real, HU-096, INC-1)', () => {
   }, 5_000);
 
   it('rejects limit above 50', async () => {
-    const admin = await createActor(['ADMIN']);
+    const admin = await createActor(['ADMINISTRATOR']);
 
     const res = await request(app)
       .get('/auditoria/actores?limit=51')
@@ -85,7 +85,7 @@ describe('GET /auditoria/actores (PostgreSQL real, HU-096, INC-1)', () => {
   }, 5_000);
 
   it('rejects unknown query fields', async () => {
-    const admin = await createActor(['ADMIN']);
+    const admin = await createActor(['ADMINISTRATOR']);
 
     const res = await request(app)
       .get('/auditoria/actores?extra=1')

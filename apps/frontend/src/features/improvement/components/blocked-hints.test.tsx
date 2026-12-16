@@ -85,6 +85,7 @@ describe('Blocked hints in improvement (HU-095, CA9)', () => {
               pdfFileId: null,
               approvedAt: null,
               approvedBy: null,
+              hasLinkedImprovementPlan: false,
               createdAt: '2027-04-02T10:00:00.000Z',
               updatedAt: '2027-04-02T10:00:00.000Z',
             },
