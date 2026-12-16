@@ -400,5 +400,35 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
       expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Enviar a aprobación' })).not.toBeInTheDocument();
     });
+
+    it('renders plain code for users without view permission', async () => {
+      server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [
+          { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+          { code: 'accion_mejora.ver', scope: 'OWN' },
+        ],
+      });
+
+      expect(await screen.findByText('AM-EPIS-01/2027')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'AM-EPIS-01/2027' })).not.toBeInTheDocument();
+    });
+
+    it('keeps the link for users with permission', async () => {
+      server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [
+          { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+          { code: 'accion_mejora.ver', scope: 'GLOBAL' },
+        ],
+      });
+
+      expect(await screen.findByRole('link', { name: 'AM-EPIS-01/2027' })).toHaveAttribute(
+        'href',
+        '/acciones-mejora/action-1',
+      );
+    });
   });
 });

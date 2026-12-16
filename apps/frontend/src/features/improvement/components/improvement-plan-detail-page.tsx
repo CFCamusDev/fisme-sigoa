@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDate } from '@/lib/date';
+import { usePermission } from '@/hooks/use-permission';
 import { useImprovementPlan } from '../hooks';
 import { CloseImprovementPlanButton } from './close-improvement-plan-button';
 import { DownloadAnnex4Button } from './download-annex-4-button';
@@ -25,6 +26,7 @@ export interface ImprovementPlanDetailPageProps {
 
 export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
+  const { allowed: canViewAllActions } = usePermission('accion_mejora.ver', 'GLOBAL');
   const planQuery = useImprovementPlan(planId);
   const plan = planQuery.data;
 
@@ -135,13 +137,17 @@ export function ImprovementPlanDetailPage({ planId }: ImprovementPlanDetailPageP
                     {plan.actions.map((action) => (
                       <TableRow key={action.id}>
                         <TableCell className="font-semibold text-foreground">
-                          <Link
-                            to="/acciones-mejora/$actionId"
-                            params={{ actionId: action.id }}
-                            className="text-primary underline"
-                          >
-                            {action.code}
-                          </Link>
+                          {canViewAllActions ? (
+                            <Link
+                              to="/acciones-mejora/$actionId"
+                              params={{ actionId: action.id }}
+                              className="text-primary underline"
+                            >
+                              {action.code}
+                            </Link>
+                          ) : (
+                            <span>{action.code}</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-foreground">{action.name}</TableCell>
                         <TableCell className="text-foreground">
