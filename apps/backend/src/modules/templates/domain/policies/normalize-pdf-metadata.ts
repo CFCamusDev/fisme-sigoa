@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+const HEAD_WINDOW_BYTES = 16_384;
 const TAIL_WINDOW_BYTES = 65_536;
 
 export interface NormalizePdfMetadataInput {
@@ -64,8 +65,10 @@ function deriveUuidFromSeed(seed: string, salt: string): string {
 
 /**
  * Normaliza los metadatos variables de un PDF (fechas de creación/modificación, identificador
- * `/ID` y etiquetas XMP equivalentes) inspeccionando únicamente los últimos 64 KiB del archivo
- * y conservando exactamente la longitud en bytes de cada campo para no desplazar la tabla `xref`.
+ * `/ID` y etiquetas XMP equivalentes) inspeccionando únicamente la cabecera (primeros 16 KiB,
+ * donde Skia/Chromium suele escribir el diccionario `/Info`) y la cola (últimos 64 KiB, donde
+ * suelen vivir el `trailer`, `/ID` y XMP), conservando exactamente la longitud en bytes de cada
+ * campo para no desplazar la tabla `xref`.
  */
 export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInput): Buffer {
   if (pdf.length === 0) {
@@ -73,11 +76,34 @@ export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInp
   }
 
   const normalized = Buffer.from(pdf);
+  const windows: Array<{ readonly start: number; readonly end: number }> = [];
+  const headEnd = Math.min(normalized.length, HEAD_WINDOW_BYTES);
   const tailStart = Math.max(0, normalized.length - TAIL_WINDOW_BYTES);
-  const tail = normalized.subarray(tailStart).toString('latin1');
+
+  if (tailStart <= headEnd) {
+    windows.push({ start: 0, end: normalized.length });
+  } else {
+    windows.push({ start: 0, end: headEnd });
+    windows.push({ start: tailStart, end: normalized.length });
+  }
+
+  for (const window of windows) {
+    normalizeWindow(normalized, window.start, window.end, input);
+  }
+
+  return normalized;
+}
+
+function normalizeWindow(
+  normalized: Buffer,
+  windowStart: number,
+  windowEnd: number,
+  input: NormalizePdfMetadataInput,
+): void {
+  const sliceText = normalized.subarray(windowStart, windowEnd).toString('latin1');
 
   const dateRegex = /\/(CreationDate|ModDate)\s*\(([^()\\]*(?:\\.[^()\\]*)*)\)/g;
-  for (const match of tail.matchAll(dateRegex)) {
+  for (const match of sliceText.matchAll(dateRegex)) {
     const original = match[2];
     const matchIndex = match.index;
     if (original === undefined || matchIndex === undefined || original.length === 0) {
@@ -87,13 +113,13 @@ export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInp
     if (openParenOffset < 0) {
       continue;
     }
-    const contentOffset = tailStart + matchIndex + openParenOffset + 1;
+    const contentOffset = windowStart + matchIndex + openParenOffset + 1;
     const replacement = formatPdfDateToLength(input.date, original.length);
     normalized.write(replacement, contentOffset, original.length, 'latin1');
   }
 
   const idRegex = /\/ID\s*\[\s*<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*\]/g;
-  for (const match of tail.matchAll(idRegex)) {
+  for (const match of sliceText.matchAll(idRegex)) {
     const firstHex = match[1];
     const secondHex = match[2];
     const matchIndex = match.index;
@@ -107,20 +133,20 @@ export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInp
     }
     normalized.write(
       deriveHexOfLength(input.seed, firstHex.length, 'id-1'),
-      tailStart + matchIndex + firstBracket + 1,
+      windowStart + matchIndex + firstBracket + 1,
       firstHex.length,
       'latin1',
     );
     normalized.write(
       deriveHexOfLength(input.seed, secondHex.length, 'id-2'),
-      tailStart + matchIndex + secondBracket + 1,
+      windowStart + matchIndex + secondBracket + 1,
       secondHex.length,
       'latin1',
     );
   }
 
   const xmpDateRegex = /<xmp:(CreateDate|ModifyDate)>([^<]+)<\/xmp:\1>/g;
-  for (const match of tail.matchAll(xmpDateRegex)) {
+  for (const match of sliceText.matchAll(xmpDateRegex)) {
     const original = match[2];
     const matchIndex = match.index;
     if (original === undefined || matchIndex === undefined || original.length === 0) {
@@ -131,11 +157,16 @@ export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInp
       continue;
     }
     const replacement = fitExactLength(input.date.toISOString(), original.length, ' ');
-    normalized.write(replacement, tailStart + matchIndex + openEnd + 1, original.length, 'latin1');
+    normalized.write(
+      replacement,
+      windowStart + matchIndex + openEnd + 1,
+      original.length,
+      'latin1',
+    );
   }
 
   const xmpIdRegex = /<xmpMM:(DocumentID|InstanceID)>([^<]+)<\/xmpMM:\1>/g;
-  for (const match of tail.matchAll(xmpIdRegex)) {
+  for (const match of sliceText.matchAll(xmpIdRegex)) {
     const tag = match[1];
     const original = match[2];
     const matchIndex = match.index;
@@ -155,8 +186,11 @@ export function normalizePdfMetadata(pdf: Buffer, input: NormalizePdfMetadataInp
       ? `uuid:${deriveUuidFromSeed(input.seed, tag)}`
       : deriveUuidFromSeed(input.seed, tag);
     const replacement = fitExactLength(candidate, original.length, '0');
-    normalized.write(replacement, tailStart + matchIndex + openEnd + 1, original.length, 'latin1');
+    normalized.write(
+      replacement,
+      windowStart + matchIndex + openEnd + 1,
+      original.length,
+      'latin1',
+    );
   }
-
-  return normalized;
 }

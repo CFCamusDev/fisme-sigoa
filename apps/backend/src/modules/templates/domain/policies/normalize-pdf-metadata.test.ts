@@ -49,20 +49,23 @@ describe('normalizePdfMetadata (HU-096, T-096-54)', () => {
     expect(result).not.toBe(raw);
   });
 
-  it('only inspects the last 64 KiB and ignores false matches earlier in the buffer', () => {
-    const earlyFake = Buffer.from(
+  it('only inspects the 16 KiB head and 64 KiB tail and ignores false matches in middle streams', () => {
+    const headPadding = Buffer.alloc(20_000, 0x20);
+    const middleFake = Buffer.from(
       "/CreationDate (D:20200101000000+00'00') /ID [<0000000000000000><1111111111111111>]",
       'latin1',
     );
-    const padding = Buffer.alloc(70_000, 0x20);
+    const tailPadding = Buffer.alloc(70_000, 0x20);
     const tail = Buffer.from("\n/CreationDate (D:20261216112233+00'00')\n%%EOF\n", 'latin1');
-    const synthetic = Buffer.concat([earlyFake, padding, tail]);
+    const synthetic = Buffer.concat([headPadding, middleFake, tailPadding, tail]);
 
     const result = normalizePdfMetadata(synthetic, { date: fixedDate, seed });
     const resultText = result.toString('latin1');
 
-    expect(resultText.slice(0, earlyFake.length)).toBe(earlyFake.toString('latin1'));
-    expect(resultText.slice(earlyFake.length + padding.length)).toContain(
+    expect(resultText.slice(headPadding.length, headPadding.length + middleFake.length)).toBe(
+      middleFake.toString('latin1'),
+    );
+    expect(resultText.slice(headPadding.length + middleFake.length + tailPadding.length)).toContain(
       "/CreationDate (D:20261210184530+00'00')",
     );
   });

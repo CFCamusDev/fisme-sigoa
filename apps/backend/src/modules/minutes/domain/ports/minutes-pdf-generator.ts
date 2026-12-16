@@ -11,6 +11,8 @@ export interface GenerateMinutesPdfInput {
     readonly entityId: string;
     readonly metadata: Readonly<Record<string, string | number>>;
   };
+  readonly documentDate?: Date;
+  readonly deterministicSeed?: string;
 }
 
 export interface GeneratedMinutesPdf {

@@ -90,6 +90,14 @@ export class DownloadMinutesPdfUseCase {
       omittedCount: totalOmitted,
       isDraftPreview,
     });
+    const deterministicOptions =
+      !isDraftPreview && minutes.reviewSnapshot
+        ? {
+            documentDate: new Date(minutes.reviewSnapshot.frozenAt),
+            deterministicSeed: `${minutes.id}:${minutes.reviewSnapshot.frozenAt}`,
+          }
+        : {};
+
     const generated = await this.deps.pdfGenerator.generate({
       actorId: query.actorId,
       ip: query.ip,
@@ -107,6 +115,7 @@ export class DownloadMinutesPdfUseCase {
           omittedEvidences: totalOmitted,
         },
       },
+      ...deterministicOptions,
     });
 
     return {

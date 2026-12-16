@@ -9,6 +9,10 @@ import { ListTemplatesUseCase } from './application/list-templates.js';
 import { PreviewTemplateUseCase } from './application/preview-template.js';
 import { PublishTemplateUseCase } from './application/publish-template.js';
 import { GenerateAnnexPdfUseCase } from './application/generate-annex-pdf.js';
+export {
+  normalizePdfMetadata,
+  type NormalizePdfMetadataInput,
+} from './domain/policies/normalize-pdf-metadata.js';
 import type { AnnexDataProvider } from './domain/ports/annex-data-provider.js';
 import type { TemplatePermissionChecker } from './domain/ports/template-permission-checker.js';
 import { AnnexesController } from './infrastructure/http/annexes.controller.js';
