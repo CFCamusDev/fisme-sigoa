@@ -1,3 +1,4 @@
+import { AUDIT_ENTITY_TYPE_LABELS } from '@sigoa/shared';
 import { formatDate } from '@/lib/date';
 import { STATUS, type StatusKey } from '@/lib/status';
 
@@ -5,63 +6,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 4 
 const ISO_DATE_PATTERN =
   /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
 
-export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = {
-  ActionFollowUp: 'Seguimiento de acción',
-  ActionImpactEvaluation: 'Evaluación de impacto',
-  ActionReport: 'Informe de acción',
-  ActivationToken: 'Token de activación',
-  AlignmentMatrix: 'Matriz de alineamiento',
-  AttributeResult: 'Resultado de AG',
-  BackupRecord: 'Respaldo',
-  CatalogVersion: 'Versión de catálogo',
-  CommitteeMember: 'Miembro del Comité',
-  Course: 'Curso',
-  CourseImport: 'Importación de cursos',
-  CourseMeasurement: 'Medición del curso',
-  CourseOffering: 'Curso del semestre',
-  EducationalObjective: 'Objetivo educacional',
-  Enrollment: 'Matrícula',
-  EnrollmentImport: 'Importación de matrículas',
-  Evidence: 'Evidencia',
-  GraduateAttribute: 'Atributo del graduado',
-  ImprovementAction: 'Acción de mejora',
-  ImprovementPlan: 'Plan de mejora',
-  Indicator: 'Indicador',
-  IndicatorResult: 'Resultado de indicador',
-  Instrument: 'Instrumento',
-  Invitation: 'Invitación',
-  Minutes: 'Acta',
-  Parameter: 'Parámetro',
-  Permission: 'Permiso',
-  PlanAssessment: 'Plan Assessment',
-  ProcessExecution: 'Ejecución de proceso',
-  Program: 'Programa',
-  QualityCommittee: 'Comité de Calidad',
-  ReferenceItem: 'Ítem de referencia',
-  RefreshToken: 'Token de sesión',
-  Resolution: 'Resolución',
-  ResponseScale: 'Escala de respuesta',
-  Role: 'Rol',
-  ScheduleActivity: 'Actividad del cronograma',
-  Semester: 'Semestre',
-  Session: 'Sesión',
-  SessionAttendees: 'Asistentes de sesión',
-  SessionConvocation: 'Convocatoria de sesión',
-  Stakeholder: 'Constituyente',
-  StakeholderList: 'Lista de constituyentes',
-  StakeholderListImport: 'Importación de lista',
-  StakeholderListMember: 'Miembro de lista',
-  Student: 'Estudiante',
-  StudentRecord: 'Registro de estudiante',
-  StudyPlan: 'Plan de estudios',
-  Survey: 'Encuesta',
-  SurveyQuestion: 'Pregunta de encuesta',
-  SurveyResponse: 'Respuesta de encuesta',
-  SurveySection: 'Sección de encuesta',
-  Template: 'Plantilla',
-  TemplateVersion: 'Versión de plantilla',
-  User: 'Usuario',
-};
+export const ENTITY_TYPE_LABELS: Readonly<Record<string, string>> = AUDIT_ENTITY_TYPE_LABELS;
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   id: 'Identificador',
