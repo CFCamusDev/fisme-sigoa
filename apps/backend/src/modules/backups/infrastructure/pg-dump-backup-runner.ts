@@ -27,7 +27,8 @@ export interface PgDumpBackupRunnerOptions {
 /** Subcarpeta de los backups manuales dentro de `BACKUP_DIR`. */
 export const MANUAL_BACKUP_SUBDIRECTORY = 'manual';
 const STDERR_LOG_LIMIT = 4096;
-const STORAGE_ERROR_CODES = new Set(['EACCES', 'EROFS', 'ENOSPC', 'ENOENT', 'ENOTDIR', 'EEXIST']);
+const STORAGE_ERROR_CODES = new Set(['EACCES', 'EROFS', 'ENOENT', 'ENOTDIR', 'EEXIST']);
+const INSUFFICIENT_SPACE_PATTERN = /no space left on device|disk full/i;
 const DATABASE_UNREACHABLE_PATTERN =
   /could not connect|connection refused|password authentication failed|could not translate host name/i;
 
@@ -53,6 +54,9 @@ function classifyBackupFailure(input: {
   }
   if (input.spawnErrorCode === 'ENOENT') {
     return 'TOOL_MISSING';
+  }
+  if (input.writeErrorCode === 'ENOSPC' || INSUFFICIENT_SPACE_PATTERN.test(input.stderr)) {
+    return 'INSUFFICIENT_SPACE';
   }
   if (input.writeErrorCode && STORAGE_ERROR_CODES.has(input.writeErrorCode)) {
     return 'STORAGE_NOT_WRITABLE';
@@ -86,13 +90,16 @@ export class PgDumpBackupRunner implements BackupRunner {
       await mkdir(directory, { recursive: true });
     } catch (error) {
       const storageErrorCode = getErrorCode(error);
-      const reason: BackupFailureReason =
-        storageErrorCode && STORAGE_ERROR_CODES.has(storageErrorCode)
-          ? 'STORAGE_NOT_WRITABLE'
-          : 'DUMP_FAILED';
+      let reason: BackupFailureReason = 'DUMP_FAILED';
+      if (storageErrorCode === 'ENOSPC') {
+        reason = 'INSUFFICIENT_SPACE';
+      } else if (storageErrorCode && STORAGE_ERROR_CODES.has(storageErrorCode)) {
+        reason = 'STORAGE_NOT_WRITABLE';
+      }
       this.options.logger.error(
         {
           reason,
+          directory,
           storageErrorCode,
           storageError: error instanceof Error ? error.message : undefined,
         },
@@ -176,6 +183,9 @@ export class PgDumpBackupRunner implements BackupRunner {
       this.options.logger.error(
         {
           reason: failure,
+          directory,
+          finalPath,
+          pgDumpPath: this.options.pgDumpPath,
           exitCode: exit.code,
           spawnErrorCode,
           spawnError: exit.error instanceof Error ? exit.error.message : undefined,

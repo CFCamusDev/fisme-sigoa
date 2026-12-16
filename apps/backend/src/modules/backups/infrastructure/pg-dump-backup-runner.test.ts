@@ -31,6 +31,9 @@ if (mode === 'ok') {
   process.stdout.write('partial output');
   process.stderr.write('connection to postgresql://user:secret@db/app failed');
   process.exit(2);
+} else if (mode === 'no-space') {
+  process.stderr.write('pg_dump: error: could not write to output file: No space left on device\\n');
+  process.exit(1);
 } else if (mode === 'conn-refused') {
   process.stderr.write(
     'pg_dump: error: connection to server at "db.internal", port 5432 failed: Connection refused\\n',
@@ -240,7 +243,7 @@ describe('PgDumpBackupRunner', () => {
     });
   }, 2000);
 
-  it('classifies an unwritable directory as STORAGE_NOT_WRITABLE', async () => {
+  it('classifies an unwritable directory as STORAGE_NOT_WRITABLE and logs directory and error code', async () => {
     const lockedPath = path.join(directory, 'locked-dir');
     await writeFile(lockedPath, 'not-a-dir');
     const runner = new PgDumpBackupRunner({
@@ -254,6 +257,20 @@ describe('PgDumpBackupRunner', () => {
 
     await expect(runner.run({ fileName: FILE_NAME })).rejects.toMatchObject({
       reason: 'STORAGE_NOT_WRITABLE',
+    });
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: 'STORAGE_NOT_WRITABLE',
+        directory: path.join(lockedPath, 'manual'),
+        storageErrorCode: expect.stringMatching(/^(EEXIST|ENOTDIR|EACCES|ENOENT)$/),
+      }),
+      'pg_dump storage directory could not be created',
+    );
+  }, 2000);
+
+  it('classifies disk full stderr as INSUFFICIENT_SPACE', async () => {
+    await expect(createRunner('no-space').run({ fileName: FILE_NAME })).rejects.toMatchObject({
+      reason: 'INSUFFICIENT_SPACE',
     });
   }, 2000);
 

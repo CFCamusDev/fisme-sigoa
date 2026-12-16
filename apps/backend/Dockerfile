@@ -77,6 +77,8 @@ WORKDIR /app
 # Copia del artefacto de backend empaquetado con permisos de usuario no privilegiado
 COPY --from=build --chown=node:node /prod/backend ./
 
+RUN mkdir -p /backups && chown -R node:node /backups
+
 USER node
 
 EXPOSE 3000

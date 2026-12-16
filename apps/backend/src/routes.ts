@@ -743,6 +743,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     logger: backupLogger,
     staleAfterMs: deps.env.BACKUP_STALE_AFTER_SECONDS * 1000,
     backupDir: deps.env.BACKUP_DIR,
+    pgDumpPath: deps.env.BACKUP_PG_DUMP_PATH,
     ...(deps.backupJobScheduler ? { scheduler: deps.backupJobScheduler } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
   });

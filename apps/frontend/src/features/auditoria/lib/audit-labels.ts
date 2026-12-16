@@ -92,6 +92,7 @@ const ENUM_VALUE_LABELS: Readonly<Record<string, string>> = {
   IMPROVEMENT_PLAN: 'Plan de mejora',
   TOOL_MISSING: 'No se encontró pg_dump',
   STORAGE_NOT_WRITABLE: 'Carpeta de respaldos sin escritura',
+  INSUFFICIENT_SPACE: 'Espacio insuficiente en disco',
   DATABASE_UNREACHABLE: 'Sin conexión a la base de datos',
   DUMP_FAILED: 'Falló el volcado',
   TIMEOUT: 'Tiempo agotado',

@@ -30,11 +30,12 @@ describe('BackupsTable (HU-096, T-096-03)', () => {
           items: [
             failedBackup('b-tool', 'TOOL_MISSING'),
             failedBackup('b-storage', 'STORAGE_NOT_WRITABLE'),
-            failedBackup('b-db', 'DATABASE_UNREACHABLE'),
+            failedBackup('b-dump', 'DUMP_FAILED'),
+            failedBackup('b-space', 'INSUFFICIENT_SPACE'),
           ],
           page: 1,
           pageSize: 20,
-          total: 3,
+          total: 4,
         }}
         isFetching={false}
         downloadingId={null}
@@ -43,13 +44,13 @@ describe('BackupsTable (HU-096, T-096-03)', () => {
       />,
     );
 
-    const toolText =
-      screen.getByText(/No se encontró la herramienta de respaldo/i).textContent ?? '';
+    const toolText = screen.getByText(/No se encontró pg_dump/i).textContent ?? '';
     const storageText =
-      screen.getByText(/No se pudo escribir en la carpeta de respaldos/i).textContent ?? '';
-    const dbText = screen.getByText(/No se pudo conectar a la base de datos/i).textContent ?? '';
+      screen.getByText(/El directorio de respaldos no es escribible/i).textContent ?? '';
+    const dumpText = screen.getByText(/Falló la ejecución de pg_dump/i).textContent ?? '';
+    const spaceText = screen.getByText(/Espacio insuficiente en disco/i).textContent ?? '';
 
-    for (const label of [toolText, storageText, dbText]) {
+    for (const label of [toolText, storageText, dumpText, spaceText]) {
       expect(label).not.toMatch(/\/backups|C:\\|postgresql:\/\//i);
     }
   });

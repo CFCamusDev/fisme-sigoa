@@ -11,6 +11,7 @@ export const BACKUP_FAILURE_REASONS = [
   'INTERRUPTED',
   'TOOL_MISSING',
   'STORAGE_NOT_WRITABLE',
+  'INSUFFICIENT_SPACE',
   'DATABASE_UNREACHABLE',
 ] as const;
 export type BackupFailureReason = (typeof BACKUP_FAILURE_REASONS)[number];

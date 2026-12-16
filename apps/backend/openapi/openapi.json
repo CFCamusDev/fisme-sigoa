@@ -33862,6 +33862,7 @@
               "INTERRUPTED",
               "TOOL_MISSING",
               "STORAGE_NOT_WRITABLE",
+              "INSUFFICIENT_SPACE",
               "DATABASE_UNREACHABLE",
               null
             ]

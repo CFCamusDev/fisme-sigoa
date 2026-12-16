@@ -15,6 +15,7 @@ export const BACKUP_FAILURE_REASON_VALUES = [
   'INTERRUPTED',
   'TOOL_MISSING',
   'STORAGE_NOT_WRITABLE',
+  'INSUFFICIENT_SPACE',
   'DATABASE_UNREACHABLE',
 ] as const;
 export const backupFailureReasonSchema = z.enum(BACKUP_FAILURE_REASON_VALUES);

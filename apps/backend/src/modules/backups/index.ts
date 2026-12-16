@@ -1,5 +1,3 @@
-import { access } from 'node:fs/promises';
-import path from 'node:path';
 import type { AuditLogger } from '../../shared/audit/audit-logger.js';
 import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
@@ -11,6 +9,7 @@ import type { BackupFileStore } from './domain/ports/backup-file-store.js';
 import type { BackupJobScheduler } from './domain/ports/backup-job-scheduler.js';
 import type { BackupLogger } from './domain/ports/backup-logger.js';
 import type { BackupRunner } from './domain/ports/backup-runner.js';
+import { verifyBackupEnvironment } from './infrastructure/backup-startup-check.js';
 import { InProcessBackupJobScheduler } from './infrastructure/in-process-backup-job-scheduler.js';
 import { PrismaBackupRepository } from './infrastructure/prisma/prisma-backup-repository.js';
 
@@ -29,6 +28,7 @@ export interface BackupsModuleDependencies {
   readonly staleAfterMs?: number;
   readonly clock?: () => Date;
   readonly backupDir?: string;
+  readonly pgDumpPath?: string;
 }
 
 export interface BackupsModule {
@@ -42,19 +42,11 @@ export interface BackupsModule {
  * volcado y de archivos se montan aparte (tramo 2).
  */
 export function createBackupsModule(deps: BackupsModuleDependencies): BackupsModule {
-  if (deps.backupDir) {
-    const resolvedBackupDir = path.resolve(deps.backupDir);
-    if (!path.isAbsolute(deps.backupDir)) {
-      deps.logger.info?.(
-        { backupDir: deps.backupDir, resolvedBackupDir },
-        'BACKUP_DIR es relativo; se resolverá respecto al directorio de trabajo actual',
-      );
-    }
-    void access(resolvedBackupDir).catch(() => {
-      deps.logger.warn?.(
-        { resolvedBackupDir },
-        'La carpeta configurada en BACKUP_DIR aún no existe; se intentará crear al ejecutar el respaldo manual',
-      );
+  if (deps.backupDir && deps.pgDumpPath) {
+    void verifyBackupEnvironment({
+      backupDir: deps.backupDir,
+      pgDumpPath: deps.pgDumpPath,
+      logger: deps.logger,
     });
   }
 

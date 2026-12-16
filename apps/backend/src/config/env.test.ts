@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveBackupDir } from './backup-dir.js';
 import { parseEnv } from './env.js';
 
 describe('env configuration', () => {
@@ -470,7 +471,7 @@ describe('env configuration', () => {
     it('defaults the backup settings', () => {
       const parsed = parseEnv(base);
 
-      expect(parsed.BACKUP_DIR).toBe('./backups');
+      expect(parsed.BACKUP_DIR).toBe(resolveBackupDir());
       expect(parsed.BACKUP_PG_DUMP_PATH).toBe('pg_dump');
       expect(parsed.BACKUP_TIMEOUT_SECONDS).toBe(900);
       expect(parsed.BACKUP_STALE_AFTER_SECONDS).toBe(1800);
