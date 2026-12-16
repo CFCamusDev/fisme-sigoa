@@ -13,7 +13,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDate } from '@/lib/date';
-import { formatResolutionType, formatVersionLabel } from '../lib/resolution-labels';
+import {
+  RESOLUTIONS_SCOPE_TEXT,
+  formatResolutionType,
+  formatVersionLabel,
+} from '../lib/resolution-labels';
 import { ApproveResolutionForm } from './approve-resolution-form';
 
 export interface ResolutionsTableProps {
@@ -35,17 +39,12 @@ export function ResolutionsTable({
     <div className="rounded-lg border border-border bg-card text-card-foreground shadow-sm">
       <div className="p-4 pb-2 sm:p-6">
         <h2 className="text-base font-semibold text-foreground">Listado de resoluciones</h2>
-        <p className="text-sm text-muted-foreground">
-          De la más reciente a la más antigua. Una resolución aprobada activa lo que aprueba.
-        </p>
+        <p className="text-sm text-muted-foreground">{RESOLUTIONS_SCOPE_TEXT}</p>
       </div>
 
       <div className="p-4 pt-2 sm:p-6 sm:pt-2">
         <Table>
-          <caption className="sr-only">
-            Resoluciones del Decano que aprueban los objetivos educacionales y los atributos del
-            graduado
-          </caption>
+          <caption className="sr-only">{RESOLUTIONS_SCOPE_TEXT}</caption>
           <TableHeader>
             <TableRow>
               <TableHead scope="col">Tipo</TableHead>

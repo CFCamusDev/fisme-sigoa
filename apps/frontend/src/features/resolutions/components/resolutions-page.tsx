@@ -15,7 +15,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useResolutions } from '../hooks/use-resolutions';
 import { getResolutionErrorMessage } from '../lib/resolution-error-message';
-import { formatResolutionType } from '../lib/resolution-labels';
+import { RESOLUTIONS_SCOPE_TEXT, formatResolutionType } from '../lib/resolution-labels';
 import { RegisterResolutionForm } from './register-resolution-form';
 import { ResolutionsTable } from './resolutions-table';
 
@@ -78,7 +78,7 @@ export function ResolutionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Resoluciones"
-        description="Resoluciones del Decano que aprueban los objetivos educacionales, los atributos del graduado y el plan de mejora."
+        description={RESOLUTIONS_SCOPE_TEXT}
         actions={
           <>
             <FlowTourButton screen="/resoluciones" />
