@@ -252,7 +252,6 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         sectionId: surveySection.id,
         type: 'OPEN',
         text: 'Pregunta 1',
-        scaleId: scale.id,
         order: 1,
         createdBy: user.id,
       },
