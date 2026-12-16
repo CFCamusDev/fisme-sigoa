@@ -223,9 +223,7 @@ describe('DELETE /evidences/:id (PostgreSQL real, HU-041, RF-041, RS-071, RNF-00
     const { sessionId: draftSessionId } = await createSessionFixture(prisma);
     const draftImgId = await uploadEvidence(member.token, draftSessionId);
     const draftPdfRes = await request(app)
-      .post(
-        `/sessions/${draftSessionId}/evidences?kind=DOCUMENT&description=Acta+PDF&fileName=doc.pdf`,
-      )
+      .post(`/sessions/${draftSessionId}/evidences?kind=PDF&description=Acta+PDF&fileName=doc.pdf`)
       .set('Authorization', `Bearer ${member.token}`)
       .set('Content-Type', 'application/pdf')
       .send(Buffer.from('%PDF-1.4\n%test'));
@@ -259,12 +257,10 @@ describe('DELETE /evidences/:id (PostgreSQL real, HU-041, RF-041, RS-071, RNF-00
     ).toBe(204);
 
     // Tras enviar a revisión, solo la imagen incluida en el acta queda protegida (409).
-    const { sessionId } = await createSessionFixture(prisma);
+    const { sessionId } = await createSessionFixture(prisma, { startTime: '11:00' });
     const imageId = await uploadEvidence(member.token, sessionId);
     const pdfRes = await request(app)
-      .post(
-        `/sessions/${sessionId}/evidences?kind=DOCUMENT&description=PDF+extra&fileName=extra.pdf`,
-      )
+      .post(`/sessions/${sessionId}/evidences?kind=PDF&description=PDF+extra&fileName=extra.pdf`)
       .set('Authorization', `Bearer ${member.token}`)
       .set('Content-Type', 'application/pdf')
       .send(Buffer.from('%PDF-1.4\n%extra'));

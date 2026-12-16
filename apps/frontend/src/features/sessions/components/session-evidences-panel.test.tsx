@@ -437,11 +437,9 @@ describe('SessionEvidencesPanel (HU-041, T-041-16)', () => {
 
     expect(await screen.findByText('Foto en acta')).toBeInTheDocument();
     expect(screen.getAllByText('En acta')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Eliminar evidencia documento.pdf' })).toBeEnabled();
     expect(
-      screen.getByRole('button', { name: 'Eliminar evidencia Documento PDF adjunto' }),
-    ).toBeEnabled();
-    expect(
-      screen.getByRole('button', { name: 'Eliminar evidencia Grabación de sesión' }),
+      screen.getByRole('button', { name: 'Eliminar evidencia meet.example.test' }),
     ).toBeEnabled();
   });
 });
