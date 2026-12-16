@@ -74,14 +74,20 @@ export class ApproveResolutionUseCase {
 
     try {
       return await this.deps.unitOfWork.run(async () => {
-        const current = await this.deps.resolutionRepository.lockForApproval(command.resolutionId);
-        if (!current) {
+        const locked = await this.deps.resolutionRepository.lockForApproval(command.resolutionId);
+        if (!locked) {
           throw new ResolutionNotFoundError();
         }
+        const { resolution: current, linkedImprovementPlanId } = locked;
 
         const now = this.clock();
         const pdf: ResolutionPdf = { fileId: this.idGenerator(), ...uploaded };
-        const { resolution, event } = current.approve({ pdf, actorId: command.actorId, now });
+        const { resolution, event } = current.approve({
+          pdf,
+          actorId: command.actorId,
+          now,
+          hasLinkedImprovementPlan: linkedImprovementPlanId !== null,
+        });
 
         const won = await this.deps.resolutionRepository.approve(
           current.id,

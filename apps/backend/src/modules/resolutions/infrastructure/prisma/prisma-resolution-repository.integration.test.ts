@@ -128,7 +128,8 @@ describe('PrismaResolutionRepository Integration (PostgreSQL real, T-048-19)', (
         await repository.lockForApproval('missing'),
       ]);
 
-      expect(locked?.id).toBe('r1');
+      expect(locked?.resolution.id).toBe('r1');
+      expect(locked?.linkedImprovementPlanId).toBeNull();
       expect(missing).toBeNull();
     }, 20_000);
   });

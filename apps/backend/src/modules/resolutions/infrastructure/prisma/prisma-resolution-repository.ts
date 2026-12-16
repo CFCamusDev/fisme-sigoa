@@ -10,7 +10,10 @@ import type {
   ResolutionPage,
   ResolutionReader,
 } from '../../domain/ports/resolution-reader.js';
-import type { ResolutionRepository } from '../../domain/ports/resolution-repository.js';
+import type {
+  LockedResolutionForApproval,
+  ResolutionRepository,
+} from '../../domain/ports/resolution-repository.js';
 import { mapPrismaResolutionRowToDomain } from './prisma-resolution-mapper.js';
 
 function isUniqueViolation(error: unknown): boolean {
@@ -80,13 +83,23 @@ export class PrismaResolutionRepository implements ResolutionReader, ResolutionR
     }
   }
 
-  async lockForApproval(id: string): Promise<Resolution | null> {
+  async lockForApproval(id: string): Promise<LockedResolutionForApproval | null> {
     this.assertInTransaction('lockForApproval');
     await this.dbProvider
       .get()
       .$queryRawUnsafe('SELECT "id" FROM "resolutions" WHERE "id" = $1 FOR UPDATE', id);
     // Se lee después del bloqueo para ver el estado confirmado por la última transacción.
-    return await this.findById(id);
+    const row = await this.dbProvider.get().resolution.findUnique({
+      where: { id },
+      include: { improvementPlan: { select: { id: true } } },
+    });
+    if (!row) {
+      return null;
+    }
+    return {
+      resolution: mapPrismaResolutionRowToDomain(row),
+      linkedImprovementPlanId: row.improvementPlan?.id ?? null,
+    };
   }
 
   async approve(id: string, pdf: ResolutionPdf, actorId: string, now: Date): Promise<boolean> {
