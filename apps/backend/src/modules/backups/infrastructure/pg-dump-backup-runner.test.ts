@@ -272,6 +272,27 @@ describe('PgDumpBackupRunner', () => {
   it('rejects a file name that could escape the backups directory', async () => {
     await expect(createRunner('ok').run({ fileName: '../escape.sql.gz' })).rejects.toThrow();
   }, 2000);
+
+  it('creates a missing nested relative backup directory when pg_dump succeeds', async () => {
+    const nestedRelativeDir = path.relative(
+      process.cwd(),
+      path.join(directory, 'nested', 'relative-backups'),
+    );
+    const runner = new PgDumpBackupRunner({
+      databaseUrl: DATABASE_URL,
+      backupDir: nestedRelativeDir,
+      pgDumpPath: process.execPath,
+      executableArgs: [script, 'ok'],
+      timeoutMs: 1500,
+      logger,
+    });
+
+    const result = await runner.run({ fileName: FILE_NAME });
+
+    const written = await readFile(path.join(nestedRelativeDir, 'manual', FILE_NAME));
+    expect(result.sizeBytes).toBe(written.length);
+    expect(gunzipSync(written).toString()).toContain('SELECT 1;');
+  }, 2000);
 });
 
 describe('buildPgConnectionEnvironment', () => {
