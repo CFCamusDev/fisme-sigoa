@@ -193,6 +193,7 @@ describe('GET /auditoria entity labels coverage (PostgreSQL real, HU-096, T-096-
         startTime: '10:00',
         modality: 'VIRTUAL',
         meetingUrl: 'https://meet.example.test/sala',
+        recordingUrl: 'https://rec.example.test/sala',
         createdBy: user.id,
       },
     });

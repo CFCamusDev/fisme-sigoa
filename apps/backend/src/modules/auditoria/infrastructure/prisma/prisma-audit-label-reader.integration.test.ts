@@ -90,6 +90,7 @@ describe('PrismaAuditLabelReader Integration (PostgreSQL real, HU-096, T-096-16)
         startTime: '15:00',
         modality: 'VIRTUAL',
         meetingUrl: 'https://meet.example.test/sala',
+        recordingUrl: 'https://rec.example.test/sala',
         createdBy: 'seed',
       },
     });
