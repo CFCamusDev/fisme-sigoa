@@ -15,6 +15,9 @@ export const EVIDENCE_KIND_LABELS: Record<EvidenceKind, string> = {
 
 export const EVIDENCE_KIND_OPTIONS: readonly FileEvidenceKind[] = ['PHOTO', 'SCREENSHOT', 'PDF'];
 
+export const SESSION_EVIDENCE_FREEZE_NOTICE =
+  'Solo las fotos y capturas incluidas en el acta quedan protegidas cuando el acta pasa a En revisión y se marcan «En acta». Los enlaces, los archivos PDF y las imágenes que superan el tope de cantidad o de peso no forman parte del acta y pueden eliminarse.';
+
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf'] as const;
 
 export interface EvidenceFileCandidate {

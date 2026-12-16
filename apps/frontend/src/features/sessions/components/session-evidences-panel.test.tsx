@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { SAMPLE_SESSION_DTO, makeSessionEvidence } from '../test/sessions-fixtures';
+import { SESSION_EVIDENCE_FREEZE_NOTICE } from '../lib/session-evidence-labels';
 import { SessionEvidencesPanel } from './session-evidences-panel';
 
 const EDITOR = [
@@ -395,5 +396,52 @@ describe('SessionEvidencesPanel (HU-041, T-041-16)', () => {
       expect(within(dialog).getByRole('button', { name: 'Eliminar' })).toBeEnabled(),
     );
     expect(await screen.findByText('En acta')).toBeInTheDocument();
+  });
+
+  it('explains which evidences stay editable', async () => {
+    mockList([]);
+    renderPanel();
+
+    expect(await screen.findByText(SESSION_EVIDENCE_FREEZE_NOTICE)).toBeInTheDocument();
+  });
+
+  it('marks only frozen evidences as in minutes', async () => {
+    mockList([
+      makeSessionEvidence({
+        id: 'evi-img',
+        kind: 'PHOTO',
+        description: 'Foto en acta',
+        fileName: 'foto.jpg',
+        frozen: true,
+      }),
+      makeSessionEvidence({
+        id: 'evi-pdf',
+        kind: 'PDF',
+        description: 'Documento PDF adjunto',
+        fileName: 'documento.pdf',
+        mimeType: 'application/pdf',
+        frozen: false,
+      }),
+      makeSessionEvidence({
+        id: 'evi-link',
+        kind: 'LINK',
+        description: 'Grabación de sesión',
+        fileName: null,
+        mimeType: null,
+        sizeBytes: null,
+        url: 'https://meet.example.test/grabacion',
+        frozen: false,
+      }),
+    ]);
+    renderPanel();
+
+    expect(await screen.findByText('Foto en acta')).toBeInTheDocument();
+    expect(screen.getAllByText('En acta')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'Eliminar evidencia Documento PDF adjunto' }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Eliminar evidencia Grabación de sesión' }),
+    ).toBeEnabled();
   });
 });

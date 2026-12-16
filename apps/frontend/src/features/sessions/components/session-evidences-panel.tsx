@@ -6,7 +6,7 @@ import {
   type SessionDto,
   type SessionEvidenceDto,
 } from '@sigoa/shared';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Info } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { EmptyState } from '@/components/common/empty-state';
@@ -27,6 +27,7 @@ import { useUploadSessionEvidence } from '../hooks/use-upload-session-evidence';
 import {
   EVIDENCE_KIND_LABELS,
   EVIDENCE_KIND_OPTIONS,
+  SESSION_EVIDENCE_FREEZE_NOTICE,
   isKindCompatible,
   suggestEvidenceKind,
   validateEvidenceFile,
@@ -335,7 +336,11 @@ export function SessionEvidencesPanel({ session, onClose }: SessionEvidencesPane
           </form>
         </Can>
 
-        <section aria-label="Evidencias de la sesión" className="mt-5">
+        <section aria-label="Evidencias de la sesión" className="mt-5 space-y-3">
+          <Alert>
+            <Info aria-hidden="true" />
+            <AlertDescription>{SESSION_EVIDENCE_FREEZE_NOTICE}</AlertDescription>
+          </Alert>
           {evidencesQuery.isLoading ? (
             <LoadingState message="Cargando evidencias…" />
           ) : evidencesQuery.isError ? (
