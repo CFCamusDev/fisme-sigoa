@@ -6,7 +6,7 @@ import { RESOLUTIONS_SCOPE_TEXT } from '../lib/resolution-labels';
 import { ResolutionsTable } from './resolutions-table';
 
 describe('ResolutionsTable (HU-096, T-096-47)', () => {
-  it('names the three resolution types in the heading', () => {
+  it('names the three resolution types in the heading', async () => {
     renderWithProviders(
       <ResolutionsTable
         resolutions={[buildResolution({ id: 'res-1' })]}
@@ -16,13 +16,13 @@ describe('ResolutionsTable (HU-096, T-096-47)', () => {
     );
 
     expect(
-      screen.getByRole('heading', { level: 2, name: 'Listado de resoluciones' }),
+      await screen.findByRole('heading', { level: 2, name: 'Listado de resoluciones' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText(RESOLUTIONS_SCOPE_TEXT).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/plan de mejora/i)).toBeInTheDocument();
   });
 
-  it('hides approve for a plan resolution without a linked plan and explains why', () => {
+  it('hides approve for a plan resolution without a linked plan and explains why', async () => {
     renderWithProviders(
       <ResolutionsTable
         resolutions={[
@@ -55,7 +55,7 @@ describe('ResolutionsTable (HU-096, T-096-47)', () => {
       screen.queryByRole('button', { name: 'Aprobar resolución RD-PM-01/2027' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Primero envía el plan a aprobación vinculando esta resolución/i),
+      await screen.findByText(/Primero envía el plan a aprobación vinculando esta resolución/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a Planes de mejora' })).toHaveAttribute(
       'href',

@@ -24,7 +24,7 @@ describe('AuditFiltersForm (HU-096, T-096-46)', () => {
 
     renderWithProviders(<AuditFiltersForm onApply={onApply} onClear={vi.fn()} />);
 
-    const actorInput = screen.getByRole('combobox', { name: 'Usuario' });
+    const actorInput = await screen.findByRole('combobox', { name: 'Usuario' });
     await user.click(actorInput);
     await user.click(await screen.findByRole('option', { name: 'Carlos Pérez Gómez' }));
 
@@ -63,7 +63,7 @@ describe('AuditFiltersForm (HU-096, T-096-46)', () => {
       />,
     );
 
-    expect(screen.getByRole('combobox', { name: 'Usuario' })).toHaveValue('María Torres');
+    expect(await screen.findByRole('combobox', { name: 'Usuario' })).toHaveValue('María Torres');
     await user.click(screen.getByRole('button', { name: 'Filtrar' }));
 
     await waitFor(() =>
@@ -100,7 +100,7 @@ describe('AuditFiltersForm (HU-096, T-096-46)', () => {
 
     renderWithProviders(<AuditFiltersForm onApply={vi.fn()} onClear={vi.fn()} />);
 
-    const actorInput = screen.getByRole('combobox', { name: 'Usuario' });
+    const actorInput = await screen.findByRole('combobox', { name: 'Usuario' });
     await user.click(actorInput);
     expect(await screen.findByText('Cargando usuarios…')).toBeInTheDocument();
 
