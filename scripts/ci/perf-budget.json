@@ -95,6 +95,11 @@
       "reason": "Renderiza ACTA con 10 imágenes de ~3 MiB en Chromium real para demostrar cumplimiento de RNF-021 (< 10 s)."
     },
     {
+      "file": "apps/backend/src/minutes-pdf-reproducible.chromium.integration.test.ts",
+      "ms": 10000,
+      "reason": "Renderiza ACTA en Chromium real para verificar reproducibilidad byte a byte y SHA-256 en descargas repetidas (HU-096, T-096-54)."
+    },
+    {
       "file": "apps/backend/src/modules/backups/infrastructure/pg-dump-backup-runner.smoke.integration.test.ts",
       "ms": 30000,
       "reason": "Ejecuta pg_dump y psql reales contra una base de pruebas temporal con el rol de aplicación para validar volcado y restauración completos (HU-096, T-096-04)."
