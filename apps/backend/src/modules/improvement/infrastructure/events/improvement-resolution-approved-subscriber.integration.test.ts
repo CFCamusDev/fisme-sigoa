@@ -105,7 +105,7 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
     expect(auditCount).toBe(3);
   }, 5_000);
 
-  it('ignores an improvement plan resolution with no linked plan', async () => {
+  it('rejects an improvement plan resolution with no linked plan with 409', async () => {
     const actor = await createAuthenticatedActor({
       prisma,
       jwtSecret: env.AUTH_JWT_SECRET,
@@ -123,7 +123,8 @@ describe('ImprovementResolutionApprovedSubscriber Integration (PostgreSQL real, 
       .set('Content-Type', 'application/pdf')
       .send(PDF_BYTES);
 
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe('APPROVED');
+    expect(res.status).toBe(409);
+    const row = await prisma.resolution.findUniqueOrThrow({ where: { id: resolutionId } });
+    expect(row.status).toBe('REGISTERED');
   }, 5_000);
 });

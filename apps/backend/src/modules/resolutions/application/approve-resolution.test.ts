@@ -108,6 +108,7 @@ describe('ApproveResolutionUseCase (T-048-07, RF-048, RS-020)', () => {
       pdfFileId: 'f1',
       approvedAt: NOW.toISOString(),
       approvedBy: 'user-2',
+      hasLinkedImprovementPlan: false,
       createdAt: '2026-11-13T12:00:00.000Z',
       updatedAt: NOW.toISOString(),
     });
