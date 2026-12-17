@@ -14,15 +14,15 @@ export async function createInValidationCatalogVersion(
 }
 
 export interface RegisteredResolutionOptions {
-  readonly type?: 'EDUCATIONAL_OBJECTIVE' | 'GRADUATE_ATTRIBUTE';
+  readonly type?: 'EDUCATIONAL_OBJECTIVE' | 'GRADUATE_ATTRIBUTE' | 'IMPROVEMENT_PLAN';
   readonly number?: string;
   readonly createdBy?: string;
 }
 
-/** Inserta una resolución Registrada vinculada a la versión (sin PDF ni datos de aprobación). */
+/** Inserta una resolución Registrada vinculada a la versión (o sin versión para Plan de Mejora). */
 export async function createRegisteredResolution(
   prisma: PrismaClient,
-  catalogVersionId: string,
+  catalogVersionId: string | null,
   options: RegisteredResolutionOptions = {},
 ): Promise<string> {
   const row = await prisma.resolution.create({

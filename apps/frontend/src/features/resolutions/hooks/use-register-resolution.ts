@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { registerResolution } from '../api/register-resolution';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { resolutionKeys } from './resolution-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /**
  * Registra una resolución. Es la única entrada de la operación: N llamadores simultáneos con el
@@ -18,6 +19,7 @@ export function useRegisterResolution(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<ResolutionDto, ApiError, RegisterResolutionRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(`register-resolution:${input.type}:${input.number}`, () =>
         registerResolution(input),

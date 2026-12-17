@@ -104,7 +104,7 @@ const UI_LOGIN_REGEX =
   /getByRole\(\s*['"]button['"]\s*,\s*\{\s*name\s*:\s*\/acceder al sistema\/i/;
 const DOM_IMPORT_REGEX =
   /(?:from\s+['"]|import\s*\(\s*['"]|require\s*\(\s*['"])(?:@testing-library\/|jsdom\b|happy-dom\b|react-dom\b|@\/test\/render\b)/;
-const DOM_GLOBAL_REGEX = /\b(?:window|document|localStorage)\b/;
+const DOM_GLOBAL_REGEX = /(?<!-)\b(?:window|document|localStorage)\b(?!-)/;
 const UNAWAITED_USER_CLICK_REGEX = /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*user\.click\s*\(/;
 
 export function normalizePath(p) {

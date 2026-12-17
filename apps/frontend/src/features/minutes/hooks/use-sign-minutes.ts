@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { signMinutes } from '../api/minutes-api';
 import { minutesKeys } from './minutes-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export interface SignMinutesVariables {
   readonly minutesId: string;
@@ -21,6 +22,7 @@ export function useSignMinutes(
   const queryClient = useQueryClient();
 
   return useMutation<MinutesDto, ApiError, SignMinutesVariables>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: ({ minutesId, file, expectedUpdatedAt }) =>
       shareInFlight(`sign-minutes:${minutesId}`, () =>
         signMinutes(minutesId, file, { expectedUpdatedAt }),

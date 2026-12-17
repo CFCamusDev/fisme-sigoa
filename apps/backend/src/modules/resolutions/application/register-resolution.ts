@@ -66,12 +66,14 @@ export class RegisterResolutionUseCase {
     });
 
     return await this.deps.unitOfWork.run(async () => {
-      const version = await this.deps.versionReader.findById(command.catalogVersionId);
-      if (!version) {
-        throw new ResolutionVersionNotFoundError();
-      }
-      if (version.status !== 'IN_VALIDATION') {
-        throw new ResolutionVersionNotInValidationError();
+      if (resolution.type !== 'IMPROVEMENT_PLAN') {
+        const version = await this.deps.versionReader.findById(command.catalogVersionId as string);
+        if (!version) {
+          throw new ResolutionVersionNotFoundError();
+        }
+        if (version.status !== 'IN_VALIDATION') {
+          throw new ResolutionVersionNotInValidationError();
+        }
       }
 
       await this.deps.resolutionRepository.save(resolution);

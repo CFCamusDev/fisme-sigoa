@@ -651,4 +651,55 @@ describe('PrismaInvitationRepository Integration (PostgreSQL real, HU-036, T-036
     expect(losers).toHaveLength(4);
     expect(winners[0]?.invitation.status).toBe('ANSWERED');
   }, 5_000);
+
+  it('listPage includes responseSubmittedAt and findRespondedMemberIds returns responded members', async () => {
+    const { surveyId, memberIds } = await seedSurveyWithMembers('resp-date', [
+      { id: 'mem-rd-1', fullName: 'Uno', email: 'uno-rd@example.com' },
+      { id: 'mem-rd-2', fullName: 'Dos', email: 'dos-rd@example.com' },
+    ]);
+    const future = new Date('2026-12-09T10:00:00.000Z');
+    const now = new Date('2026-12-02T10:00:00.000Z');
+    const submittedAt = new Date('2026-12-03T14:00:00.000Z');
+
+    await invitationRepo.createMany([
+      {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        tokenHash: 'hash-rd-1',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+      {
+        surveyId,
+        listMemberId: memberIds[1]!,
+        tokenHash: 'hash-rd-2',
+        expiresAt: future,
+        createdBy: 'user-1',
+      },
+    ]);
+
+    await prisma.surveyResponse.create({
+      data: {
+        surveyId,
+        listMemberId: memberIds[0]!,
+        channel: 'SESSION_LINK',
+        respondentName: 'Uno',
+        respondentPosition: 'Cargo',
+        declarationAccepted: true,
+        submittedAt,
+      },
+    });
+
+    const page = await invitationRepo.listPage({ surveyId, page: 1, pageSize: 10, now });
+    const respondedEntry = page.items.find((item) => item.invitation.listMemberId === memberIds[0]);
+    const unrespondedEntry = page.items.find(
+      (item) => item.invitation.listMemberId === memberIds[1],
+    );
+
+    expect(respondedEntry?.responseSubmittedAt).toEqual(submittedAt);
+    expect(unrespondedEntry?.responseSubmittedAt).toBeNull();
+
+    const respondedIds = await invitationRepo.findRespondedMemberIds(surveyId);
+    expect(respondedIds).toEqual(new Set([memberIds[0]]));
+  }, 5_000);
 });

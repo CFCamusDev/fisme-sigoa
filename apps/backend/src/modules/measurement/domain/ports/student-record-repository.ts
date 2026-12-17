@@ -4,6 +4,7 @@ import type { NotEvaluatedReason } from '../value-objects/not-evaluated-reason.j
 export interface CreateMissingStudentRecordsInput {
   readonly measurementId: string;
   readonly studentIds: readonly string[];
+  readonly disabledStudentIds?: readonly string[];
   readonly actorId: string;
 }
 

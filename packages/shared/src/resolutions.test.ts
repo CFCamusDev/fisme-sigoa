@@ -26,6 +26,7 @@ const dto = {
   pdfFileId: null,
   approvedAt: null,
   approvedBy: null,
+  hasLinkedImprovementPlan: false,
   createdAt: '2026-11-13T10:00:00.000Z',
   updatedAt: '2026-11-13T10:00:00.000Z',
 };
@@ -76,6 +77,22 @@ describe('resolution schemas (T-048-08, RF-048)', () => {
     it.each(['', 'v'.repeat(65)])('rejects the catalog version id %j', (catalogVersionId) => {
       expect(
         registerResolutionRequestSchema.safeParse({ ...request, catalogVersionId }).success,
+      ).toBe(false);
+    });
+
+    it('accepts an improvement plan resolution without catalogVersionId and rejects it with one', () => {
+      expect(
+        registerResolutionRequestSchema.safeParse({
+          type: 'IMPROVEMENT_PLAN',
+          number: 'RD-012/2027',
+          issuedOn: '2026-11-10',
+        }).success,
+      ).toBe(true);
+      expect(
+        registerResolutionRequestSchema.safeParse({
+          ...request,
+          type: 'IMPROVEMENT_PLAN',
+        }).success,
       ).toBe(false);
     });
 

@@ -14,6 +14,7 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useStakeholders } from '../hooks/use-stakeholders';
 import { useVoidStakeholder } from '../hooks/use-void-stakeholder';
@@ -39,6 +40,10 @@ export interface StakeholdersPageProps {
 }
 
 export function StakeholdersPage({ initialEditId, onViewDetail }: StakeholdersPageProps = {}) {
+  const { allowed: canEditStakeholder, isLoading: isPermLoading } = usePermission(
+    'constituyente.editar',
+    'GLOBAL',
+  );
   const [filters, setFilters] = useState<StakeholdersFiltersState>({
     search: '',
     kind: '',
@@ -270,7 +275,11 @@ export function StakeholdersPage({ initialEditId, onViewDetail }: StakeholdersPa
         ) : (
           <EmptyState
             title="No hay constituyentes registrados"
-            description="Registra una persona o institución para iniciar el registro maestro."
+            description={
+              !isPermLoading && canEditStakeholder
+                ? 'Registra una persona o institución para iniciar el registro maestro.'
+                : undefined
+            }
           />
         )
       ) : (

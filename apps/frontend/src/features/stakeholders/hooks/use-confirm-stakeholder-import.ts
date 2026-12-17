@@ -6,6 +6,7 @@ import { confirmStakeholderImport } from '../api/confirm-stakeholder-import';
 import type { StakeholderImportFileInput } from '../api/preview-stakeholder-import';
 import { stakeholderKeys } from './stakeholder-keys';
 import { stakeholderListKeys } from './stakeholder-list-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useConfirmStakeholderImport(): UseMutationResult<
   ConfirmStakeholderImportResponse,
@@ -15,6 +16,7 @@ export function useConfirmStakeholderImport(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<ConfirmStakeholderImportResponse, ApiError, StakeholderImportFileInput>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) =>
       shareInFlight(
         `confirm-stakeholder-import:${input.listId}:${input.file.name}:${input.file.size}:${input.file.lastModified}`,

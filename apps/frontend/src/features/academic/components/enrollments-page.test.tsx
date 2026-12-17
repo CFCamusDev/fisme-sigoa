@@ -235,12 +235,26 @@ describe('EnrollmentsPage', () => {
     const disableBtn = await screen.findByRole('button', {
       name: /Inhabilitar a Estudiante 1 Prueba/i,
     });
-    await user.dblClick(disableBtn);
+    await user.click(disableBtn);
 
-    await waitFor(() => expect(disableBtn).toBeDisabled());
+    expect(
+      screen.getByRole('heading', { name: /Inhabilitar a Estudiante 1 Prueba\?/i }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(patchCount).toBe(0);
+    await waitFor(() => expect(disableBtn).toHaveFocus());
+
+    await user.click(disableBtn);
+    const confirmBtn = screen.getByRole('button', { name: 'Inhabilitar' });
+    await user.dblClick(confirmBtn);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Inhabilitando…' })).toBeDisabled(),
+    );
     expect(patchCount).toBe(1);
 
     releasePatch();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByText('Inhabilitado')).toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: /Habilitar a Estudiante 1 Prueba/i }),

@@ -88,6 +88,11 @@ export interface E2ESeeder {
     readonly studentTwoName: string;
     readonly achievedLevelId: string;
   }>;
+  resetImprovementPlans(): Promise<void>;
+  seedImprovementActions(): Promise<{
+    readonly actionIds: readonly string[];
+    readonly actionCodes: readonly string[];
+  }>;
   close(): Promise<void>;
 }
 

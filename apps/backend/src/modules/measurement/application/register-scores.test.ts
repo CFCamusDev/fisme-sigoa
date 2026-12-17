@@ -9,6 +9,7 @@ import type { CriterionScore } from '../domain/entities/criterion-score.js';
 import type { StudentRecord } from '../domain/entities/student-record.js';
 import {
   CourseMeasurementNotFoundError,
+  DisabledStudentNotScorableError,
   InvalidScoreSelectionError,
   MeasurementNotEditableError,
   StudentRecordNotFoundError,
@@ -21,6 +22,7 @@ import type { IndicatorRepository } from '../domain/ports/indicator-repository.j
 import type { InstrumentCourseReader } from '../domain/ports/instrument-course-reader.js';
 import type { InstrumentCriterionRepository } from '../domain/ports/instrument-criterion-repository.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
+import type { MeasurementRosterReader } from '../domain/ports/measurement-roster-reader.js';
 import type { MeasurementThresholdReader } from '../domain/ports/measurement-threshold-reader.js';
 import type { StudentRecordRepository } from '../domain/ports/student-record-repository.js';
 import { RegisterScoresUseCase } from './register-scores.js';
@@ -35,6 +37,7 @@ describe('RegisterScoresUseCase (HU-058, T-058-22)', () => {
   let levelRepository: MockProxy<CriterionLevelRepository>;
   let indicatorRepository: MockProxy<IndicatorRepository>;
   let indicatorCriterionRepository: MockProxy<IndicatorCriterionRepository>;
+  let rosterReader: MockProxy<MeasurementRosterReader>;
   let thresholdReader: MockProxy<MeasurementThresholdReader>;
   let unitOfWork: MockProxy<UnitOfWork>;
   let auditLogger: InMemoryAuditLogger;
@@ -130,12 +133,14 @@ describe('RegisterScoresUseCase (HU-058, T-058-22)', () => {
     levelRepository = mock<CriterionLevelRepository>();
     indicatorRepository = mock<IndicatorRepository>();
     indicatorCriterionRepository = mock<IndicatorCriterionRepository>();
+    rosterReader = mock<MeasurementRosterReader>();
     thresholdReader = mock<MeasurementThresholdReader>();
     unitOfWork = mock<UnitOfWork>();
     auditLogger = new InMemoryAuditLogger();
 
     unitOfWork.run.mockImplementation(async (work) => work());
     permissionChecker.assertAllowedOnResource.mockResolvedValue();
+    rosterReader.listEnrollments.mockResolvedValue([]);
     courseMeasurementRepository.findByIdForUpdate.mockResolvedValue(makeMeasurement());
     studentRecordRepository.findByMeasurementAndStudentForUpdate.mockResolvedValue(makeRecord());
     criterionRepository.listByInstrument.mockResolvedValue([
@@ -204,6 +209,7 @@ describe('RegisterScoresUseCase (HU-058, T-058-22)', () => {
       levelRepository,
       indicatorRepository,
       indicatorCriterionRepository,
+      rosterReader,
       thresholdReader,
       unitOfWork,
       auditLogger,
@@ -406,5 +412,23 @@ describe('RegisterScoresUseCase (HU-058, T-058-22)', () => {
         actorId: 'teacher-1',
       }),
     ).rejects.toThrow(StudentRecordNotFoundError);
+  });
+
+  it('rejects scoring a student whose enrollment is DISABLED', async () => {
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'DISABLED' },
+    ]);
+
+    await expect(
+      useCase.execute({
+        measurementId: 'meas-1',
+        studentId: 'stu-1',
+        scores: [{ criterionId: 'crit-1', levelId: 'lvl-1-14' }],
+        actorId: 'teacher-1',
+      }),
+    ).rejects.toThrow(DisabledStudentNotScorableError);
+
+    expect(criterionScoreRepository.upsertMany).not.toHaveBeenCalled();
+    expect(studentRecordRepository.update).not.toHaveBeenCalled();
   });
 });

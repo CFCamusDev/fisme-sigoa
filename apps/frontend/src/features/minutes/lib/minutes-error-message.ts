@@ -22,9 +22,15 @@ export function getMinutesErrorMessage(error: unknown): string {
     case 409:
       return serverMessage || 'No se puede generar el acta en el estado actual de la sesión.';
     case 502:
-      return 'Una evidencia fotográfica no superó la verificación de integridad. Avisa a soporte.';
+      return (
+        serverMessage ||
+        'Una evidencia fotográfica no superó la verificación de integridad. Avisa a soporte.'
+      );
     case 503:
-      return 'No se pudieron recuperar las imágenes de las evidencias. Intenta nuevamente en unos momentos.';
+      return (
+        serverMessage ||
+        'No se pudieron recuperar las imágenes de las evidencias. Intenta nuevamente en unos momentos.'
+      );
     default:
       break;
   }

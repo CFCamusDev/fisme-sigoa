@@ -154,17 +154,25 @@ describe('POST /resolutions (PostgreSQL real, HU-048, T-048-20, RF-048, RNF-009)
       expect(await count()).toBe(0);
     });
 
-    it('answers 400 for the improvement plan type until it is available', async () => {
+    it('answers 201 for an improvement plan resolution without catalogVersionId and 400 if it sends one', async () => {
       const versionId = await createInValidationCatalogVersion(prisma);
       const president = await createActor(['COMMITTEE_PRESIDENT']);
 
-      const response = await post(president.token).send(
+      const badResponse = await post(president.token).send(
         body(versionId, { type: 'IMPROVEMENT_PLAN' }),
       );
-
-      expect(response.status).toBe(400);
-      expect(response.body.error.message).toMatch(/Plan de Mejora/);
+      expect(badResponse.status).toBe(400);
       expect(await count()).toBe(0);
+
+      const goodResponse = await post(president.token).send({
+        type: 'IMPROVEMENT_PLAN',
+        number: 'RD-PM-001/2027',
+        issuedOn: '2026-11-10',
+      });
+      expect(goodResponse.status).toBe(201);
+      expect(goodResponse.body.type).toBe('IMPROVEMENT_PLAN');
+      expect(goodResponse.body.catalogVersionId).toBeNull();
+      expect(await count()).toBe(1);
     });
   });
 

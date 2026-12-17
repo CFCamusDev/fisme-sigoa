@@ -17,6 +17,10 @@ export function createMinutesPdfGenerator(
         data: input.data,
         fileLabel: input.fileLabel,
         subject: input.subject,
+        ...(input.documentDate !== undefined ? { documentDate: input.documentDate } : {}),
+        ...(input.deterministicSeed !== undefined
+          ? { deterministicSeed: input.deterministicSeed }
+          : {}),
       });
 
       return {

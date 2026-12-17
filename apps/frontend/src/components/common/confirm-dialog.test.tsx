@@ -101,4 +101,54 @@ describe('ConfirmDialog', () => {
     });
     expect(calls).toBe(1);
   });
+
+  it('shows Mínimo 1 carácter and the singular error', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Devolver medición"
+        description="Indica el motivo."
+        confirmLabel="Devolver"
+        reason={{
+          label: 'Motivo',
+          minLength: 1,
+          maxLength: 500,
+        }}
+        onConfirm={onConfirm}
+      />,
+    );
+
+    expect(screen.getByText('Mínimo 1 carácter')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Devolver' }));
+    expect(screen.getByText('El motivo debe tener al menos 1 carácter.')).toBeInTheDocument();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plural for 10', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Anular"
+        description="Descripción"
+        confirmLabel="Confirmar"
+        reason={{
+          label: 'Motivo',
+          minLength: 10,
+        }}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Mínimo 10 caracteres')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(screen.getByText('El motivo debe tener al menos 10 caracteres.')).toBeInTheDocument();
+  });
 });

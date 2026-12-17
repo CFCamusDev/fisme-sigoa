@@ -38,8 +38,13 @@ export class ResendPendingInvitationsUseCase {
       const now = this.clock();
       const isoDay = now.toISOString().slice(0, 10);
       const ttlDays = await this.deps.ttlProvider.resolveAt(isoDay);
-      const invitations = await this.deps.invitationRepository.findBySurvey(survey.id);
-      const candidates = invitations.filter((inv) => isResendable(inv.status));
+      const [invitations, respondedMemberIds] = await Promise.all([
+        this.deps.invitationRepository.findBySurvey(survey.id),
+        this.deps.invitationRepository.findRespondedMemberIds(survey.id),
+      ]);
+      const candidates = invitations.filter(
+        (inv) => isResendable(inv.status) && !respondedMemberIds.has(inv.listMemberId),
+      );
 
       const membersMap = await this.deps.recipientReader.findMembersByIds(
         candidates.map((inv) => inv.listMemberId),

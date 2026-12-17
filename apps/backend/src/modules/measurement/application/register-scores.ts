@@ -3,6 +3,7 @@ import type { UnitOfWork } from '../../../shared/unit-of-work/unit-of-work.js';
 import { InstrumentCourseOfferingNotFoundError } from '../domain/errors/instrument-errors.js';
 import {
   CourseMeasurementNotFoundError,
+  DisabledStudentNotScorableError,
   InvalidScoreSelectionError,
   MeasurementNotEditableError,
   StudentRecordNotFoundError,
@@ -20,6 +21,7 @@ import type { IndicatorRepository } from '../domain/ports/indicator-repository.j
 import type { InstrumentCourseReader } from '../domain/ports/instrument-course-reader.js';
 import type { InstrumentCriterionRepository } from '../domain/ports/instrument-criterion-repository.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
+import type { MeasurementRosterReader } from '../domain/ports/measurement-roster-reader.js';
 import type { MeasurementThresholdReader } from '../domain/ports/measurement-threshold-reader.js';
 import type { StudentRecordRepository } from '../domain/ports/student-record-repository.js';
 import type { RegisterScoresCommand, RegisterScoresResult } from './register-scores.types.js';
@@ -35,6 +37,7 @@ export interface RegisterScoresDependencies {
   readonly levelRepository: CriterionLevelRepository;
   readonly indicatorRepository: IndicatorRepository;
   readonly indicatorCriterionRepository: IndicatorCriterionRepository;
+  readonly rosterReader: MeasurementRosterReader;
   readonly thresholdReader: MeasurementThresholdReader;
   readonly unitOfWork: UnitOfWork;
   readonly auditLogger: AuditLogger;
@@ -77,6 +80,17 @@ export class RegisterScoresUseCase {
       });
       if (!record) {
         throw new StudentRecordNotFoundError(measurement.id, command.studentId);
+      }
+
+      const enrollments = await this.deps.rosterReader.listEnrollments(
+        measurement.courseOfferingId,
+      );
+      const isDisabled = enrollments.some(
+        (enrollment) =>
+          enrollment.studentId === command.studentId && enrollment.enrollmentStatus === 'DISABLED',
+      );
+      if (isDisabled) {
+        throw new DisabledStudentNotScorableError(command.studentId);
       }
 
       const [criteria, levels, indicators, links, existingScores, offering] = await Promise.all([

@@ -8,10 +8,11 @@ export type ResolutionType = (typeof RESOLUTION_TYPES)[number];
 export const RESOLUTION_STATUSES = ['REGISTERED', 'APPROVED'] as const;
 export type ResolutionStatus = (typeof RESOLUTION_STATUSES)[number];
 
-/** Tipos que se pueden registrar hoy: el Plan de Mejora aún no existe (D6). */
+/** Tipos de resolución que pueden registrarse (HU-048 + HU-065 para Plan de Mejora). */
 export const REGISTERABLE_RESOLUTION_TYPES: readonly ResolutionType[] = [
   'EDUCATIONAL_OBJECTIVE',
   'GRADUATE_ATTRIBUTE',
+  'IMPROVEMENT_PLAN',
 ];
 
 export const RESOLUTION_NUMBER_MAX_LENGTH = 40;

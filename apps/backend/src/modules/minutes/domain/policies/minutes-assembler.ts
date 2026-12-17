@@ -30,6 +30,9 @@ export interface MinutesAttendeeSource {
 export interface MinutesSurveySource {
   readonly surveyId: string;
   readonly title: string;
+  readonly status?: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  readonly minParticipation?: number;
+  readonly closeReason?: string | null;
   readonly totalRespondents: number;
   readonly items: readonly SurveyResultItem[];
   readonly openAnswers: readonly SurveyResultOpenAnswers[];
@@ -125,12 +128,28 @@ export function assembleMinutes(source: MinutesAssemblerSource): AssembledMinute
         name: attendee.name,
         role: attendee.role,
       })),
-      results: source.surveys.map((survey) => ({
-        surveyId: survey.surveyId,
-        surveyTitle: survey.title,
-        totalRespondents: survey.totalRespondents,
-        items: survey.items,
-      })),
+      results: source.surveys.map((survey) => {
+        const isClosed = (survey.status ?? 'CLOSED') === 'CLOSED';
+        const isEarlyClose =
+          isClosed &&
+          survey.minParticipation !== undefined &&
+          survey.totalRespondents < survey.minParticipation;
+        const trimmedReason = survey.closeReason?.trim();
+        return {
+          surveyId: survey.surveyId,
+          surveyTitle: survey.title,
+          totalRespondents: survey.totalRespondents,
+          items: survey.items,
+          ...(isEarlyClose
+            ? {
+                earlyClose: {
+                  minRequired: survey.minParticipation!,
+                  reason: trimmedReason ? trimmedReason : null,
+                },
+              }
+            : {}),
+        };
+      }),
     },
     contributions,
   };

@@ -1,4 +1,5 @@
 import { InvalidResolutionDataError } from '../errors/invalid-resolution-data-error.js';
+import { ResolutionPlanNotLinkedError } from '../errors/resolution-plan-not-linked-error.js';
 import { ResolutionTypeNotAvailableError } from '../errors/resolution-type-not-available-error.js';
 import { assertTransition } from '../policies/resolution-state-machine.js';
 import type { ResolutionApproved } from './resolution-approved.js';
@@ -52,6 +53,7 @@ export interface ApproveResolutionInput {
   pdf: ResolutionPdf | null;
   actorId: string;
   now?: Date;
+  hasLinkedImprovementPlan?: boolean;
 }
 
 /** Alias de tipo (no interfaz) para que sirva como carga de auditoría. */
@@ -103,7 +105,13 @@ export class Resolution {
     if (!(input.issuedOn instanceof Date) || Number.isNaN(input.issuedOn.getTime())) {
       throw new InvalidResolutionDataError('La fecha de la resolución no es válida.');
     }
-    if (!input.catalogVersionId || input.catalogVersionId.trim() === '') {
+    if (input.type === 'IMPROVEMENT_PLAN') {
+      if (input.catalogVersionId !== null && input.catalogVersionId.trim() !== '') {
+        throw new InvalidResolutionDataError(
+          'Una resolución de Plan de Mejora no debe vincularse a una versión del catálogo.',
+        );
+      }
+    } else if (!input.catalogVersionId || input.catalogVersionId.trim() === '') {
       throw new InvalidResolutionDataError(
         'La resolución debe estar vinculada a una versión del catálogo.',
       );
@@ -115,7 +123,7 @@ export class Resolution {
       number,
       issuedOn: input.issuedOn,
       status: 'REGISTERED',
-      catalogVersionId: input.catalogVersionId,
+      catalogVersionId: input.type === 'IMPROVEMENT_PLAN' ? null : input.catalogVersionId,
       pdfFileId: null,
       approvedAt: null,
       approvedBy: null,
@@ -183,6 +191,9 @@ export class Resolution {
       to: 'APPROVED',
       hasSignedPdf: input.pdf !== null,
     });
+    if (this.props.type === 'IMPROVEMENT_PLAN' && !input.hasLinkedImprovementPlan) {
+      throw new ResolutionPlanNotLinkedError();
+    }
     const approvedAt = input.now ?? new Date();
     const resolution = Resolution.create({
       ...this.props,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { stakeholderDniSchema } from './stakeholders.js';
+import { minLengthMessage } from './validation-messages.js';
 import {
   SURVEY_ID_MAX_LENGTH,
   SURVEY_QUESTION_TEXT_MAX_LENGTH,
@@ -26,10 +27,7 @@ export const publicTokenParamSchema = z
     token: z
       .string()
       .trim()
-      .min(
-        PUBLIC_TOKEN_MIN_LENGTH,
-        `El token debe tener al menos ${PUBLIC_TOKEN_MIN_LENGTH} caracteres`,
-      )
+      .min(PUBLIC_TOKEN_MIN_LENGTH, minLengthMessage('El token', PUBLIC_TOKEN_MIN_LENGTH))
       .max(
         PUBLIC_TOKEN_MAX_LENGTH,
         `El token no puede superar ${PUBLIC_TOKEN_MAX_LENGTH} caracteres`,

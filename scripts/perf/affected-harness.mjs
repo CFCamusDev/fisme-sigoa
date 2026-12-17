@@ -9,11 +9,20 @@ import { extractFailedVitestFiles, findInsufficientSelection } from '../ci/affec
 import { createContentReader } from '../ci/affected/content-reader.mjs';
 import { buildGraph, toPosixPath } from '../ci/affected/graph.mjs';
 import { classifyTestFile, loadRules } from '../ci/affected/rules.mjs';
-import { decideE2eScope, loadSpecMap, runSelection, selectAffected } from '../ci/affected/select.mjs';
+import {
+  decideE2eScope,
+  loadSpecMap,
+  runSelection,
+  selectAffected,
+} from '../ci/affected/select.mjs';
 import { refineSharedEdges } from '../ci/affected/symbols.mjs';
+import { runAdditiveCases } from './affected-harness-additive.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const DEFAULT_SAMPLES_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'affected-harness.samples.json');
+const DEFAULT_SAMPLES_PATH = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'affected-harness.samples.json',
+);
 const DEFAULT_REPORT_PATH = path.join(repoRoot, 'tmp', 'perf-affected', 'harness-report.json');
 const COMMAND_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -37,8 +46,15 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--mode') {
       const value = argv[i + 1];
-      if (value !== 'diffs' && value !== 'inject' && value !== 'inject-e2e') {
-        throw new Error(`--mode debe ser 'diffs', 'inject' o 'inject-e2e' (recibido: '${value ?? ''}').`);
+      if (
+        value !== 'diffs' &&
+        value !== 'inject' &&
+        value !== 'inject-e2e' &&
+        value !== 'additive'
+      ) {
+        throw new Error(
+          `--mode debe ser 'diffs', 'inject', 'inject-e2e' o 'additive' (recibido: '${value ?? ''}').`,
+        );
       }
       result.mode = value;
       i += 1;
@@ -101,7 +117,11 @@ export function checkDiffInvariants({ changedFiles, selectionResult, rules = loa
       if (!cat) continue;
       if (cat === 'e2e') {
         if (sel.e2e?.scope === 'full') continue;
-        if (sel.e2e?.scope === 'files' && Array.isArray(sel.e2e.files) && sel.e2e.files.includes(file)) {
+        if (
+          sel.e2e?.scope === 'files' &&
+          Array.isArray(sel.e2e.files) &&
+          sel.e2e.files.includes(file)
+        ) {
           continue;
         }
         missingChangedTests.push(file);
@@ -134,11 +154,20 @@ export function injectThrowIntoSource(content) {
   let insertAt = 0;
   for (let i = 0; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
-    if (trimmed.startsWith('import ') || trimmed.startsWith('import{') || trimmed.startsWith('import*')) {
+    if (
+      trimmed.startsWith('import ') ||
+      trimmed.startsWith('import{') ||
+      trimmed.startsWith('import*')
+    ) {
       insertAt = i + 1;
     } else if (insertAt > 0 && trimmed === '') {
       insertAt = i + 1;
-    } else if (trimmed !== '' && !trimmed.startsWith('//') && !trimmed.startsWith('/*') && !trimmed.startsWith('*')) {
+    } else if (
+      trimmed !== '' &&
+      !trimmed.startsWith('//') &&
+      !trimmed.startsWith('/*') &&
+      !trimmed.startsWith('*')
+    ) {
       break;
     }
   }
@@ -219,7 +248,12 @@ export function compareInjectFailureWithSelection({
  */
 export function bumpPackageDependencyVersion(rawJson, pkgName) {
   const parsed = JSON.parse(rawJson);
-  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+  for (const field of [
+    'dependencies',
+    'devDependencies',
+    'peerDependencies',
+    'optionalDependencies',
+  ]) {
     if (parsed[field] && typeof parsed[field][pkgName] === 'string') {
       parsed[field][pkgName] = `${parsed[field][pkgName]}-harness`;
       return `${JSON.stringify(parsed, null, 2)}\n`;
@@ -298,11 +332,11 @@ export function selectHarnessCommits(options = {}) {
   const root = options.root ?? repoRoot;
   const execFn = options.exec ?? execFileSync;
 
-  const logRaw = execFn(
-    'git',
-    ['log', baseRef, '--first-parent', '--format=%H%x09%s'],
-    { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+  const logRaw = execFn('git', ['log', baseRef, '--first-parent', '--format=%H%x09%s'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 
   const selected = [];
   for (const line of logRaw.split(/\r?\n/)) {
@@ -335,7 +369,8 @@ export function runDiffsMode(args = {}) {
       checkedAt: new Date().toISOString(),
       commitsAnalyzed: 0,
       ok: false,
-      error: '0 casos analizados: no se encontraron commits feat/fix/refactor/test/perf en el primer padre.',
+      error:
+        '0 casos analizados: no se encontraron commits feat/fix/refactor/test/perf en el primer padre.',
       items: [],
     };
   }
@@ -359,7 +394,14 @@ export function runDiffsMode(args = {}) {
       parentCount >= 1
         ? execFn(
             'git',
-            ['-c', 'core.quotepath=false', 'diff', '--name-only', '--diff-filter=d', `${sha}^1..${sha}`],
+            [
+              '-c',
+              'core.quotepath=false',
+              'diff',
+              '--name-only',
+              '--diff-filter=d',
+              `${sha}^1..${sha}`,
+            ],
             { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
           )
         : execFn(
@@ -398,7 +440,10 @@ export function runDiffsMode(args = {}) {
 
     const t = selectionResult.totals;
     const selectedTotal =
-      t.backendUnit.selected + t.backendIntegration.selected + t.frontend.selected + t.shared.selected;
+      t.backendUnit.selected +
+      t.backendIntegration.selected +
+      t.frontend.selected +
+      t.shared.selected;
     const suiteTotal =
       t.backendUnit.total + t.backendIntegration.total + t.frontend.total + t.shared.total;
 
@@ -448,8 +493,7 @@ export function runDiffsMode(args = {}) {
       maxAllCount: 5,
       maxUnknownCount: 0,
       maxMissingChangedTests: 0,
-      passed:
-        allItems.length <= 5 && allByUnknown.length === 0 && missingChangedTestsCount === 0,
+      passed: allItems.length <= 5 && allByUnknown.length === 0 && missingChangedTestsCount === 0,
     },
   };
 
@@ -582,9 +626,7 @@ function runVitestJson(commandArgs, outJsonPath, extraEnv = {}) {
     },
   );
   if (execRes.error && 'code' in execRes.error && execRes.error.code === 'ETIMEDOUT') {
-    throw new Error(
-      `Tiempo máximo agotado (20 min) ejecutando: pnpm ${commandArgs.join(' ')}`,
-    );
+    throw new Error(`Tiempo máximo agotado (20 min) ejecutando: pnpm ${commandArgs.join(' ')}`);
   }
   if (!fs.existsSync(outJsonPath)) return [];
   const parsed = JSON.parse(fs.readFileSync(outJsonPath, 'utf8'));
@@ -683,11 +725,17 @@ async function runInjectMode(args) {
           restoreFileWithGit(relFile, repoRoot);
           for (const f of tempFiles) fs.rmSync(f, { force: true });
         };
-        fs.writeFileSync(absFile, bumpPackageDependencyVersion(original, sample.packageName), 'utf8');
+        fs.writeFileSync(
+          absFile,
+          bumpPackageDependencyVersion(original, sample.packageName),
+          'utf8',
+        );
         const loader = createDependencyFaultLoader(tempDir, sample.packageName);
         tempFiles.push(loader.hooksPath, loader.registerPath);
         extraEnv = {
-          NODE_OPTIONS: [process.env.NODE_OPTIONS, loader.nodeOptionsFlag].filter(Boolean).join(' '),
+          NODE_OPTIONS: [process.env.NODE_OPTIONS, loader.nodeOptionsFlag]
+            .filter(Boolean)
+            .join(' '),
         };
       } else if (kind === 'data-file') {
         activeCleanup = () => restoreFileWithGit(relFile, repoRoot);
@@ -788,11 +836,15 @@ export function extractPlaywrightFailedSpecs(jsonPath) {
   function walkSuite(suite) {
     for (const spec of suite?.specs ?? []) {
       const hasFailure = (spec.tests ?? []).some(
-        (t) => t.status === 'unexpected' || (t.results ?? []).some((r) => r.status === 'failed' || r.status === 'timedOut'),
+        (t) =>
+          t.status === 'unexpected' ||
+          (t.results ?? []).some((r) => r.status === 'failed' || r.status === 'timedOut'),
       );
       if (hasFailure && spec.file) {
         const norm = toPosixPath(spec.file);
-        const rel = norm.startsWith('apps/frontend/e2e/') ? norm : `apps/frontend/e2e/${norm.replace(/^e2e\//, '')}`;
+        const rel = norm.startsWith('apps/frontend/e2e/')
+          ? norm
+          : `apps/frontend/e2e/${norm.replace(/^e2e\//, '')}`;
         failed.add(rel);
       }
     }
@@ -930,20 +982,16 @@ async function runInjectE2eMode(args) {
     try {
       fs.writeFileSync(absFile, injectRuntimeFault(original), 'utf8');
       const e2eScope = decideE2eScope([sample.file], rules, null, specMap);
-      spawnSync(
-        'pnpm',
-        ['--filter', 'frontend', 'exec', 'playwright', 'test', '--reporter=json'],
-        {
-          cwd: repoRoot,
-          shell: os.type() === 'Windows_NT',
-          timeout: args.e2eTimeoutMs,
-          stdio: 'inherit',
-          env: {
-            ...process.env,
-            PLAYWRIGHT_JSON_OUTPUT_NAME: jsonOut,
-          },
+      spawnSync('pnpm', ['--filter', 'frontend', 'exec', 'playwright', 'test', '--reporter=json'], {
+        cwd: repoRoot,
+        shell: os.type() === 'Windows_NT',
+        timeout: args.e2eTimeoutMs,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          PLAYWRIGHT_JSON_OUTPUT_NAME: jsonOut,
         },
-      );
+      });
       const failedSpecs = extractPlaywrightFailedSpecs(jsonOut);
       const comparison = compareInjectE2eResult({
         target: sample.target,
@@ -984,6 +1032,8 @@ async function main() {
     report = await runInjectMode(args);
   } else if (args.mode === 'inject-e2e') {
     report = await runInjectE2eMode(args);
+  } else if (args.mode === 'additive') {
+    report = runAdditiveCases();
   } else {
     report = runDiffsMode(args);
   }
@@ -997,7 +1047,9 @@ async function main() {
     console.log(`Resumen Markdown guardado en ${path.relative(repoRoot, summaryPath)}`);
   }
 
-  console.log(`Informe del arnés (${report.mode}) guardado en ${path.relative(repoRoot, args.outPath)}`);
+  console.log(
+    `Informe del arnés (${report.mode}) guardado en ${path.relative(repoRoot, args.outPath)}`,
+  );
   if (report.error) {
     console.error(`Error: ${report.error}`);
   }

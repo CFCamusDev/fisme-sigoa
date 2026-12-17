@@ -22,6 +22,7 @@ import {
   type SubmitMeasurementParams,
 } from '../api/measurement-transitions';
 import { measurementKeys } from './measurement-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 /** Una sola petición por medición y acción aunque varios llamadores coincidan (RF-059). */
 function useTransitionMutation<TParams extends { readonly measurementId: string }>(
@@ -36,6 +37,7 @@ function useTransitionMutation<TParams extends { readonly measurementId: string 
   };
 
   return useMutation<MeasurementTransitionResponseDto, ApiError, TParams>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (params) =>
       shareInFlight(`measurement-${action}:${params.measurementId}:${keyOf(params)}`, () =>
         request(params),

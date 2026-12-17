@@ -4,11 +4,12 @@ import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
-import { EMPLOYER_LIST_MEMBER } from '../test/stakeholder-lists-fixtures';
+import { EMPLOYER_LIST_MEMBER, GRADUATE_LIST_MEMBER } from '../test/stakeholder-lists-fixtures';
 import { StakeholderListMembersTable } from './stakeholder-list-members-table';
 
 const MISSING_DNI_MEMBER = {
   ...EMPLOYER_LIST_MEMBER,
+  representativeDni: null,
   missingRepresentativeDni: true,
 };
 
@@ -67,6 +68,7 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
         return HttpResponse.json({
           ...EMPLOYER_LIST_MEMBER,
           representative: 'María Paredes',
+          representativeDni: '70000002',
           missingRepresentativeDni: false,
         });
       }),
@@ -139,5 +141,51 @@ describe('StakeholderListMembersTable (HU-091, T-091-17)', () => {
       await screen.findByText(/Este DNI ya está registrado para otro miembro de la lista/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('shows the dni under the representative', () => {
+    renderWithProviders(
+      <StakeholderListMembersTable
+        listId="list-emp-2027"
+        type="EMPLOYER"
+        year={2027}
+        members={[EMPLOYER_LIST_MEMBER]}
+      />,
+      { withRouter: false, permissions: [{ code: 'constituyente.ver', scope: 'GLOBAL' }] },
+    );
+
+    expect(screen.getByText('Carlos Mendoza')).toBeInTheDocument();
+    expect(screen.getByText('DNI 12345678')).toBeInTheDocument();
+    expect(screen.queryByText('Falta DNI del representante')).not.toBeInTheDocument();
+  });
+
+  it('shows the missing dni badge when null', () => {
+    renderWithProviders(
+      <StakeholderListMembersTable
+        listId="list-emp-2027"
+        type="EMPLOYER"
+        year={2027}
+        members={[MISSING_DNI_MEMBER]}
+      />,
+      { withRouter: false, permissions: [{ code: 'constituyente.ver', scope: 'GLOBAL' }] },
+    );
+
+    expect(screen.getByText('Falta DNI del representante')).toBeInTheDocument();
+    expect(screen.queryByText(/^DNI /)).not.toBeInTheDocument();
+  });
+
+  it('does not show dni in other list types', () => {
+    renderWithProviders(
+      <StakeholderListMembersTable
+        listId="list-grad-2027"
+        type="GRADUATE"
+        year={2027}
+        members={[{ ...GRADUATE_LIST_MEMBER, representativeDni: '12345678' }]}
+      />,
+      { withRouter: false, permissions: [{ code: 'constituyente.ver', scope: 'GLOBAL' }] },
+    );
+
+    expect(screen.getByText('Ana Lucia Torres')).toBeInTheDocument();
+    expect(screen.queryByText(/DNI 12345678/)).not.toBeInTheDocument();
   });
 });

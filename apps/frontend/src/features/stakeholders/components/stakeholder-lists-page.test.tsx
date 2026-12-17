@@ -536,4 +536,22 @@ describe('StakeholderListsPage (HU-022, T-022-28)', () => {
     expect(sheet).toHaveClass('w-[480px]');
     expect(sheet).toHaveTextContent(/Copiar lista de Empleadores/i);
   });
+
+  it('hides create actions and descriptions in empty states without constituyente.editar', async () => {
+    server.use(
+      http.get('*/me/permissions', () => HttpResponse.json({ permissions: VIEW_ONLY_PERMISSIONS })),
+      http.get('*/stakeholder-lists', () => HttpResponse.json(makeStakeholderListsResponse([]))),
+    );
+
+    renderWithProviders(<StakeholderListsPage />, {
+      withRouter: false,
+      permissions: VIEW_ONLY_PERMISSIONS,
+    });
+
+    expect(await screen.findByText(/No existe lista de Empleadores/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Crear lista/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Crea la lista para empezar a incorporar constituyentes/i),
+    ).not.toBeInTheDocument();
+  });
 });

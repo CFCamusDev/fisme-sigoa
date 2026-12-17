@@ -1,3 +1,4 @@
+import { statusLabelEs } from '@sigoa/shared';
 import {
   ConflictError,
   NotFoundError,
@@ -64,7 +65,13 @@ export class CourseHasNoEnrolledStudentsError extends ConflictError {
 
 export class MeasurementNotEditableError extends ConflictError {
   constructor(status: string) {
-    super(`La medición en estado ${status} no permite modificar calificaciones.`);
+    super(`La medición en estado ${statusLabelEs(status)} no permite modificar calificaciones.`);
+  }
+}
+
+export class DisabledStudentNotScorableError extends ConflictError {
+  constructor(studentId: string) {
+    super(`El estudiante «${studentId}» está inhabilitado y no puede ser calificado.`);
   }
 }
 
@@ -76,7 +83,12 @@ export class InvalidReturnObservationsError extends ValidationError {
 
 export class MeasurementInvalidTransitionError extends ConflictError {
   constructor(from: string, to: string) {
-    super(`La medición en estado ${from} no puede pasar a ${to}.`);
+    const toLabel = statusLabelEs(to);
+    super(
+      from === to
+        ? `La medición ya está en estado ${toLabel}.`
+        : `La medición en estado ${statusLabelEs(from)} no puede pasar a ${toLabel}.`,
+    );
   }
 }
 

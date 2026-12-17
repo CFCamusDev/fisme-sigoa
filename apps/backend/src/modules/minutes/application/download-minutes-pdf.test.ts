@@ -432,4 +432,43 @@ describe('DownloadMinutesPdfUseCase (T-047-07, RF-047)', () => {
     );
     expect(pdfGenerator.generate).not.toHaveBeenCalled();
   });
+
+  it('sends the frozen date for non draft minutes (HU-096, T-096-54)', async () => {
+    const frozenMinutes = createMinutesFixture().submitForReview(
+      {
+        committeeId: 'com-1',
+        signers: [
+          {
+            memberId: 'mem-1',
+            fullName: 'Dra. Ana Prueba',
+            degree: 'Dra.',
+            position: 'PRESIDENT',
+            userId: 'user-1',
+          },
+        ],
+        evidences: [],
+        omittedEvidenceCount: 0,
+      },
+      NOW,
+    );
+    minutesRepository.findById.mockResolvedValueOnce(frozenMinutes);
+
+    await useCase.execute({ actorId: 'user-1', minutesId: 'min-1' });
+
+    expect(pdfGenerator.generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        documentDate: NOW,
+        deterministicSeed: `min-1:${NOW.toISOString()}`,
+      }),
+    );
+  });
+
+  it('keeps the clock for the draft preview (HU-096, T-096-54)', async () => {
+    await useCase.execute({ actorId: 'user-1', minutesId: 'min-1' });
+
+    const generateArg = pdfGenerator.generate.mock.calls[0]?.[0];
+    expect(generateArg).toBeDefined();
+    expect(generateArg?.documentDate).toBeUndefined();
+    expect(generateArg?.deterministicSeed).toBeUndefined();
+  });
 });

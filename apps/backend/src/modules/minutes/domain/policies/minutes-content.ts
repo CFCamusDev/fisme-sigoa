@@ -25,11 +25,17 @@ export interface MinutesAttendeeLine {
   readonly role: string | null;
 }
 
+export interface MinutesEarlyClose {
+  readonly minRequired: number;
+  readonly reason: string | null;
+}
+
 export interface MinutesSurveyResults {
   readonly surveyId: string;
   readonly surveyTitle: string;
   readonly totalRespondents: number;
   readonly items: readonly SurveyResultItem[];
+  readonly earlyClose?: MinutesEarlyClose;
 }
 
 /** Contenido prellenado del acta (secciones I a IV del Anexo 2); se guarda como snapshot (RN-007). */

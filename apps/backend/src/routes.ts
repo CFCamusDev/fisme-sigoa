@@ -5,7 +5,7 @@ import type { AuditLogger } from './shared/audit/audit-logger.js';
 import type { UnitOfWork } from './shared/unit-of-work/unit-of-work.js';
 import type { DbProvider } from './shared/prisma/prisma-unit-of-work.js';
 import type { Env } from './config/env.js';
-import type { Logger } from './shared/logger/logger.js';
+import { createLogger, type Logger } from './shared/logger/logger.js';
 import { createRateLimiter } from './shared/middleware/rate-limit.js';
 import { createFileStorage } from './shared/storage/create-file-storage.js';
 import type { FileStorage } from './shared/storage/file-storage.js';
@@ -51,6 +51,7 @@ import { createStakeholderAnnexPdfGenerator } from './stakeholder-annex-pdf-adap
 import { createMinutesPdfGenerator } from './minutes-pdf-adapter.js';
 import { createAlignmentMatrixPdfGenerator } from './alignment-matrix-pdf-adapter.js';
 import { createAnnex11PdfGenerator } from './annex-11-pdf-adapter.js';
+import { createImprovementAnnexPdfGenerator } from './improvement-annex-pdf-adapter.js';
 import {
   createProcessesModule,
   PrismaSchedulePreconditionProvider,
@@ -73,10 +74,45 @@ import {
   type PlanAssessmentDefaultsReader,
 } from './modules/measurement/index.js';
 import {
+  ImprovementController,
+  ImprovementPlansController,
+  createExportImprovementPlanAnnexUseCase,
+  createImprovementModule,
+  createImprovementPlansRouter,
+  createImprovementRouter,
+  PrismaImprovementActionOwnershipResolver,
+} from './modules/improvement/index.js';
+import { createDashboardPermissionChecker } from './dashboard-scope-adapter.js';
+import { createOnboardingGrantsReader } from './onboarding-grants-adapter.js';
+import {
+  type AuditChainVerifierPort,
+  AuditController,
+  createAuditRouter,
+  createAuditoriaModule,
+} from './modules/auditoria/index.js';
+import { createPrismaAuditServices } from './shared/prisma/create-prisma-audit-services.js';
+import {
+  DashboardController,
+  OnboardingProgressController,
+  createDashboardRouter,
+  createOnboardingProgressRouter,
+  createReportesModule,
+} from './modules/reportes/index.js';
+import {
   ResultsController,
   createResultsModule,
   createResultsRouter,
 } from './modules/results/index.js';
+import {
+  BackupsController,
+  FsBackupFileStore,
+  PgDumpBackupRunner,
+  createBackupsModule,
+  createBackupsRouter,
+  type BackupFileStore,
+  type BackupJobScheduler,
+  type BackupRunner,
+} from './modules/backups/index.js';
 import {
   createSessionsModule,
   PrismaExecutionBoardSessionsReader,
@@ -113,6 +149,12 @@ export interface AppRoutesDependencies {
   logger?: Logger;
   clock?: () => Date;
   detachedTaskRunner?: DetachedTaskRunner;
+  /** Verificador de la cadena de auditoría (HU-071); por defecto se arma sobre `dbProvider`. */
+  auditChainVerifier?: AuditChainVerifierPort;
+  /** Adaptadores de backups (HU-072); por defecto `pg_dump` y el sistema de archivos de `BACKUP_DIR`. */
+  backupRunner?: BackupRunner;
+  backupFileStore?: BackupFileStore;
+  backupJobScheduler?: BackupJobScheduler;
   permissionCache?: {
     ttlMs?: number;
     maxEntries?: number;
@@ -137,7 +179,10 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     auditLogger: deps.auditLogger,
     logger: deps.logger,
     permissionCache: deps.permissionCache,
-    ownershipResolvers: [new PrismaCourseOfferingOwnershipResolver(deps.dbProvider)],
+    ownershipResolvers: [
+      new PrismaCourseOfferingOwnershipResolver(deps.dbProvider),
+      new PrismaImprovementActionOwnershipResolver(deps.dbProvider),
+    ],
   });
 
   const emailSender =
@@ -294,6 +339,13 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       clock: deps.clock,
     }),
   );
+  const improvementModule = createImprovementModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    permissionChecker: authorizationServices.authorizer,
+    clock: deps.clock,
+  });
   const fileStorage = deps.fileStorage ?? createFileStorage(deps.env);
   app.use(
     '/resolutions',
@@ -313,6 +365,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
           permissionChecker: authorizationServices.authorizer,
           clock: deps.clock,
         }),
+        improvementModule.resolutionApprovedSubscriber,
         ...(deps.resolutionApprovedSubscribers ?? []),
       ],
       logger: deps.logger,
@@ -618,6 +671,125 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
         recalculateAttributeResultsUseCase: resultsModule.recalculateAttributeResults,
         listAttributesBelowTargetUseCase: resultsModule.listAttributesBelowTarget,
         getAttributeHistoryUseCase: resultsModule.getAttributeHistory,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const reportesModule = createReportesModule({
+    dbProvider: deps.dbProvider,
+    permissionChecker: createDashboardPermissionChecker({
+      authorizer: authorizationServices.authorizer,
+      myPermissions: authorizationServices.getMyPermissionsUseCase,
+    }),
+    onboardingGrantsReader: createOnboardingGrantsReader({
+      myPermissions: authorizationServices.getMyPermissionsUseCase,
+    }),
+  });
+  app.use(
+    '/me',
+    createOnboardingProgressRouter({
+      controller: new OnboardingProgressController({
+        getOnboardingProgressUseCase: reportesModule.getOnboardingProgress,
+      }),
+      authenticate: authServices.authenticate,
+    }),
+  );
+  app.use(
+    '/dashboard',
+    createDashboardRouter({
+      controller: new DashboardController({ getDashboardUseCase: reportesModule.getDashboard }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const auditoriaModule = createAuditoriaModule({
+    dbProvider: deps.dbProvider,
+    accessChecker: authorizationServices.authorizer,
+    chainVerifier:
+      deps.auditChainVerifier ?? createPrismaAuditServices(deps.dbProvider).chainVerifier,
+  });
+  app.use(
+    '/auditoria',
+    createAuditRouter({
+      controller: new AuditController({
+        queryAuditUseCase: auditoriaModule.queryAudit,
+        searchAuditActorsUseCase: auditoriaModule.searchAuditActors,
+        verifyAuditIntegrityUseCase: auditoriaModule.verifyAuditIntegrity,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  const backupLogger = deps.logger ?? createLogger(deps.env);
+  const backupsModule = createBackupsModule({
+    dbProvider: deps.dbProvider,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+    accessChecker: authorizationServices.authorizer,
+    runner:
+      deps.backupRunner ??
+      new PgDumpBackupRunner({
+        databaseUrl: deps.env.DATABASE_URL,
+        backupDir: deps.env.BACKUP_DIR,
+        pgDumpPath: deps.env.BACKUP_PG_DUMP_PATH,
+        timeoutMs: deps.env.BACKUP_TIMEOUT_SECONDS * 1000,
+        logger: backupLogger,
+      }),
+    fileStore: deps.backupFileStore ?? new FsBackupFileStore(deps.env.BACKUP_DIR),
+    logger: backupLogger,
+    staleAfterMs: deps.env.BACKUP_STALE_AFTER_SECONDS * 1000,
+    backupDir: deps.env.BACKUP_DIR,
+    pgDumpPath: deps.env.BACKUP_PG_DUMP_PATH,
+    ...(deps.backupJobScheduler ? { scheduler: deps.backupJobScheduler } : {}),
+    ...(deps.clock ? { clock: deps.clock } : {}),
+  });
+  app.use(
+    '/backups',
+    createBackupsRouter({
+      controller: new BackupsController({
+        executeManualBackupUseCase: backupsModule.executeManualBackup,
+        listBackupsUseCase: backupsModule.listBackups,
+        downloadBackupUseCase: backupsModule.downloadBackup,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+
+  app.use(
+    '/improvement-actions',
+    createImprovementRouter({
+      controller: new ImprovementController({
+        registerImprovementActionUseCase: improvementModule.registerImprovementAction,
+        listImprovementActionsUseCase: improvementModule.listImprovementActions,
+        advanceImprovementActionUseCase: improvementModule.advanceImprovementAction,
+        registerActionFollowUpUseCase: improvementModule.registerActionFollowUp,
+        registerActionReportUseCase: improvementModule.registerActionReport,
+        evaluateActionImpactUseCase: improvementModule.evaluateActionImpact,
+        getImprovementActionUseCase: improvementModule.getImprovementAction,
+      }),
+      authenticate: authServices.authenticate,
+      requirePermission: authorizationServices.requirePermission,
+    }),
+  );
+  app.use(
+    '/improvement-plans',
+    createImprovementPlansRouter({
+      controller: new ImprovementPlansController({
+        createImprovementPlanUseCase: improvementModule.createImprovementPlan,
+        submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
+        closeImprovementPlanUseCase: improvementModule.closeImprovementPlan,
+        listImprovementPlansUseCase: improvementModule.listImprovementPlans,
+        getImprovementPlanUseCase: improvementModule.getImprovementPlan,
+        exportImprovementPlanAnnexUseCase: createExportImprovementPlanAnnexUseCase({
+          dbProvider: deps.dbProvider,
+          permissionChecker: authorizationServices.authorizer,
+          pdfGenerator: createImprovementAnnexPdfGenerator(generateAnnexPdfUseCase),
+        }),
       }),
       authenticate: authServices.authenticate,
       requirePermission: authorizationServices.requirePermission,

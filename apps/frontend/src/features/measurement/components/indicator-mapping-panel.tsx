@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { useDefineIndicators, useIndicatorMapping } from '../hooks';
+import { getCriterionNoun, type CriterionNoun } from '../lib/format-criteria-count';
 import { getInstrumentErrorMessage } from '../lib/instrument-error-message';
 
 export interface IndicatorMappingPanelProps {
@@ -81,6 +82,7 @@ function buildMappingSyncKey(instrumentId: string, mapping: IndicatorMappingDto)
 
 interface IndicatorMappingContentProps {
   readonly instrumentId: string;
+  readonly noun: CriterionNoun;
   readonly sortedCriteria: readonly InstrumentCriterionDto[];
   readonly mapping: IndicatorMappingDto;
   readonly readOnly: boolean;
@@ -89,6 +91,7 @@ interface IndicatorMappingContentProps {
 
 function IndicatorMappingContent({
   instrumentId,
+  noun,
   sortedCriteria,
   mapping,
   readOnly,
@@ -232,7 +235,8 @@ function IndicatorMappingContent({
             Indicadores del AG
           </h2>
           <p className="text-sm text-muted-foreground">
-            Relaciona los criterios del instrumento con los indicadores del atributo del graduado.
+            Relaciona los {noun.plural} del instrumento con los indicadores del atributo del
+            graduado.
           </p>
         </div>
         <StatusBadge
@@ -243,7 +247,7 @@ function IndicatorMappingContent({
 
       {!readOnly && hasUnsavedCriteriaChanges ? (
         <Alert variant="warning">
-          <AlertDescription>Guarda los criterios antes de mapear.</AlertDescription>
+          <AlertDescription>Guarda los {noun.plural} antes de mapear.</AlertDescription>
         </Alert>
       ) : null}
 
@@ -287,7 +291,7 @@ function IndicatorMappingContent({
                     checked={mode === 'ONE_TO_ONE'}
                     onChange={() => handleModeChange('ONE_TO_ONE')}
                   />
-                  <span>1 criterio = 1 indicador</span>
+                  <span>1 {noun.singular} = 1 indicador</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
@@ -297,7 +301,7 @@ function IndicatorMappingContent({
                     checked={mode === 'GROUPED'}
                     onChange={() => handleModeChange('GROUPED')}
                   />
-                  <span>Varios criterios por indicador</span>
+                  <span>Varios {noun.plural} por indicador</span>
                 </label>
               </div>
             </fieldset>
@@ -336,7 +340,7 @@ function IndicatorMappingContent({
               </div>
 
               <div className="space-y-2">
-                <p className="text-sm font-medium">Asignación de criterios</p>
+                <p className="text-sm font-medium">Asignación de {noun.plural}</p>
                 <div className="divide-y divide-border rounded-md border border-border">
                   {sortedCriteria.map((criterion) => {
                     const selectId = `criterion-indicator-${criterion.id}`;
@@ -351,7 +355,7 @@ function IndicatorMappingContent({
                         </label>
                         <Select
                           id={selectId}
-                          aria-label={`Indicador para criterio ${criterion.order}`}
+                          aria-label={`Indicador para ${noun.singular} ${criterion.order}`}
                           className="sm:w-44"
                           value={assignments[criterion.id] ?? ''}
                           disabled={controlsDisabled}
@@ -400,10 +404,11 @@ function IndicatorMappingContent({
 
       {unmappedCriteria.length > 0 ? (
         <Alert variant="warning" aria-live="polite">
-          <AlertTitle>Criterios sin indicador</AlertTitle>
+          <AlertTitle>{noun.capitalizedPlural} sin indicador</AlertTitle>
           <AlertDescription>
             <p>
-              Estos criterios no tienen indicador y el instrumento no podrá enviarse a aprobación:
+              Estos {noun.plural} no tienen indicador y el instrumento no podrá enviarse a
+              aprobación:
             </p>
             <ul className="mt-1 list-disc pl-5">
               {unmappedCriteria.map((criterion) => (
@@ -422,7 +427,7 @@ function IndicatorMappingContent({
             <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5">Código</th>
-                <th className="px-4 py-2.5">Criterios</th>
+                <th className="px-4 py-2.5">{noun.capitalizedPlural}</th>
                 <th className="px-4 py-2.5">Modo</th>
                 <th className="px-4 py-2.5 text-right">Puntaje máximo</th>
               </tr>
@@ -437,7 +442,7 @@ function IndicatorMappingContent({
                   <tr key={indicator.id}>
                     <td className="px-4 py-2.5 font-medium">{indicator.code}</td>
                     <td className="px-4 py-2.5">
-                      {criterionOrders.length > 0 ? criterionOrders : 'Sin criterios'}
+                      {criterionOrders.length > 0 ? criterionOrders : `Sin ${noun.plural}`}
                     </td>
                     <td className="px-4 py-2.5">
                       {indicator.calculationMode === 'SUM' ? 'Suma' : 'Promedio'}
@@ -466,6 +471,7 @@ export function IndicatorMappingPanel({
   hasUnsavedCriteriaChanges,
 }: IndicatorMappingPanelProps) {
   const query = useIndicatorMapping(instrument.id);
+  const noun = getCriterionNoun(instrument.type);
   const sortedCriteria = [...instrument.criteria].sort((a, b) => a.order - b.order);
 
   if (sortedCriteria.length === 0) {
@@ -478,8 +484,8 @@ export function IndicatorMappingPanel({
           Indicadores del AG
         </h2>
         <EmptyState
-          title="Sin criterios guardados"
-          description="Define y guarda los criterios antes de mapear indicadores."
+          title={`Sin ${noun.plural} guardados`}
+          description={`Define y guarda los ${noun.plural} antes de mapear indicadores.`}
         />
       </section>
     );
@@ -524,6 +530,7 @@ export function IndicatorMappingPanel({
     <IndicatorMappingContent
       key={buildMappingSyncKey(instrument.id, query.data)}
       instrumentId={instrument.id}
+      noun={noun}
       sortedCriteria={sortedCriteria}
       mapping={query.data}
       readOnly={readOnly}

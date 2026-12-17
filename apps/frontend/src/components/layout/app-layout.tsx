@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
+import { useSidebarStore } from '@/stores/sidebar.store';
 import { Header } from './header';
 import { Sidebar } from './sidebar';
 
@@ -9,30 +10,29 @@ export interface AppLayoutProps {
 }
 
 export function AppLayout({ children, userMenu }: AppLayoutProps) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isMobileMenuOpenRef = useRef(false);
+  const isMobileMenuOpen = useSidebarStore((state) => state.mobileOpen);
   const { remember, restore } = useRestoreFocus();
 
   const handleToggleMobileMenu = useCallback(
     (opener: HTMLElement) => {
-      if (!isMobileMenuOpenRef.current) {
+      // Lectura síncrona del store: un doble toque no abre dos veces (antes lo cubría un ref).
+      const { mobileOpen, open, close } = useSidebarStore.getState();
+      if (!mobileOpen) {
         remember(opener);
-        isMobileMenuOpenRef.current = true;
-        setIsMobileMenuOpen(true);
+        open();
       } else {
-        isMobileMenuOpenRef.current = false;
-        setIsMobileMenuOpen(false);
+        close();
       }
     },
     [remember],
   );
 
   const handleCloseMobileMenu = useCallback(() => {
-    if (!isMobileMenuOpenRef.current) {
+    const { mobileOpen, close } = useSidebarStore.getState();
+    if (!mobileOpen) {
       return;
     }
-    isMobileMenuOpenRef.current = false;
-    setIsMobileMenuOpen(false);
+    close();
     restore();
   }, [restore]);
 

@@ -293,5 +293,46 @@ describe('AuditChainVerifier (Unit, RS-042, RNF-015)', () => {
         },
       });
     });
+    it('ignores records appended after the head read at the start of the scan', async () => {
+      const chain = createValidAuditChain(6);
+      const live = chain.slice(0, 4);
+      const anchor = new InMemoryAuditChainAnchor({ sequence: 4n, hash: chain[3]!.hash });
+      const inner = new InMemoryAuditChainReader(live);
+      let appended = false;
+
+      // Simula el sistema auditando mientras se verifica: tras el primer lote entran dos
+      // registros nuevos y la cabeza avanza en la misma operación.
+      const reader = {
+        async readBatch(afterSequence: bigint | null, limit: number) {
+          const batch = await inner.readBatch(afterSequence, limit);
+          if (!appended) {
+            appended = true;
+            inner.setRecords(chain);
+            await anchor.advance({ sequence: 6n, hash: chain[5]!.hash });
+          }
+          return batch;
+        },
+      };
+
+      const result = await new AuditChainVerifier(reader, anchor).verify(2);
+
+      expect(result).toEqual({ valid: true, checked: 4 });
+    });
+
+    it('reports HEAD_MISMATCH when records exist beyond a head that did not advance', async () => {
+      const chain = createValidAuditChain(5);
+      const anchor = new InMemoryAuditChainAnchor({ sequence: 3n, hash: chain[2]!.hash });
+
+      const result = await new AuditChainVerifier(
+        new InMemoryAuditChainReader(chain),
+        anchor,
+      ).verify(2);
+
+      expect(result).toEqual({
+        valid: false,
+        checked: 3,
+        firstInvalid: { sequence: 4n, reason: 'HEAD_MISMATCH' },
+      });
+    });
   });
 });

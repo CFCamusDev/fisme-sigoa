@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { usePermission } from '@/hooks/use-permission';
 import { useApproveInstrument, useObserveInstrument } from '../hooks';
+import { getCriterionNoun } from '../lib/format-criteria-count';
 import { getInstrumentErrorMessage } from '../lib/instrument-error-message';
 
 export interface InstrumentReviewPanelProps {
@@ -79,6 +80,7 @@ export function InstrumentReviewPanel({ instrument }: InstrumentReviewPanelProps
   });
 
   const commentError = form.formState.errors.comment?.message;
+  const noun = getCriterionNoun(instrument.type);
 
   return (
     <section
@@ -88,7 +90,7 @@ export function InstrumentReviewPanel({ instrument }: InstrumentReviewPanelProps
       <div className="space-y-1">
         <h2 className="text-base font-semibold">Revisión del Comité</h2>
         <p className="text-sm text-muted-foreground">
-          Evalúa los criterios e indicadores del instrumento para aprobarlo u observarlo.
+          Evalúa los {noun.plural} e indicadores del instrumento para aprobarlo u observarlo.
         </p>
       </div>
 

@@ -79,6 +79,7 @@ describe('ResendPendingInvitationsUseCase (HU-036, T-036-21)', () => {
     ttlProvider.resolveAt.mockResolvedValue(7);
     auditLogger.log.mockResolvedValue(undefined);
     invitationRepository.markSent.mockResolvedValue(true);
+    invitationRepository.findRespondedMemberIds.mockResolvedValue(new Set());
 
     let seq = 0;
     tokenGenerator.generate.mockImplementation((baseDate, days) => {
@@ -197,5 +198,29 @@ describe('ResendPendingInvitationsUseCase (HU-036, T-036-21)', () => {
       ForbiddenError,
     );
     expect(sut.surveyRepository.findByIdForUpdate).not.toHaveBeenCalled();
+  });
+
+  it('skips members who already responded via session link', async () => {
+    const sut = buildSut();
+    sut.surveyRepository.findByIdForUpdate.mockResolvedValue(makePublishedSurvey());
+    const pendingResponded = makeInvitation('inv-1', 'mem-1', 'SENT');
+    const pendingUnanswered = makeInvitation('inv-2', 'mem-2', 'PENDING');
+    sut.invitationRepository.findBySurvey.mockResolvedValue([pendingResponded, pendingUnanswered]);
+    sut.invitationRepository.findRespondedMemberIds.mockResolvedValue(new Set(['mem-1']));
+    sut.recipientReader.findMembersByIds.mockResolvedValue(
+      new Map([['mem-2', { listMemberId: 'mem-2', fullName: 'Dos', email: 'dos@example.com' }]]),
+    );
+    sut.invitationRepository.rotateToken.mockResolvedValue(
+      makeInvitation('inv-2', 'mem-2', 'PENDING'),
+    );
+    sut.invitationMailer.sendBatch.mockResolvedValue([{ tokenHash: 'new-hash-1', sent: true }]);
+
+    const result = await sut.useCase.execute({ surveyId: 'srv-1', actorId: 'user-1' });
+
+    expect(result.rotated).toBe(1);
+    expect(sut.invitationRepository.rotateToken).toHaveBeenCalledTimes(1);
+    expect(sut.invitationRepository.rotateToken).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'inv-2' }),
+    );
   });
 });

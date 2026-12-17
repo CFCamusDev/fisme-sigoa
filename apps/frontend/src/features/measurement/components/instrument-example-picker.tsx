@@ -15,6 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCopyInstrument, useExampleInstruments } from '../hooks';
+import { formatCriterionQuantity } from '../lib/format-criteria-count';
+import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 
 export interface InstrumentExamplePickerProps {
@@ -23,8 +25,6 @@ export interface InstrumentExamplePickerProps {
   readonly onOpenChange: (open: boolean) => void;
   readonly onCopied: (instrument: InstrumentDto) => void;
 }
-
-const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 export function InstrumentExamplePicker({
   courseOfferingId,
@@ -146,8 +146,10 @@ export function InstrumentExamplePicker({
                         </label>
                         <div className="text-xs text-muted-foreground">
                           {formatInstrumentType(example.type)} ·{' '}
-                          {INTEGER_FORMATTER.format(example.criteriaCount)} criterios · Puntaje
-                          máximo {INTEGER_FORMATTER.format(example.maxScore)}
+                          {formatCriterionQuantity(example.type, example.criteriaCount)} ·{' '}
+                          {example.maxScore > 0
+                            ? `Puntaje máximo ${formatInstrumentMaxScore(example.type, example.maxScore)}`
+                            : formatInstrumentMaxScore(example.type, example.maxScore)}
                         </div>
                       </div>
                     </div>

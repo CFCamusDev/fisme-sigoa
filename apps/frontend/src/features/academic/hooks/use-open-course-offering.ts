@@ -3,6 +3,7 @@ import type { CourseOfferingDto, OpenCourseOfferingRequest } from '@sigoa/shared
 import type { ApiError } from '@/lib/api-error';
 import { openCourseOffering } from '../api/open-course-offering';
 import { courseOfferingKeys } from './course-offering-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useOpenCourseOffering(): UseMutationResult<
   CourseOfferingDto,
@@ -21,6 +22,7 @@ export function useOpenCourseOffering(): UseMutationResult<
   };
 
   return useMutation<CourseOfferingDto, ApiError, OpenCourseOfferingRequest>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (data) => openCourseOffering(data),
     retry: false,
     onSuccess: (_data, variables) => {

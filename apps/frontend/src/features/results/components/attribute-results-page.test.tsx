@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttributeResultsResponseDto } from '@sigoa/shared';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import {
   buildBelowTargetResponse,
   buildHistoryResponse,
@@ -11,6 +12,7 @@ import {
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { AttributeResultsPage } from './attribute-results-page';
+import { RESULT_COLUMNS } from '../lib/result-columns';
 
 const VIEW = [{ code: 'resultado.ver', scope: 'GLOBAL' as const }];
 const RECALCULATE = [...VIEW, { code: 'resultado.recalcular', scope: 'GLOBAL' as const }];
@@ -136,6 +138,33 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
       await screen.findByText('Aún no hay mediciones para calcular en este semestre'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
+    useHandlers(buildResultsResponse({ version: 0, results: [], calculatedAt: null }));
+
+    renderWithProviders(<AttributeResultsPage />, { permissions: VIEW });
+    await screen.findByText('Aún no hay mediciones para calcular en este semestre');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('columns-results'));
+    expect(
+      document.querySelector('[data-tour="page:preview-columns-results"] [data-tour-preview]'),
+    ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(RESULT_COLUMNS.map((item) => item.label));
+    expect(
+      screen.queryByText('Aún no hay mediciones para calcular en este semestre'),
+    ).not.toBeInTheDocument();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(
+      screen.queryByText('Aún no hay mediciones para calcular en este semestre'),
+    ).toBeInTheDocument();
   });
 
   it('shows loading and error states with a Spanish message', async () => {
@@ -276,5 +305,26 @@ describe('AttributeResultsPage (HU-061, T-061-21)', () => {
     await waitFor(() => expect(screen.getByText(/Versión 2/)).toBeInTheDocument());
     await waitFor(() => expect(button).toBeEnabled());
     expect(posts).toBe(1);
+  });
+
+  it('marks the four column headers for the tour (HU-095, T-095-30)', async () => {
+    useHandlers(buildResultsResponse());
+
+    renderWithProviders(<AttributeResultsPage />, { permissions: VIEW });
+
+    const direct = await screen.findByRole('columnheader', { name: 'Logro directo' });
+    expect(direct).toHaveAttribute('data-tour', 'page:results-direct-column');
+    expect(screen.getByRole('columnheader', { name: 'Logro indirecto' })).toHaveAttribute(
+      'data-tour',
+      'page:results-indirect-column',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Logro combinado' })).toHaveAttribute(
+      'data-tour',
+      'page:results-combined-column',
+    );
+    expect(screen.getByRole('columnheader', { name: 'Meta' })).toHaveAttribute(
+      'data-tour',
+      'page:results-goal-column',
+    );
   });
 });

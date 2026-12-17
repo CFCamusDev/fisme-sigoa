@@ -13,6 +13,7 @@ export const PRESERVED_TABLES = [
 export const RESET_TABLES = [
   'audit_logs',
   'audit_chain_heads',
+  'backup_records',
   'stored_files',
   'refresh_tokens',
   'programs',
@@ -37,6 +38,7 @@ export const RESET_TABLES = [
   'catalog_versions',
   'educational_objectives',
   'graduate_attributes',
+  'improvement_plans',
   'resolutions',
   'templates',
   'template_versions',
@@ -72,6 +74,15 @@ export const RESET_TABLES = [
   'plan_assessments',
   'study_plans',
   'courses',
+  'action_impact_evaluations',
+  'action_report_evidences',
+  'action_reports',
+  'action_follow_up_evidences',
+  'action_follow_ups',
+  'improvement_action_sequences',
+  'improvement_action_attributes',
+  'improvement_action_objectives',
+  'improvement_actions',
 ] as const;
 
 const REGISTERED_TABLES = new Set<string>([

@@ -180,6 +180,7 @@ export const stakeholderListMemberDtoSchema = z
     ruc: z.string().min(1).nullable(),
     sector: z.string().min(1).nullable(),
     representative: z.string().min(1).nullable(),
+    representativeDni: z.string().min(1).nullable(),
     activity: z.string().min(1).nullable(),
     email: z.string().min(1).nullable(),
     mobile: z.string().min(1).nullable(),

@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { LoadingState } from './loading-state';
 
 describe('LoadingState component', () => {
+  it('marks the loading block as busy without a second status role', () => {
+    const { container } = render(<LoadingState message="Cargando evidencias..." />);
+
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(1);
+  });
+
   it('renders role="status" with polite aria-live and spinner', () => {
     const { container } = render(<LoadingState message="Cargando evidencias..." />);
 

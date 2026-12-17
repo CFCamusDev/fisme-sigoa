@@ -69,6 +69,7 @@ export const STATUS = {
 
   // Planes y acciones de mejora
   IDENTIFIED: { label: 'Identificada', tone: 'neutral' },
+  IN_FOLLOW_UP: { label: 'En seguimiento', tone: 'info' },
   IMPLEMENTED: { label: 'Implementada', tone: 'success' },
   EVALUATED: { label: 'Evaluada', tone: 'closed' },
 
@@ -83,6 +84,9 @@ export const STATUS = {
   // Logro de Atributos del Graduado frente a meta
   MET: { label: 'Logrado', tone: 'success' },
   NOT_MET: { label: 'No logrado', tone: 'danger' },
+
+  // Backups de la base de datos (HU-072)
+  COMPLETED: { label: 'Completado', tone: 'success' },
 
   // Datos faltantes en registros migrados o previos
   MISSING_DATA: { label: 'Datos faltantes', tone: 'warning' },

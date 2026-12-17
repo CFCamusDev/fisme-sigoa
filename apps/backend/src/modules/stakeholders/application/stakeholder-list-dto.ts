@@ -23,6 +23,7 @@ export function mapStakeholderListMemberToDto(
     ruc: member.ruc,
     sector: member.sector,
     representative: member.representative,
+    representativeDni: listType === 'EMPLOYER' ? member.representativeDni : null,
     activity: member.activity,
     email: member.email,
     mobile: member.mobile,

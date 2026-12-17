@@ -1,3 +1,4 @@
+import { statusLabelEs } from '@sigoa/shared';
 import {
   ConflictError,
   NotFoundError,
@@ -25,7 +26,7 @@ export class PlanAssessmentExecutionTypeError extends ConflictError {
 export class PlanAssessmentExecutionFrozenError extends ConflictError {
   constructor(executionId: string, status: string) {
     super(
-      `La ejecución «${executionId}» está en estado ${status} y no permite modificar el Plan Assessment.`,
+      `La ejecución «${executionId}» está en estado ${statusLabelEs(status)} y no permite modificar el Plan Assessment.`,
     );
   }
 }
@@ -33,14 +34,14 @@ export class PlanAssessmentExecutionFrozenError extends ConflictError {
 export class PlanAssessmentNotEditableError extends ConflictError {
   constructor(status: string) {
     super(
-      `El Plan Assessment está en estado ${status} y solo puede editarse mientras está en borrador.`,
+      `El Plan Assessment está en estado ${statusLabelEs(status)} y solo puede editarse mientras está en borrador.`,
     );
   }
 }
 
 export class PlanAssessmentAlreadyApprovedError extends ConflictError {
   constructor(status: string) {
-    super(`El Plan Assessment ya no está en borrador (estado actual: ${status}).`);
+    super(`El Plan Assessment ya no está en borrador (estado actual: ${statusLabelEs(status)}).`);
   }
 }
 

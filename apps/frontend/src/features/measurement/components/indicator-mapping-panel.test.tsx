@@ -1,4 +1,4 @@
-import type { IndicatorMappingDto, InstrumentDto } from '@sigoa/shared';
+import type { IndicatorMappingDto, InstrumentDto, InstrumentTypeDto } from '@sigoa/shared';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
@@ -7,22 +7,22 @@ import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { IndicatorMappingPanel } from './indicator-mapping-panel';
 
-function makeInstrument(criteriaCount = 5): InstrumentDto {
+function makeInstrument(criteriaCount = 5, type: InstrumentTypeDto = 'RUBRIC'): InstrumentDto {
   return {
     id: 'inst-1',
     courseOfferingId: 'co-1',
     exampleCode: null,
-    type: 'RUBRIC',
-    title: 'Rúbrica de Tesis II',
+    type,
+    title: 'Instrumento de Tesis II',
     version: 1,
     status: 'DRAFT',
-    maxScore: criteriaCount * 4,
+    maxScore: type === 'OBSERVATION_GUIDE' ? 0 : criteriaCount * 4,
     sourceInstrumentId: null,
     observation: null,
     criteria: Array.from({ length: criteriaCount }, (_, index) => ({
       id: `crit-${index + 1}`,
       order: index + 1,
-      description: `Criterio ${index + 1}`,
+      description: `${type === 'RUBRIC' ? 'Criterio' : 'Elemento'} ${index + 1}`,
       levels: [
         { id: `lvl-${index + 1}-1`, order: 1, label: 'Excelente', descriptor: 'Alto', score: 4 },
         { id: `lvl-${index + 1}-2`, order: 2, label: 'Básico', descriptor: 'Bajo', score: 1 },
@@ -428,5 +428,107 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
 
     gate.release();
     await waitFor(() => expect(saveButton).toBeEnabled());
+  });
+
+  it('uses the noun of the instrument type in every mapping text', async () => {
+    const cases: ReadonlyArray<{
+      type: InstrumentTypeDto;
+      singular: string;
+      plural: string;
+      capitalizedPlural: string;
+    }> = [
+      { type: 'RUBRIC', singular: 'criterio', plural: 'criterios', capitalizedPlural: 'Criterios' },
+      { type: 'CHECKLIST', singular: 'ítem', plural: 'ítems', capitalizedPlural: 'Ítems' },
+      {
+        type: 'OBSERVATION_GUIDE',
+        singular: 'aspecto',
+        plural: 'aspectos',
+        capitalizedPlural: 'Aspectos',
+      },
+    ];
+
+    for (const item of cases) {
+      server.use(
+        http.get('*/instruments/inst-1/indicators', () =>
+          HttpResponse.json(
+            makeMapping({
+              attributeId: 'attr-1',
+              unmappedCriterionIds: ['crit-2'],
+              indicators: [
+                {
+                  id: 'ind-1',
+                  code: 'ID01',
+                  attributeId: 'attr-1',
+                  calculationMode: 'SUM',
+                  maxScore: 4,
+                  criterionIds: ['crit-1'],
+                },
+                {
+                  id: 'ind-2',
+                  code: 'ID02',
+                  attributeId: 'attr-1',
+                  calculationMode: 'SUM',
+                  maxScore: 0,
+                  criterionIds: [],
+                },
+              ],
+            }),
+          ),
+        ),
+      );
+
+      const user = userEvent.setup();
+      const view = renderWithProviders(
+        <IndicatorMappingPanel
+          instrument={makeInstrument(2, item.type)}
+          readOnly={false}
+          hasUnsavedCriteriaChanges={true}
+        />,
+      );
+
+      expect(
+        await screen.findByText(
+          `Relaciona los ${item.plural} del instrumento con los indicadores del atributo del graduado.`,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(`Guarda los ${item.plural} antes de mapear.`)).toBeInTheDocument();
+      expect(screen.getByLabelText(`1 ${item.singular} = 1 indicador`)).toBeInTheDocument();
+      const groupedRadio = screen.getByLabelText(`Varios ${item.plural} por indicador`);
+      await user.click(groupedRadio);
+
+      expect(screen.getByText(`Asignación de ${item.plural}`)).toBeInTheDocument();
+      expect(screen.getByLabelText(`Indicador para ${item.singular} 1`)).toBeInTheDocument();
+      expect(screen.getByText(`${item.capitalizedPlural} sin indicador`)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          `Estos ${item.plural} no tienen indicador y el instrumento no podrá enviarse a aprobación:`,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('columnheader', { name: item.capitalizedPlural }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(`Sin ${item.plural}`)).toBeInTheDocument();
+
+      if (item.type !== 'RUBRIC') {
+        expect(screen.queryByText(/criterio/i)).not.toBeInTheDocument();
+      }
+      view.unmount();
+
+      const emptyView = renderWithProviders(
+        <IndicatorMappingPanel
+          instrument={makeInstrument(0, item.type)}
+          readOnly={false}
+          hasUnsavedCriteriaChanges={false}
+        />,
+      );
+      expect(await screen.findByText(`Sin ${item.plural} guardados`)).toBeInTheDocument();
+      expect(
+        screen.getByText(`Define y guarda los ${item.plural} antes de mapear indicadores.`),
+      ).toBeInTheDocument();
+      if (item.type !== 'RUBRIC') {
+        expect(screen.queryByText(/criterio/i)).not.toBeInTheDocument();
+      }
+      emptyView.unmount();
+    }
   });
 });

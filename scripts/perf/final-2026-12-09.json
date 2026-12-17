@@ -1,0 +1,222 @@
+{
+  "date": "2026-12-09",
+  "hu": "HU-094",
+  "source": "Selección recalculada con el selector anterior a la HU-094 (develop) y el actual sobre los diffs reales de HU-058 a HU-064, cada uno en un árbol en su commit. verify:local real sobre el diff de HU-064 en un árbol aparte (base = commit de superposición de los scripts de la HU-094).",
+  "selectionBeforeAfter": {
+    "HU-058": {
+      "commit": "d191ce5d",
+      "changedFiles": 97,
+      "before": {
+        "mode": "affected",
+        "unit": 64,
+        "integration": 189,
+        "frontend": 19,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 325
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 64,
+        "integration": 180,
+        "frontend": 19,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 325
+      }
+    },
+    "HU-059": {
+      "commit": "e10f2d87",
+      "changedFiles": 68,
+      "before": {
+        "mode": "affected",
+        "unit": 69,
+        "integration": 185,
+        "frontend": 23,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 331
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 69,
+        "integration": 185,
+        "frontend": 23,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 331
+      }
+    },
+    "HU-060": {
+      "commit": "d7826fb9",
+      "changedFiles": 63,
+      "before": {
+        "mode": "affected",
+        "unit": 100,
+        "integration": 201,
+        "frontend": 22,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 336
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 100,
+        "integration": 200,
+        "frontend": 22,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 336
+      }
+    },
+    "HU-061": {
+      "commit": "6b870d95",
+      "changedFiles": 68,
+      "before": {
+        "mode": "affected",
+        "unit": 30,
+        "integration": 235,
+        "frontend": 5,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 342
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 24,
+        "integration": 10,
+        "frontend": 5,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en el mapa spec–feature E2E",
+        "integrationTotal": 342
+      }
+    },
+    "HU-062": {
+      "commit": "d2ea31e2",
+      "changedFiles": 30,
+      "before": {
+        "mode": "affected",
+        "unit": 26,
+        "integration": 159,
+        "frontend": 3,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 343
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 26,
+        "integration": 159,
+        "frontend": 3,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 343
+      }
+    },
+    "HU-063": {
+      "commit": "819cf2a1",
+      "changedFiles": 34,
+      "before": {
+        "mode": "affected",
+        "unit": 27,
+        "integration": 160,
+        "frontend": 4,
+        "shared": 2,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 344
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 27,
+        "integration": 160,
+        "frontend": 4,
+        "shared": 2,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 344
+      }
+    },
+    "HU-064": {
+      "commit": "45f6fc9d",
+      "changedFiles": 54,
+      "before": {
+        "mode": "affected",
+        "unit": 33,
+        "integration": 281,
+        "frontend": 2,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+        "integrationTotal": 348
+      },
+      "after": {
+        "mode": "affected",
+        "unit": 22,
+        "integration": 8,
+        "frontend": 2,
+        "shared": 1,
+        "e2eScope": "full",
+        "e2eFiles": null,
+        "e2eReason": "Cambio en el mapa spec–feature E2E",
+        "integrationTotal": 348
+      }
+    }
+  },
+  "verifyLocalHu064": {
+    "before": {
+      "totalSeconds": 262.3,
+      "integrationSeconds": 132.5,
+      "integrationFiles": 281,
+      "e2eSeconds": 110.6
+    },
+    "after": {
+      "totalSeconds": 222.3,
+      "integrationSeconds": 23.1,
+      "integrationFiles": 8,
+      "vitestSeconds": 21.4,
+      "dbPrepSeconds": 10.3,
+      "unitSeconds": 31.8,
+      "e2eSeconds": 125.2,
+      "e2eScope": "full",
+      "e2eReason": "Cambio en el mapa spec–feature E2E",
+      "selected": "34 de 1286",
+      "branchCheck": "falló solo porque el árbol aparte está desacoplado (sin rama); no es un fallo de la selección"
+    },
+    "target": {
+      "totalSeconds": 180,
+      "met": false,
+      "reason": "El diff de HU-064 modifica spec-map.json, lo que fuerza el E2E completo (125 s); la integración ya no es el cuello de botella."
+    }
+  },
+  "integrationInsideOutside": {
+    "insideSeconds": 23.1,
+    "note": "La razón dentro/fuera con la misma lista se midió en baseline-2026-12-09.json (111 s dentro frente a 96–113 s fuera tras corregir el puerto 5434)."
+  },
+  "ci": {
+    "note": "pnpm ci:timing no se ejecutó: la HU no cambia el workflow ni los jobs; el CI no varía."
+  }
+}

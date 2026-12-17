@@ -265,6 +265,107 @@ describe('Minutes routes (PostgreSQL real, HU-042, RF-042, RNF-009)', () => {
       expect(sequence?.lastNumber).toBe(3);
       expect(await prisma.auditLog.count({ where: { entity: 'Minutes' } })).toBe(3);
     }, 20_000);
+
+    it('marks surveys closed below the minimum as early close with 0, 1 and 3 responses', async () => {
+      await createActaTemplate();
+      const ready = await createReadySession();
+      const member = await createActor(['COMMITTEE_MEMBER']);
+
+      const closedZero = await prisma.survey.create({
+        data: {
+          sessionId: ready.sessionId,
+          title: 'Encuesta sin respuestas',
+          status: 'CLOSED',
+          minParticipation: 3,
+          closeReason: 'Ningún constituyente respondió en la ventana',
+          createdBy: member.user.id,
+          closedAt: new Date('2026-12-10T11:00:00.000Z'),
+          result: {
+            create: {
+              totalRespondents: 0,
+              parametersSnapshot: { minParticipation: 3, answered: 0 },
+              calculatedBy: member.user.id,
+              calculatedAt: new Date('2026-12-10T11:00:00.000Z'),
+              payload: {
+                items: [],
+                openAnswers: [],
+              },
+            },
+          },
+        },
+      });
+      const closedOne = await prisma.survey.create({
+        data: {
+          sessionId: ready.sessionId,
+          title: 'Encuesta con una respuesta',
+          status: 'CLOSED',
+          minParticipation: 3,
+          closeReason: 'Cierre por fin de semestre',
+          createdBy: member.user.id,
+          closedAt: new Date('2026-12-10T11:05:00.000Z'),
+          result: {
+            create: {
+              totalRespondents: 1,
+              parametersSnapshot: { minParticipation: 3, answered: 1 },
+              calculatedBy: member.user.id,
+              calculatedAt: new Date('2026-12-10T11:05:00.000Z'),
+              payload: {
+                items: [],
+                openAnswers: [],
+              },
+            },
+          },
+        },
+      });
+      const closedThree = await prisma.survey.create({
+        data: {
+          sessionId: ready.sessionId,
+          title: 'Encuesta con mínimo completo',
+          status: 'CLOSED',
+          minParticipation: 3,
+          closeReason: null,
+          createdBy: member.user.id,
+          closedAt: new Date('2026-12-10T11:10:00.000Z'),
+          result: {
+            create: {
+              totalRespondents: 3,
+              parametersSnapshot: { minParticipation: 3, answered: 3 },
+              calculatedBy: member.user.id,
+              calculatedAt: new Date('2026-12-10T11:10:00.000Z'),
+              payload: {
+                items: [],
+                openAnswers: [],
+              },
+            },
+          },
+        },
+      });
+
+      const res = await generate(member.token, ready.sessionId).send({});
+      expect(res.status).toBe(201);
+
+      const results = (
+        res.body as {
+          content: {
+            results: Array<{
+              surveyId: string;
+              totalRespondents: number;
+              earlyClose?: { minRequired: number; reason: string | null };
+            }>;
+          };
+        }
+      ).content.results;
+
+      expect(results.find((r) => r.surveyId === closedZero.id)?.earlyClose).toEqual({
+        minRequired: 3,
+        reason: 'Ningún constituyente respondió en la ventana',
+      });
+      expect(results.find((r) => r.surveyId === closedOne.id)?.earlyClose).toEqual({
+        minRequired: 3,
+        reason: 'Cierre por fin de semestre',
+      });
+      expect(results.find((r) => r.surveyId === closedThree.id)?.earlyClose).toBeUndefined();
+    }, 5_000);
   });
 
   describe('GET /sessions/:id/minutes', () => {

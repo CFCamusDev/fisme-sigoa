@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api-error';
 import { createQueryClient, shouldRetryQuery } from './query-client';
 
@@ -59,5 +59,53 @@ describe('queryClient configuration', () => {
     it('does not retry unexpected non-ApiError errors', () => {
       expect(shouldRetryQuery(0, new Error('Error genérico'))).toBe(false);
     });
+  });
+});
+
+describe('mutation meta.invalidates (HU-095, D3-1)', () => {
+  const KEY = ['onboarding', 'progress'] as const;
+
+  async function runMutation(
+    client: ReturnType<typeof createQueryClient>,
+    options: { fails?: boolean; meta?: Record<string, unknown> },
+  ): Promise<void> {
+    const mutation = client.getMutationCache().build(client, {
+      mutationFn: async () => {
+        if (options.fails) {
+          throw new Error('fallo');
+        }
+        return 'ok';
+      },
+      ...(options.meta ? { meta: options.meta } : {}),
+    });
+    await mutation.execute(undefined).catch(() => undefined);
+  }
+
+  it('invalidates the listed keys after a successful mutation', async () => {
+    const client = createQueryClient();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+
+    await runMutation(client, { meta: { invalidates: [KEY] } });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ queryKey: KEY }, { cancelRefetch: false });
+  });
+
+  it('does not invalidate after a failed mutation', async () => {
+    const client = createQueryClient();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+
+    await runMutation(client, { fails: true, meta: { invalidates: [KEY] } });
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a mutation without meta', async () => {
+    const client = createQueryClient();
+    const spy = vi.spyOn(client, 'invalidateQueries');
+
+    await runMutation(client, {});
+
+    expect(spy).not.toHaveBeenCalled();
   });
 });

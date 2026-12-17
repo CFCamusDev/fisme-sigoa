@@ -6,6 +6,7 @@ import type {
   OpenCourseOfferingRequest,
 } from '@sigoa/shared';
 import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader } from '@/components/common';
+import { BlockedHint } from '@/components/common/blocked-hint';
 import { Can } from '@/components/common/can';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import { getCourseOfferingErrorMessage } from '../lib/course-offering-error-mess
 import { AssignTeacherForm } from './assign-teacher-form';
 import { CourseOfferingsTable } from './course-offerings-table';
 import { OpenCourseOfferingForm } from './open-course-offering-form';
+import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -101,20 +103,23 @@ export function CourseOfferingsPage() {
         title="Cursos del semestre"
         description="Abre cursos del plan vigente en un semestre y asigna al docente responsable."
         actions={
-          <Can permission="academico.editar">
-            <Button
-              type="button"
-              disabled={!activeSemesterId}
-              onClick={(event) => {
-                remember(event.currentTarget);
-                setOpenError(null);
-                setOpenDialog(true);
-              }}
-            >
-              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-              Abrir curso
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/cursos-semestre" />
+            <Can permission="academico.editar">
+              <Button
+                type="button"
+                disabled={!activeSemesterId}
+                onClick={(event) => {
+                  remember(event.currentTarget);
+                  setOpenError(null);
+                  setOpenDialog(true);
+                }}
+              >
+                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                Abrir curso
+              </Button>
+            </Can>
+          </>
         }
       />
 
@@ -139,6 +144,17 @@ export function CourseOfferingsPage() {
           icon={<BookOpen className="h-6 w-6" aria-hidden="true" />}
           title="Aún no hay semestres registrados"
           description="Registra primero un semestre en Configuración para poder abrir cursos."
+          action={
+            <BlockedHint
+              reason="Para abrir cursos hace falta al menos un semestre."
+              action={{
+                to: '/configuracion/semestres',
+                label: 'Ir a Semestres',
+                permission: 'parametro.editar',
+              }}
+              askTo="al Administrador"
+            />
+          }
         />
       ) : (
         <>
@@ -179,18 +195,20 @@ export function CourseOfferingsPage() {
               description="Abre un curso del plan de estudios vigente para empezar a asignar docentes."
             />
           ) : (
-            <CourseOfferingsTable
-              data={offeringsQuery.data}
-              semesterCode={activeSemester?.code}
-              onPageChange={setPage}
-              onAssignTeacher={(offering) => {
-                remember(
-                  document.activeElement instanceof HTMLElement ? document.activeElement : null,
-                );
-                setAssignError(null);
-                setAssignTarget(offering);
-              }}
-            />
+            <div {...tourAnchor('offerings-list')}>
+              <CourseOfferingsTable
+                data={offeringsQuery.data}
+                semesterCode={activeSemester?.code}
+                onPageChange={setPage}
+                onAssignTeacher={(offering) => {
+                  remember(
+                    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+                  );
+                  setAssignError(null);
+                  setAssignTarget(offering);
+                }}
+              />
+            </div>
           )}
         </>
       )}

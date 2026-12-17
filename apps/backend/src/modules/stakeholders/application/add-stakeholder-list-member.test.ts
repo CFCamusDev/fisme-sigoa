@@ -95,6 +95,7 @@ describe('AddStakeholderListMemberUseCase (HU-022, T-022-07, T-022-20)', () => {
       ruc: '20123456789',
       sector: 'Tecnologia',
       representative: 'Carlos Mendoza',
+      representativeDni: '70000001',
       activity: null,
       email: 'contacto@techamazonas.pe',
       mobile: '987654321',

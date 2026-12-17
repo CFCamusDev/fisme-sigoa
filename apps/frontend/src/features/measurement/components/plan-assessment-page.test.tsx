@@ -378,4 +378,174 @@ describe('PlanAssessmentPage', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('shows Atributo guardado after saving and updates the weight summary', async () => {
+    const user = userEvent.setup();
+    let currentView = createView();
+
+    server.use(
+      http.get('*/plan-assessments', () => HttpResponse.json({ view: currentView })),
+      http.put('*/plan-assessments/pa-1/items', () => {
+        currentView = createView({
+          attributes: [
+            { id: 'ag-1', code: 'AG-C01', name: 'Trabajo en equipo', order: 1, weightSum: 70 },
+          ],
+          items: [
+            {
+              attributeId: 'ag-1',
+              measurementType: 'DIRECT',
+              focus: 'Evaluación sumativa',
+              weight: 70,
+              method: 'Rúbrica',
+              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería' }],
+              evidence: 'Informe final',
+              responsible: 'Coordinador',
+              frequency: 'Semestral',
+              target: 70,
+            },
+          ],
+        });
+        return HttpResponse.json({ view: currentView, changed: true });
+      }),
+    );
+
+    renderWithProviders(<PlanAssessmentPage executionId="exec-1" />, {
+      permissions: PRESIDENT_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByLabelText('Incluir medición directa'));
+    await user.type(screen.getByLabelText('Enfoque'), 'Evaluación sumativa');
+    await user.type(screen.getByLabelText('Método'), 'Rúbrica');
+    await user.type(screen.getByLabelText('Evidencia'), 'Informe final');
+    await user.type(screen.getByLabelText('Responsable'), 'Coordinador');
+    await user.type(screen.getByLabelText('Frecuencia'), 'Semestral');
+    await user.click(screen.getByLabelText('SI-501 — Ingeniería'));
+
+    await user.click(screen.getByRole('button', { name: 'Guardar atributo' }));
+
+    expect(await screen.findByText('Atributo guardado')).toBeInTheDocument();
+    expect(screen.getByText('Pesos: 70 % de 100 %')).toBeInTheDocument();
+  });
+
+  it('hides the saved message when the form is edited again', async () => {
+    const user = userEvent.setup();
+    let currentView = createView();
+
+    server.use(
+      http.get('*/plan-assessments', () => HttpResponse.json({ view: currentView })),
+      http.put('*/plan-assessments/pa-1/items', () => {
+        currentView = createView({
+          attributes: [
+            { id: 'ag-1', code: 'AG-C01', name: 'Trabajo en equipo', order: 1, weightSum: 70 },
+          ],
+          items: [
+            {
+              attributeId: 'ag-1',
+              measurementType: 'DIRECT',
+              focus: 'Evaluación sumativa',
+              weight: 70,
+              method: 'Rúbrica',
+              courses: [{ id: 'co-1', code: 'SI-501', name: 'Ingeniería' }],
+              evidence: 'Informe final',
+              responsible: 'Coordinador',
+              frequency: 'Semestral',
+              target: 70,
+            },
+          ],
+        });
+        return HttpResponse.json({ view: currentView, changed: true });
+      }),
+    );
+
+    renderWithProviders(<PlanAssessmentPage executionId="exec-1" />, {
+      permissions: PRESIDENT_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByLabelText('Incluir medición directa'));
+    await user.type(screen.getByLabelText('Enfoque'), 'Evaluación sumativa');
+    await user.type(screen.getByLabelText('Método'), 'Rúbrica');
+    await user.type(screen.getByLabelText('Evidencia'), 'Informe final');
+    await user.type(screen.getByLabelText('Responsable'), 'Coordinador');
+    await user.type(screen.getByLabelText('Frecuencia'), 'Semestral');
+    await user.click(screen.getByLabelText('SI-501 — Ingeniería'));
+
+    await user.click(screen.getByRole('button', { name: 'Guardar atributo' }));
+    expect(await screen.findByText('Atributo guardado')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Enfoque'), ' revisado');
+    expect(screen.queryByText('Atributo guardado')).not.toBeInTheDocument();
+  });
+
+  it('does not show it when the save fails', async () => {
+    const user = userEvent.setup();
+
+    server.use(
+      http.get('*/plan-assessments', () => HttpResponse.json({ view: createView() })),
+      http.put('*/plan-assessments/pa-1/items', () =>
+        HttpResponse.json(
+          {
+            error: { code: 'VALIDATION_ERROR', message: 'Error de validación', requestId: 'req-e' },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<PlanAssessmentPage executionId="exec-1" />, {
+      permissions: PRESIDENT_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByLabelText('Incluir medición directa'));
+    await user.type(screen.getByLabelText('Enfoque'), 'Evaluación sumativa');
+    await user.type(screen.getByLabelText('Método'), 'Rúbrica');
+    await user.type(screen.getByLabelText('Evidencia'), 'Informe final');
+    await user.type(screen.getByLabelText('Responsable'), 'Coordinador');
+    await user.type(screen.getByLabelText('Frecuencia'), 'Semestral');
+    await user.click(screen.getByLabelText('SI-501 — Ingeniería'));
+
+    await user.click(screen.getByRole('button', { name: 'Guardar atributo' }));
+
+    expect(await screen.findByText('Error de validación')).toBeInTheDocument();
+    expect(screen.queryByText('Atributo guardado')).not.toBeInTheDocument();
+  });
+
+  it('sends one save on a double click', async () => {
+    const user = userEvent.setup();
+    const saveGate = createGate();
+    let saveCalls = 0;
+
+    server.use(
+      http.get('*/plan-assessments', () => HttpResponse.json({ view: createView() })),
+      http.put('*/plan-assessments/pa-1/items', async () => {
+        saveCalls += 1;
+        await saveGate.promise;
+        return HttpResponse.json({ view: createView(), changed: true });
+      }),
+    );
+
+    renderWithProviders(<PlanAssessmentPage executionId="exec-1" />, {
+      permissions: PRESIDENT_PERMISSIONS,
+    });
+
+    await user.click(await screen.findByLabelText('Incluir medición directa'));
+    await user.type(screen.getByLabelText('Enfoque'), 'Evaluación sumativa');
+    await user.type(screen.getByLabelText('Método'), 'Rúbrica');
+    await user.type(screen.getByLabelText('Evidencia'), 'Informe final');
+    await user.type(screen.getByLabelText('Responsable'), 'Coordinador');
+    await user.type(screen.getByLabelText('Frecuencia'), 'Semestral');
+    await user.click(screen.getByLabelText('SI-501 — Ingeniería'));
+
+    const saveBtn = screen.getByRole('button', { name: 'Guardar atributo' });
+    await user.dblClick(saveBtn);
+
+    const savingBtn = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(savingBtn).toBeDisabled();
+    expect(saveCalls).toBe(1);
+
+    saveGate.release();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Guardar atributo' })).toBeInTheDocument(),
+    );
+    expect(saveCalls).toBe(1);
+  });
 });

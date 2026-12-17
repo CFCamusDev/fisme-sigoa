@@ -139,4 +139,44 @@ describe('ListSurveyInvitationsUseCase (HU-036, T-036-14, CA4)', () => {
       }),
     ).rejects.toThrow(ForbiddenError);
   });
+
+  it('exposes responseSubmittedAt as answeredAt when invitation was not directly answered', async () => {
+    const sut = buildSut();
+    const submittedAt = new Date('2026-12-01T15:30:00.000Z');
+    sut.invitationRepository.listPage.mockResolvedValue({
+      items: [
+        {
+          invitation: {
+            id: 'inv-2',
+            surveyId: 'srv-1',
+            listMemberId: 'mem-2',
+            tokenHash: 'secret-hash-2',
+            status: 'SENT',
+            expiresAt: new Date('2026-12-08T10:00:00.000Z'),
+            sentAt: new Date('2026-11-30T10:00:00.000Z'),
+            sendCount: 1,
+            answeredAt: null,
+            revokedAt: null,
+            revokedBy: null,
+            createdBy: 'user-1',
+            createdAt: now,
+            updatedAt: now,
+          },
+          fullName: 'Ana Torres',
+          responseSubmittedAt: submittedAt,
+        },
+      ],
+      total: 1,
+    });
+
+    const result = await sut.useCase.execute({
+      surveyId: 'srv-1',
+      page: 1,
+      pageSize: 20,
+      actorId: 'user-1',
+    });
+
+    expect(result.items[0]?.status).toBe('SENT');
+    expect(result.items[0]?.answeredAt).toBe(submittedAt.toISOString());
+  });
 });

@@ -87,13 +87,36 @@ export class PrismaInvitationRepository implements InvitationRepository {
       db.invitation.count({ where }),
     ]);
 
+    const submittedAtByMember = new Map<string, Date>();
+    if (rows.length > 0) {
+      const responses = await db.surveyResponse.findMany({
+        where: {
+          surveyId: input.surveyId,
+          listMemberId: { in: rows.map((row) => row.listMemberId) },
+        },
+        select: { listMemberId: true, submittedAt: true },
+      });
+      for (const response of responses) {
+        submittedAtByMember.set(response.listMemberId, response.submittedAt);
+      }
+    }
+
     return {
       items: rows.map((row) => ({
         invitation: mapPrismaInvitationRowToDomain(row),
         fullName: row.listMember.fullName,
+        responseSubmittedAt: submittedAtByMember.get(row.listMemberId) ?? null,
       })),
       total,
     };
+  }
+
+  async findRespondedMemberIds(surveyId: string): Promise<ReadonlySet<string>> {
+    const rows = await this.dbProvider.get().surveyResponse.findMany({
+      where: { surveyId },
+      select: { listMemberId: true },
+    });
+    return new Set(rows.map((row) => row.listMemberId));
   }
 
   async rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null> {

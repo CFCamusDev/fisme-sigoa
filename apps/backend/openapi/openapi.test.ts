@@ -8,8 +8,32 @@ import {
   approvePlanAssessmentRequestSchema,
   approvePlanAssessmentResponseSchema,
   attributeResultsResponseSchema,
+  actionFollowUpSchema,
+  advanceImprovementActionRequestSchema,
+  createImprovementPlanRequestSchema,
+  improvementActionDetailSchema,
+  improvementActionSchema,
+  improvementPlanDetailSchema,
+  improvementPlanSchema,
+  listImprovementActionsResponseSchema,
+  listImprovementPlansResponseSchema,
+  registerActionFollowUpRequestSchema,
+  registerActionReportRequestSchema,
+  registerActionReportResponseSchema,
+  evaluateActionImpactRequestSchema,
+  evaluateActionImpactResponseSchema,
+  registerImprovementActionRequestSchema,
+  submitImprovementPlanRequestSchema,
   attributeHistoryResponseSchema,
+  auditLogPageSchema,
+  backupPageSchema,
+  backupSchema,
+  executeBackupBodySchema,
+  auditVerificationSchema,
+  auditVerifyBodySchema,
   attributesBelowTargetResponseSchema,
+  dashboardResponseSchema,
+  onboardingProgressResponseSchema,
   recalculateAttributeResultsRequestSchema,
   getPlanAssessmentResponseSchema,
   openPlanAssessmentRequestSchema,
@@ -2406,9 +2430,10 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
       expect(dto.properties.status.enum).toEqual(['REGISTERED', 'APPROVED']);
 
       const request = spec.components.schemas['RegisterResolutionRequest'];
-      expect(Object.keys(request.properties).sort()).toEqual(
-        Object.keys(registerResolutionRequestSchema.shape).sort(),
-      );
+      const unionKeys = Array.from(
+        new Set(registerResolutionRequestSchema.options.flatMap((opt) => Object.keys(opt.shape))),
+      ).sort();
+      expect(Object.keys(request.properties).sort()).toEqual(unionKeys);
       expect(request.additionalProperties).toBe(false);
       expect(request.properties.number.maxLength).toBe(40);
 
@@ -4136,6 +4161,105 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
     });
   });
 
+  describe('Auditoría (HU-071, T-071-08)', () => {
+    it('documents the list operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/auditoria']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        auditLogPageSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+
+    it('documents the verify operation with intact and altered examples valid against the shared schema', () => {
+      const op = spec.paths['/auditoria/verificar']?.post;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      const examples = op?.responses['200'].content['application/json'].examples;
+      expect(Object.keys(examples)).toEqual(['intact', 'altered']);
+      for (const example of Object.values<{ value: unknown }>(examples)) {
+        expect(auditVerificationSchema.safeParse(example.value).success).toBe(true);
+      }
+      expect(auditVerifyBodySchema.safeParse({}).success).toBe(true);
+    });
+  });
+
+  describe('Backups (HU-072, T-072-12)', () => {
+    it('documents the manual backup operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/backups']?.post;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['202', '400', '401', '403', '409']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        backupSchema.safeParse(op?.responses['202'].content['application/json'].example).success,
+      ).toBe(true);
+      expect(executeBackupBodySchema.safeParse({}).success).toBe(true);
+    });
+
+    it('documents the history operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/backups']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        backupPageSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+
+    it('documents the download operation as a binary gzip response', () => {
+      const op = spec.paths['/backups/{id}/descarga']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(op?.responses['200'].content['application/gzip']).toBeDefined();
+    });
+  });
+
+  describe('Avance de Primeros pasos (HU-095, T-095-13)', () => {
+    it('documents the self-authenticated read with an example valid against the shared schema', () => {
+      const op = spec.paths['/me/onboarding-progress']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        onboardingProgressResponseSchema.safeParse(
+          op?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Dashboard general (HU-069, T-069-07)', () => {
+    it('documents the read-only operation with an example valid against the shared schema', () => {
+      const op = spec.paths['/dashboard']?.get;
+
+      expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(op?.responses[status], status).toBeDefined();
+      }
+      expect(
+        dashboardResponseSchema.safeParse(op?.responses['200'].content['application/json'].example)
+          .success,
+      ).toBe(true);
+    });
+  });
+
   describe('AG bajo la meta (HU-062, T-062-05)', () => {
     it('documents the read-only operation with an example valid against the shared schema', () => {
       const op = spec.paths['/results/graduate-attributes/below-target']?.get;
@@ -4179,6 +4303,180 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
           recalculateOp?.requestBody.content['application/json'].example,
         ).success,
       ).toBe(true);
+    });
+  });
+
+  describe('Acciones de mejora (HU-064, T-064-10)', () => {
+    it('documents both operations with examples valid against the shared schemas', () => {
+      const postOp = spec.paths['/improvement-actions']?.post;
+      const getOp = spec.paths['/improvement-actions']?.get;
+
+      expect(postOp?.security).toEqual([{ bearerAuth: [] }]);
+      expect(getOp?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['201', '400', '401', '403', '404']) {
+        expect(postOp?.responses[status], status).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403']) {
+        expect(getOp?.responses[status], status).toBeDefined();
+      }
+      expect(
+        registerImprovementActionRequestSchema.safeParse(
+          postOp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionSchema.safeParse(
+          postOp?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listImprovementActionsResponseSchema.safeParse(
+          getOp?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Avance y seguimiento de acciones de mejora (HU-066, T-066-09)', () => {
+    it('documents the detail, advance and follow-up operations with examples valid against the shared schemas', () => {
+      const detail = spec.paths['/improvement-actions/{id}']?.get;
+      const advance = spec.paths['/improvement-actions/{id}/advance']?.post;
+      const followUp = spec.paths['/improvement-actions/{id}/follow-ups']?.post;
+
+      for (const operation of [detail, advance, followUp]) {
+        expect(operation?.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const status of ['200', '400', '401', '403', '404']) {
+        expect(detail?.responses[status], `detail ${status}`).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(advance?.responses[status], `advance ${status}`).toBeDefined();
+      }
+      for (const status of ['201', '400', '401', '403', '404', '409']) {
+        expect(followUp?.responses[status], `follow-up ${status}`).toBeDefined();
+      }
+      expect(
+        advanceImprovementActionRequestSchema.safeParse(
+          advance?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionSchema.safeParse(
+          advance?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerActionFollowUpRequestSchema.safeParse(
+          followUp?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        actionFollowUpSchema.safeParse(
+          followUp?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementActionDetailSchema.safeParse(
+          detail?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Informe y evaluación del impacto de acciones de mejora (HU-067, T-067-09)', () => {
+    it('documents the report and impact evaluation operations with examples valid against the shared schemas', () => {
+      const report = spec.paths['/improvement-actions/{id}/report']?.post;
+      const evaluation = spec.paths['/improvement-actions/{id}/impact-evaluation']?.post;
+
+      for (const operation of [report, evaluation]) {
+        expect(operation?.security).toEqual([{ bearerAuth: [] }]);
+        for (const status of ['201', '400', '401', '403', '404', '409']) {
+          expect(operation?.responses[status], status).toBeDefined();
+        }
+      }
+      expect(
+        registerActionReportRequestSchema.safeParse(
+          report?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        registerActionReportResponseSchema.safeParse(
+          report?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        evaluateActionImpactRequestSchema.safeParse(
+          evaluation?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        evaluateActionImpactResponseSchema.safeParse(
+          evaluation?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+  });
+
+  describe('Planes de mejora (HU-065, T-065-10)', () => {
+    it('documents all four endpoints with examples valid against the shared schemas', () => {
+      const postPlan = spec.paths['/improvement-plans']?.post;
+      const listPlans = spec.paths['/improvement-plans']?.get;
+      const getPlan = spec.paths['/improvement-plans/{id}']?.get;
+      const submitPlan = spec.paths['/improvement-plans/{id}/approval']?.post;
+
+      for (const op of [postPlan, listPlans, getPlan, submitPlan]) {
+        expect(op?.security).toEqual([{ bearerAuth: [] }]);
+      }
+      for (const status of ['201', '400', '401', '403', '409']) {
+        expect(postPlan?.responses[status], status).toBeDefined();
+      }
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(submitPlan?.responses[status], status).toBeDefined();
+      }
+      expect(
+        createImprovementPlanRequestSchema.safeParse(
+          postPlan?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanSchema.safeParse(
+          postPlan?.responses['201'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        listImprovementPlansResponseSchema.safeParse(
+          listPlans?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanDetailSchema.safeParse(
+          getPlan?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        submitImprovementPlanRequestSchema.safeParse(
+          submitPlan?.requestBody.content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(
+        improvementPlanSchema.safeParse(
+          submitPlan?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+    });
+
+    it('documents the close endpoint and the CLOSED state', () => {
+      const closePlan = spec.paths['/improvement-plans/{id}/close']?.post;
+      expect(closePlan?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(closePlan?.responses[status], status).toBeDefined();
+      }
+      expect(
+        improvementPlanSchema.safeParse(
+          closePlan?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(closePlan?.responses['200'].content['application/json'].example.status).toBe('CLOSED');
     });
   });
 });

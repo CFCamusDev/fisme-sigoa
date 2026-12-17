@@ -39,7 +39,12 @@ export class ListSurveyInvitationsUseCase {
 
     return listSurveyInvitationsResponseSchema.parse({
       items: pageResult.items.map((entry) =>
-        buildInvitationDto(entry.invitation, entry.fullName, now),
+        buildInvitationDto(
+          entry.invitation,
+          entry.fullName,
+          now,
+          entry.responseSubmittedAt ?? null,
+        ),
       ),
       total: pageResult.total,
       page: input.page,

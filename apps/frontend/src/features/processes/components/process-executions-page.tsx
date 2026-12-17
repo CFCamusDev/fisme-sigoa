@@ -13,9 +13,11 @@ import { LoadingState } from '@/components/common/loading-state';
 import { PageHeader } from '@/components/common/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useProcessExecutions } from '../hooks/use-process-executions';
 import { getProcessExecutionErrorMessage } from '../lib/process-execution-error-message';
+import { EXECUTION_ROW_ACTIONS } from '../lib/execution-row-actions';
 import { ProcessExecutionForm } from './process-execution-form';
 import {
   ProcessExecutionsFilters,
@@ -23,6 +25,7 @@ import {
 } from './process-executions-filters';
 import { ProcessExecutionsPagination } from './process-executions-pagination';
 import { ProcessExecutionsTable } from './process-executions-table';
+import { FlowTourButton, TourPreviewSlot, tourAnchor } from '@/features/onboarding';
 
 const PAGE_SIZE = 20;
 
@@ -33,6 +36,10 @@ const INITIAL_FILTERS: ProcessExecutionsFiltersState = {
 };
 
 export function ProcessExecutionsPage() {
+  const { allowed: canCreateExecution, isLoading: isPermLoading } = usePermission(
+    'ejecucion.crear',
+    'GLOBAL',
+  );
   const [filters, setFilters] = useState<ProcessExecutionsFiltersState>(INITIAL_FILTERS);
   const [page, setPage] = useState(1);
   const [isCreating, setIsCreating] = useState(false);
@@ -91,20 +98,25 @@ export function ProcessExecutionsPage() {
         title="Ejecuciones de proceso"
         description="Organiza las ejecuciones de los procesos de Objetivos Educacionales y Atributos del Graduado."
         actions={
-          <Can permission="ejecucion.crear">
-            <Button
-              type="button"
-              onClick={(event) => {
-                remember(event.currentTarget);
-                createdJustNowRef.current = false;
-                setSuccessMessage(null);
-                setIsCreating(true);
-              }}
-            >
-              <Plus className="mr-2 size-4" aria-hidden="true" />
-              Nueva ejecución
-            </Button>
-          </Can>
+          <>
+            <FlowTourButton screen="/ejecuciones" />
+            <span className="inline-flex" {...tourAnchor('executions-actions')}>
+              <Can permission="ejecucion.crear">
+                <Button
+                  type="button"
+                  onClick={(event) => {
+                    remember(event.currentTarget);
+                    createdJustNowRef.current = false;
+                    setSuccessMessage(null);
+                    setIsCreating(true);
+                  }}
+                >
+                  <Plus className="mr-2 size-4" aria-hidden="true" />
+                  Nueva ejecución
+                </Button>
+              </Can>
+            </span>
+          </>
         }
       />
 
@@ -152,24 +164,28 @@ export function ProcessExecutionsPage() {
       ) : null}
 
       {!query.isLoading && !query.isError && items.length === 0 ? (
-        <EmptyState
-          title={
-            hasFilters
-              ? 'No se encontraron ejecuciones con esos filtros.'
-              : 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
-          }
-          action={
-            hasFilters ? (
-              <Button type="button" variant="outline" onClick={handleResetFilters}>
-                Limpiar filtros
-              </Button>
-            ) : undefined
-          }
-        />
+        <TourPreviewSlot id="row-actions-executions" actions={EXECUTION_ROW_ACTIONS}>
+          <EmptyState
+            title={
+              hasFilters
+                ? 'No se encontraron ejecuciones con esos filtros.'
+                : !isPermLoading && canCreateExecution
+                  ? 'Aún no hay ejecuciones. Crea la primera para organizar el trabajo del periodo.'
+                  : 'Aún no hay ejecuciones registradas.'
+            }
+            action={
+              hasFilters ? (
+                <Button type="button" variant="outline" onClick={handleResetFilters}>
+                  Limpiar filtros
+                </Button>
+              ) : undefined
+            }
+          />
+        </TourPreviewSlot>
       ) : null}
 
       {!query.isLoading && !query.isError && items.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-4" {...tourAnchor('executions-list')}>
           <ProcessExecutionsTable items={items} />
           <ProcessExecutionsPagination
             page={page}

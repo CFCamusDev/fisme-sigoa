@@ -42,6 +42,7 @@ export function PlanAssessmentPage({ executionId }: PlanAssessmentPageProps) {
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [savingAttributeId, setSavingAttributeId] = useState<string | null>(null);
+  const [savedAttributeId, setSavedAttributeId] = useState<string | null>(null);
   const [attributeError, setAttributeError] = useState<{
     attributeId: string;
     message: string;
@@ -73,12 +74,14 @@ export function PlanAssessmentPage({ executionId }: PlanAssessmentPageProps) {
         return;
       }
       setAttributeError(null);
+      setSavedAttributeId(null);
       setSavingAttributeId(payload.attributeId);
       try {
         await saveMutation.mutateAsync({
           planId: plan.id,
           body: payload,
         });
+        setSavedAttributeId(payload.attributeId);
       } catch (error) {
         setAttributeError({
           attributeId: payload.attributeId,
@@ -256,9 +259,15 @@ export function PlanAssessmentPage({ executionId }: PlanAssessmentPageProps) {
                       alignedCourses={view!.alignedCourses}
                       readOnly={readOnly}
                       isSaving={savingAttributeId === attr.id}
+                      isSaved={savedAttributeId === attr.id}
                       submitError={
                         attributeError?.attributeId === attr.id ? attributeError.message : null
                       }
+                      onDirtyChange={(dirty) => {
+                        if (dirty) {
+                          setSavedAttributeId((current) => (current === attr.id ? null : current));
+                        }
+                      }}
                       onSave={handleSaveAttribute}
                     />
                   </AccordionContent>

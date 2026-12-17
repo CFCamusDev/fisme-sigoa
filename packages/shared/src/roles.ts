@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { minLengthMessage } from './validation-messages.js';
 
 export const ROLE_NAME_MIN_LENGTH = 3;
 export const ROLE_NAME_MAX_LENGTH = 80;
@@ -58,10 +59,7 @@ const roleNameSchema = z
   .pipe(
     z
       .string()
-      .min(
-        ROLE_NAME_MIN_LENGTH,
-        `El nombre de rol debe tener al menos ${ROLE_NAME_MIN_LENGTH} caracteres`,
-      )
+      .min(ROLE_NAME_MIN_LENGTH, minLengthMessage('El nombre de rol', ROLE_NAME_MIN_LENGTH))
       .max(
         ROLE_NAME_MAX_LENGTH,
         `El nombre de rol no puede exceder ${ROLE_NAME_MAX_LENGTH} caracteres`,

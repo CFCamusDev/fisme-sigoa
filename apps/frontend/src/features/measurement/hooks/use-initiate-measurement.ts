@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { initiateMeasurement, type InitiateMeasurementParams } from '../api/initiate-measurement';
 import { measurementKeys } from './measurement-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useInitiateMeasurement(): UseMutationResult<
   InitiateMeasurementResponseDto,
@@ -21,6 +22,7 @@ export function useInitiateMeasurement(): UseMutationResult<
   };
 
   return useMutation<InitiateMeasurementResponseDto, ApiError, InitiateMeasurementParams>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (params) => {
       const key = `initiate-measurement:${params.courseOfferingId}:${params.instrumentId}`;
       return shareInFlight(key, () => initiateMeasurement(params));

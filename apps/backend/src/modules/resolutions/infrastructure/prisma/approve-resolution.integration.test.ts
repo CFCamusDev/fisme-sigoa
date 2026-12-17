@@ -5,7 +5,10 @@ import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-s
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { ApproveResolutionUseCase } from '../../application/approve-resolution.js';
 import type { ResolutionApproved } from '../../domain/entities/resolution-approved.js';
-import { InvalidResolutionTransitionError } from '../../domain/errors/index.js';
+import {
+  InvalidResolutionTransitionError,
+  ResolutionPlanNotLinkedError,
+} from '../../domain/errors/index.js';
 import type { ResolutionPermissionChecker } from '../../domain/ports/resolution-permission-checker.js';
 import { InProcessResolutionEventPublisher } from '../events/in-process-resolution-event-publisher.js';
 import { FileStorageResolutionPdfStorage } from '../storage/file-storage-resolution-pdf-storage.js';
@@ -147,4 +150,87 @@ describe('ApproveResolutionUseCase Integration (PostgreSQL real, T-048-18, RF-04
     expect(await prisma.auditLog.count({ where: { entity: 'Resolution' } })).toBe(1);
     expect(fileStorage.size).toBe(1);
   }, 20_000);
+
+  it('rejects approving a plan resolution that has no linked plan', async () => {
+    await prisma.resolution.create({
+      data: {
+        id: 'r-plan-unlinked',
+        type: 'IMPROVEMENT_PLAN',
+        number: 'RD-PM-99/2027',
+        issuedOn: new Date('2026-11-10T00:00:00.000Z'),
+        catalogVersionId: null,
+        createdBy: 'user-1',
+      },
+    });
+    const { useCase, fileStorage } = build();
+
+    await expect(
+      useCase.execute({ actorId: 'user-2', resolutionId: 'r-plan-unlinked', file }),
+    ).rejects.toBeInstanceOf(ResolutionPlanNotLinkedError);
+
+    const row = await prisma.resolution.findUniqueOrThrow({ where: { id: 'r-plan-unlinked' } });
+    expect(row.status).toBe('REGISTERED');
+    expect(row.pdfFileId).toBeNull();
+    expect(await prisma.storedFile.count()).toBe(0);
+    expect(await prisma.auditLog.count({ where: { entity: 'Resolution' } })).toBe(0);
+    expect(fileStorage.size).toBe(0);
+  }, 5_000);
+
+  it('approves exactly one winner when linking and approving race over several rounds', async () => {
+    const program = await prisma.program.create({
+      data: { id: 'p-race', code: 'EPIS-RACE', name: 'Programa race', faculty: 'FISME' },
+    });
+
+    for (let round = 1; round <= 3; round += 1) {
+      const resolutionId = `r-race-${round}`;
+      const planId = `plan-race-${round}`;
+      await prisma.resolution.create({
+        data: {
+          id: resolutionId,
+          type: 'IMPROVEMENT_PLAN',
+          number: `RD-PM-RACE-${round}/2027`,
+          issuedOn: new Date('2026-11-10T00:00:00.000Z'),
+          catalogVersionId: null,
+          createdBy: 'user-1',
+        },
+      });
+      await prisma.improvementPlan.create({
+        data: {
+          id: planId,
+          programId: program.id,
+          year: 2027 + round,
+          status: 'DRAFT',
+          createdBy: 'user-1',
+        },
+      });
+
+      const { useCase } = build();
+      const linkOperation = uow.run(async () => {
+        const tx = uow.get();
+        await tx.$queryRawUnsafe(
+          'SELECT "id" FROM "resolutions" WHERE "id" = $1 FOR UPDATE',
+          resolutionId,
+        );
+        const current = await tx.resolution.findUniqueOrThrow({ where: { id: resolutionId } });
+        if (current.status !== 'REGISTERED') {
+          throw new InvalidResolutionTransitionError();
+        }
+        await tx.improvementPlan.update({
+          where: { id: planId },
+          data: { status: 'PENDING_APPROVAL', resolutionId },
+        });
+      });
+
+      const approveOperation = useCase.execute({ actorId: 'user-2', resolutionId, file });
+      await Promise.allSettled([linkOperation, approveOperation]);
+
+      const resolutionRow = await prisma.resolution.findUniqueOrThrow({
+        where: { id: resolutionId },
+        include: { improvementPlan: { select: { id: true } } },
+      });
+      if (resolutionRow.status === 'APPROVED') {
+        expect(resolutionRow.improvementPlan).not.toBeNull();
+      }
+    }
+  }, 5_000);
 });

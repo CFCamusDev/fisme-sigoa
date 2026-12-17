@@ -5,6 +5,7 @@ import { NAV_GROUPS } from '@/components/layout/nav-items';
 import { useNavGroups } from '@/components/layout/use-nav-groups';
 import { Button } from '@/components/ui/button';
 import { HealthStatus, useHealth } from '@/features/health';
+import { FirstStepsPanel } from '@/features/onboarding';
 import { PROCESS_TYPE_LABELS, useProcessExecutions } from '@/features/processes';
 import { usePermission } from '@/hooks/use-permission';
 import { formatDateTime } from '@/lib/date';
@@ -43,6 +44,8 @@ export function DashboardPage() {
           </Button>
         }
       />
+
+      <FirstStepsPanel />
 
       <section aria-labelledby="home-quick-links-heading" className="space-y-4">
         <h2 id="home-quick-links-heading" className="text-h3 font-semibold text-foreground">

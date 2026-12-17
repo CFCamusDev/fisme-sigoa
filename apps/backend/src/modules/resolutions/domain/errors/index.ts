@@ -6,4 +6,5 @@ export * from './catalog-version-resolution-exists-error.js';
 export * from './resolution-version-not-found-error.js';
 export * from './resolution-version-not-in-validation-error.js';
 export * from './resolution-pdf-required-error.js';
+export * from './resolution-plan-not-linked-error.js';
 export * from './resolution-type-not-available-error.js';

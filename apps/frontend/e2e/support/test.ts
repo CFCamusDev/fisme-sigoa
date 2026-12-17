@@ -73,6 +73,19 @@ export const test = base.extend<object, { workerStack: WorkerStack }>({
   baseURL: async ({ workerStack }, provide) => {
     await provide(workerStack.webUrl);
   },
+
+  // El tour de bienvenida (HU-073) arranca en la primera visita y su overlay bloquea los clics:
+  // se desactiva en todos los contextos, incluidas las sesiones iniciadas por la interfaz.
+  context: async ({ context }, provide) => {
+    await context.addInitScript(() => {
+      try {
+        window.localStorage.setItem('sigoa.onboarding.skip', '1');
+      } catch {
+        // Documentos sin acceso a localStorage (about:blank): no hay tour que desactivar.
+      }
+    });
+    await provide(context);
+  },
 });
 
 export { expect };

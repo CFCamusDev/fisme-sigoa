@@ -7,5 +7,5 @@ export interface RegisterResolutionCommand {
   readonly number: string;
   /** Fecha de calendario `AAAA-MM-DD`. */
   readonly issuedOn: string;
-  readonly catalogVersionId: string;
+  readonly catalogVersionId: string | null;
 }

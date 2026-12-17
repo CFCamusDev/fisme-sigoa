@@ -5,6 +5,7 @@ import { shareInFlight } from '@/lib/shared-in-flight';
 import { sessionKeys } from '@/features/sessions';
 import { returnMinutesToDraft } from '../api/minutes-api';
 import { minutesKeys } from './minutes-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export interface ReturnMinutesToDraftVariables {
   readonly minutesId: string;
@@ -21,6 +22,7 @@ export function useReturnMinutesToDraft(
   const queryClient = useQueryClient();
 
   return useMutation<MinutesDto, ApiError, ReturnMinutesToDraftVariables>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: ({ minutesId, body }) =>
       shareInFlight(`return-minutes:${minutesId}`, () => returnMinutesToDraft(minutesId, body)),
     retry: false,

@@ -3,7 +3,6 @@ import {
   InvalidResolutionDataError,
   InvalidResolutionTransitionError,
   ResolutionPdfRequiredError,
-  ResolutionTypeNotAvailableError,
 } from '../errors/index.js';
 import { Resolution, type ResolutionPdf } from './resolution.js';
 
@@ -59,9 +58,12 @@ describe('Resolution', () => {
     expect(register({ number: '  RD-1  ' }).number).toBe('RD-1');
   });
 
-  it('rejects an improvement plan resolution until the plan exists', () => {
-    expect(() => register({ type: 'IMPROVEMENT_PLAN', catalogVersionId: null })).toThrow(
-      ResolutionTypeNotAvailableError,
+  it('registers an improvement plan resolution without a catalog version and rejects one with it', () => {
+    const resolution = register({ type: 'IMPROVEMENT_PLAN', catalogVersionId: null });
+    expect(resolution.type).toBe('IMPROVEMENT_PLAN');
+    expect(resolution.catalogVersionId).toBeNull();
+    expect(() => register({ type: 'IMPROVEMENT_PLAN', catalogVersionId: 'ver-1' })).toThrow(
+      InvalidResolutionDataError,
     );
   });
 

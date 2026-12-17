@@ -63,10 +63,17 @@ export function StakeholderListMembersTable({
                   if (type === 'EMPLOYER' && column.key === 'representative') {
                     return (
                       <TableCell key={column.key} className="text-foreground">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span>{display}</span>
+                        <div className="space-y-1">
+                          <div>
+                            <span>{display}</span>
+                            {member.representativeDni ? (
+                              <span className="block text-xs text-muted-foreground">
+                                DNI {member.representativeDni}
+                              </span>
+                            ) : null}
+                          </div>
                           {member.missingRepresentativeDni ? (
-                            <>
+                            <div className="flex flex-wrap items-center gap-2">
                               <StatusBadge
                                 status="MISSING_DATA"
                                 label="Falta DNI del representante"
@@ -88,7 +95,7 @@ export function StakeholderListMembersTable({
                                   Completar DNI
                                 </Button>
                               </Can>
-                            </>
+                            </div>
                           ) : null}
                         </div>
                       </TableCell>

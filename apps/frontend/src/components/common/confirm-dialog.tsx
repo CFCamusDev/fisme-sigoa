@@ -1,5 +1,10 @@
 import { useId, useState } from 'react';
-import { VOID_REASON_MIN_LENGTH } from '@sigoa/shared';
+import {
+  VOID_REASON_MIN_LENGTH,
+  characterCount,
+  minLengthHint,
+  minLengthMessage,
+} from '@sigoa/shared';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -74,7 +79,7 @@ export function ConfirmDialog({
     }
     if (reason) {
       if (trimmedReason.length < minLength) {
-        setReasonError(`El motivo debe tener al menos ${minLength} caracteres.`);
+        setReasonError(`${minLengthMessage('El motivo', minLength)}.`);
         return;
       }
       setReasonError(null);
@@ -144,11 +149,11 @@ export function ConfirmDialog({
               }}
             />
             <div className="flex items-center justify-between gap-2 text-meta text-muted-foreground">
-              <span>Mínimo {minLength} caracteres</span>
+              <span>{minLengthHint(minLength)}</span>
               <span>
                 {reason.maxLength
                   ? `${trimmedReason.length}/${reason.maxLength}`
-                  : `${trimmedReason.length} caracteres`}
+                  : characterCount(trimmedReason.length)}
               </span>
             </div>
             {reasonError ? (

@@ -183,6 +183,10 @@ describe('InitiateMeasurementUseCase (HU-058, T-058-21)', () => {
 
   it('loads every enrolled student as pending', async () => {
     const measurement = makeMeasurement();
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'ACTIVE' },
+    ]);
     courseMeasurementRepository.createIfAbsent.mockResolvedValue({ measurement, created: true });
     studentRecordRepository.createMissing.mockResolvedValue(2);
     studentRecordRepository.listByMeasurement.mockResolvedValue([
@@ -324,5 +328,32 @@ describe('InitiateMeasurementUseCase (HU-058, T-058-21)', () => {
     await expect(
       useCase.execute({ courseOfferingId: 'offering-1', instrumentId: 'inst-1', actorId: 't1' }),
     ).rejects.toThrow(CourseHasNoEnrolledStudentsError);
+  });
+
+  it('passes disabledStudentIds to createMissing when enrollments include disabled students', async () => {
+    const measurement = makeMeasurement();
+    courseMeasurementRepository.createIfAbsent.mockResolvedValue({ measurement, created: true });
+    studentRecordRepository.createMissing.mockResolvedValue(2);
+    studentRecordRepository.listByMeasurement.mockResolvedValue([
+      makeRecord('stu-1'),
+      makeRecord('stu-2'),
+    ]);
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'DISABLED' },
+    ]);
+
+    await useCase.execute({
+      courseOfferingId: 'offering-1',
+      instrumentId: 'inst-1',
+      actorId: 'teacher-1',
+    });
+
+    expect(studentRecordRepository.createMissing).toHaveBeenCalledWith({
+      measurementId: 'meas-1',
+      studentIds: ['stu-1', 'stu-2'],
+      disabledStudentIds: ['stu-2'],
+      actorId: 'teacher-1',
+    });
   });
 });

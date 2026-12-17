@@ -6,6 +6,7 @@ import {
   type AssignCourseOfferingTeacherInput,
 } from '../api/assign-course-offering-teacher';
 import { courseOfferingKeys } from './course-offering-keys';
+import { ONBOARDING_PROGRESS_REFRESH } from '@/features/onboarding';
 
 export function useAssignCourseOfferingTeacher(): UseMutationResult<
   CourseOfferingDto,
@@ -20,6 +21,7 @@ export function useAssignCourseOfferingTeacher(): UseMutationResult<
   };
 
   return useMutation<CourseOfferingDto, ApiError, AssignCourseOfferingTeacherInput>({
+    meta: ONBOARDING_PROGRESS_REFRESH,
     mutationFn: (input) => assignCourseOfferingTeacher(input),
     retry: false,
     onSuccess: () => {

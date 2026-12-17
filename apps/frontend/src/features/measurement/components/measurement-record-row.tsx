@@ -109,9 +109,18 @@ export function MeasurementRecordRow({
   const reasonLabel = record.notEvaluatedReason
     ? NOT_EVALUATED_REASON_LABELS[record.notEvaluatedReason]
     : null;
+  const isDisabledEnrollment = record.student.enrollmentStatus === 'DISABLED';
+  const isRowEditable = canRegister && !isDisabledEnrollment;
+  const statusBadgeStatus = isDisabledEnrollment ? 'NOT_EVALUATED' : record.status;
+  const statusBadgeLabel = isDisabledEnrollment
+    ? 'No evaluado – inhabilitado'
+    : record.status === 'EVALUATED'
+      ? 'Evaluado'
+      : undefined;
+  const effectiveReasonLabel = reasonLabel ?? (isDisabledEnrollment ? 'Inhabilitado' : null);
 
   return (
-    <TableRow aria-busy={isSaving}>
+    <TableRow aria-busy={isSaving} aria-disabled={isDisabledEnrollment || undefined}>
       <TableCell className="align-top font-mono text-xs">{record.student.code}</TableCell>
       <TableCell className="align-top">
         <div className="space-y-1">
@@ -140,13 +149,10 @@ export function MeasurementRecordRow({
       </TableCell>
       <TableCell className="align-top">
         <div className="space-y-1">
-          <StatusBadge
-            status={record.status}
-            label={record.status === 'EVALUATED' ? 'Evaluado' : undefined}
-          />
-          {reasonLabel ? (
+          <StatusBadge status={statusBadgeStatus} label={statusBadgeLabel} />
+          {effectiveReasonLabel ? (
             <p className="text-xs text-muted-foreground">
-              {reasonLabel}
+              {effectiveReasonLabel}
               {record.notEvaluatedDetail ? `: ${record.notEvaluatedDetail}` : ''}
             </p>
           ) : null}
@@ -160,7 +166,7 @@ export function MeasurementRecordRow({
               aria-label={`Criterio ${criterion.order} de ${record.student.fullName}`}
               className="h-9 w-full min-w-32 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               value={selectedLevelId}
-              disabled={!canRegister || isSaving}
+              disabled={!isRowEditable || isSaving}
               onChange={(event) => {
                 const value = event.target.value;
                 setDraftOverrides((prev) => ({
@@ -187,7 +193,7 @@ export function MeasurementRecordRow({
       <TableCell className="align-top">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-1.5">
-            {canRegister ? (
+            {isRowEditable ? (
               <>
                 <Button
                   type="button"
@@ -229,7 +235,7 @@ export function MeasurementRecordRow({
               placeholder="Comentario opcional del docente…"
               rows={2}
               value={effectiveComment}
-              disabled={!canRegister || isSaving}
+              disabled={!isRowEditable || isSaving}
               onChange={(event) => setCommentDraft(event.target.value)}
             />
           ) : null}

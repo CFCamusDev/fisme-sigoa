@@ -3,6 +3,32 @@
 Todos los cambios relevantes de FISME-SIGOA se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.0.0] - Mejora y reportes
+
+Primer release de producción: planes de mejora (acciones, plan con aprobación, seguimiento, informe, evaluación de impacto y Anexo 4), dashboard general, consulta y verificación de integridad de la auditoría, backups, tour guiado por rol con primeros pasos y ayuda contextual, y las correcciones de las pruebas en staging.
+Incluye 13 historias de usuario y el cierre de release (`REL-100`).
+
+### EP-00 Habilitadoras técnicas
+
+- HU-094 Puerta local selectiva y sin sobrecosto del script.
+
+### EP-12 M12 Plan de mejora
+
+- HU-064 Registrar acción de mejora.
+- HU-065 Gestionar el plan de mejora.
+- HU-066 Avanzar acciones y registrar seguimiento.
+- HU-067 Registrar informe y evaluación de impacto.
+- HU-068 Exportar el plan de mejora (Anexo 4).
+
+### EP-13 M13 Reportes y transversal
+
+- HU-069 Ver dashboard general.
+- HU-071 Consultar y verificar la auditoría.
+- HU-072 Gestionar backups.
+- HU-073 Tour guiado de bienvenida.
+- HU-095 Tour guiado por rol, primeros pasos y ayuda contextual.
+- HU-096 Correcciones de v1.0.0 y de las pruebas en staging.
+
 ## [0.4.0] - Medición
 
 Cuarto release: gestión académica (planes de estudio, cursos, cursos del semestre con docentes, estudiantes y matrícula), medición directa de AG (matriz de alineamiento del Anexo 8, Plan Assessment del Anexo 7, instrumentos de evaluación, indicadores, aprobación, registro y revisión de la medición por estudiante, y generación del Anexo 11 del curso) y resultados por AG (cálculo, comparación con la meta con acción sugerida e histórico).

@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { useSidebarStore } from '@/stores/sidebar.store';
 import { openAllNavGroups } from '@/test/nav-helpers';
 import { renderWithProviders } from '@/test/render';
 import { AppLayout } from './app-layout';
@@ -276,6 +277,28 @@ describe('AppLayout Component', () => {
 
     await screen.findByRole('link', { name: /Resoluciones/i });
     expect(screen.queryByRole('link', { name: /Listas Anexo 3/i })).not.toBeInTheDocument();
+  });
+
+  it('renders navigation item "Plan de mejora" with plan_mejora.ver and hides it without it (HU-065, T-065-12)', async () => {
+    const first = renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }] },
+    );
+
+    const planLink = await screen.findByRole('link', { name: /Plan de mejora/i });
+    expect(planLink).toHaveAttribute('href', '/planes-mejora');
+    first.unmount();
+
+    renderWithProviders(
+      <AppLayout>
+        <p>Dashboard</p>
+      </AppLayout>,
+      { permissions: [{ code: 'resolucion.ver', scope: 'GLOBAL' }] },
+    );
+    await screen.findByRole('link', { name: /Resoluciones/i });
+    expect(screen.queryByRole('link', { name: /Plan de mejora/i })).not.toBeInTheDocument();
   });
 
   it('controls mobile sidebar visibility with accessible aria-expanded button', async () => {
@@ -662,5 +685,163 @@ describe('AppLayout results menu item (HU-061, T-061-21)', () => {
 
     await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
     expect(screen.queryByRole('link', { name: /Resultados por AG/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppLayout dashboard menu item (HU-069, T-069-09)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it.each(['GLOBAL', 'OWN'] as const)('shows Dashboard with reporte.ver %s', async (scope) => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'reporte.ver', scope }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Dashboard' });
+    expect(link).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('hides Dashboard without reporte.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppLayout audit menu item (HU-071, T-071-10)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Auditoría with auditoria.ver GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'auditoria.ver', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Auditoría' });
+    expect(link).toHaveAttribute('href', '/auditoria');
+  });
+
+  it('hides Auditoría without auditoria.ver', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'instrumento.aprobar', scope: 'GLOBAL' }] },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
+  });
+
+  it('hides Auditoría when the permission is not Global', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'auditoria.ver', scope: 'OWN' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Auditoría' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppLayout backups menu item (HU-072, T-072-14)', () => {
+  beforeEach(() => {
+    openAllNavGroups();
+  });
+
+  it('shows Backups with backup.descargar GLOBAL', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      { permissions: [{ code: 'backup.descargar', scope: 'GLOBAL' }] },
+    );
+
+    const link = await screen.findByRole('link', { name: 'Backups' });
+    expect(link).toHaveAttribute('href', '/backups');
+  });
+
+  it('hides Backups without backup.descargar, even with backup.ejecutar', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'backup.ejecutar', scope: 'GLOBAL' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument();
+  });
+
+  it('hides Backups when the permission is not Global', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+      {
+        permissions: [
+          { code: 'backup.descargar', scope: 'OWN' },
+          { code: 'instrumento.aprobar', scope: 'GLOBAL' },
+        ],
+      },
+    );
+
+    await screen.findByRole('link', { name: /Instrumentos por aprobar/i });
+    expect(screen.queryByRole('link', { name: 'Backups' })).not.toBeInTheDocument();
+  });
+
+  it('opens and closes the mobile menu from the shared store (HU-095, T-095-04)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AppLayout>
+        <p>Contenido</p>
+      </AppLayout>,
+    );
+
+    const opener = await screen.findByRole('button', { name: 'Abrir menú de navegación' });
+    await user.click(opener);
+    expect(useSidebarStore.getState().mobileOpen).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Cerrar menú de navegación' })).toBeVisible();
+
+    act(() => {
+      useSidebarStore.getState().close();
+    });
+    expect(await screen.findByRole('button', { name: 'Abrir menú de navegación' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    act(() => {
+      useSidebarStore.getState().open();
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Cerrar menú de navegación' }),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 });

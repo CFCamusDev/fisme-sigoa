@@ -4,6 +4,7 @@ import {
   SURVEY_CLOSE_REASON_MAX_LENGTH,
   SURVEY_CLOSE_REASON_MIN_LENGTH,
   closeSurveyRequestSchema,
+  minLengthMessage,
   type CloseSurveyRequest,
   type SurveyDto,
 } from '@sigoa/shared';
@@ -77,7 +78,7 @@ export function CloseSurveyDialog({
     if (needsReason && (!trimmedReason || trimmedReason.length < SURVEY_CLOSE_REASON_MIN_LENGTH)) {
       setError('reason', {
         type: 'manual',
-        message: `El motivo de cierre debe tener al menos ${SURVEY_CLOSE_REASON_MIN_LENGTH} caracteres`,
+        message: minLengthMessage('El motivo de cierre', SURVEY_CLOSE_REASON_MIN_LENGTH),
       });
       return;
     }

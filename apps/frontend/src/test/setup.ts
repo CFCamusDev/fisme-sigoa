@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, beforeAll, vi } from 'vitest';
 import { drainInFlightForTests } from '@/lib/shared-in-flight';
 import { useAuthStore } from '@/stores/auth.store';
+import { resetSidebarForTests } from '@/stores/sidebar.store';
 import { server } from './msw/server';
 
 const globalForMsw = globalThis as typeof globalThis & {
@@ -25,6 +26,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   useAuthStore.getState().clearAuthSession();
+  resetSidebarForTests();
   if (typeof window !== 'undefined' && typeof window.localStorage?.clear === 'function') {
     window.localStorage.clear();
   }

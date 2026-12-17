@@ -98,4 +98,53 @@ describe('useCreateSemester mutation hook (T-010-10, CA1, D3)', () => {
     expect(result.current.error?.status).toBe(409);
     expect(callCount).toBe(1);
   });
+
+  it('updates the semesters cache immediately without waiting for the refetch', async () => {
+    const existingSemester: SemesterDto = {
+      id: 'cm3semcuid202620000000',
+      code: '2026-II',
+      startDate: '2026-08-01',
+      endDate: '2026-12-15',
+      updatedAt: '2026-07-01T10:00:00.000Z',
+    };
+
+    let releaseRefetch!: () => void;
+    const refetchGate = new Promise<void>((resolve) => {
+      releaseRefetch = resolve;
+    });
+    let getCalls = 0;
+
+    server.use(
+      http.get('http://localhost:3000/semesters', async () => {
+        getCalls += 1;
+        if (getCalls > 1) {
+          await refetchGate;
+        }
+        return HttpResponse.json({
+          items: getCalls === 1 ? [existingSemester] : [mockSemester, existingSemester],
+        });
+      }),
+      http.post('http://localhost:3000/semesters', () => {
+        return HttpResponse.json(mockSemester, { status: 201 });
+      }),
+    );
+
+    const { queryClient, Wrapper } = createWrapper();
+    queryClient.setQueryData(semesterKeys.all, { items: [existingSemester] });
+
+    const { result } = renderHook(() => useCreateSemester(), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        code: '2027-I',
+        startDate: '2027-03-01',
+        endDate: '2027-07-31',
+      });
+    });
+
+    const cached = queryClient.getQueryData<{ items: SemesterDto[] }>(semesterKeys.all);
+    expect(cached?.items.map((item) => item.code)).toEqual(['2027-I', '2026-II']);
+
+    releaseRefetch();
+  });
 });

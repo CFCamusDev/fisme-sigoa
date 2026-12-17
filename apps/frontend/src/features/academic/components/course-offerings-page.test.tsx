@@ -234,3 +234,50 @@ describe('CourseOfferingsPage', () => {
     expect(screen.queryByRole('link', { name: /Instrumentos/i })).not.toBeInTheDocument();
   });
 });
+
+describe('CourseOfferingsPage blocked hint (HU-095, CA9)', () => {
+  it('explains there is no semester and links to Semestres with the permission', async () => {
+    setupDefaultHandlers();
+    server.use(
+      http.get('*/me/permissions', () =>
+        HttpResponse.json({
+          permissions: [
+            { code: 'academico.ver', scope: 'GLOBAL' },
+            { code: 'parametro.editar', scope: 'GLOBAL' },
+          ],
+        }),
+      ),
+    );
+    server.use(http.get('*/semesters', () => HttpResponse.json({ items: [] })));
+
+    renderWithProviders(<CourseOfferingsPage />, {
+      permissions: [
+        { code: 'academico.ver', scope: 'GLOBAL' },
+        { code: 'parametro.editar', scope: 'GLOBAL' },
+      ],
+    });
+
+    expect(await screen.findByRole('note')).toHaveTextContent('hace falta al menos un semestre');
+    expect(await screen.findByRole('link', { name: /Ir a Semestres/ })).toHaveAttribute(
+      'href',
+      '/configuracion/semestres',
+    );
+  });
+
+  it('asks the administrator without the permission', async () => {
+    setupDefaultHandlers();
+    server.use(
+      http.get('*/me/permissions', () =>
+        HttpResponse.json({ permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }] }),
+      ),
+    );
+    server.use(http.get('*/semesters', () => HttpResponse.json({ items: [] })));
+
+    renderWithProviders(<CourseOfferingsPage />, {
+      permissions: [{ code: 'academico.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(await screen.findByText('Pídelo al Administrador.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ir a Semestres/ })).not.toBeInTheDocument();
+  });
+});

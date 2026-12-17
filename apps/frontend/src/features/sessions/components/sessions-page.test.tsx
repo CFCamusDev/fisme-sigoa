@@ -1,16 +1,19 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { useTourPreviewStore } from '@/features/onboarding';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import {
   SAMPLE_OPEN_EXECUTIONS,
   SAMPLE_SESSION_DTO,
+  SAMPLE_SESSION_LIST_ITEM,
   makeSessionAttendeesResponse,
   makeSessionsResponse,
 } from '../test/sessions-fixtures';
 import { SessionsPage } from './sessions-page';
+import { SESSION_ROW_ACTIONS } from '../lib/session-row-actions';
 
 function setupExecutionsHandler() {
   server.use(
@@ -46,7 +49,7 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
       permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
     });
 
-    expect(await screen.findByText('Cargando sesiones…')).toBeInTheDocument();
+    expect(await screen.findByText('Cargando sesiones…')).toHaveAttribute('aria-busy', 'true');
     expect(await screen.findByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
 
     mode = 'error';
@@ -54,6 +57,37 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     await userEvent.selectOptions(select, 'exec-2');
 
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('renders the example slot only during the tour, preview labels equal the real table headers and buttons', async () => {
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(makeSessionsResponse([])),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
+    });
+    await screen.findByText('Esta ejecución aún no tiene sesiones.');
+
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    act(() => useTourPreviewStore.getState().show('row-actions-sessions'));
+    expect(
+      document.querySelector('[data-tour="page:preview-row-actions-sessions"] [data-tour-preview]'),
+    ).not.toBeNull();
+    // Los encabezados y botones de la vista salen de las mismas constantes que la tabla real.
+    expect(
+      Array.from(document.querySelectorAll('[data-tour-preview] [data-tour-item]')).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(SESSION_ROW_ACTIONS.map((item) => item.label));
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).not.toBeInTheDocument();
+    act(() => useTourPreviewStore.getState().hide());
+    expect(document.querySelector('[data-tour-preview]')).toBeNull();
+    expect(screen.queryByText('Esta ejecución aún no tiene sesiones.')).toBeInTheDocument();
   });
 
   it('lists the sessions of the chosen execution with dd/mm/aaaa dates', async () => {
@@ -276,5 +310,79 @@ describe('SessionsPage (HU-032, T-032-25)', () => {
     const surveysButton = await screen.findByRole('button', { name: 'Encuestas' });
     expect(surveysButton).toBeEnabled();
     await user.click(surveysButton);
+  });
+
+  it('updates the attendees column without reloading', async () => {
+    const user = userEvent.setup({ delay: null });
+    let saved = false;
+    setupExecutionsHandler();
+    server.use(
+      http.get('*/process-executions/:id/sessions', () =>
+        HttpResponse.json(
+          makeSessionsResponse([{ ...SAMPLE_SESSION_LIST_ITEM, attendeeCount: saved ? 1 : 0 }]),
+        ),
+      ),
+      http.get('*/sessions/sess-1/attendees', () =>
+        HttpResponse.json(
+          makeSessionAttendeesResponse({
+            items: [
+              {
+                listMemberId: 'mem-1',
+                fullName: 'Lucía Paredes',
+                institution: 'Empresa Demo',
+                ruc: null,
+                representative: null,
+                memberPosition: 'Gerente',
+                attended: false,
+                position: null,
+              },
+            ],
+          }),
+        ),
+      ),
+      http.put('*/sessions/sess-1/attendees', () => {
+        saved = true;
+        return HttpResponse.json(makeSessionAttendeesResponse(), { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [
+        { code: 'sesion.ver', scope: 'GLOBAL' },
+        { code: 'sesion.editar', scope: 'GLOBAL' },
+      ],
+    });
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('0')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Asistentes' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('checkbox', { name: /Lucía Paredes/i }));
+    const startedAt = performance.now();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar asistentes' }));
+
+    expect(await screen.findByText('Se registró 1 asistente en la sesión.')).toBeInTheDocument();
+    expect(within(await screen.findByRole('table')).getByText('1')).toBeInTheDocument();
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
+  it('hides the create execution link when no executions exist without ejecucion.crear', async () => {
+    server.use(
+      http.get('*/process-executions', () =>
+        HttpResponse.json({ items: [], total: 0, totalPages: 0, page: 1, pageSize: 100 }),
+      ),
+    );
+
+    renderWithProviders(<SessionsPage />, {
+      withRouter: true,
+      permissions: [{ code: 'sesion.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText('No existen ejecuciones de proceso registradas.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ejecuciones' })).not.toBeInTheDocument();
   });
 });

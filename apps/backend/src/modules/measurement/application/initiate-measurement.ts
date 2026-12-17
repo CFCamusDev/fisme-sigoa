@@ -90,9 +90,13 @@ export class InitiateMeasurementUseCase {
       });
 
       const studentIds = enrollments.map((enrollment) => enrollment.studentId);
+      const disabledStudentIds = enrollments
+        .filter((enrollment) => enrollment.enrollmentStatus === 'DISABLED')
+        .map((enrollment) => enrollment.studentId);
       const studentsLoaded = await this.deps.studentRecordRepository.createMissing({
         measurementId: measurement.id,
         studentIds,
+        ...(disabledStudentIds.length > 0 ? { disabledStudentIds } : {}),
         actorId: command.actorId,
       });
 

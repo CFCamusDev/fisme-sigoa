@@ -13,15 +13,19 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAnexosRouteImport } from './routes/_app/anexos'
+import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
+import { Route as AppBackupsRouteImport } from './routes/_app/backups'
 import { Route as AppComiteCalidadRouteImport } from './routes/_app/comite-calidad'
 import { Route as AppConstituyentesRouteImport } from './routes/_app/constituyentes'
 import { Route as AppCursosSemestreRouteImport } from './routes/_app/cursos-semestre'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEjecucionesRouteImport } from './routes/_app/ejecuciones'
 import { Route as AppInstrumentosPorAprobarRouteImport } from './routes/_app/instrumentos-por-aprobar'
 import { Route as AppListasConstituyentesRouteImport } from './routes/_app/listas-constituyentes'
 import { Route as AppMedicionesPorRevisarRouteImport } from './routes/_app/mediciones-por-revisar'
 import { Route as AppMisCursosRouteImport } from './routes/_app/mis-cursos'
 import { Route as AppPlanesEstudioRouteImport } from './routes/_app/planes-estudio'
+import { Route as AppPlanesMejoraRouteImport } from './routes/_app/planes-mejora'
 import { Route as AppPlantillasRouteImport } from './routes/_app/plantillas'
 import { Route as AppResolucionesRouteImport } from './routes/_app/resoluciones'
 import { Route as AppResultadosRouteImport } from './routes/_app/resultados'
@@ -29,6 +33,8 @@ import { Route as AppSesionesRouteImport } from './routes/_app/sesiones'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRecuperarContrasenaRouteImport } from './routes/_auth/recuperar-contrasena'
 import { Route as EncuestaTokenRouteImport } from './routes/encuesta/$token'
+import { Route as AppAccionesMejoraActionIdRouteImport } from './routes/_app/acciones-mejora.$actionId'
+import { Route as AppAccionesMejoraNuevaRouteImport } from './routes/_app/acciones-mejora.nueva'
 import { Route as AppCatalogoHistorialRouteImport } from './routes/_app/catalogo/historial'
 import { Route as AppCatalogoVersionesRouteImport } from './routes/_app/catalogo/versiones'
 import { Route as AppConfiguracionEscalasRouteImport } from './routes/_app/configuracion/escalas'
@@ -40,6 +46,7 @@ import { Route as AppCronogramaExecutionIdRouteImport } from './routes/_app/cron
 import { Route as AppEjecucionesExecutionIdRouteImport } from './routes/_app/ejecuciones_.$executionId'
 import { Route as AppInstrumentosInstrumentIdRouteImport } from './routes/_app/instrumentos.$instrumentId'
 import { Route as AppPlanAssessmentExecutionIdRouteImport } from './routes/_app/plan-assessment.$executionId'
+import { Route as AppPlanesMejoraPlanIdRouteImport } from './routes/_app/planes-mejora_.$planId'
 import { Route as AppPlantillasTemplateIdRouteImport } from './routes/_app/plantillas_.$templateId'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles/index'
 import { Route as AppRolesNuevoRouteImport } from './routes/_app/roles/nuevo'
@@ -79,6 +86,16 @@ const AppAnexosRoute = AppAnexosRouteImport.update({
   path: '/anexos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBackupsRoute = AppBackupsRouteImport.update({
+  id: '/backups',
+  path: '/backups',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppComiteCalidadRoute = AppComiteCalidadRouteImport.update({
   id: '/comite-calidad',
   path: '/comite-calidad',
@@ -92,6 +109,11 @@ const AppConstituyentesRoute = AppConstituyentesRouteImport.update({
 const AppCursosSemestreRoute = AppCursosSemestreRouteImport.update({
   id: '/cursos-semestre',
   path: '/cursos-semestre',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEjecucionesRoute = AppEjecucionesRouteImport.update({
@@ -123,6 +145,11 @@ const AppMisCursosRoute = AppMisCursosRouteImport.update({
 const AppPlanesEstudioRoute = AppPlanesEstudioRouteImport.update({
   id: '/planes-estudio',
   path: '/planes-estudio',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlanesMejoraRoute = AppPlanesMejoraRouteImport.update({
+  id: '/planes-mejora',
+  path: '/planes-mejora',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPlantillasRoute = AppPlantillasRouteImport.update({
@@ -159,6 +186,17 @@ const EncuestaTokenRoute = EncuestaTokenRouteImport.update({
   id: '/encuesta/$token',
   path: '/encuesta/$token',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAccionesMejoraActionIdRoute =
+  AppAccionesMejoraActionIdRouteImport.update({
+    id: '/acciones-mejora/$actionId',
+    path: '/acciones-mejora/$actionId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppAccionesMejoraNuevaRoute = AppAccionesMejoraNuevaRouteImport.update({
+  id: '/acciones-mejora/nueva',
+  path: '/acciones-mejora/nueva',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCatalogoHistorialRoute = AppCatalogoHistorialRouteImport.update({
   id: '/catalogo/historial',
@@ -223,6 +261,11 @@ const AppPlanAssessmentExecutionIdRoute =
     path: '/plan-assessment/$executionId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppPlanesMejoraPlanIdRoute = AppPlanesMejoraPlanIdRouteImport.update({
+  id: '/planes-mejora_/$planId',
+  path: '/planes-mejora/$planId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPlantillasTemplateIdRoute = AppPlantillasTemplateIdRouteImport.update({
   id: '/plantillas_/$templateId',
   path: '/plantillas/$templateId',
@@ -336,15 +379,19 @@ const AppCursosSemestreOfferingIdMedicionInstrumentIdAnexo11Route =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
+  '/auditoria': typeof AppAuditoriaRoute
+  '/backups': typeof AppBackupsRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
+  '/dashboard': typeof AppDashboardRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
+  '/planes-mejora': typeof AppPlanesMejoraRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/resultados': typeof AppResultadosRoute
@@ -352,6 +399,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/acciones-mejora/$actionId': typeof AppAccionesMejoraActionIdRoute
+  '/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -363,6 +412,7 @@ export interface FileRoutesByFullPath {
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/planes-mejora/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -387,15 +437,19 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/anexos': typeof AppAnexosRoute
+  '/auditoria': typeof AppAuditoriaRoute
+  '/backups': typeof AppBackupsRoute
   '/comite-calidad': typeof AppComiteCalidadRoute
   '/constituyentes': typeof AppConstituyentesRoute
   '/cursos-semestre': typeof AppCursosSemestreRoute
+  '/dashboard': typeof AppDashboardRoute
   '/ejecuciones': typeof AppEjecucionesRoute
   '/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/mis-cursos': typeof AppMisCursosRoute
   '/planes-estudio': typeof AppPlanesEstudioRoute
+  '/planes-mejora': typeof AppPlanesMejoraRoute
   '/plantillas': typeof AppPlantillasRoute
   '/resoluciones': typeof AppResolucionesRoute
   '/resultados': typeof AppResultadosRoute
@@ -403,6 +457,8 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
+  '/acciones-mejora/$actionId': typeof AppAccionesMejoraActionIdRoute
+  '/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -414,6 +470,7 @@ export interface FileRoutesByTo {
   '/ejecuciones/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/planes-mejora/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/plantillas/$templateId': typeof AppPlantillasTemplateIdRoute
   '/roles/nuevo': typeof AppRolesNuevoRoute
   '/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -440,15 +497,19 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/anexos': typeof AppAnexosRoute
+  '/_app/auditoria': typeof AppAuditoriaRoute
+  '/_app/backups': typeof AppBackupsRoute
   '/_app/comite-calidad': typeof AppComiteCalidadRoute
   '/_app/constituyentes': typeof AppConstituyentesRoute
   '/_app/cursos-semestre': typeof AppCursosSemestreRoute
+  '/_app/dashboard': typeof AppDashboardRoute
   '/_app/ejecuciones': typeof AppEjecucionesRoute
   '/_app/instrumentos-por-aprobar': typeof AppInstrumentosPorAprobarRoute
   '/_app/listas-constituyentes': typeof AppListasConstituyentesRoute
   '/_app/mediciones-por-revisar': typeof AppMedicionesPorRevisarRoute
   '/_app/mis-cursos': typeof AppMisCursosRoute
   '/_app/planes-estudio': typeof AppPlanesEstudioRoute
+  '/_app/planes-mejora': typeof AppPlanesMejoraRoute
   '/_app/plantillas': typeof AppPlantillasRoute
   '/_app/resoluciones': typeof AppResolucionesRoute
   '/_app/resultados': typeof AppResultadosRoute
@@ -457,6 +518,8 @@ export interface FileRoutesById {
   '/_auth/recuperar-contrasena': typeof AuthRecuperarContrasenaRoute
   '/encuesta/$token': typeof EncuestaTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/acciones-mejora/$actionId': typeof AppAccionesMejoraActionIdRoute
+  '/_app/acciones-mejora/nueva': typeof AppAccionesMejoraNuevaRoute
   '/_app/catalogo/historial': typeof AppCatalogoHistorialRoute
   '/_app/catalogo/versiones': typeof AppCatalogoVersionesRoute
   '/_app/configuracion/escalas': typeof AppConfiguracionEscalasRoute
@@ -468,6 +531,7 @@ export interface FileRoutesById {
   '/_app/ejecuciones_/$executionId': typeof AppEjecucionesExecutionIdRoute
   '/_app/instrumentos/$instrumentId': typeof AppInstrumentosInstrumentIdRoute
   '/_app/plan-assessment/$executionId': typeof AppPlanAssessmentExecutionIdRoute
+  '/_app/planes-mejora_/$planId': typeof AppPlanesMejoraPlanIdRoute
   '/_app/plantillas_/$templateId': typeof AppPlantillasTemplateIdRoute
   '/_app/roles/nuevo': typeof AppRolesNuevoRoute
   '/_app/usuarios/nuevo': typeof AppUsuariosNuevoRoute
@@ -494,15 +558,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/anexos'
+    | '/auditoria'
+    | '/backups'
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
+    | '/dashboard'
     | '/ejecuciones'
     | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
     | '/mediciones-por-revisar'
     | '/mis-cursos'
     | '/planes-estudio'
+    | '/planes-mejora'
     | '/plantillas'
     | '/resoluciones'
     | '/resultados'
@@ -510,6 +578,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/acciones-mejora/$actionId'
+    | '/acciones-mejora/nueva'
     | '/catalogo/historial'
     | '/catalogo/versiones'
     | '/configuracion/escalas'
@@ -521,6 +591,7 @@ export interface FileRouteTypes {
     | '/ejecuciones/$executionId'
     | '/instrumentos/$instrumentId'
     | '/plan-assessment/$executionId'
+    | '/planes-mejora/$planId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -545,15 +616,19 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anexos'
+    | '/auditoria'
+    | '/backups'
     | '/comite-calidad'
     | '/constituyentes'
     | '/cursos-semestre'
+    | '/dashboard'
     | '/ejecuciones'
     | '/instrumentos-por-aprobar'
     | '/listas-constituyentes'
     | '/mediciones-por-revisar'
     | '/mis-cursos'
     | '/planes-estudio'
+    | '/planes-mejora'
     | '/plantillas'
     | '/resoluciones'
     | '/resultados'
@@ -561,6 +636,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/recuperar-contrasena'
     | '/encuesta/$token'
+    | '/acciones-mejora/$actionId'
+    | '/acciones-mejora/nueva'
     | '/catalogo/historial'
     | '/catalogo/versiones'
     | '/configuracion/escalas'
@@ -572,6 +649,7 @@ export interface FileRouteTypes {
     | '/ejecuciones/$executionId'
     | '/instrumentos/$instrumentId'
     | '/plan-assessment/$executionId'
+    | '/planes-mejora/$planId'
     | '/plantillas/$templateId'
     | '/roles/nuevo'
     | '/usuarios/nuevo'
@@ -597,15 +675,19 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_app/anexos'
+    | '/_app/auditoria'
+    | '/_app/backups'
     | '/_app/comite-calidad'
     | '/_app/constituyentes'
     | '/_app/cursos-semestre'
+    | '/_app/dashboard'
     | '/_app/ejecuciones'
     | '/_app/instrumentos-por-aprobar'
     | '/_app/listas-constituyentes'
     | '/_app/mediciones-por-revisar'
     | '/_app/mis-cursos'
     | '/_app/planes-estudio'
+    | '/_app/planes-mejora'
     | '/_app/plantillas'
     | '/_app/resoluciones'
     | '/_app/resultados'
@@ -614,6 +696,8 @@ export interface FileRouteTypes {
     | '/_auth/recuperar-contrasena'
     | '/encuesta/$token'
     | '/_app/'
+    | '/_app/acciones-mejora/$actionId'
+    | '/_app/acciones-mejora/nueva'
     | '/_app/catalogo/historial'
     | '/_app/catalogo/versiones'
     | '/_app/configuracion/escalas'
@@ -625,6 +709,7 @@ export interface FileRouteTypes {
     | '/_app/ejecuciones_/$executionId'
     | '/_app/instrumentos/$instrumentId'
     | '/_app/plan-assessment/$executionId'
+    | '/_app/planes-mejora_/$planId'
     | '/_app/plantillas_/$templateId'
     | '/_app/roles/nuevo'
     | '/_app/usuarios/nuevo'
@@ -684,6 +769,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAnexosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/auditoria': {
+      id: '/_app/auditoria'
+      path: '/auditoria'
+      fullPath: '/auditoria'
+      preLoaderRoute: typeof AppAuditoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/backups': {
+      id: '/_app/backups'
+      path: '/backups'
+      fullPath: '/backups'
+      preLoaderRoute: typeof AppBackupsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/comite-calidad': {
       id: '/_app/comite-calidad'
       path: '/comite-calidad'
@@ -703,6 +802,13 @@ declare module '@tanstack/react-router' {
       path: '/cursos-semestre'
       fullPath: '/cursos-semestre'
       preLoaderRoute: typeof AppCursosSemestreRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ejecuciones': {
@@ -745,6 +851,13 @@ declare module '@tanstack/react-router' {
       path: '/planes-estudio'
       fullPath: '/planes-estudio'
       preLoaderRoute: typeof AppPlanesEstudioRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-mejora': {
+      id: '/_app/planes-mejora'
+      path: '/planes-mejora'
+      fullPath: '/planes-mejora'
+      preLoaderRoute: typeof AppPlanesMejoraRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas': {
@@ -795,6 +908,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/encuesta/$token'
       preLoaderRoute: typeof EncuestaTokenRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/acciones-mejora/$actionId': {
+      id: '/_app/acciones-mejora/$actionId'
+      path: '/acciones-mejora/$actionId'
+      fullPath: '/acciones-mejora/$actionId'
+      preLoaderRoute: typeof AppAccionesMejoraActionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/acciones-mejora/nueva': {
+      id: '/_app/acciones-mejora/nueva'
+      path: '/acciones-mejora/nueva'
+      fullPath: '/acciones-mejora/nueva'
+      preLoaderRoute: typeof AppAccionesMejoraNuevaRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/catalogo/historial': {
       id: '/_app/catalogo/historial'
@@ -871,6 +998,13 @@ declare module '@tanstack/react-router' {
       path: '/plan-assessment/$executionId'
       fullPath: '/plan-assessment/$executionId'
       preLoaderRoute: typeof AppPlanAssessmentExecutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planes-mejora_/$planId': {
+      id: '/_app/planes-mejora_/$planId'
+      path: '/planes-mejora/$planId'
+      fullPath: '/planes-mejora/$planId'
+      preLoaderRoute: typeof AppPlanesMejoraPlanIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/plantillas_/$templateId': {
@@ -1018,20 +1152,26 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnexosRoute: typeof AppAnexosRoute
+  AppAuditoriaRoute: typeof AppAuditoriaRoute
+  AppBackupsRoute: typeof AppBackupsRoute
   AppComiteCalidadRoute: typeof AppComiteCalidadRoute
   AppConstituyentesRoute: typeof AppConstituyentesRoute
   AppCursosSemestreRoute: typeof AppCursosSemestreRoute
+  AppDashboardRoute: typeof AppDashboardRoute
   AppEjecucionesRoute: typeof AppEjecucionesRoute
   AppInstrumentosPorAprobarRoute: typeof AppInstrumentosPorAprobarRoute
   AppListasConstituyentesRoute: typeof AppListasConstituyentesRoute
   AppMedicionesPorRevisarRoute: typeof AppMedicionesPorRevisarRoute
   AppMisCursosRoute: typeof AppMisCursosRoute
   AppPlanesEstudioRoute: typeof AppPlanesEstudioRoute
+  AppPlanesMejoraRoute: typeof AppPlanesMejoraRoute
   AppPlantillasRoute: typeof AppPlantillasRoute
   AppResolucionesRoute: typeof AppResolucionesRoute
   AppResultadosRoute: typeof AppResultadosRoute
   AppSesionesRoute: typeof AppSesionesRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAccionesMejoraActionIdRoute: typeof AppAccionesMejoraActionIdRoute
+  AppAccionesMejoraNuevaRoute: typeof AppAccionesMejoraNuevaRoute
   AppCatalogoHistorialRoute: typeof AppCatalogoHistorialRoute
   AppCatalogoVersionesRoute: typeof AppCatalogoVersionesRoute
   AppConfiguracionEscalasRoute: typeof AppConfiguracionEscalasRoute
@@ -1043,6 +1183,7 @@ interface AppRouteChildren {
   AppEjecucionesExecutionIdRoute: typeof AppEjecucionesExecutionIdRoute
   AppInstrumentosInstrumentIdRoute: typeof AppInstrumentosInstrumentIdRoute
   AppPlanAssessmentExecutionIdRoute: typeof AppPlanAssessmentExecutionIdRoute
+  AppPlanesMejoraPlanIdRoute: typeof AppPlanesMejoraPlanIdRoute
   AppPlantillasTemplateIdRoute: typeof AppPlantillasTemplateIdRoute
   AppRolesNuevoRoute: typeof AppRolesNuevoRoute
   AppUsuariosNuevoRoute: typeof AppUsuariosNuevoRoute
@@ -1064,20 +1205,26 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnexosRoute: AppAnexosRoute,
+  AppAuditoriaRoute: AppAuditoriaRoute,
+  AppBackupsRoute: AppBackupsRoute,
   AppComiteCalidadRoute: AppComiteCalidadRoute,
   AppConstituyentesRoute: AppConstituyentesRoute,
   AppCursosSemestreRoute: AppCursosSemestreRoute,
+  AppDashboardRoute: AppDashboardRoute,
   AppEjecucionesRoute: AppEjecucionesRoute,
   AppInstrumentosPorAprobarRoute: AppInstrumentosPorAprobarRoute,
   AppListasConstituyentesRoute: AppListasConstituyentesRoute,
   AppMedicionesPorRevisarRoute: AppMedicionesPorRevisarRoute,
   AppMisCursosRoute: AppMisCursosRoute,
   AppPlanesEstudioRoute: AppPlanesEstudioRoute,
+  AppPlanesMejoraRoute: AppPlanesMejoraRoute,
   AppPlantillasRoute: AppPlantillasRoute,
   AppResolucionesRoute: AppResolucionesRoute,
   AppResultadosRoute: AppResultadosRoute,
   AppSesionesRoute: AppSesionesRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAccionesMejoraActionIdRoute: AppAccionesMejoraActionIdRoute,
+  AppAccionesMejoraNuevaRoute: AppAccionesMejoraNuevaRoute,
   AppCatalogoHistorialRoute: AppCatalogoHistorialRoute,
   AppCatalogoVersionesRoute: AppCatalogoVersionesRoute,
   AppConfiguracionEscalasRoute: AppConfiguracionEscalasRoute,
@@ -1089,6 +1236,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEjecucionesExecutionIdRoute: AppEjecucionesExecutionIdRoute,
   AppInstrumentosInstrumentIdRoute: AppInstrumentosInstrumentIdRoute,
   AppPlanAssessmentExecutionIdRoute: AppPlanAssessmentExecutionIdRoute,
+  AppPlanesMejoraPlanIdRoute: AppPlanesMejoraPlanIdRoute,
   AppPlantillasTemplateIdRoute: AppPlantillasTemplateIdRoute,
   AppRolesNuevoRoute: AppRolesNuevoRoute,
   AppUsuariosNuevoRoute: AppUsuariosNuevoRoute,

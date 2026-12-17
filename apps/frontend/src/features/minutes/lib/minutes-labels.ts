@@ -1,4 +1,14 @@
-import type { MinutesContributionKindValue, SessionModalityValue } from '@sigoa/shared';
+import type {
+  MinutesContributionKindValue,
+  MinutesStatusValue,
+  SessionModalityValue,
+} from '@sigoa/shared';
+
+export const MINUTES_STATUSES_WITH_FROZEN_EVIDENCE: readonly MinutesStatusValue[] = [
+  'IN_REVIEW',
+  'SIGNED',
+  'VOIDED',
+];
 
 export const MINUTES_MODALITY_LABELS: Record<SessionModalityValue, string> = {
   VIRTUAL: 'Virtual',

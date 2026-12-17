@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { APP_VERSION } from '@/lib/app-version';
 import { isNavItemActive } from '@/lib/nav-filter';
+import { useSidebarStore } from '@/stores/sidebar.store';
 import { NAV_GROUPS, type NavGroup, type NavItem } from './nav-items';
 import { useNavGroups } from './use-nav-groups';
 
@@ -62,6 +63,7 @@ function SidebarLink({ item, isActive, onClose }: SidebarLinkProps) {
   return (
     <Link
       to={item.href}
+      data-tour={`nav:${item.href}`}
       onClick={onClose}
       aria-current={isActive ? 'page' : undefined}
       className={`relative flex items-center gap-3 rounded-md px-3 py-2 text-label font-medium transition-colors motion-color ${
@@ -87,6 +89,16 @@ export function Sidebar({ isOpen, onClose, groups = NAV_GROUPS }: SidebarProps) 
     return Array.from(new Set([...stored, ...activeIds]));
   });
   const [trackedPath, setTrackedPath] = useState(currentPath);
+
+  // Despliegue pedido desde fuera (tour, HU-095): cada solicitud trae un número y se procesa una vez.
+  const groupRequest = useSidebarStore((state) => state.groupRequest);
+  const [handledRequestSeq, setHandledRequestSeq] = useState(groupRequest?.seq ?? 0);
+  if (groupRequest && groupRequest.seq !== handledRequestSeq) {
+    setHandledRequestSeq(groupRequest.seq);
+    if (!openGroupIds.includes(groupRequest.groupId)) {
+      setOpenGroupIds([...openGroupIds, groupRequest.groupId]);
+    }
+  }
 
   if (trackedPath !== currentPath) {
     setTrackedPath(currentPath);
@@ -154,6 +166,7 @@ export function Sidebar({ isOpen, onClose, groups = NAV_GROUPS }: SidebarProps) 
       {/* Barra lateral */}
       <aside
         id="app-sidebar"
+        data-tour="sidebar"
         className={`fixed top-16 bottom-0 left-0 z-[45] flex w-64 flex-col border-r border-border bg-sidebar transition-transform duration-200 ease-standard lg:sticky lg:top-16 lg:z-30 lg:h-[calc(100dvh-4rem)] lg:self-start lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}

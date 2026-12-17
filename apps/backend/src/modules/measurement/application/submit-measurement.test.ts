@@ -11,6 +11,7 @@ import {
   MeasurementInvalidTransitionError,
 } from '../domain/errors/measurement-errors.js';
 import type { CourseMeasurementRepository } from '../domain/ports/course-measurement-repository.js';
+import type { CriterionScoreRepository } from '../domain/ports/criterion-score-repository.js';
 import type { MeasurementPermissionChecker } from '../domain/ports/measurement-permission-checker.js';
 import type { MeasurementRosterReader } from '../domain/ports/measurement-roster-reader.js';
 import type { StudentRecordRepository } from '../domain/ports/student-record-repository.js';
@@ -20,6 +21,7 @@ describe('SubmitMeasurementUseCase (HU-059, T-059-13)', () => {
   let permissionChecker: MockProxy<MeasurementPermissionChecker>;
   let courseMeasurementRepository: MockProxy<CourseMeasurementRepository>;
   let studentRecordRepository: MockProxy<StudentRecordRepository>;
+  let criterionScoreRepository: MockProxy<CriterionScoreRepository>;
   let rosterReader: MockProxy<MeasurementRosterReader>;
   let unitOfWork: MockProxy<UnitOfWork>;
   let auditLogger: InMemoryAuditLogger;
@@ -65,12 +67,22 @@ describe('SubmitMeasurementUseCase (HU-059, T-059-13)', () => {
     permissionChecker = mock<MeasurementPermissionChecker>();
     courseMeasurementRepository = mock<CourseMeasurementRepository>();
     studentRecordRepository = mock<StudentRecordRepository>();
+    criterionScoreRepository = mock<CriterionScoreRepository>();
     rosterReader = mock<MeasurementRosterReader>();
     unitOfWork = mock<UnitOfWork>();
     auditLogger = new InMemoryAuditLogger();
 
     unitOfWork.run.mockImplementation(async (work) => work());
     permissionChecker.assertAllowedOnResource.mockResolvedValue();
+    rosterReader.listEnrollments.mockResolvedValue([]);
+    criterionScoreRepository.deleteAllByRecord.mockResolvedValue(0);
+    studentRecordRepository.update.mockImplementation(async (id, input) => ({
+      ...makeRecord(id.replace('rec-', ''), input.status),
+      notEvaluatedReason: input.notEvaluatedReason,
+      notEvaluatedDetail: input.notEvaluatedDetail,
+      teacherComment: input.teacherComment,
+      updatedBy: input.updatedBy,
+    }));
     courseMeasurementRepository.findByIdForUpdate.mockResolvedValue(makeMeasurement());
     courseMeasurementRepository.transition.mockImplementation(async (input) =>
       makeMeasurement({
@@ -89,6 +101,7 @@ describe('SubmitMeasurementUseCase (HU-059, T-059-13)', () => {
       permissionChecker,
       courseMeasurementRepository,
       studentRecordRepository,
+      criterionScoreRepository,
       rosterReader,
       unitOfWork,
       auditLogger,
@@ -192,5 +205,39 @@ describe('SubmitMeasurementUseCase (HU-059, T-059-13)', () => {
     expect(studentRecordRepository.listByMeasurement).not.toHaveBeenCalled();
     expect(courseMeasurementRepository.transition).not.toHaveBeenCalled();
     expect(auditLogger.events).toHaveLength(0);
+  });
+
+  it('reconciles disabled students to NOT_EVALUATED and removes scores before submitting', async () => {
+    studentRecordRepository.listByMeasurement.mockResolvedValue([
+      makeRecord('stu-1', 'EVALUATED'),
+      makeRecord('stu-2', 'PENDING'),
+    ]);
+    rosterReader.listEnrollments.mockResolvedValue([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'DISABLED' },
+    ]);
+
+    const result = await useCase.execute({
+      measurementId: 'meas-1',
+      actorId: 'teacher-1',
+    });
+
+    expect(result.status).toBe('SENT');
+    expect(criterionScoreRepository.deleteAllByRecord).toHaveBeenCalledWith('rec-stu-2');
+    expect(studentRecordRepository.update).toHaveBeenCalledWith('rec-stu-2', {
+      status: 'NOT_EVALUATED',
+      notEvaluatedReason: 'DISABLED',
+      notEvaluatedDetail: null,
+      teacherComment: null,
+      updatedBy: 'teacher-1',
+    });
+    expect(auditLogger.events).toHaveLength(2);
+    expect(auditLogger.events[0]).toMatchObject({
+      action: 'UPDATE',
+      entity: 'StudentRecord',
+      entityId: 'rec-stu-2',
+      before: { status: 'PENDING', notEvaluatedReason: null },
+      after: { status: 'NOT_EVALUATED', notEvaluatedReason: 'DISABLED' },
+    });
   });
 });

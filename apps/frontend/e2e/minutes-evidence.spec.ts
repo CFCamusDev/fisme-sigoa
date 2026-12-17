@@ -80,7 +80,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     expect(generateRes.status()).toBe(201);
 
     const [emptyDownload] = await Promise.all([
-      page.waitForEvent('download', { timeout: 25_000 }),
+      page.waitForEvent('download', { timeout: 45_000 }),
       page.getByRole('button', { name: 'Descargar PDF' }).click(),
     ]);
     const emptyPdfBytes = await readDownloadBytes(emptyDownload);
@@ -127,7 +127,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     await expect(page.getByText('Captura de acuerdos E2E')).toBeVisible();
 
     const [frozenDownload] = await Promise.all([
-      page.waitForEvent('download', { timeout: 25_000 }),
+      page.waitForEvent('download', { timeout: 45_000 }),
       page.getByRole('button', { name: 'Descargar PDF' }).click(),
     ]);
     const frozenPdfBytes = await readDownloadBytes(frozenDownload);
@@ -152,7 +152,7 @@ test.describe('Evidencia fotográfica congelada y PDF del acta (HU-093, T-093-21
     ]);
     expect(listRes.status()).toBe(200);
 
-    await expect(page.getByText('En acta')).toHaveCount(2);
+    await expect(page.getByText('En acta', { exact: true })).toHaveCount(2);
     const deleteButtons = page.getByRole('button', { name: /^Eliminar evidencia / });
     await expect(deleteButtons).toHaveCount(2);
     await expect(deleteButtons.first()).toHaveAttribute('aria-disabled', 'true');

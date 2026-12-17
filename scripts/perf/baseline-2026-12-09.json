@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-09",
+  "hu": "HU-094",
+  "commit": "45f6fc9d",
+  "source": "Línea base medida el 09/12/2026 sobre postgres-test (fsync=off) con TEST_DATABASE_URL apuntando a ese servicio. HU-064 se midió en el árbol de la rama (HEAD 45f6fc9d) y HU-058 en un worktree desechable (HEAD d191ce5d). Los comandos usan el commit padre del squash como base.",
+  "environment": {
+    "os": "win32",
+    "arch": "x64",
+    "cpuCores": 12,
+    "testDbWorkers": 4,
+    "testDatabase": "postgres-test en tmpfs (fsync=off, synchronous_commit=off, full_page_writes=off, shared_buffers=256MB)",
+    "note": "El .env local del backend apunta TEST_DATABASE_URL a la base de desarrollo (fsync=on); estas mediciones la sobrescriben a postgres-test. La medición con la configuración por defecto queda para T-094-03."
+  },
+  "commands": {
+    "verifyLocal": "node scripts/ci/verify-pr-local.mjs --mode local --base <commit>^",
+    "selection": "node scripts/ci/affected/select.mjs --base <commit>^ --json",
+    "integrationOutside": "pnpm --filter backend exec vitest run --project integration (con SIGOA_VITEST_FILE_LIST para la lista de HU-064)"
+  },
+  "verifyLocalByHu": {
+    "HU-058": {
+      "commit": "d191ce5d",
+      "totalSeconds": 257.4,
+      "selectedTests": 273,
+      "totalTests": 1224,
+      "integrationFiles": {
+        "selected": 189,
+        "total": 325
+      },
+      "e2eScope": "full",
+      "e2eScopeReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+      "groupsSeconds": {
+        "convenciones": 0.5,
+        "estaticas": 112.6,
+        "cobertura": 42.9,
+        "integracion": 125.1,
+        "e2e": 111.0
+      }
+    },
+    "HU-064": {
+      "commit": "45f6fc9d",
+      "totalSeconds": 262.3,
+      "selectedTests": 317,
+      "totalTests": 1286,
+      "integrationFiles": {
+        "selected": 281,
+        "total": 348
+      },
+      "e2eScope": "full",
+      "e2eScopeReason": "Cambio en raíz de composición: apps/backend/src/routes.ts",
+      "groupsSeconds": {
+        "convenciones": 0.6,
+        "estaticas": 73.7,
+        "cobertura": 32.9,
+        "integracion": 132.5,
+        "e2e": 110.6
+      }
+    }
+  },
+  "experiments": [
+    {
+      "id": "integration-full-alone",
+      "description": "Integración completa (348 archivos) fuera de verify:local, sin otra carga",
+      "command": "node <runner> all",
+      "files": 348,
+      "workers": 4,
+      "processSeconds": 104.1,
+      "vitestSeconds": 101.56
+    },
+    {
+      "id": "integration-full-under-load",
+      "description": "Integración completa con lint, typecheck, depcruise y unitarias del backend en paralelo",
+      "files": 348,
+      "workers": 4,
+      "processSeconds": 123.9,
+      "vitestSeconds": 121.16
+    },
+    {
+      "id": "integration-hu064-list-outside",
+      "description": "Lista de 281 archivos del diff de HU-064 fuera de verify:local (lista por SIGOA_VITEST_FILE_LIST, base sigoa_test ya preparada)",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 96.6,
+      "vitestSeconds": 94.57
+    },
+    {
+      "id": "integration-hu064-list-inside",
+      "description": "La misma lista dentro de verify:local (grupo integracion, con los otros grupos en paralelo)",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 132.5,
+      "vitestSeconds": null,
+      "note": "El informe actual no registra la duración de Vitest ni los workers (se agrega en T-094-02)."
+    },
+    {
+      "id": "inside-default-env-jobs1",
+      "description": "Dentro de verify:local (--jobs 1 --only integration-tests), sin TEST_DATABASE_URL (valor por defecto del script), lista de HU-064 + cambios de la rama",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 533.7,
+      "vitestSeconds": 443.4,
+      "dbPrepSeconds": 11.3,
+      "command": "node scripts/ci/verify-pr-local.mjs --mode local --base 45f6fc9d^ --jobs 1 --only integration-tests"
+    },
+    {
+      "id": "inside-default-env-jobs1-repeat",
+      "description": "Repetición del anterior",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 554.9,
+      "vitestSeconds": 432.1,
+      "dbPrepSeconds": 10.4
+    },
+    {
+      "id": "inside-default-env-jobs3",
+      "description": "Igual, con 3 grupos a la vez (valor por defecto de --jobs)",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 507.6,
+      "vitestSeconds": 394.2,
+      "dbPrepSeconds": 11.2
+    },
+    {
+      "id": "inside-env-postgres-test",
+      "description": "Igual que el primero pero con TEST_DATABASE_URL apuntando a postgres-test (puerto 5434)",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 111.0,
+      "vitestSeconds": 107.7,
+      "dbPrepSeconds": 7.9
+    },
+    {
+      "id": "outside-disposable-db",
+      "description": "Fuera del script, con una base desechable y su plantilla clonadas de la plantilla migrada (como hace el script) en postgres-test",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 108.3,
+      "vitestSeconds": 105.2
+    },
+    {
+      "id": "outside-windows-hide",
+      "description": "Fuera del script, con windowsHide activado como en runProcess",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 113.1,
+      "vitestSeconds": 110.2
+    },
+    {
+      "id": "outside-file-list-base-db",
+      "description": "Fuera del script, lista por SIGOA_VITEST_FILE_LIST sobre la base sigoa_test",
+      "files": 281,
+      "workers": 4,
+      "processSeconds": 103.8,
+      "vitestSeconds": 101.0
+    },
+    {
+      "id": "outside-list-by-arguments",
+      "description": "Lista por argumentos de línea de comandos",
+      "status": "not_applicable",
+      "note": "281 rutas superan el límite de la línea de comandos de Windows; el propio script cambia a lista por archivo por encima de 6000 caracteres."
+    }
+  ],
+  "ratios": {
+    "hu064InsideOverOutside": 1.37,
+    "defaultEnvInsideOverOutside": 5.14,
+    "correctEnvInsideOverOutside": 1.07
+  },
+  "findings": [
+    "Con TEST_DATABASE_URL en postgres-test (fsync=off) no se reprodujo la integración de 537 s de la historia: dentro de verify:local la lista de HU-064 tarda 132.5 s, 1.37 veces los 96.6 s de fuera.",
+    "El selector elige E2E completo en HU-058 y HU-064 por routes.ts; E2E = 110-111 s en ambas.",
+    "verify:local de HU-058 y HU-064 tarda 257-262 s con la meta en 180 s.",
+    "T-094-03: la causa del sobrecosto (4-5 veces) es el puerto por defecto 5433 de las bases desechables; con el valor correcto la razón dentro/fuera es 1.07."
+  ],
+  "cause": {
+    "summary": "Las bases desechables y su plantilla se crean en el servidor de desarrollo (puerto 5433, fsync=on, disco) cuando TEST_DATABASE_URL no está definida, porque buildGroupEnvironment y openAdminClient usan 5433 por defecto, mientras que la sonda (postgres-test-probe) usa 5434 y por eso informa fsync=off.",
+    "evidence": "Mismo comando y misma lista de 281 archivos: 507-555 s con la URL por defecto y 111 s con TEST_DATABASE_URL en 5434; fuera del script con base desechable en 5434: 108 s. windowsHide, lista por archivo, jobs y bases desechables por sí solos no explican la diferencia.",
+    "suspectsDiscarded": [
+      "lista de archivos con isolate:false",
+      "bases desechables por grupo y por worker",
+      "spawn con shell, windowsHide y lectura de stdout",
+      "número de workers (4 en todos los casos)"
+    ],
+    "residualOverhead": "Con la base correcta el proceso tarda 3-4 s más que Vitest (111.0 frente a 107.7 s)."
+  }
+}

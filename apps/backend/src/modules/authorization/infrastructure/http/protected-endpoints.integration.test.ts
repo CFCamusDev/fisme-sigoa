@@ -32,7 +32,11 @@ interface ProtectedEndpointSpec {
  * Operaciones con bearerAuth que solo exigen estar autenticado (actúan sobre la propia
  * sesión o los propios permisos del actor) y no requieren un código de permiso del catálogo (D11).
  */
-const SELF_AUTHENTICATED_OPERATIONS = new Set<string>(['POST /auth/logout', 'GET /me/permissions']);
+const SELF_AUTHENTICATED_OPERATIONS = new Set<string>([
+  'POST /auth/logout',
+  'GET /me/permissions',
+  'GET /me/onboarding-progress',
+]);
 
 const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   {
@@ -640,6 +644,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'documento.descargar',
   },
   {
+    method: 'get',
+    openApiPath: '/minutes/{id}/signed-pdf',
+    requestPath: '/minutes/min-1/signed-pdf',
+    requiredPermission: 'documento.descargar',
+  },
+  {
     method: 'delete',
     openApiPath: '/evidences/{id}',
     requestPath: '/evidences/ev-1',
@@ -1109,6 +1119,48 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
   },
   {
     method: 'get',
+    openApiPath: '/auditoria',
+    requestPath: '/auditoria',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/auditoria/actores',
+    requestPath: '/auditoria/actores',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/auditoria/verificar',
+    requestPath: '/auditoria/verificar',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/backups',
+    requestPath: '/backups',
+    requiredPermission: 'backup.ejecutar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/backups',
+    requestPath: '/backups',
+    requiredPermission: 'backup.descargar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/backups/{id}/descarga',
+    requestPath: '/backups/backup-1/descarga',
+    requiredPermission: 'backup.descargar',
+  },
+  {
+    method: 'get',
+    openApiPath: '/dashboard',
+    requestPath: '/dashboard',
+    requiredPermission: 'reporte.ver',
+  },
+  {
+    method: 'get',
     openApiPath: '/results/graduate-attributes',
     requestPath: '/results/graduate-attributes?semester=2026-I',
     requiredPermission: 'resultado.ver',
@@ -1131,6 +1183,116 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requestPath: '/results/graduate-attributes/recalculate',
     requiredPermission: 'resultado.recalcular',
     sampleBody: { semester: '2026-I', baseVersion: 0 },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions',
+    requestPath: '/improvement-actions',
+    requiredPermission: 'accion_mejora.editar',
+    sampleBody: {
+      sourceType: 'ATTRIBUTE_RESULT',
+      attributeResultId: 'res-1',
+      name: 'Reforzar bases de datos',
+      description: 'Actualizar el sílabo',
+      attributeIds: ['ag-1'],
+      objectiveIds: ['oe-1'],
+      deadline: '2099-06-30',
+      resources: 'Laboratorio',
+      goals: 'Llegar al 70 %',
+      responsibleMemberId: 'member-1',
+    },
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-actions',
+    requestPath: '/improvement-actions',
+    requiredPermission: 'accion_mejora.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-actions/{id}',
+    requestPath: '/improvement-actions/action-1',
+    requiredPermission: 'accion_mejora.ver',
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/advance',
+    requestPath: '/improvement-actions/action-1/advance',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: { targetStatus: 'IN_PROGRESS' },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/follow-ups',
+    requestPath: '/improvement-actions/action-1/follow-ups',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: {
+      progressPercent: 40,
+      comment: 'Se actualizó el sílabo',
+      evidences: [{ url: 'https://example.com/silabo', description: 'Sílabo actualizado' }],
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/report',
+    requestPath: '/improvement-actions/action-1/report',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: {
+      summary: 'Se actualizó el sílabo',
+      results: 'Cobertura del 100 %',
+      evidences: [{ url: 'https://example.com/informe', description: 'Informe final' }],
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-actions/{id}/impact-evaluation',
+    requestPath: '/improvement-actions/action-1/impact-evaluation',
+    requiredPermission: 'accion_mejora.avanzar',
+    sampleBody: { assessment: 'El indicador mejoró en el semestre' },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans',
+    requestPath: '/improvement-plans',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {
+      year: 2027,
+      actionIds: ['action-1'],
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans/{id}/approval',
+    requestPath: '/improvement-plans/plan-1/approval',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {
+      resolutionId: 'res-1',
+    },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans/{id}/close',
+    requestPath: '/improvement-plans/plan-1/close',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {},
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-plans',
+    requestPath: '/improvement-plans',
+    requiredPermission: 'plan_mejora.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-plans/{id}',
+    requestPath: '/improvement-plans/plan-1',
+    requiredPermission: 'plan_mejora.ver',
+  },
+  {
+    method: 'get',
+    openApiPath: '/improvement-plans/{id}/annex-4/pdf',
+    requestPath: '/improvement-plans/plan-1/annex-4/pdf',
+    requiredPermission: 'documento.descargar',
   },
 ];
 
