@@ -458,6 +458,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
                 {
                   id: 'ind-1',
                   code: 'ID01',
+                  attributeId: 'attr-1',
                   calculationMode: 'SUM',
                   maxScore: 4,
                   criterionIds: ['crit-1'],
@@ -465,6 +466,7 @@ describe('IndicatorMappingPanel (HU-056, T-056-17)', () => {
                 {
                   id: 'ind-2',
                   code: 'ID02',
+                  attributeId: 'attr-1',
                   calculationMode: 'SUM',
                   maxScore: 0,
                   criterionIds: [],
