@@ -231,6 +231,13 @@ describe('improvementActionDetailSchema (HU-066)', () => {
     source: {
       type: 'MINUTES',
       attributeResult: null,
+      minutes: {
+        id: 'm1',
+        sessionId: 's1',
+        number: 'AM-EPIS-01/2027',
+        status: 'SIGNED',
+        replacedByNumber: null,
+      },
     },
     report: null,
     impactEvaluation: null,
