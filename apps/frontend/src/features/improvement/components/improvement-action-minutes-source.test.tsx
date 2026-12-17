@@ -4,7 +4,7 @@ import { renderWithProviders } from '@/test/render';
 import { ImprovementActionMinutesSource } from './improvement-action-minutes-source';
 
 describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
-  it('says the link opens the current minutes and names the replacement', () => {
+  it('says the link opens the current minutes and names the replacement', async () => {
     renderWithProviders(
       <ImprovementActionMinutesSource
         minutes={{
@@ -20,7 +20,7 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
       },
     );
 
-    expect(screen.getByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
+    expect(await screen.findByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
     expect(screen.getByText('Anulada')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver el acta vigente de la sesión' })).toHaveAttribute(
       'href',
@@ -29,7 +29,7 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
     expect(screen.getByText('Reemplazada por el acta AM-EPIS-02/2026')).toBeInTheDocument();
   });
 
-  it('says there is no replacement yet', () => {
+  it('says there is no replacement yet', async () => {
     renderWithProviders(
       <ImprovementActionMinutesSource
         minutes={{
@@ -46,12 +46,12 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
     );
 
     expect(
-      screen.getByRole('link', { name: 'Ver el acta vigente de la sesión' }),
+      await screen.findByRole('link', { name: 'Ver el acta vigente de la sesión' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Aún no tiene un acta que la reemplace')).toBeInTheDocument();
   });
 
-  it('keeps the plain link for minutes that are not voided', () => {
+  it('keeps the plain link for minutes that are not voided', async () => {
     renderWithProviders(
       <ImprovementActionMinutesSource
         minutes={{
@@ -67,7 +67,7 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
       },
     );
 
-    expect(screen.getByRole('link', { name: 'Ver acta' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Ver acta' })).toHaveAttribute(
       'href',
       '/sesiones/sess-2/acta',
     );
@@ -76,7 +76,7 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the replacement number without a link when the user cannot view minutes', () => {
+  it('shows the replacement number without a link when the user cannot view minutes', async () => {
     renderWithProviders(
       <ImprovementActionMinutesSource
         minutes={{
@@ -92,7 +92,7 @@ describe('ImprovementActionMinutesSource (HU-096, T-096-61)', () => {
       },
     );
 
-    expect(screen.getByText('Reemplazada por el acta AM-EPIS-02/2026')).toBeInTheDocument();
+    expect(await screen.findByText('Reemplazada por el acta AM-EPIS-02/2026')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
