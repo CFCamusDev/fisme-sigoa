@@ -118,13 +118,13 @@ export function ParticipationPanel({
               <CircleCheck className="h-4 w-4" aria-hidden="true" />
               Mínimo alcanzado
             </span>
-          ) : (
+          ) : status !== 'CLOSED' ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-info-border bg-info-soft px-2.5 py-0.5 font-medium text-info">
               <Clock className="h-4 w-4" aria-hidden="true" />
               Faltan {numberFormatter.format(data.remainingToMinimum)}{' '}
               {data.remainingToMinimum === 1 ? 'respuesta' : 'respuestas'} para el mínimo
             </span>
-          )}
+          ) : null}
         </div>
         <div
           role="progressbar"

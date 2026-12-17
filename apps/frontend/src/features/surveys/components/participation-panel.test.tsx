@@ -187,4 +187,84 @@ describe('ParticipationPanel (HU-039, T-039-09, CA1, CA2)', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it('shows missing responses only while published', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/participation', () =>
+        HttpResponse.json(
+          makeParticipation({
+            surveyStatus: 'PUBLISHED',
+            answered: 1,
+            minRequired: 3,
+            remainingToMinimum: 2,
+            minimumReached: false,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<ParticipationPanel surveyId="survey-1" status="PUBLISHED" />, {
+      permissions: PERMISSIONS,
+    });
+
+    expect(await screen.findByText(/Faltan 2 respuestas para el mínimo/)).toBeInTheDocument();
+  });
+
+  it('shows only the early close notice when closed without the minimum', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/participation', () =>
+        HttpResponse.json(
+          makeParticipation({
+            surveyStatus: 'CLOSED',
+            answered: 1,
+            minRequired: 3,
+            remainingToMinimum: 2,
+            minimumReached: false,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    renderWithProviders(
+      <ParticipationPanel
+        surveyId="survey-1"
+        status="CLOSED"
+        closeReason="Cierre por fin de semestre"
+      />,
+      { permissions: PERMISSIONS },
+    );
+
+    expect(
+      await screen.findByText(
+        'Cierre anticipado: 1 de 3 respuestas mínimas. Motivo: Cierre por fin de semestre',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Faltan .* para el mínimo/)).not.toBeInTheDocument();
+  });
+
+  it('shows minimum reached when closed with the minimum', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/participation', () =>
+        HttpResponse.json(
+          makeParticipation({
+            surveyStatus: 'CLOSED',
+            answered: 3,
+            minRequired: 3,
+            remainingToMinimum: 0,
+            minimumReached: true,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<ParticipationPanel surveyId="survey-1" status="CLOSED" />, {
+      permissions: PERMISSIONS,
+    });
+
+    expect(await screen.findByText('Mínimo alcanzado')).toBeInTheDocument();
+    expect(screen.queryByText(/Faltan .* para el mínimo/)).not.toBeInTheDocument();
+  });
 });
