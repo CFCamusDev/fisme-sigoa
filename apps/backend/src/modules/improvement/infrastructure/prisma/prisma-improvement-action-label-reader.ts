@@ -45,6 +45,15 @@ export class PrismaImprovementActionLabelReader implements ImprovementActionLabe
         : Promise.resolve(null),
     ]);
 
+    const replacement =
+      minutes && minutes.status === 'VOIDED'
+        ? await db.minutes.findFirst({
+            where: { correctedMinutesId: minutes.id, status: { not: 'VOIDED' } },
+            orderBy: { createdAt: 'desc' },
+            select: { number: true },
+          })
+        : null;
+
     return {
       responsible: member ?? {
         id: action.responsibleMemberId,
@@ -70,6 +79,7 @@ export class PrismaImprovementActionLabelReader implements ImprovementActionLabe
               sessionId: minutes.sessionId,
               number: minutes.number,
               status: minutes.status,
+              replacedByNumber: replacement?.number ?? null,
             }
           : null,
       },

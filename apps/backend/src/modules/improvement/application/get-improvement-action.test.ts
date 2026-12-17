@@ -124,6 +124,7 @@ describe('GetImprovementActionUseCase (HU-096, T-096-06)', () => {
           sessionId: 'sess-1',
           number: 'AM-EPIS-02/2026',
           status: 'SIGNED',
+          replacedByNumber: null,
         },
       },
     });
@@ -138,6 +139,7 @@ describe('GetImprovementActionUseCase (HU-096, T-096-06)', () => {
         sessionId: 'sess-1',
         number: 'AM-EPIS-02/2026',
         status: 'SIGNED',
+        replacedByNumber: null,
       },
     });
   });

@@ -33637,7 +33637,7 @@
                   {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["id", "sessionId", "number", "status"],
+                    "required": ["id", "sessionId", "number", "status", "replacedByNumber"],
                     "properties": {
                       "id": { "type": "string" },
                       "sessionId": { "type": "string" },
@@ -33645,7 +33645,8 @@
                       "status": {
                         "type": "string",
                         "enum": ["DRAFT", "IN_REVIEW", "SIGNED", "VOIDED"]
-                      }
+                      },
+                      "replacedByNumber": { "type": ["string", "null"] }
                     }
                   },
                   { "type": "null" }

@@ -367,6 +367,7 @@ export const improvementActionSourceMinutesSummarySchema = z
     sessionId: z.string().min(1).max(IMPROVEMENT_ACTION_ID_MAX_LENGTH),
     number: z.string(),
     status: z.enum(['DRAFT', 'IN_REVIEW', 'SIGNED', 'VOIDED']),
+    replacedByNumber: z.string().nullable(),
   })
   .strict();
 export type ImprovementActionSourceMinutesSummaryDto = z.infer<

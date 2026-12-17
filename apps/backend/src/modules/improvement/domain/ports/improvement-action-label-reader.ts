@@ -30,6 +30,7 @@ export interface ImprovementActionResolvedLabels {
       readonly sessionId: string;
       readonly number: string;
       readonly status: 'DRAFT' | 'IN_REVIEW' | 'SIGNED' | 'VOIDED';
+      readonly replacedByNumber: string | null;
     } | null;
   };
 }

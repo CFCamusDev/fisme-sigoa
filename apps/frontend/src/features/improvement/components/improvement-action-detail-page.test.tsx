@@ -682,6 +682,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
           sessionId: 'sess-2',
           number: 'AM-EPIS-02/2026',
           status: 'SIGNED',
+          replacedByNumber: null,
         },
       },
     });
@@ -714,6 +715,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
           sessionId: 'sess-1',
           number: 'AM-EPIS-01/2026',
           status: 'VOIDED',
+          replacedByNumber: null,
         },
       },
     });
@@ -747,6 +749,7 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
           sessionId: 'sess-2',
           number: 'AM-EPIS-02/2026',
           status: 'SIGNED',
+          replacedByNumber: null,
         },
       },
     });
