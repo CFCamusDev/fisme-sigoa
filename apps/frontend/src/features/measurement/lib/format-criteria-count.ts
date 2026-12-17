@@ -40,6 +40,16 @@ export function getCriterionNoun(type: InstrumentTypeDto): CriterionNoun {
   return NOUN_BY_TYPE[type];
 }
 
+const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
+
+/**
+ * Formatea una cantidad con el sustantivo del tipo de instrumento («1 aspecto», «10 ítems»).
+ */
+export function formatCriterionQuantity(type: InstrumentTypeDto, count: number): string {
+  const noun = getCriterionNoun(type);
+  return `${INTEGER_FORMATTER.format(count)} ${count === 1 ? noun.singular : noun.plural}`;
+}
+
 /**
  * Formatea el conteo de criterios, ítems o aspectos registrados indicando explícitamente el tope
  * permitido («(máximo 30)») para no confundirlo con una lista paginada.
