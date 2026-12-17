@@ -9,9 +9,13 @@ export interface ImprovementActionMinutesSourceProps {
   readonly minutes: ImprovementActionSourceMinutesSummaryDto | null;
 }
 
-/** Resumen de solo lectura del acta desde la que se registró la acción de mejora (T-096-60). */
+/** Resumen de solo lectura del acta desde la que se registró la acción de mejora (T-096-60, T-096-61). */
 export function ImprovementActionMinutesSource({ minutes }: ImprovementActionMinutesSourceProps) {
   const { allowed: canViewMinutes } = usePermission('acta.ver');
+  const isVoided = minutes?.status === 'VOIDED';
+  const replacementLabel = minutes?.replacedByNumber
+    ? `Reemplazada por el ${formatMinutesNumberLabel(minutes.replacedByNumber).replace(/^Acta /, 'acta ')}`
+    : 'Aún no tiene un acta que la reemplace';
 
   return (
     <section
@@ -27,21 +31,19 @@ export function ImprovementActionMinutesSource({ minutes }: ImprovementActionMin
             <span className="font-medium text-foreground">
               {formatMinutesNumberLabel(minutes.number)}
             </span>
-            <StatusBadge
-              status={minutes.status}
-              label={minutes.status === 'VOIDED' ? 'Anulada' : undefined}
-            />
+            <StatusBadge status={minutes.status} label={isVoided ? 'Anulada' : undefined} />
             {canViewMinutes && (
               <Link
                 to="/sesiones/$sessionId/acta"
                 params={{ sessionId: minutes.sessionId }}
                 className="text-primary underline font-medium"
               >
-                Ver acta
+                {isVoided ? 'Ver el acta vigente de la sesión' : 'Ver acta'}
               </Link>
             )}
+            {isVoided && <span className="text-muted-foreground">{replacementLabel}</span>}
           </div>
-          {minutes.status === 'VOIDED' && (
+          {isVoided && (
             <p className="text-muted-foreground">
               Esta acta está anulada; el origen se conserva como registro.
             </p>

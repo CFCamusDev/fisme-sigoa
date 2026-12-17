@@ -731,7 +731,9 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
         'Esta acta está anulada; el origen se conserva como registro.',
       ),
     ).toBeInTheDocument();
-    expect(within(sourceSection).getByRole('link', { name: 'Ver acta' })).toBeInTheDocument();
+    expect(
+      within(sourceSection).getByRole('link', { name: 'Ver el acta vigente de la sesión' }),
+    ).toBeInTheDocument();
   });
 
   it('shows the origin without a link when the user cannot view minutes', async () => {
