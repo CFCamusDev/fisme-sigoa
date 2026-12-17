@@ -83,6 +83,8 @@ describe('Minutes PDF reproducibility (Chromium real, HU-096, T-096-54)', () => 
       executablePath: findChromiumExecutable(),
       concurrency: 2,
     });
+    // El arranque en frío de Chromium no cuenta contra el tope de render del generador (30 s).
+    await generator.warmUp();
     await generator.render({ html: '<html><body><p>warmup</p></body></html>' });
 
     const minutes = Minutes.restore({
