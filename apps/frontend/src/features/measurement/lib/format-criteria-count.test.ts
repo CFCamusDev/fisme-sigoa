@@ -1,7 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { formatCriteriaCount } from './format-criteria-count';
+import { formatCriteriaCount, getCriterionNoun } from './format-criteria-count';
 
-describe('formatCriteriaCount (HU-096, T-096-59)', () => {
+describe('formatCriteriaCount (HU-096, T-096-59, T-096-63)', () => {
+  it('returns singular, plural, article and capitalized nouns for each instrument type', () => {
+    expect(getCriterionNoun('RUBRIC')).toEqual({
+      singular: 'criterio',
+      plural: 'criterios',
+      article: 'un',
+      capitalizedSingular: 'Criterio',
+      capitalizedPlural: 'Criterios',
+    });
+    expect(getCriterionNoun('CHECKLIST')).toEqual({
+      singular: 'ítem',
+      plural: 'ítems',
+      article: 'un',
+      capitalizedSingular: 'Ítem',
+      capitalizedPlural: 'Ítems',
+    });
+    expect(getCriterionNoun('OBSERVATION_GUIDE')).toEqual({
+      singular: 'aspecto',
+      plural: 'aspectos',
+      article: 'un',
+      capitalizedSingular: 'Aspecto',
+      capitalizedPlural: 'Aspectos',
+    });
+  });
+
   it('formats singular, plural and maximum reached for each instrument type', () => {
     expect(formatCriteriaCount('RUBRIC', 1)).toBe('1 criterio registrado (máximo 30).');
     expect(formatCriteriaCount('RUBRIC', 10)).toBe('10 criterios registrados (máximo 30).');

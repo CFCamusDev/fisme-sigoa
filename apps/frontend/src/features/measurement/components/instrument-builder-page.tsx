@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useInstrument, useSaveInstrumentCriteria } from '../hooks';
+import { getCriterionNoun } from '../lib/format-criteria-count';
 import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 import { IndicatorMappingPanel } from './indicator-mapping-panel';
@@ -71,8 +72,12 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
     try {
       await saveMutation.mutateAsync({ instrumentId: instrument.id, criteria });
     } catch (error) {
+      const noun = getCriterionNoun(instrument.type);
       setSaveError(
-        getInstrumentErrorMessage(error, 'No se pudieron guardar los criterios del instrumento.'),
+        getInstrumentErrorMessage(
+          error,
+          `No se pudieron guardar los ${noun.plural} del instrumento.`,
+        ),
       );
     } finally {
       saveInFlightRef.current = false;

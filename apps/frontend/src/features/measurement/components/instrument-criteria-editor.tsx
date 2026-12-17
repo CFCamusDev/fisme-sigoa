@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { formatCriteriaCount } from '../lib/format-criteria-count';
+import { formatCriteriaCount, getCriterionNoun } from '../lib/format-criteria-count';
 
 interface ScaleLevelForm {
   label: string;
@@ -181,6 +181,8 @@ export function InstrumentCriteriaEditor({
     });
   };
 
+  const noun = getCriterionNoun(instrument.type);
+
   const handleAddCriterion = () => {
     if (criteriaArray.fields.length >= INSTRUMENT_MAX_CRITERIA) {
       return;
@@ -246,7 +248,7 @@ export function InstrumentCriteriaEditor({
     const parsed = saveInstrumentCriteriaRequestSchema.safeParse({ criteria: payloadCriteria });
     if (!parsed.success) {
       setValidationError(
-        parsed.error.issues[0]?.message ?? 'Revisa los criterios y niveles ingresados.',
+        parsed.error.issues[0]?.message ?? `Revisa los ${noun.plural} y niveles ingresados.`,
       );
       return;
     }
@@ -367,7 +369,7 @@ export function InstrumentCriteriaEditor({
                 disabled={criteriaArray.fields.length >= INSTRUMENT_MAX_CRITERIA || saving}
               >
                 <Plus className="mr-1.5 size-4" aria-hidden="true" />
-                Agregar criterio
+                Agregar {noun.singular}
               </Button>
             </Can>
           ) : null}
@@ -375,11 +377,11 @@ export function InstrumentCriteriaEditor({
 
         {criteriaArray.fields.length === 0 ? (
           <EmptyState
-            title="Sin criterios registrados"
+            title={`Sin ${noun.plural} registrados`}
             description={
               effectiveReadOnly
-                ? 'Este instrumento aún no tiene criterios configurados.'
-                : 'Agrega al menos un criterio para calcular el puntaje máximo.'
+                ? `Este instrumento aún no tiene ${noun.plural} configurados.`
+                : `Agrega al menos ${noun.article} ${noun.singular} para calcular el puntaje máximo.`
             }
           />
         ) : (
@@ -392,11 +394,11 @@ export function InstrumentCriteriaEditor({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <Label htmlFor={`criterion-desc-${criterionIndex}`}>
-                      Criterio {criterionIndex + 1}
+                      {noun.capitalizedSingular} {criterionIndex + 1}
                     </Label>
                     <Input
                       id={`criterion-desc-${criterionIndex}`}
-                      placeholder="Describe el criterio a evaluar"
+                      placeholder={`Describe el ${noun.singular} a evaluar`}
                       disabled={effectiveReadOnly || saving}
                       {...form.register(`criteria.${criterionIndex}.description`)}
                     />
@@ -429,7 +431,7 @@ export function InstrumentCriteriaEditor({
                         size="sm"
                         onClick={() => criteriaArray.remove(criterionIndex)}
                         disabled={saving}
-                        aria-label={`Eliminar criterio ${criterionIndex + 1}`}
+                        aria-label={`Eliminar ${noun.singular} ${criterionIndex + 1}`}
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
                       </Button>
@@ -465,7 +467,7 @@ export function InstrumentCriteriaEditor({
         <Can permission="instrumento.editar" scope="OWN">
           <div className="flex justify-end">
             <Button type="submit" disabled={saving || criteriaArray.fields.length === 0}>
-              {saving ? 'Guardando…' : 'Guardar criterios'}
+              {saving ? 'Guardando…' : `Guardar ${noun.plural}`}
             </Button>
           </div>
         </Can>

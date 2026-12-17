@@ -56,7 +56,7 @@ describe('InstrumentCriteriaEditor (HU-096, T-096-59)', () => {
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue('Elemento registrado 1')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Elemento registrado 30')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Agregar criterio' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Agregar aspecto' })).toBeDisabled();
   });
 
   it('uses the noun of the instrument type', () => {
@@ -97,5 +97,97 @@ describe('InstrumentCriteriaEditor (HU-096, T-096-59)', () => {
       { withRouter: false },
     );
     expect(screen.getByText('10 aspectos registrados (máximo 30).')).toBeInTheDocument();
+  });
+
+  it('uses the noun of the instrument type in rows, buttons and empty state', () => {
+    const permissions = [{ code: 'instrumento.editar', scope: 'OWN' as const }];
+
+    const rubric = renderWithProviders(
+      <InstrumentCriteriaEditor
+        instrument={makeInstrument('RUBRIC', 1)}
+        readOnly={false}
+        saving={false}
+        saveError={null}
+        onSave={vi.fn()}
+      />,
+      { withRouter: false, permissions },
+    );
+    expect(screen.getByLabelText('Criterio 1')).toHaveAttribute(
+      'placeholder',
+      'Describe el criterio a evaluar',
+    );
+    expect(screen.getByRole('button', { name: 'Agregar criterio' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Eliminar criterio 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar criterios' })).toBeInTheDocument();
+    rubric.unmount();
+
+    const checklist = renderWithProviders(
+      <InstrumentCriteriaEditor
+        instrument={makeInstrument('CHECKLIST', 1)}
+        readOnly={false}
+        saving={false}
+        saveError={null}
+        onSave={vi.fn()}
+      />,
+      { withRouter: false, permissions },
+    );
+    expect(screen.getByLabelText('Ítem 1')).toHaveAttribute(
+      'placeholder',
+      'Describe el ítem a evaluar',
+    );
+    expect(screen.getByRole('button', { name: 'Agregar ítem' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Eliminar ítem 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar ítems' })).toBeInTheDocument();
+    checklist.unmount();
+
+    const guide = renderWithProviders(
+      <InstrumentCriteriaEditor
+        instrument={makeInstrument('OBSERVATION_GUIDE', 1)}
+        readOnly={false}
+        saving={false}
+        saveError={null}
+        onSave={vi.fn()}
+      />,
+      { withRouter: false, permissions },
+    );
+    expect(screen.getByLabelText('Aspecto 1')).toHaveAttribute(
+      'placeholder',
+      'Describe el aspecto a evaluar',
+    );
+    expect(screen.getByRole('button', { name: 'Agregar aspecto' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Eliminar aspecto 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar aspectos' })).toBeInTheDocument();
+    guide.unmount();
+
+    const emptyGuide = renderWithProviders(
+      <InstrumentCriteriaEditor
+        instrument={makeInstrument('OBSERVATION_GUIDE', 0)}
+        readOnly={false}
+        saving={false}
+        saveError={null}
+        onSave={vi.fn()}
+      />,
+      { withRouter: false, permissions },
+    );
+    expect(screen.getByText('Sin aspectos registrados')).toBeInTheDocument();
+    expect(
+      screen.getByText('Agrega al menos un aspecto para calcular el puntaje máximo.'),
+    ).toBeInTheDocument();
+    emptyGuide.unmount();
+
+    renderWithProviders(
+      <InstrumentCriteriaEditor
+        instrument={makeInstrument('CHECKLIST', 0)}
+        readOnly={true}
+        saving={false}
+        saveError={null}
+        onSave={vi.fn()}
+      />,
+      { withRouter: false },
+    );
+    expect(screen.getByText('Sin ítems registrados')).toBeInTheDocument();
+    expect(
+      screen.getByText('Este instrumento aún no tiene ítems configurados.'),
+    ).toBeInTheDocument();
   });
 });
