@@ -47,13 +47,23 @@ CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm run db:provision-app-r
 # ------------------------------------------------------------------------------
 FROM node:22-slim AS runtime
 
-# Instalación de Chromium headless del sistema y fuentes para generación de PDF
+ARG PG_MAJOR=16
+
+# Instalación de Chromium headless del sistema, fuentes para PDF y cliente PostgreSQL coincidente
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     fonts-liberation \
     fonts-open-sans \
     ca-certificates \
+    curl \
     openssl \
+ && install -d -m 0755 /etc/apt/keyrings \
+ && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /etc/apt/keyrings/postgresql.asc \
+ && chmod 0644 /etc/apt/keyrings/postgresql.asc \
+ && . /etc/os-release \
+ && echo "deb [signed-by=/etc/apt/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update && apt-get install -y --no-install-recommends \
+    postgresql-client-${PG_MAJOR} \
  && rm -rf /var/lib/apt/lists/*
 
 # Configuración de entorno para Puppeteer y Node.js
@@ -66,6 +76,8 @@ WORKDIR /app
 
 # Copia del artefacto de backend empaquetado con permisos de usuario no privilegiado
 COPY --from=build --chown=node:node /prod/backend ./
+
+RUN mkdir -p /backups && chown -R node:node /backups
 
 USER node
 

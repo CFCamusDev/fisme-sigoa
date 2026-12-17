@@ -359,4 +359,26 @@ describe('InstrumentBuilderPage (HU-055, T-055-31)', () => {
       screen.getByText(/El instrumento ya no está en borrador ni observado/i),
     ).toBeInTheDocument();
   });
+
+  it('shows Sin puntaje instead of 0', async () => {
+    server.use(
+      http.get('*/instruments/inst-1', () =>
+        HttpResponse.json({
+          instrument: makeRubric({
+            type: 'OBSERVATION_GUIDE',
+            maxScore: 0,
+          }),
+        }),
+      ),
+    );
+
+    renderWithProviders(<InstrumentBuilderPage instrumentId="inst-1" />, {
+      permissions: EDIT_PERMISSIONS,
+    });
+
+    expect(await screen.findByTestId('instrument-max-score')).toHaveTextContent(
+      'Sin puntaje (guía cualitativa)',
+    );
+    expect(screen.queryByText('Puntaje máximo')).not.toBeInTheDocument();
+  });
 });

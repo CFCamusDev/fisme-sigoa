@@ -231,7 +231,7 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
     const submit = screen.getByRole('button', { name: 'Enviar a revisión' });
     expect(submit).toBeDisabled();
     expect(submit).toHaveAttribute('aria-describedby', notice.closest('[id]')?.id);
-    expect(screen.getByRole('link', { name: 'Ir a Comité de Calidad' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ir a Comité de Calidad →' })).toHaveAttribute(
       'href',
       '/comite-calidad',
     );
@@ -249,7 +249,8 @@ describe('MinutesReviewActions (HU-044, T-044-15, RF-044, RNF-036)', () => {
     expect(
       await screen.findByText(/No hay un Comité de Calidad vigente en la fecha de la sesión/i),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ir a Comité de Calidad' })).not.toBeInTheDocument();
+    expect(screen.getByText('Pídelo al Presidente del Comité.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ir a Comité de Calidad/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar a revisión' })).toBeDisabled();
   });
 

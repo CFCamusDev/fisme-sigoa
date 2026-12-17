@@ -102,8 +102,8 @@ export function buildMinutesRenderData(
     role: attendee.role ?? '—',
   }));
 
-  const resultRows = results.flatMap((survey) =>
-    survey.items.map((item) => ({
+  const resultRows = results.flatMap((survey) => {
+    const rows = survey.items.map((item) => ({
       code: item.code ?? '—',
       statement: item.statement,
       levels:
@@ -113,8 +113,22 @@ export function buildMinutesRenderData(
               .join(' · ')
           : '—',
       total: INTEGER_FORMATTER.format(item.answered),
-    })),
-  );
+    }));
+
+    if (survey.earlyClose) {
+      const reasonText = survey.earlyClose.reason?.trim()
+        ? survey.earlyClose.reason.trim()
+        : 'Sin motivo registrado';
+      rows.push({
+        code: '—',
+        statement: `Cierre anticipado: ${INTEGER_FORMATTER.format(survey.totalRespondents)} de ${INTEGER_FORMATTER.format(survey.earlyClose.minRequired)} respuestas mínimas. Motivo: ${reasonText}`,
+        levels: '—',
+        total: INTEGER_FORMATTER.format(survey.totalRespondents),
+      });
+    }
+
+    return rows;
+  });
 
   const contributionRows = [...contributions]
     .sort((a, b) => a.order - b.order)

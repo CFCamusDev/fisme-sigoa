@@ -10,6 +10,7 @@ import {
   TemplateNotFoundError,
   TemplateVersionNotFoundError,
 } from '../domain/errors/index.js';
+import { normalizePdfMetadata } from '../domain/policies/normalize-pdf-metadata.js';
 import { buildOfficialRenderData } from '../domain/policies/official-render-data.js';
 import { validateTemplateStructure } from '../domain/policies/template-content-policy.js';
 import {
@@ -111,7 +112,7 @@ export class GenerateAnnexPdfUseCase {
 
       validateTemplateStructure(version.content);
 
-      const generatedAt = this.clock();
+      const generatedAt = command.documentDate ?? this.clock();
       const provided = await this.collectProviderData(template.code, generatedAt);
       const merged = mergeRenderData(provided, command.data);
       const renderData = buildOfficialRenderData(template.variables, merged, version.content);
@@ -122,7 +123,7 @@ export class GenerateAnnexPdfUseCase {
         generatedAt,
       });
 
-      const pdf = await this.deps.pdfGenerator.render({
+      const renderedPdf = await this.deps.pdfGenerator.render({
         html,
         options: withEmptyPdfHeader({
           format: 'A4',
@@ -132,6 +133,14 @@ export class GenerateAnnexPdfUseCase {
           footerTemplate,
         }),
       });
+
+      const pdf =
+        command.documentDate && command.deterministicSeed
+          ? normalizePdfMetadata(renderedPdf, {
+              date: command.documentDate,
+              seed: command.deterministicSeed,
+            })
+          : renderedPdf;
 
       if (pdf.byteLength > MAX_ANNEX_PDF_BYTES) {
         throw new AppError(
@@ -153,9 +162,13 @@ export class GenerateAnnexPdfUseCase {
 
       const auditEntity = command.subject?.entity ?? 'TemplateVersion';
       const auditEntityId = command.subject?.entityId ?? version.id;
+      const auditBase = {
+        ...record.toAuditPayload(),
+        ...(command.documentDate ? { documentDate: command.documentDate.toISOString() } : {}),
+      };
       const auditAfter = command.subject?.metadata
-        ? { ...record.toAuditPayload(), ...command.subject.metadata }
-        : record.toAuditPayload();
+        ? { ...auditBase, ...command.subject.metadata }
+        : auditBase;
 
       await this.deps.unitOfWork.run(async () => {
         await this.deps.auditLogger.log({

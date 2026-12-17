@@ -198,4 +198,32 @@ describe('InvitationsPanel (HU-036, T-036-28, CA4)', () => {
 
     await waitFor(() => expect(revokeCalls).toBe(1));
   });
+
+  it('shows response date below status when answeredAt is present and status is not ANSWERED', async () => {
+    server.use(
+      http.get('*/surveys/survey-1/invitations', () =>
+        HttpResponse.json(
+          {
+            items: [
+              {
+                ...makeInvitation('1', 'Elena Ríos', 'SENT'),
+                answeredAt: '2026-12-03T15:00:00.000Z',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 20,
+          },
+          { status: 200 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<InvitationsPanel surveyId="survey-1" surveyStatus="PUBLISHED" />, {
+      permissions: INVITATION_PERMISSIONS,
+    });
+
+    expect(await screen.findByText('Elena Ríos')).toBeInTheDocument();
+    expect(screen.getByText('Respondió el 03/12/2026')).toBeInTheDocument();
+  });
 });

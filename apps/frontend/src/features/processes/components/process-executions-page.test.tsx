@@ -63,7 +63,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     renderWithProviders(<ProcessExecutionsPage />, {
       permissions: [{ code: 'ejecucion.ver', scope: 'GLOBAL' }],
     });
-    await screen.findByText(/Aún no hay ejecuciones\. Crea la primera/i);
+    await screen.findByText('Aún no hay ejecuciones registradas.');
 
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
     act(() => useTourPreviewStore.getState().show('row-actions-executions'));
@@ -81,7 +81,7 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).not.toBeInTheDocument();
     act(() => useTourPreviewStore.getState().hide());
     expect(document.querySelector('[data-tour-preview]')).toBeNull();
-    expect(screen.queryByText(/Aún no hay ejecuciones\. Crea la primera/i)).toBeInTheDocument();
+    expect(screen.getByText('Aún no hay ejecuciones registradas.')).toBeInTheDocument();
   });
 
   it('lists executions with a status badge', async () => {
@@ -223,5 +223,31 @@ describe('ProcessExecutionsPage (HU-027, T-027-21)', () => {
     expect(await screen.findByText('Medición anual de OE 2027')).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getByText('Planificado')).toBeInTheDocument();
+  });
+
+  it('hides create prompt in empty state without ejecucion.crear and while permissions load', async () => {
+    let releasePerms!: () => void;
+    const permsGate = new Promise<void>((resolve) => {
+      releasePerms = resolve;
+    });
+
+    server.use(
+      http.get('*/me/permissions', async () => {
+        await permsGate;
+        return HttpResponse.json({ permissions: [{ code: 'ejecucion.ver', scope: 'GLOBAL' }] });
+      }),
+      http.get('*/process-executions', () => HttpResponse.json(makeProcessExecutionsResponse([]))),
+    );
+
+    renderWithProviders(<ProcessExecutionsPage />, { permissions: null });
+
+    expect(await screen.findByText('Aún no hay ejecuciones registradas.')).toBeInTheDocument();
+    expect(screen.queryByText(/Crea la primera/i)).not.toBeInTheDocument();
+
+    releasePerms();
+    await waitFor(() =>
+      expect(screen.getByText('Aún no hay ejecuciones registradas.')).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: /Nueva ejecución/i })).not.toBeInTheDocument();
   });
 });

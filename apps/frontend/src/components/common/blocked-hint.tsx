@@ -13,6 +13,8 @@ export interface BlockedHintAction {
 }
 
 export interface BlockedHintProps {
+  /** Identificador opcional para enlazar con `aria-describedby`. */
+  readonly id?: string;
   /** Por qué la acción no está disponible todavía. */
   readonly reason: string;
   readonly action?: BlockedHintAction;
@@ -50,9 +52,10 @@ function HintAction({
  * Explica por qué una acción aún no está disponible y lleva al paso previo (HU-095, CA9). Solo
  * orienta: el servidor sigue validando. Con icono y texto, nunca solo color.
  */
-export function BlockedHint({ reason, action, askTo }: BlockedHintProps) {
+export function BlockedHint({ id, reason, action, askTo }: BlockedHintProps) {
   return (
     <div
+      id={id}
       role="note"
       className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4 text-foreground"
     >

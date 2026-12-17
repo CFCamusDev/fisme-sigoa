@@ -74,6 +74,12 @@ export function AuditPage() {
       )}
 
       <AuditFiltersForm
+        initialActor={filters.actor}
+        resolvedActorName={
+          filters.actor
+            ? (data?.items.find((item) => item.actor === filters.actor)?.actorName ?? null)
+            : null
+        }
         onApply={applyFilters}
         onClear={() => {
           setSelectedSequence(null);

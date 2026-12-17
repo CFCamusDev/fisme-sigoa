@@ -26,6 +26,7 @@ const dto = {
   pdfFileId: null,
   approvedAt: null,
   approvedBy: null,
+  hasLinkedImprovementPlan: false,
   createdAt: '2026-11-13T10:00:00.000Z',
   updatedAt: '2026-11-13T10:00:00.000Z',
 };

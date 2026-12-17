@@ -279,8 +279,39 @@ describe('InstrumentExamplePicker (HU-055, T-055-31)', () => {
     );
 
     await screen.findByText('Usar un instrumento de ejemplo');
+    expect(
+      await screen.findByText(/10 aspectos · Sin puntaje \(guía cualitativa\)/),
+    ).toBeInTheDocument();
     await user.keyboard('{Escape}');
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('shows aspects, items and criteria by example type', async () => {
+    server.use(
+      http.get('*/instruments', () =>
+        HttpResponse.json({
+          courseOffering: null,
+          items: EXAMPLES,
+          total: 4,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(
+      <InstrumentExamplePicker
+        courseOfferingId="co-1"
+        open={true}
+        onOpenChange={vi.fn()}
+        onCopied={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/5 criterios · Puntaje máximo 20/)).toBeInTheDocument();
+    expect(screen.getByText(/10 aspectos · Sin puntaje \(guía cualitativa\)/)).toBeInTheDocument();
+    expect(screen.getByText(/10 ítems · Puntaje máximo 20/)).toBeInTheDocument();
+    expect(screen.queryByText(/10 criterios/)).not.toBeInTheDocument();
   });
 });

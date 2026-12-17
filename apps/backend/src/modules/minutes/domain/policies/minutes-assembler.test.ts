@@ -165,4 +165,53 @@ describe('assembleMinutes', () => {
       MinutesWithoutExecutionsError,
     );
   });
+
+  it('adds early close only below the minimum', () => {
+    const result = assembleMinutes(
+      buildSource({
+        surveys: [
+          {
+            surveyId: 'sv-0',
+            title: 'Sin respuestas',
+            status: 'CLOSED',
+            minParticipation: 3,
+            closeReason: '  Ventana vencida  ',
+            totalRespondents: 0,
+            items: [],
+            openAnswers: [],
+          },
+          {
+            surveyId: 'sv-1',
+            title: 'Una respuesta',
+            status: 'CLOSED',
+            minParticipation: 3,
+            closeReason: null,
+            totalRespondents: 1,
+            items: [item],
+            openAnswers: [],
+          },
+          {
+            surveyId: 'sv-3',
+            title: 'Mínimo completo',
+            status: 'CLOSED',
+            minParticipation: 3,
+            closeReason: null,
+            totalRespondents: 3,
+            items: [item],
+            openAnswers: [],
+          },
+        ],
+      }),
+    );
+
+    expect(result.content.results[0]?.earlyClose).toEqual({
+      minRequired: 3,
+      reason: 'Ventana vencida',
+    });
+    expect(result.content.results[1]?.earlyClose).toEqual({
+      minRequired: 3,
+      reason: null,
+    });
+    expect(result.content.results[2]?.earlyClose).toBeUndefined();
+  });
 });

@@ -220,4 +220,60 @@ describe('GET /auditoria (PostgreSQL real, HU-071, T-071-14)', () => {
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   }, 5_000);
+
+  it('resolves actor names and entity labels in one page', async () => {
+    const admin = await createActor(['ADMINISTRATOR']);
+    const actorUser = await prisma.user.create({
+      data: {
+        names: 'Lucía',
+        firstSurname: 'Torres',
+        secondSurname: null,
+        email: 'lucia.audit@example.test',
+      },
+    });
+    const resolution = await prisma.resolution.create({
+      data: {
+        type: 'IMPROVEMENT_PLAN',
+        number: 'RD-PM-55/2027',
+        issuedOn: new Date('2027-04-01T00:00:00.000Z'),
+        status: 'REGISTERED',
+        createdBy: 'seed',
+      },
+    });
+    await unitOfWork.run(async () => {
+      await auditServices.auditLogger.log({
+        action: 'CREATE',
+        entity: 'Resolution',
+        entityId: resolution.id,
+        actor: actorUser.id,
+        after: { number: 'RD-PM-55/2027' },
+      });
+    });
+
+    const res = await getAudit(admin.token, { entity: 'Resolution' });
+    expect(res.status).toBe(200);
+    const body = auditLogPageSchema.parse(res.body);
+    expect(body.items[0]?.actorName).toBe('Lucía Torres');
+    expect(body.items[0]?.entityLabel).toBe('RD-PM-55/2027');
+  }, 5_000);
+
+  it('returns nulls for unresolved entities', async () => {
+    const admin = await createActor(['ADMINISTRATOR']);
+    await unitOfWork.run(async () => {
+      await auditServices.auditLogger.log({
+        action: 'UPDATE',
+        entity: 'UnknownEntity',
+        entityId: 'missing-id',
+        actor: 'system',
+        before: { x: 1 },
+        after: { x: 2 },
+      });
+    });
+
+    const res = await getAudit(admin.token, { entity: 'UnknownEntity' });
+    expect(res.status).toBe(200);
+    const body = auditLogPageSchema.parse(res.body);
+    expect(body.items[0]?.actorName).toBe('Sistema');
+    expect(body.items[0]?.entityLabel).toBeNull();
+  }, 5_000);
 });

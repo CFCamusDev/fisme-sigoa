@@ -43,6 +43,7 @@ describe('SubmitMeasurementUseCase concurrency (PostgreSQL real, HU-059, T-059-1
       permissionChecker,
       courseMeasurementRepository: new PrismaCourseMeasurementRepository(unitOfWork),
       studentRecordRepository: new PrismaStudentRecordRepository(unitOfWork),
+      criterionScoreRepository: new PrismaCriterionScoreRepository(unitOfWork),
       rosterReader: new PrismaMeasurementRosterReader(unitOfWork),
       unitOfWork,
       auditLogger,
@@ -130,5 +131,48 @@ describe('SubmitMeasurementUseCase concurrency (PostgreSQL real, HU-059, T-059-1
         expect(record.status).toBe('EVALUATED');
       }
     }
+  }, 15_000);
+
+  it('reconciles disabled students once under concurrent submits', async () => {
+    const scenario = await createMeasurementScenarioFixture(prisma, {
+      teacherId: (await createTeacherFixture(prisma, { roleCode: null })).teacherId,
+      recordStatuses: ['EVALUATED', 'PENDING'],
+    });
+    const disabledStudentId = scenario.studentIds[1]!;
+    await prisma.enrollment.updateMany({
+      where: {
+        courseOfferingId: scenario.courseOfferingId,
+        studentId: disabledStudentId,
+      },
+      data: { status: 'DISABLED' },
+    });
+
+    const auditLogger = new InMemoryAuditLogger();
+    const useCase = makeSubmitUseCase(auditLogger);
+
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, (_, index) =>
+        useCase.execute({ measurementId: scenario.measurement.id, actorId: `teacher-${index}` }),
+      ),
+    );
+
+    const fulfilled = results.filter((result) => result.status === 'fulfilled');
+    const rejected = results.filter(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(3);
+    for (const result of rejected) {
+      expect(result.reason).toBeInstanceOf(MeasurementInvalidTransitionError);
+    }
+
+    const record = await prisma.studentRecord.findFirstOrThrow({
+      where: { measurementId: scenario.measurement.id, studentId: disabledStudentId },
+    });
+    expect(record.status).toBe('NOT_EVALUATED');
+    expect(record.notEvaluatedReason).toBe('DISABLED');
+
+    const recordAudits = auditLogger.events.filter((event) => event.entity === 'StudentRecord');
+    expect(recordAudits).toHaveLength(1);
   }, 15_000);
 });

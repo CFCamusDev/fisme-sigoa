@@ -644,6 +644,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'documento.descargar',
   },
   {
+    method: 'get',
+    openApiPath: '/minutes/{id}/signed-pdf',
+    requestPath: '/minutes/min-1/signed-pdf',
+    requiredPermission: 'documento.descargar',
+  },
+  {
     method: 'delete',
     openApiPath: '/evidences/{id}',
     requestPath: '/evidences/ev-1',
@@ -1118,6 +1124,12 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     requiredPermission: 'auditoria.ver',
   },
   {
+    method: 'get',
+    openApiPath: '/auditoria/actores',
+    requestPath: '/auditoria/actores',
+    requiredPermission: 'auditoria.ver',
+  },
+  {
     method: 'post',
     openApiPath: '/auditoria/verificar',
     requestPath: '/auditoria/verificar',
@@ -1256,6 +1268,13 @@ const PROTECTED_ENDPOINTS: readonly ProtectedEndpointSpec[] = [
     sampleBody: {
       resolutionId: 'res-1',
     },
+  },
+  {
+    method: 'post',
+    openApiPath: '/improvement-plans/{id}/close',
+    requestPath: '/improvement-plans/plan-1/close',
+    requiredPermission: 'plan_mejora.editar',
+    sampleBody: {},
   },
   {
     method: 'get',

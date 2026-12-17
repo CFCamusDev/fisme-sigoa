@@ -173,4 +173,35 @@ describe('PendingInstrumentsPage (HU-057, T-057-19)', () => {
     expect(await screen.findByText('Acceso denegado')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reintentar/i })).not.toBeInTheDocument();
   });
+
+  it('shows Sin puntaje instead of 0', async () => {
+    server.use(
+      http.get('*/instruments/pending-approval', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 'inst-obs',
+              courseOfferingId: 'co-1',
+              courseName: 'Tesis II',
+              semesterCode: '2026-2',
+              type: 'OBSERVATION_GUIDE',
+              title: 'Guía de sustentación',
+              version: 1,
+              status: 'PENDING_APPROVAL',
+              maxScore: 0,
+              criteriaCount: 6,
+              updatedAt: '2026-12-08T10:00:00.000Z',
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        }),
+      ),
+    );
+
+    renderWithProviders(<PendingInstrumentsPage />, { permissions: APPROVE_PERMISSIONS });
+
+    expect(await screen.findByText('Sin puntaje (guía cualitativa)')).toBeInTheDocument();
+  });
 });

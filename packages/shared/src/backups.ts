@@ -9,7 +9,15 @@ export const BACKUP_STATUS_VALUES = ['IN_PROGRESS', 'COMPLETED', 'FAILED'] as co
 export const backupStatusSchema = z.enum(BACKUP_STATUS_VALUES);
 export type BackupStatusDto = z.infer<typeof backupStatusSchema>;
 
-export const BACKUP_FAILURE_REASON_VALUES = ['DUMP_FAILED', 'TIMEOUT', 'INTERRUPTED'] as const;
+export const BACKUP_FAILURE_REASON_VALUES = [
+  'DUMP_FAILED',
+  'TIMEOUT',
+  'INTERRUPTED',
+  'TOOL_MISSING',
+  'STORAGE_NOT_WRITABLE',
+  'INSUFFICIENT_SPACE',
+  'DATABASE_UNREACHABLE',
+] as const;
 export const backupFailureReasonSchema = z.enum(BACKUP_FAILURE_REASON_VALUES);
 export type BackupFailureReasonDto = z.infer<typeof backupFailureReasonSchema>;
 

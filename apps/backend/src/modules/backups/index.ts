@@ -9,6 +9,7 @@ import type { BackupFileStore } from './domain/ports/backup-file-store.js';
 import type { BackupJobScheduler } from './domain/ports/backup-job-scheduler.js';
 import type { BackupLogger } from './domain/ports/backup-logger.js';
 import type { BackupRunner } from './domain/ports/backup-runner.js';
+import { verifyBackupEnvironment } from './infrastructure/backup-startup-check.js';
 import { InProcessBackupJobScheduler } from './infrastructure/in-process-backup-job-scheduler.js';
 import { PrismaBackupRepository } from './infrastructure/prisma/prisma-backup-repository.js';
 
@@ -26,6 +27,8 @@ export interface BackupsModuleDependencies {
   readonly scheduler?: BackupJobScheduler;
   readonly staleAfterMs?: number;
   readonly clock?: () => Date;
+  readonly backupDir?: string;
+  readonly pgDumpPath?: string;
 }
 
 export interface BackupsModule {
@@ -39,6 +42,14 @@ export interface BackupsModule {
  * volcado y de archivos se montan aparte (tramo 2).
  */
 export function createBackupsModule(deps: BackupsModuleDependencies): BackupsModule {
+  if (deps.backupDir && deps.pgDumpPath) {
+    void verifyBackupEnvironment({
+      backupDir: deps.backupDir,
+      pgDumpPath: deps.pgDumpPath,
+      logger: deps.logger,
+    });
+  }
+
   const repository = new PrismaBackupRepository(deps.dbProvider);
   return {
     executeManualBackup: new ExecuteManualBackupUseCase({

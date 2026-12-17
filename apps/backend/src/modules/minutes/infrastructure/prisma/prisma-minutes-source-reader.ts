@@ -67,6 +67,8 @@ export class PrismaMinutesSourceReader implements MinutesSourceReader {
             id: true,
             title: true,
             status: true,
+            minParticipation: true,
+            closeReason: true,
             result: { select: { totalRespondents: true, payload: true } },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -117,6 +119,8 @@ export class PrismaMinutesSourceReader implements MinutesSourceReader {
         surveyId: survey.id,
         title: survey.title,
         status: survey.status,
+        minParticipation: survey.minParticipation,
+        closeReason: nonEmptyOrNull(survey.closeReason),
         result: parseResult(survey.result),
       })),
     };

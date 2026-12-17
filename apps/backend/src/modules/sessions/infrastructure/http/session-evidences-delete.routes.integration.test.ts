@@ -8,6 +8,10 @@ import { PrismaUnitOfWork } from '../../../../shared/prisma/prisma-unit-of-work.
 import { InMemoryFileStorage } from '../../../../shared/storage/in-memory-file-storage.js';
 import { useTestDatabase } from '../../../../test/db/use-test-database.js';
 import { seedAuthorizationFast } from '../../../../test/factories/authorization.js';
+import {
+  createMinutesEvidenceLinkRow,
+  createMinutesRow,
+} from '../../../../test/factories/minutes.js';
 import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { createTestEnv } from '../../../../test/test-env.js';
@@ -161,5 +165,127 @@ describe('DELETE /evidences/:id (PostgreSQL real, HU-041, RF-041, RS-071, RNF-00
     expect(res.status).toBe(409);
     expect(await prisma.evidence.count()).toBe(1);
     expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('returns 409 and keeps the evidence and its file when the minutes is in review', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'IN_REVIEW' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(409);
+    expect(await prisma.evidence.count()).toBe(1);
+    expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('returns 409 and keeps the evidence and its file when the minutes is signed', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'SIGNED' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(409);
+    expect(await prisma.evidence.count()).toBe(1);
+    expect(fileStorage.size).toBe(1);
+  }, 5_000);
+
+  it('deletes the evidence and releases the link when the minutes is voided', async () => {
+    const { sessionId } = await createSessionFixture(prisma);
+    const member = await createActor(['COMMITTEE_MEMBER']);
+    const evidenceId = await uploadEvidence(member.token, sessionId);
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'VOIDED' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId });
+
+    const res = await request(app)
+      .delete(`/evidences/${evidenceId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(res.status).toBe(204);
+    expect(await prisma.evidence.count()).toBe(0);
+    expect(await prisma.minutesEvidence.count()).toBe(0);
+    expect(fileStorage.size).toBe(0);
+  }, 5_000);
+
+  it('keeps link and pdf evidences deletable after the minutes go to review while the image becomes read only', async () => {
+    const member = await createActor(['COMMITTEE_MEMBER']);
+
+    // Antes de enviar a revisión (sin acta o en borrador), los tres tipos pueden eliminarse.
+    const { sessionId: draftSessionId } = await createSessionFixture(prisma);
+    const draftImgId = await uploadEvidence(member.token, draftSessionId);
+    const draftPdfRes = await request(app)
+      .post(`/sessions/${draftSessionId}/evidences?kind=PDF&description=Acta+PDF&fileName=doc.pdf`)
+      .set('Authorization', `Bearer ${member.token}`)
+      .set('Content-Type', 'application/pdf')
+      .send(Buffer.from('%PDF-1.4\n%test'));
+    expect(draftPdfRes.status).toBe(201);
+    const draftLinkRes = await request(app)
+      .post(`/sessions/${draftSessionId}/evidences/links`)
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({ url: 'https://meet.example.test/draft', description: 'Enlace borrador' });
+    expect(draftLinkRes.status).toBe(201);
+
+    expect(
+      (
+        await request(app)
+          .delete(`/evidences/${draftImgId}`)
+          .set('Authorization', `Bearer ${member.token}`)
+      ).status,
+    ).toBe(204);
+    expect(
+      (
+        await request(app)
+          .delete(`/evidences/${(draftPdfRes.body as { id: string }).id}`)
+          .set('Authorization', `Bearer ${member.token}`)
+      ).status,
+    ).toBe(204);
+    expect(
+      (
+        await request(app)
+          .delete(`/evidences/${(draftLinkRes.body as { id: string }).id}`)
+          .set('Authorization', `Bearer ${member.token}`)
+      ).status,
+    ).toBe(204);
+
+    // Tras enviar a revisión, solo la imagen incluida en el acta queda protegida (409).
+    const { sessionId } = await createSessionFixture(prisma, { startTime: '11:00' });
+    const imageId = await uploadEvidence(member.token, sessionId);
+    const pdfRes = await request(app)
+      .post(`/sessions/${sessionId}/evidences?kind=PDF&description=PDF+extra&fileName=extra.pdf`)
+      .set('Authorization', `Bearer ${member.token}`)
+      .set('Content-Type', 'application/pdf')
+      .send(Buffer.from('%PDF-1.4\n%extra'));
+    expect(pdfRes.status).toBe(201);
+    const linkRes = await request(app)
+      .post(`/sessions/${sessionId}/evidences/links`)
+      .set('Authorization', `Bearer ${member.token}`)
+      .send({ url: 'https://meet.example.test/sesion', description: 'Grabación' });
+    expect(linkRes.status).toBe(201);
+
+    const minutes = await createMinutesRow(prisma, { sessionId, status: 'IN_REVIEW' });
+    await createMinutesEvidenceLinkRow(prisma, { minutesId: minutes.id, evidenceId: imageId });
+
+    const imgDelete = await request(app)
+      .delete(`/evidences/${imageId}`)
+      .set('Authorization', `Bearer ${member.token}`);
+    const pdfDelete = await request(app)
+      .delete(`/evidences/${(pdfRes.body as { id: string }).id}`)
+      .set('Authorization', `Bearer ${member.token}`);
+    const linkDelete = await request(app)
+      .delete(`/evidences/${(linkRes.body as { id: string }).id}`)
+      .set('Authorization', `Bearer ${member.token}`);
+
+    expect(imgDelete.status).toBe(409);
+    expect(pdfDelete.status).toBe(204);
+    expect(linkDelete.status).toBe(204);
   }, 5_000);
 });

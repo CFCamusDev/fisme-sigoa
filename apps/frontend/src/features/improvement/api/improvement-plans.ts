@@ -44,6 +44,11 @@ export async function submitImprovementPlanForApproval(
   return improvementPlanSchema.parse(response.data);
 }
 
+export async function closeImprovementPlan(planId: string): Promise<ImprovementPlanDto> {
+  const response = await apiClient.post<unknown>(`/improvement-plans/${planId}/close`, {});
+  return improvementPlanSchema.parse(response.data);
+}
+
 export async function listRegisteredPlanResolutions(): Promise<ListResolutionsResponse> {
   const response = await apiClient.get<unknown>('/resolutions', {
     params: { type: 'IMPROVEMENT_PLAN', status: 'REGISTERED', pageSize: 100 },

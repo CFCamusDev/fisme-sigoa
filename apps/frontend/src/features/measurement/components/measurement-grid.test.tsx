@@ -167,9 +167,16 @@ describe('MeasurementGrid (HU-058, T-058-30)', () => {
 
     const user = userEvent.setup();
     const queryClient = createTestQueryClient();
+    const activeData = {
+      ...SAMPLE_DATA,
+      records: SAMPLE_DATA.records.map((record) => ({
+        ...record,
+        student: { ...record.student, enrollmentStatus: 'ACTIVE' as const },
+      })),
+    };
     render(
       <QueryClientProvider client={queryClient}>
-        <MeasurementGrid data={SAMPLE_DATA} canRegister />
+        <MeasurementGrid data={activeData} canRegister />
       </QueryClientProvider>,
     );
 

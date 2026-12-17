@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
+import { formatActionCodeLabel } from '@/lib/document-labels';
 import { cn } from '@/lib/utils';
 import { useCreateImprovementPlan, useImprovementActions } from '../hooks';
 
@@ -154,7 +155,7 @@ export function CreateImprovementPlanForm({ onCancel, onCreated }: CreateImprove
                       />
                       <label htmlFor={checkboxId} className="flex-1 cursor-pointer space-y-0.5">
                         <span className="block font-medium text-foreground">
-                          {action.code} — {action.name}
+                          {formatActionCodeLabel(action.code)} — {action.name}
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           Plazo: {formatDate(action.deadline)} · Metas: {action.goals}

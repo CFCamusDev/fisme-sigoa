@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { useCatalogVersionDetail, useCatalogVersions } from '@/features/catalog';
 import { useCurrentQualityCommittee } from '@/features/quality-committee';
 import { useAttributesBelowTarget } from '@/features/results';
+import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useRegisterImprovementAction } from '../hooks';
@@ -39,6 +40,8 @@ const RESULTS_LINK_CLASS = buttonVariants({ variant: 'outline' });
 export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
   const [created, setCreated] = useState<RegisterImprovementActionResponseDto | null>(null);
   const register = useRegisterImprovementAction();
+  const { allowed: canViewPlan, isLoading: isPlanPermissionLoading } =
+    usePermission('plan_mejora.ver');
   const committee = useCurrentQualityCommittee();
   const versions = useCatalogVersions();
   const currentVersion = useMemo(
@@ -106,12 +109,38 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
         <Alert variant="success">
           <AlertTitle>Acción de mejora registrada</AlertTitle>
           <AlertDescription>
-            Se registró <strong>{created.code}</strong> en estado Identificada.
+            Se registró la acción de mejora <strong>{created.code}</strong>. Queda en estado{' '}
+            <strong>Identificada</strong> hasta agruparla en un plan de mejora.
           </AlertDescription>
         </Alert>
-        <Link to="/resultados" className={cn(RESULTS_LINK_CLASS)}>
-          Volver a Resultados por AG
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/acciones-mejora/$actionId"
+            params={{ actionId: created.id }}
+            className={cn(buttonVariants({ variant: 'default' }))}
+          >
+            Ver la acción
+          </Link>
+          {canViewPlan && (
+            <Link to="/planes-mejora" className={cn(RESULTS_LINK_CLASS)}>
+              Ir al plan de mejora
+            </Link>
+          )}
+          <Link to="/resultados" className={cn(RESULTS_LINK_CLASS)}>
+            Volver a Resultados por AG
+          </Link>
+        </div>
+        {!isPlanPermissionLoading && !canViewPlan && (
+          <BlockedHint
+            reason="Para agrupar esta acción en un plan de mejora necesitas acceso a Planes de mejora."
+            action={{
+              to: '/planes-mejora',
+              label: 'Ir al plan de mejora',
+              permission: 'plan_mejora.ver',
+            }}
+            askTo="al Presidente del Comité"
+          />
+        )}
       </div>
     );
   }
@@ -142,21 +171,13 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
   }
 
   const members = committee.data.committee?.members ?? [];
-  if (!currentVersion || members.length === 0) {
+  if (members.length === 0 || !currentVersion) {
     return (
       <div className="space-y-6">
         {header}
-        <Alert variant="warning">
-          <AlertTitle>No se puede registrar todavía</AlertTitle>
-          <AlertDescription>
-            {members.length === 0
-              ? 'No hay un Comité de Calidad vigente con miembros para asignar el responsable.'
-              : 'No hay una versión aprobada del catálogo de OE y AG.'}
-          </AlertDescription>
-        </Alert>
         {members.length === 0 ? (
           <BlockedHint
-            reason="Antes de registrar la acción, el Comité de Calidad vigente debe tener miembros."
+            reason="No se puede registrar todavía: el Comité de Calidad vigente debe tener miembros para asignar el responsable."
             action={{
               to: '/comite-calidad',
               label: 'Ir a Comité de Calidad',
@@ -164,7 +185,17 @@ export function ImprovementActionPage({ prefill }: ImprovementActionPageProps) {
             }}
             askTo="al Presidente del Comité"
           />
-        ) : null}
+        ) : (
+          <BlockedHint
+            reason="No se puede registrar todavía: no hay una versión aprobada del catálogo de OE y AG."
+            action={{
+              to: '/catalogo/versiones',
+              label: 'Ir a Catálogo',
+              permission: 'catalogo.editar',
+            }}
+            askTo="al Presidente del Comité"
+          />
+        )}
       </div>
     );
   }

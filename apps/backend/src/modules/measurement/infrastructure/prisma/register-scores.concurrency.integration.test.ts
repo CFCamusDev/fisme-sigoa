@@ -25,6 +25,7 @@ import { PrismaIndicatorCriterionRepository } from './prisma-indicator-criterion
 import { PrismaIndicatorRepository } from './prisma-indicator-repository.js';
 import { PrismaInstrumentCourseReader } from './prisma-instrument-course-reader.js';
 import { PrismaInstrumentCriterionRepository } from './prisma-instrument-criterion-repository.js';
+import { PrismaMeasurementRosterReader } from './prisma-measurement-roster-reader.js';
 import { PrismaStudentRecordRepository } from './prisma-student-record-repository.js';
 
 describe('RegisterScoresUseCase concurrency (PostgreSQL real, HU-058, T-058-22)', () => {
@@ -58,6 +59,7 @@ describe('RegisterScoresUseCase concurrency (PostgreSQL real, HU-058, T-058-22)'
       levelRepository: new PrismaCriterionLevelRepository(unitOfWork),
       indicatorRepository: new PrismaIndicatorRepository(unitOfWork),
       indicatorCriterionRepository: new PrismaIndicatorCriterionRepository(unitOfWork),
+      rosterReader: new PrismaMeasurementRosterReader(unitOfWork),
       thresholdReader,
       unitOfWork,
       auditLogger: new InMemoryAuditLogger(),

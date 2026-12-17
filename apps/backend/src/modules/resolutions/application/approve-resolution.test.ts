@@ -9,6 +9,7 @@ import {
   InvalidResolutionTransitionError,
   ResolutionNotFoundError,
   ResolutionPdfRequiredError,
+  ResolutionPlanNotLinkedError,
 } from '../domain/errors/index.js';
 import type { ResolutionEventPublisher } from '../domain/ports/resolution-event-publisher.js';
 import type { ResolutionPdfStorage } from '../domain/ports/resolution-pdf-storage.js';
@@ -75,7 +76,10 @@ describe('ApproveResolutionUseCase (T-048-07, RF-048, RS-020)', () => {
     auditLogger = mock<AuditLogger>();
     logger = mock<ApproveResolutionLogger>();
     unitOfWork.run.mockImplementation(async (work) => work());
-    resolutionRepository.lockForApproval.mockResolvedValue(resolution());
+    resolutionRepository.lockForApproval.mockResolvedValue({
+      resolution: resolution(),
+      linkedImprovementPlanId: null,
+    });
     resolutionRepository.approve.mockResolvedValue(true);
     pdfStorage.upload.mockResolvedValue(UPLOADED);
     useCase = new ApproveResolutionUseCase({
@@ -104,6 +108,7 @@ describe('ApproveResolutionUseCase (T-048-07, RF-048, RS-020)', () => {
       pdfFileId: 'f1',
       approvedAt: NOW.toISOString(),
       approvedBy: 'user-2',
+      hasLinkedImprovementPlan: false,
       createdAt: '2026-11-13T12:00:00.000Z',
       updatedAt: NOW.toISOString(),
     });
@@ -231,7 +236,10 @@ describe('ApproveResolutionUseCase (T-048-07, RF-048, RS-020)', () => {
   });
 
   it('rejects an already approved resolution without changes, event or audit and discards the file', async () => {
-    resolutionRepository.lockForApproval.mockResolvedValue(resolution('APPROVED'));
+    resolutionRepository.lockForApproval.mockResolvedValue({
+      resolution: resolution('APPROVED'),
+      linkedImprovementPlanId: null,
+    });
 
     await expect(useCase.execute(command)).rejects.toBeInstanceOf(InvalidResolutionTransitionError);
 
@@ -281,5 +289,49 @@ describe('ApproveResolutionUseCase (T-048-07, RF-048, RS-020)', () => {
     expect(unitOfWork.run).not.toHaveBeenCalled();
     expect(pdfStorage.discard).not.toHaveBeenCalled();
     expect(vi.mocked(logger.warn)).not.toHaveBeenCalled();
+  });
+
+  it('rejects an improvement plan resolution without a linked plan', async () => {
+    const planResolution = Resolution.register({
+      id: 'r-plan',
+      type: 'IMPROVEMENT_PLAN',
+      number: 'RD-PM-01/2027',
+      issuedOn: new Date('2026-11-10T00:00:00.000Z'),
+      catalogVersionId: null,
+      actorId: 'user-1',
+      now: new Date('2026-11-13T12:00:00.000Z'),
+    });
+    resolutionRepository.lockForApproval.mockResolvedValue({
+      resolution: planResolution,
+      linkedImprovementPlanId: null,
+    });
+
+    await expect(useCase.execute({ ...command, resolutionId: 'r-plan' })).rejects.toBeInstanceOf(
+      ResolutionPlanNotLinkedError,
+    );
+
+    expect(resolutionRepository.approve).not.toHaveBeenCalled();
+    expect(pdfStorage.discard).toHaveBeenCalledWith(UPLOADED.publicId);
+  });
+
+  it('does not change objective or attribute approvals', async () => {
+    const attrResolution = Resolution.register({
+      id: 'r-attr',
+      type: 'GRADUATE_ATTRIBUTE',
+      number: 'RD-AG-01/2027',
+      issuedOn: new Date('2026-11-10T00:00:00.000Z'),
+      catalogVersionId: 'v1',
+      actorId: 'user-1',
+      now: new Date('2026-11-13T12:00:00.000Z'),
+    });
+    resolutionRepository.lockForApproval.mockResolvedValue({
+      resolution: attrResolution,
+      linkedImprovementPlanId: null,
+    });
+
+    const result = await useCase.execute({ ...command, resolutionId: 'r-attr' });
+
+    expect(result.status).toBe('APPROVED');
+    expect(resolutionRepository.approve).toHaveBeenCalledTimes(1);
   });
 });

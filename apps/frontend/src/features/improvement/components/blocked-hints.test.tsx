@@ -49,7 +49,7 @@ describe('Blocked hints in improvement (HU-095, CA9)', () => {
   });
 
   it('explains the missing registered resolution when sending a plan', async () => {
-    grant('resolucion.editar');
+    grant('resolucion.registrar');
     server.use(
       http.get('*/resolutions', () =>
         HttpResponse.json({ items: [], total: 0, totalPages: 0, page: 1, pageSize: 100 }),
@@ -58,13 +58,13 @@ describe('Blocked hints in improvement (HU-095, CA9)', () => {
     renderWithProviders(
       <SubmitImprovementPlanForm planId="plan-1" onSubmitted={() => undefined} />,
       {
-        permissions: [{ code: 'resolucion.editar', scope: 'GLOBAL' }],
+        permissions: [{ code: 'resolucion.registrar', scope: 'GLOBAL' }],
       },
     );
 
     const note = await screen.findByRole('note');
     expect(note).toHaveTextContent('resolución de Plan de mejora en estado Registrada');
-    expect(await screen.findByRole('link', { name: /Ir a Resoluciones/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Regístrala en Resoluciones/ })).toHaveAttribute(
       'href',
       '/resoluciones',
     );
@@ -85,6 +85,7 @@ describe('Blocked hints in improvement (HU-095, CA9)', () => {
               pdfFileId: null,
               approvedAt: null,
               approvedBy: null,
+              hasLinkedImprovementPlan: false,
               createdAt: '2027-04-02T10:00:00.000Z',
               updatedAt: '2027-04-02T10:00:00.000Z',
             },

@@ -40,4 +40,18 @@ describe('FileStorageMinutesSignedFileStorage', () => {
     expect(fileStorage.hasFile(uploaded.publicId)).toBe(false);
     expect(fileStorage.size).toBe(0);
   });
+
+  it('reads back the stored bytes of a signed file', async () => {
+    const fileStorage = new InMemoryFileStorage();
+    const storage = new FileStorageMinutesSignedFileStorage(fileStorage);
+    const uploaded = await storage.upload({
+      content: PDF,
+      originalName: 'acta.pdf',
+      mimeType: 'application/pdf',
+    });
+
+    const content = await storage.read(uploaded);
+
+    expect(content).toEqual(PDF);
+  });
 });

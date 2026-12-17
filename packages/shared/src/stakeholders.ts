@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { minLengthMessage } from './validation-messages.js';
 
 export const STAKEHOLDER_KINDS = ['PERSON', 'INSTITUTION'] as const;
 export const STAKEHOLDER_STATUSES = ['ACTIVE', 'VOIDED'] as const;
@@ -164,7 +165,7 @@ export const voidStakeholderRequestSchema = z
       .trim()
       .min(
         STAKEHOLDER_VOID_REASON_MIN_LENGTH,
-        `El motivo de anulación debe tener al menos ${STAKEHOLDER_VOID_REASON_MIN_LENGTH} caracteres`,
+        minLengthMessage('El motivo de anulación', STAKEHOLDER_VOID_REASON_MIN_LENGTH),
       )
       .max(
         STAKEHOLDER_VOID_REASON_MAX_LENGTH,

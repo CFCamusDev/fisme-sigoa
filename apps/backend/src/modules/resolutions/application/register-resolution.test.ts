@@ -77,6 +77,7 @@ describe('RegisterResolutionUseCase (T-048-06, RF-048, RS-020)', () => {
       pdfFileId: null,
       approvedAt: null,
       approvedBy: null,
+      hasLinkedImprovementPlan: false,
       createdAt: NOW.toISOString(),
       updatedAt: NOW.toISOString(),
     });

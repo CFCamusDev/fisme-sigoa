@@ -1,11 +1,17 @@
-import type { AttributeBelowTargetDto } from '@sigoa/shared';
 import { StatusBadge } from '@/components/common/status-badge';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
 
+export interface ImprovementActionSourceItem {
+  readonly attributeCode: string;
+  readonly attributeName: string;
+  readonly combinedAchievement: number;
+  readonly target: number;
+}
+
 export interface ImprovementActionSourceSummaryProps {
   /** Resultado de origen; `null` si no se pudo leer (la acción igual puede registrarse). */
-  readonly item: AttributeBelowTargetDto | null;
+  readonly item: ImprovementActionSourceItem | null;
   readonly semester: string | undefined;
 }
 

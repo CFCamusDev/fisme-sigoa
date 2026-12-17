@@ -1,5 +1,8 @@
 import type { ResolutionTypeValue } from '@sigoa/shared';
 
+export const RESOLUTIONS_SCOPE_TEXT =
+  'Resoluciones del Decano que aprueban los objetivos educacionales, los atributos del graduado y el plan de mejora.';
+
 export const RESOLUTION_TYPE_LABELS: Record<ResolutionTypeValue, string> = {
   EDUCATIONAL_OBJECTIVE: 'Objetivos educacionales',
   GRADUATE_ATTRIBUTE: 'Atributos del graduado',

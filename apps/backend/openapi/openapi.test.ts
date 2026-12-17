@@ -4464,5 +4464,19 @@ describe('OpenAPI Specification for Auth (T-001-13, T-002-08, RNF-032)', () => {
         ).success,
       ).toBe(true);
     });
+
+    it('documents the close endpoint and the CLOSED state', () => {
+      const closePlan = spec.paths['/improvement-plans/{id}/close']?.post;
+      expect(closePlan?.security).toEqual([{ bearerAuth: [] }]);
+      for (const status of ['200', '400', '401', '403', '404', '409']) {
+        expect(closePlan?.responses[status], status).toBeDefined();
+      }
+      expect(
+        improvementPlanSchema.safeParse(
+          closePlan?.responses['200'].content['application/json'].example,
+        ).success,
+      ).toBe(true);
+      expect(closePlan?.responses['200'].content['application/json'].example.status).toBe('CLOSED');
+    });
   });
 });

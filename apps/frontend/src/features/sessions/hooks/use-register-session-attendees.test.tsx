@@ -1,11 +1,15 @@
 import { StrictMode } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, delay, http } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
-import { createTestQueryClient } from '@/test/render';
-import { makeSessionAttendeesResponse } from '../test/sessions-fixtures';
+import {
+  makeSessionAttendeesResponse,
+  makeSessionsResponse,
+  SAMPLE_SESSION_LIST_ITEM,
+} from '../test/sessions-fixtures';
+import { useExecutionSessions } from './use-execution-sessions';
 import { useRegisterSessionAttendees } from './use-register-session-attendees';
 import { useSessionAttendees } from './use-session-attendees';
 
@@ -21,7 +25,9 @@ describe('useRegisterSessionAttendees (HU-033, T-033-08)', () => {
       }),
     );
 
-    const queryClient = createTestQueryClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <StrictMode>
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -65,7 +71,9 @@ describe('useRegisterSessionAttendees (HU-033, T-033-08)', () => {
       }),
     );
 
-    const queryClient = createTestQueryClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
@@ -95,5 +103,48 @@ describe('useRegisterSessionAttendees (HU-033, T-033-08)', () => {
     });
 
     await waitFor(() => expect(getCalls).toBe(3));
+  });
+
+  it('refreshes the session list after saving attendees', async () => {
+    let listCalls = 0;
+    const payload = makeSessionAttendeesResponse();
+    server.use(
+      http.get('*/process-executions/exec-1/sessions', () => {
+        listCalls += 1;
+        return HttpResponse.json(
+          makeSessionsResponse([
+            { ...SAMPLE_SESSION_LIST_ITEM, attendeeCount: listCalls > 1 ? 1 : 0 },
+          ]),
+        );
+      }),
+      http.put('*/sessions/sess-1/attendees', () => HttpResponse.json(payload, { status: 200 })),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(
+      () => ({
+        list: useExecutionSessions('exec-1'),
+        mutate: useRegisterSessionAttendees(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+    expect(listCalls).toBe(1);
+
+    await act(async () => {
+      await result.current.mutate.mutateAsync({
+        sessionId: 'sess-1',
+        data: { attendees: [{ listMemberId: 'mem-1', position: 'Gerente de TI' }] },
+      });
+    });
+
+    await waitFor(() => expect(listCalls).toBe(2));
+    await waitFor(() => expect(result.current.list.data?.items[0]?.attendeeCount).toBe(1));
   });
 });

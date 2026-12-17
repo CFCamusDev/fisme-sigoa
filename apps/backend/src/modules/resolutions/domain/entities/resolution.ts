@@ -1,4 +1,5 @@
 import { InvalidResolutionDataError } from '../errors/invalid-resolution-data-error.js';
+import { ResolutionPlanNotLinkedError } from '../errors/resolution-plan-not-linked-error.js';
 import { ResolutionTypeNotAvailableError } from '../errors/resolution-type-not-available-error.js';
 import { assertTransition } from '../policies/resolution-state-machine.js';
 import type { ResolutionApproved } from './resolution-approved.js';
@@ -52,6 +53,7 @@ export interface ApproveResolutionInput {
   pdf: ResolutionPdf | null;
   actorId: string;
   now?: Date;
+  hasLinkedImprovementPlan?: boolean;
 }
 
 /** Alias de tipo (no interfaz) para que sirva como carga de auditoría. */
@@ -189,6 +191,9 @@ export class Resolution {
       to: 'APPROVED',
       hasSignedPdf: input.pdf !== null,
     });
+    if (this.props.type === 'IMPROVEMENT_PLAN' && !input.hasLinkedImprovementPlan) {
+      throw new ResolutionPlanNotLinkedError();
+    }
     const approvedAt = input.now ?? new Date();
     const resolution = Resolution.create({
       ...this.props,

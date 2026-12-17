@@ -9,6 +9,7 @@ import {
 import type { RequestHandler } from 'express';
 import { resolveRequestActor } from '../../../../shared/middleware/resolve-request-actor.js';
 import { getValidated } from '../../../../shared/middleware/validate-request.js';
+import type { CloseImprovementPlanUseCase } from '../../application/close-improvement-plan.js';
 import type { CreateImprovementPlanUseCase } from '../../application/create-improvement-plan.js';
 import type { ExportImprovementPlanAnnexUseCase } from '../../application/export-improvement-plan-annex.js';
 import type { GetImprovementPlanUseCase } from '../../application/get-improvement-plan.js';
@@ -18,6 +19,7 @@ import type { SubmitImprovementPlanForApprovalUseCase } from '../../application/
 export interface ImprovementPlansControllerDependencies {
   readonly createImprovementPlanUseCase: CreateImprovementPlanUseCase;
   readonly submitImprovementPlanForApprovalUseCase: SubmitImprovementPlanForApprovalUseCase;
+  readonly closeImprovementPlanUseCase: CloseImprovementPlanUseCase;
   readonly listImprovementPlansUseCase: ListImprovementPlansUseCase;
   readonly getImprovementPlanUseCase: GetImprovementPlanUseCase;
   readonly exportImprovementPlanAnnexUseCase: ExportImprovementPlanAnnexUseCase;
@@ -30,6 +32,8 @@ export class ImprovementPlansController {
 
   private readonly submitImprovementPlanForApprovalUseCase: SubmitImprovementPlanForApprovalUseCase;
 
+  private readonly closeImprovementPlanUseCase: CloseImprovementPlanUseCase;
+
   private readonly listImprovementPlansUseCase: ListImprovementPlansUseCase;
 
   private readonly getImprovementPlanUseCase: GetImprovementPlanUseCase;
@@ -39,6 +43,7 @@ export class ImprovementPlansController {
   constructor(deps: ImprovementPlansControllerDependencies) {
     this.createImprovementPlanUseCase = deps.createImprovementPlanUseCase;
     this.submitImprovementPlanForApprovalUseCase = deps.submitImprovementPlanForApprovalUseCase;
+    this.closeImprovementPlanUseCase = deps.closeImprovementPlanUseCase;
     this.listImprovementPlansUseCase = deps.listImprovementPlansUseCase;
     this.getImprovementPlanUseCase = deps.getImprovementPlanUseCase;
     this.exportImprovementPlanAnnexUseCase = deps.exportImprovementPlanAnnexUseCase;
@@ -77,6 +82,27 @@ export class ImprovementPlansController {
         actorId,
         ip,
         meta: { method: req.method, route: `${ROUTE}/:id/approval` },
+      });
+
+      res
+        .setHeader('Cache-Control', 'no-store')
+        .status(200)
+        .json(improvementPlanSchema.parse(result));
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  closeImprovementPlan: RequestHandler = async (req, res, next) => {
+    try {
+      const { actorId, ip } = resolveRequestActor(req);
+      const { params } = getValidated<unknown, { id: string }>(res);
+
+      const result = await this.closeImprovementPlanUseCase.execute({
+        planId: params.id,
+        actorId,
+        ip,
+        meta: { method: req.method, route: `${ROUTE}/:id/close` },
       });
 
       res

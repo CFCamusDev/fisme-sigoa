@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CheckCircle2 } from 'lucide-react';
 import {
   savePlanAssessmentItemsRequestSchema,
   type MeasurementTypeDto,
@@ -42,7 +43,9 @@ export interface PlanAssessmentAttributeFormProps {
   readonly alignedCourses: PlanAssessmentViewDto['alignedCourses'];
   readonly readOnly: boolean;
   readonly isSaving: boolean;
+  readonly isSaved?: boolean;
   readonly submitError: string | null;
+  readonly onDirtyChange?: (isDirty: boolean) => void;
   readonly onSave: (payload: SavePlanAssessmentItemsRequest) => Promise<void>;
 }
 
@@ -123,7 +126,9 @@ export function PlanAssessmentAttributeForm({
   alignedCourses,
   readOnly,
   isSaving,
+  isSaved = false,
   submitError,
+  onDirtyChange,
   onSave,
 }: PlanAssessmentAttributeFormProps) {
   const existingDirect = items.find(
@@ -151,6 +156,17 @@ export function PlanAssessmentAttributeForm({
 
   const directIncluded = form.watch('direct.included');
   const indirectIncluded = form.watch('indirect.included');
+  const isDirty = form.formState.isDirty;
+  const prevDirtyRef = useRef(false);
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  onDirtyChangeRef.current = onDirtyChange;
+
+  useEffect(() => {
+    if (isDirty && !prevDirtyRef.current) {
+      onDirtyChangeRef.current?.(true);
+    }
+    prevDirtyRef.current = isDirty;
+  }, [isDirty]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
     form.clearErrors();
@@ -403,8 +419,17 @@ export function PlanAssessmentAttributeForm({
       {renderSection('indirect', 'Medición indirecta', indirectIncluded)}
 
       {!readOnly ? (
-        <div className="flex justify-end">
-          <Button type="submit" disabled={isSaving || !form.formState.isDirty}>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {isSaved && !isDirty && !isSaving ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-success"
+            >
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              Atributo guardado
+            </span>
+          ) : null}
+          <Button type="submit" disabled={isSaving || !isDirty}>
             {isSaving ? 'Guardando…' : 'Guardar atributo'}
           </Button>
         </div>

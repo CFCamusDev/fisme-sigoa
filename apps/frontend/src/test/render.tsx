@@ -63,6 +63,10 @@ export function renderWithProviders(
 
   const activeUserId = useAuthStore.getState().user?.id;
   if (activeUserId && permissions !== null) {
+    queryClient.setQueryDefaults(['me', 'permissions'], {
+      gcTime: Infinity,
+      staleTime: Infinity,
+    });
     const existingData = queryClient.getQueryData(['me', 'permissions', activeUserId]);
     if (!existingData) {
       queryClient.setQueryData(['me', 'permissions', activeUserId], {

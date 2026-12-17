@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { processTypeSchema } from './process-executions.js';
+import { minLengthMessage } from './validation-messages.js';
 
 export const SURVEY_STATUSES = ['DRAFT', 'PUBLISHED', 'CLOSED'] as const;
 export type SurveyStatusValue = (typeof SURVEY_STATUSES)[number];
@@ -151,7 +152,7 @@ export const closeSurveyRequestSchema = z
       .trim()
       .min(
         SURVEY_CLOSE_REASON_MIN_LENGTH,
-        `El motivo de cierre debe tener al menos ${SURVEY_CLOSE_REASON_MIN_LENGTH} caracteres`,
+        minLengthMessage('El motivo de cierre', SURVEY_CLOSE_REASON_MIN_LENGTH),
       )
       .max(
         SURVEY_CLOSE_REASON_MAX_LENGTH,

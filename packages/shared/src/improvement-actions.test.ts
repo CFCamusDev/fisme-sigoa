@@ -221,6 +221,26 @@ describe('improvementActionDetailSchema (HU-066)', () => {
     planId: 'p1',
     startedAt: '2027-02-01T10:00:00.000Z',
     createdAt: '2027-01-10T10:00:00.000Z',
+    responsible: {
+      id: 'cm-1',
+      fullName: 'Ana Torres',
+      degree: 'Dr.',
+    },
+    objectives: [],
+    attributes: [],
+    source: {
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: 'm1',
+        sessionId: 's1',
+        number: 'AM-EPIS-01/2027',
+        status: 'SIGNED',
+        replacedByNumber: null,
+      },
+    },
+    report: null,
+    impactEvaluation: null,
   };
 
   it('accepts an action without follow-ups and rejects unknown fields', () => {

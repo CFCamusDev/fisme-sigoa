@@ -15,7 +15,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { useRestoreFocus } from '@/hooks/use-restore-focus';
 import { useResolutions } from '../hooks/use-resolutions';
 import { getResolutionErrorMessage } from '../lib/resolution-error-message';
-import { formatResolutionType } from '../lib/resolution-labels';
+import { RESOLUTIONS_SCOPE_TEXT, formatResolutionType } from '../lib/resolution-labels';
 import { RegisterResolutionForm } from './register-resolution-form';
 import { ResolutionsTable } from './resolutions-table';
 
@@ -78,7 +78,7 @@ export function ResolutionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Resoluciones"
-        description="Resoluciones del Decano que aprueban los objetivos educacionales y los atributos del graduado."
+        description={RESOLUTIONS_SCOPE_TEXT}
         actions={
           <>
             <FlowTourButton screen="/resoluciones" />
@@ -106,7 +106,7 @@ export function ResolutionsPage() {
         open={showForm}
         onOpenChange={setShowForm}
         title="Registrar resolución"
-        description="Vincula la resolución emitida con una versión del catálogo en validación."
+        description="Registra la resolución emitida de objetivos educacionales, atributos del graduado o plan de mejora."
         size="md"
         onRestoreFocus={() => {
           if (!registeredJustNowRef.current) {
@@ -146,7 +146,7 @@ export function ResolutionsPage() {
           title="Aún no hay resoluciones registradas"
           description={
             canRegister
-              ? 'Usa «Registrar resolución» para vincular la resolución del Decano a una versión del catálogo en validación y aprobarla después con su PDF firmado.'
+              ? 'Usa «Registrar resolución» para registrar la resolución del Decano de objetivos educacionales, atributos del graduado o plan de mejora y aprobarla después con su PDF firmado.'
               : 'Cuando se registren resoluciones del Decano aparecerán aquí.'
           }
           illustration="empty"

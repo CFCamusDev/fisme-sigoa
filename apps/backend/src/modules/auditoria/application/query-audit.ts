@@ -1,5 +1,6 @@
 import { auditLogPageSchema, type AuditLogPageDto } from '@sigoa/shared';
 import type { AuditAccessChecker } from '../domain/ports/audit-access-checker.js';
+import type { AuditLabelReader } from '../domain/ports/audit-label-reader.js';
 import type {
   AuditLogActionValue,
   AuditLogFilters,
@@ -25,6 +26,7 @@ export type QueryAuditResult = AuditLogPageDto;
 export interface QueryAuditDependencies {
   readonly accessChecker: AuditAccessChecker;
   readonly reader: AuditLogReader;
+  readonly labelReader: AuditLabelReader;
 }
 
 /**
@@ -56,17 +58,29 @@ export class QueryAuditUseCase {
       take: command.pageSize,
     });
 
+    const [actorNames, entityLabels] =
+      items.length > 0
+        ? await Promise.all([
+            this.deps.labelReader.resolveActorNames(items.map((row) => row.actor)),
+            this.deps.labelReader.resolveEntityLabels(
+              items.map((row) => ({ entity: row.entity, entityId: row.entityId })),
+            ),
+          ])
+        : [new Map<string, string>(), new Map<string, string>()];
+
     return auditLogPageSchema.parse({
       items: items.map((row) => ({
         id: row.id,
         sequence: row.sequence.toString(),
         occurredAt: row.occurredAt.toISOString(),
         actor: row.actor,
+        actorName: actorNames.get(row.actor) ?? null,
         ip: row.ip,
         requestId: row.requestId,
         action: row.action,
         entity: row.entity,
         entityId: row.entityId,
+        entityLabel: entityLabels.get(`${row.entity}:${row.entityId}`) ?? null,
         before: row.before ?? null,
         after: row.after ?? null,
         previousHash: row.previousHash,

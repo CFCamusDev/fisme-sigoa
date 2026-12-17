@@ -9,8 +9,13 @@ export interface ListResolutionsFilter {
   readonly pageSize: number;
 }
 
+export interface ResolutionListItem {
+  readonly resolution: Resolution;
+  readonly hasLinkedImprovementPlan: boolean;
+}
+
 export interface ResolutionPage {
-  readonly items: Resolution[];
+  readonly items: ResolutionListItem[];
   readonly total: number;
 }
 

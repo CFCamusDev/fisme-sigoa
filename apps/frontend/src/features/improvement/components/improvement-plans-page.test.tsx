@@ -88,7 +88,7 @@ describe('ImprovementPlansPage (HU-065, T-065-19)', () => {
       [
         { code: 'plan_mejora.ver', scope: 'GLOBAL' },
         { code: 'plan_mejora.editar', scope: 'GLOBAL' },
-        { code: 'resolucion.editar', scope: 'GLOBAL' },
+        { code: 'resolucion.registrar', scope: 'GLOBAL' },
       ],
       'registra la resolución del Decano, envía el plan a aprobación',
     ],

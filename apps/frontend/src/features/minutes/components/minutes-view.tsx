@@ -1,12 +1,13 @@
 import type { MinutesDto } from '@sigoa/shared';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Pencil } from 'lucide-react';
+import { AlertTriangle, Pencil } from 'lucide-react';
 import { Can } from '@/components/common/can';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   MINUTES_CONTRIBUTION_KIND_LABELS,
   MINUTES_MODALITY_LABELS,
+  MINUTES_STATUSES_WITH_FROZEN_EVIDENCE,
   formatMinutesCount,
   formatMinutesDate,
   formatMinutesDateTime,
@@ -164,7 +165,7 @@ export function MinutesView({ minutes, onCorrected }: MinutesViewProps) {
         </Section>
       )}
 
-      {(minutes.status === 'IN_REVIEW' || minutes.status === 'SIGNED') &&
+      {MINUTES_STATUSES_WITH_FROZEN_EVIDENCE.includes(minutes.status) &&
         minutes.reviewSnapshot &&
         (minutes.reviewSnapshot.evidences.length > 0 ||
           minutes.reviewSnapshot.omittedEvidenceCount > 0) && (
@@ -285,6 +286,18 @@ export function MinutesView({ minutes, onCorrected }: MinutesViewProps) {
                 <p className="text-muted-foreground text-sm">
                   Participantes: {formatMinutesCount(survey.totalRespondents)}
                 </p>
+                {survey.earlyClose && (
+                  <Alert variant="warning">
+                    <AlertTriangle aria-hidden="true" />
+                    <AlertDescription>
+                      Cierre anticipado: {formatMinutesCount(survey.totalRespondents)} de{' '}
+                      {formatMinutesCount(survey.earlyClose.minRequired)} respuestas mínimas.
+                      {survey.earlyClose.reason?.trim()
+                        ? ` Motivo: ${survey.earlyClose.reason.trim()}`
+                        : ''}
+                    </AlertDescription>
+                  </Alert>
+                )}
                 {survey.items.length > 0 && (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">

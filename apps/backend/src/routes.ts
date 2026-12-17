@@ -716,6 +716,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     createAuditRouter({
       controller: new AuditController({
         queryAuditUseCase: auditoriaModule.queryAudit,
+        searchAuditActorsUseCase: auditoriaModule.searchAuditActors,
         verifyAuditIntegrityUseCase: auditoriaModule.verifyAuditIntegrity,
       }),
       authenticate: authServices.authenticate,
@@ -741,6 +742,8 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
     fileStore: deps.backupFileStore ?? new FsBackupFileStore(deps.env.BACKUP_DIR),
     logger: backupLogger,
     staleAfterMs: deps.env.BACKUP_STALE_AFTER_SECONDS * 1000,
+    backupDir: deps.env.BACKUP_DIR,
+    pgDumpPath: deps.env.BACKUP_PG_DUMP_PATH,
     ...(deps.backupJobScheduler ? { scheduler: deps.backupJobScheduler } : {}),
     ...(deps.clock ? { clock: deps.clock } : {}),
   });
@@ -779,6 +782,7 @@ export function setupAppRoutes(app: Express, deps: AppRoutesDependencies): void 
       controller: new ImprovementPlansController({
         createImprovementPlanUseCase: improvementModule.createImprovementPlan,
         submitImprovementPlanForApprovalUseCase: improvementModule.submitImprovementPlan,
+        closeImprovementPlanUseCase: improvementModule.closeImprovementPlan,
         listImprovementPlansUseCase: improvementModule.listImprovementPlans,
         getImprovementPlanUseCase: improvementModule.getImprovementPlan,
         exportImprovementPlanAnnexUseCase: createExportImprovementPlanAnnexUseCase({

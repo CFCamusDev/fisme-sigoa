@@ -8,6 +8,7 @@ import {
 } from '../../domain/policies/analyze-enrollment-import.js';
 import type { EnrollmentImportFileReader } from '../../domain/ports/enrollment-import-file-reader.js';
 import { ConcurrencyLimiter } from './concurrency-limiter.js';
+import { selectImportDataSheet } from './select-import-data-sheet.js';
 
 const DEFAULT_MAX_CONCURRENT_READS = 2;
 const DEFAULT_READ_TIMEOUT_MS = 5_000;
@@ -132,14 +133,8 @@ export class ExcelJsEnrollmentImportFileReader implements EnrollmentImportFileRe
       throw new InvalidImportFileError();
     }
 
-    if (workbook.worksheets.length !== 1) {
-      throw new InvalidImportFileError(
-        'El archivo Excel debe contener exactamente una hoja con la plantilla de matrícula.',
-      );
-    }
-
-    const worksheet = workbook.worksheets[0];
-    if (!worksheet || worksheet.actualRowCount === 0) {
+    const worksheet = selectImportDataSheet(workbook);
+    if (worksheet.actualRowCount === 0) {
       throw new InvalidImportFileError();
     }
 

@@ -147,5 +147,18 @@ export function createMinutesByIdRouter(deps: MinutesRouterDependencies): Router
     deps.controller.downloadMinutesPdf,
   );
 
+  // GET /minutes/:id/signed-pdf (HU-096, T-096-30, CA13, RF-045, RF-047, RS-063, RS-072)
+  // Entrega el archivo firmado escaneado verificando SHA-256 y auditando DOWNLOAD
+  router.get(
+    '/:id/signed-pdf',
+    deps.authenticate,
+    deps.requirePermission('documento.descargar', 'GLOBAL'),
+    validateRequest({
+      params: downloadMinutesPdfParamsSchema,
+      query: downloadMinutesPdfQuerySchema,
+    }),
+    deps.controller.downloadMinutesSignedPdf,
+  );
+
   return router;
 }

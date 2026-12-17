@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { resolveBackupDir } from './backup-dir.js';
 
 /**
  * `http://` solo se acepta para el propio equipo (pila de producción levantada en local, sin TLS):
@@ -65,7 +66,7 @@ export const envSchema = z
     ),
     FILE_STORAGE_PROVIDER: z.enum(['cloudinary', 'memory']).default('memory'),
     // Backups (HU-072, RS-075). El volcado manual y la lectura de los automáticos usan estas rutas.
-    BACKUP_DIR: z.string().trim().min(1).max(500).default('./backups'),
+    BACKUP_DIR: z.string().trim().min(1).max(500).optional(),
     BACKUP_PG_DUMP_PATH: z.string().trim().min(1).max(500).default('pg_dump'),
     BACKUP_TIMEOUT_SECONDS: z.coerce.number().int().min(30).max(3600).default(900),
     BACKUP_STALE_AFTER_SECONDS: z.coerce.number().int().min(60).max(7200).default(1800),
@@ -259,6 +260,7 @@ export const envSchema = z
   })
   .transform((data) => ({
     ...data,
+    BACKUP_DIR: resolveBackupDir({ configured: data.BACKUP_DIR }),
     APP_PUBLIC_URL: data.APP_PUBLIC_URL ?? 'http://localhost:5173',
     AUTH_JWT_SECRET: data.AUTH_JWT_SECRET ?? randomBytes(32).toString('hex'),
   }));

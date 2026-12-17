@@ -315,12 +315,87 @@ export const evaluateActionImpactResponseSchema = z
   .strict();
 export type EvaluateActionImpactResponseDto = z.infer<typeof evaluateActionImpactResponseSchema>;
 
+export const improvementActionResponsibleSummarySchema = z
+  .object({
+    id: z.string(),
+    fullName: z.string(),
+    degree: z.string(),
+  })
+  .strict();
+export type ImprovementActionResponsibleSummaryDto = z.infer<
+  typeof improvementActionResponsibleSummarySchema
+>;
+
+export const improvementActionObjectiveSummarySchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    statement: z.string(),
+  })
+  .strict();
+export type ImprovementActionObjectiveSummaryDto = z.infer<
+  typeof improvementActionObjectiveSummarySchema
+>;
+
+export const improvementActionAttributeSummarySchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+  })
+  .strict();
+export type ImprovementActionAttributeSummaryDto = z.infer<
+  typeof improvementActionAttributeSummarySchema
+>;
+
+export const improvementActionSourceAttributeResultSummarySchema = z
+  .object({
+    attributeCode: z.string(),
+    attributeName: z.string(),
+    semesterCode: z.string(),
+    combinedAchievement: z.number(),
+    target: z.number().int(),
+  })
+  .strict();
+export type ImprovementActionSourceAttributeResultSummaryDto = z.infer<
+  typeof improvementActionSourceAttributeResultSummarySchema
+>;
+
+export const improvementActionSourceMinutesSummarySchema = z
+  .object({
+    id: z.string().min(1).max(IMPROVEMENT_ACTION_ID_MAX_LENGTH),
+    sessionId: z.string().min(1).max(IMPROVEMENT_ACTION_ID_MAX_LENGTH),
+    number: z.string(),
+    status: z.enum(['DRAFT', 'IN_REVIEW', 'SIGNED', 'VOIDED']),
+    replacedByNumber: z.string().nullable(),
+  })
+  .strict();
+export type ImprovementActionSourceMinutesSummaryDto = z.infer<
+  typeof improvementActionSourceMinutesSummarySchema
+>;
+
+export const improvementActionSourceSummarySchema = z
+  .object({
+    type: improvementActionSourceTypeSchema,
+    attributeResult: improvementActionSourceAttributeResultSummarySchema.nullable(),
+    minutes: improvementActionSourceMinutesSummarySchema.nullable(),
+  })
+  .strict();
+export type ImprovementActionSourceSummaryDto = z.infer<
+  typeof improvementActionSourceSummarySchema
+>;
+
 /**
- * Respuesta `200` de `GET /improvement-actions/:id`: la acción, su historial (el más reciente
- * primero), su informe y su evaluación del impacto (nulos mientras no existan).
+ * Respuesta `200` de `GET /improvement-actions/:id`: la acción, sus referencias resueltas
+ * (responsable, OE, AG y origen), su historial (el más reciente primero), su informe y su
+ * evaluación del impacto (nulos mientras no existan).
  */
 export const improvementActionDetailSchema = improvementActionSchema
   .extend({
+    responsible: improvementActionResponsibleSummarySchema,
+    objectives: z.array(improvementActionObjectiveSummarySchema),
+    attributes: z.array(improvementActionAttributeSummarySchema),
+    source: improvementActionSourceSummarySchema,
     followUps: z.array(actionFollowUpSchema),
     report: actionReportSchema.nullable(),
     impactEvaluation: actionImpactEvaluationSchema.nullable(),

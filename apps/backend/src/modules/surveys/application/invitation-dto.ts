@@ -6,7 +6,10 @@ export function buildInvitationDto(
   invitation: Invitation,
   fullName: string,
   now: Date = new Date(),
+  responseSubmittedAt: Date | null = null,
 ): InvitationDto {
+  const effectiveAnsweredAt = invitation.answeredAt ?? responseSubmittedAt;
+
   return {
     id: invitation.id,
     surveyId: invitation.surveyId,
@@ -16,7 +19,7 @@ export function buildInvitationDto(
     expiresAt: invitation.expiresAt.toISOString(),
     sentAt: invitation.sentAt ? invitation.sentAt.toISOString() : null,
     sendCount: invitation.sendCount,
-    answeredAt: invitation.answeredAt ? invitation.answeredAt.toISOString() : null,
+    answeredAt: effectiveAnsweredAt ? effectiveAnsweredAt.toISOString() : null,
     revokedAt: invitation.revokedAt ? invitation.revokedAt.toISOString() : null,
   };
 }

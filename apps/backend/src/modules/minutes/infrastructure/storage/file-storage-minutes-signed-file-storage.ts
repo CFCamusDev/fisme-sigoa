@@ -1,5 +1,14 @@
-import type { FileStorage } from '../../../../shared/storage/file-storage.js';
+import { MINUTES_SIGNED_PDF_MAX_BYTES } from '@sigoa/shared';
+import {
+  FileStorageMaxBytesExceededError,
+  FileStorageUnavailableError,
+  type FileStorage,
+} from '../../../../shared/storage/file-storage.js';
 import type { MinutesSignedFile } from '../../domain/entities/minutes.js';
+import {
+  MinutesSignedFileIntegrityError,
+  MinutesSignedFileUnavailableError,
+} from '../../domain/errors/index.js';
 import type {
   MinutesSignedFileStorage,
   MinutesSignedFileUploadInput,
@@ -26,6 +35,22 @@ export class FileStorageMinutesSignedFileStorage implements MinutesSignedFileSto
       sizeBytes: stored.sizeBytes,
       sha256: stored.sha256,
     };
+  }
+
+  async read(file: MinutesSignedFile): Promise<Buffer | null> {
+    try {
+      return await this.fileStorage.download(file.publicId, {
+        maxBytes: MINUTES_SIGNED_PDF_MAX_BYTES,
+      });
+    } catch (error) {
+      if (error instanceof FileStorageUnavailableError) {
+        throw new MinutesSignedFileUnavailableError();
+      }
+      if (error instanceof FileStorageMaxBytesExceededError) {
+        throw new MinutesSignedFileIntegrityError();
+      }
+      throw error;
+    }
   }
 
   async discard(publicId: string): Promise<void> {

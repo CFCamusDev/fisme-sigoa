@@ -1,5 +1,6 @@
 import {
   IMPROVEMENT_PLAN_ID_MAX_LENGTH,
+  closeImprovementPlanRequestSchema,
   createImprovementPlanRequestSchema,
   improvementPlanAnnexParamsSchema,
   listImprovementPlansQuerySchema,
@@ -41,6 +42,15 @@ export function createImprovementPlansRouter(deps: ImprovementPlansRouterDepende
     deps.requirePermission('plan_mejora.editar', 'GLOBAL'),
     validateRequest({ params: planIdParamsSchema, body: submitImprovementPlanRequestSchema }),
     deps.controller.submitImprovementPlanForApproval,
+  );
+
+  // POST /improvement-plans/:id/close (HU-096, T-096-12, LS 5.12, RF-065, RF-067, RS-003, RS-020)
+  router.post(
+    '/:id/close',
+    deps.authenticate,
+    deps.requirePermission('plan_mejora.editar', 'GLOBAL'),
+    validateRequest({ params: planIdParamsSchema, body: closeImprovementPlanRequestSchema }),
+    deps.controller.closeImprovementPlan,
   );
 
   // GET /improvement-plans (HU-065, INC-1, RF-065, RS-002, RNF-008, RNF-009)

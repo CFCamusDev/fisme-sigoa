@@ -11,7 +11,7 @@ import { useMinutesById } from '../hooks/use-minutes-by-id';
 import { useSessionMinutes } from '../hooks/use-session-minutes';
 import { getMinutesErrorMessage } from '../lib/minutes-error-message';
 import { GenerateMinutesButton } from './generate-minutes-button';
-import { MinutesDownloadPdfButton } from './minutes-download-pdf-button';
+import { MinutesDownloadActions } from './minutes-download-actions';
 import { MinutesView } from './minutes-view';
 
 export interface MinutesPageProps {
@@ -77,9 +77,10 @@ export function MinutesPage({ sessionId, minutesId }: MinutesPageProps) {
           actions={
             minutes ? (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                <MinutesDownloadPdfButton
+                <MinutesDownloadActions
                   minutesId={minutes.id}
                   minutesNumber={minutes.number}
+                  status={minutes.status}
                   templateVersionNumber={minutes.templateVersion.number}
                 />
                 <StatusBadge status={minutes.status} />

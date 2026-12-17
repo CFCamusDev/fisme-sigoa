@@ -230,7 +230,9 @@ describe('ImprovementActionForm (HU-064, T-064-18)', () => {
 
     renderPage();
 
-    expect(await screen.findByText('No se puede registrar todavía')).toBeInTheDocument();
-    expect(screen.getByText(/No hay un Comité de Calidad vigente/)).toBeInTheDocument();
+    expect(await screen.findByText(/No se puede registrar todavía/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/el Comité de Calidad vigente debe tener miembros/i),
+    ).toBeInTheDocument();
   });
 });

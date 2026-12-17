@@ -29,6 +29,8 @@ export interface MinutesSourceSurvey {
   readonly surveyId: string;
   readonly title: string;
   readonly status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  readonly minParticipation?: number;
+  readonly closeReason?: string | null;
   /** Resultado definitivo guardado al cerrar la encuesta; `null` si no existe. */
   readonly result: MinutesSourceSurveyResult | null;
 }

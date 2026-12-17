@@ -5,6 +5,7 @@ import type { DbProvider } from '../../shared/prisma/prisma-unit-of-work.js';
 import type { UnitOfWork } from '../../shared/unit-of-work/unit-of-work.js';
 import { CorrectMinutesUseCase } from './application/correct-minutes.js';
 import { DownloadMinutesPdfUseCase } from './application/download-minutes-pdf.js';
+import { DownloadMinutesSignedPdfUseCase } from './application/download-minutes-signed-pdf.js';
 import { EditMinutesUseCase } from './application/edit-minutes.js';
 import { GenerateMinutesUseCase } from './application/generate-minutes.js';
 import { CommitteeMinutesSubmitBlockersResolver } from './application/submit-blockers-resolver.js';
@@ -138,12 +139,13 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     auditLogger: deps.auditLogger,
     clock: deps.clock,
   });
+  const signedFileStorage = new FileStorageMinutesSignedFileStorage(deps.fileStorage);
   const signMinutesUseCase = new SignMinutesUseCase({
     minutesRepository,
     contributionRepository,
     sourceReader,
     templateReader,
-    fileStorage: new FileStorageMinutesSignedFileStorage(deps.fileStorage),
+    fileStorage: signedFileStorage,
     permissionChecker: deps.permissionChecker,
     unitOfWork: deps.unitOfWork,
     auditLogger: deps.auditLogger,
@@ -178,6 +180,13 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     permissionChecker: deps.permissionChecker,
     pdfGenerator: deps.pdfGenerator,
   });
+  const downloadMinutesSignedPdfUseCase = new DownloadMinutesSignedPdfUseCase({
+    minutesRepository,
+    signedFileStorage,
+    permissionChecker: deps.permissionChecker,
+    unitOfWork: deps.unitOfWork,
+    auditLogger: deps.auditLogger,
+  });
   const controller = new MinutesController({
     generateMinutesUseCase,
     getSessionMinutesUseCase,
@@ -188,6 +197,7 @@ export function createMinutesModule(deps?: MinutesModuleDependencies): MinutesMo
     correctMinutesUseCase,
     getMinutesByIdUseCase,
     downloadMinutesPdfUseCase,
+    downloadMinutesSignedPdfUseCase,
   });
   const routerDeps = {
     controller,

@@ -1,5 +1,7 @@
 export * from './health.js';
 export * from './errors.js';
+export * from './status-labels.js';
+export * from './validation-messages.js';
 export * from './logo-variants.js';
 export * from './auth.js';
 export * from './users.js';
@@ -51,6 +53,7 @@ export * from './improvement-actions.js';
 export * from './improvement-plans.js';
 export * from './improvement-plan-annex.js';
 export * from './audit-log.js';
+export * from './audit-entity-types.js';
 export * from './dashboard.js';
 export * from './backups.js';
 export * from './onboarding-progress.js';

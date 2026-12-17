@@ -13,11 +13,13 @@ function buildItem(overrides: Partial<AuditLogItemDto> = {}): AuditLogItemDto {
     sequence: '2',
     occurredAt: '2026-12-10T15:00:00.000Z',
     actor: 'user-a',
+    actorName: 'Alba Prueba',
     ip: '203.0.113.10',
     requestId: null,
     action: 'UPDATE',
     entity: 'Parameter',
     entityId: 'param-1',
+    entityLabel: null,
     before: { value: 1 },
     after: { value: 2 },
     previousHash: 'p'.repeat(64),
@@ -47,13 +49,19 @@ describe('AuditPage (HU-071, T-071-16)', () => {
         searches.push(url.search);
         return HttpResponse.json(buildPage([buildItem()]));
       }),
+      http.get('*/auditoria/actores', () =>
+        HttpResponse.json({
+          items: [{ id: 'user-a', name: 'Alba Prueba' }],
+        }),
+      ),
     );
 
     renderWithProviders(<AuditPage />);
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Usuario'), 'user-a');
-    await user.type(screen.getByLabelText('Entidad'), 'Parameter');
+    await user.click(screen.getByRole('combobox', { name: 'Usuario' }));
+    await user.click(await screen.findByRole('option', { name: 'Alba Prueba' }));
+    await user.selectOptions(screen.getByLabelText('Entidad'), 'Parameter');
     await user.selectOptions(screen.getByLabelText('Acción'), 'UPDATE');
     await user.type(screen.getByLabelText('Desde'), '2026-12-01');
     await user.type(screen.getByLabelText('Hasta'), '2026-12-10');
@@ -284,5 +292,150 @@ describe('AuditPage (HU-071, T-071-16)', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Verificar integridad' })).toBeEnabled(),
     );
+  });
+
+  describe('readable audit records (HU-096, T-096-19)', () => {
+    it('shows Estado: En seguimiento → Cerrado for a plan closure', async () => {
+      const user = userEvent.setup({ delay: null });
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                action: 'STATE_CHANGE',
+                entity: 'ImprovementPlan',
+                entityId: 'plan-1',
+                entityLabel: '2027',
+                before: { status: 'IN_FOLLOW_UP' },
+                after: { status: 'CLOSED' },
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+      await user.click(await screen.findByRole('button', { name: 'Ver detalle del registro 2' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('Estado')).toBeInTheDocument();
+      expect(within(dialog).getByText('En seguimiento')).toBeInTheDocument();
+      expect(within(dialog).getByText('Cerrado')).toBeInTheDocument();
+    });
+
+    it('shows the recorded actor when the user is unknown', async () => {
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                actor: 'anon@untrm.test',
+                actorName: null,
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+
+      const table = await screen.findByRole('table');
+      expect(within(table).getByText('anon@untrm.test')).toBeInTheDocument();
+    });
+
+    it('shows an unavailable record without exposing its identifier', async () => {
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                entity: 'Resolution',
+                entityId: 'res-uuid-secret-99',
+                entityLabel: null,
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+
+      const table = await screen.findByRole('table');
+      expect(within(table).getByText('Resolución · registro no disponible')).toBeInTheDocument();
+      expect(within(table).queryByText('res-uuid-secret-99')).not.toBeInTheDocument();
+    });
+
+    it('marks fields without a translation', async () => {
+      const user = userEvent.setup({ delay: null });
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                before: { customInternalKey: 'old' },
+                after: { customInternalKey: 'new' },
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+      await user.click(await screen.findByRole('button', { name: 'Ver detalle del registro 2' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('customInternalKey (sin traducir)')).toBeInTheDocument();
+    });
+
+    it('says no changes were recorded when before and after are null', async () => {
+      const user = userEvent.setup({ delay: null });
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                action: 'LOGIN_SUCCESS',
+                before: null,
+                after: null,
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+      await user.click(await screen.findByRole('button', { name: 'Ver detalle del registro 2' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(/Sin cambios de campos registrados/i)).toBeInTheDocument();
+    });
+
+    it('prefixes document type before AM-EPIS codes for ImprovementAction and Minutes (HU-096, T-096-53)', async () => {
+      server.use(
+        http.get('*/auditoria', () =>
+          HttpResponse.json(
+            buildPage([
+              buildItem({
+                id: 'aud-action',
+                sequence: '10',
+                entity: 'ImprovementAction',
+                entityLabel: 'AM-EPIS-01/2026',
+              }),
+              buildItem({
+                id: 'aud-minutes',
+                sequence: '11',
+                entity: 'Minutes',
+                entityLabel: 'AM-EPIS-01/2026',
+              }),
+            ]),
+          ),
+        ),
+      );
+
+      renderWithProviders(<AuditPage />);
+
+      expect(await screen.findByText('Acción de mejora AM-EPIS-01/2026')).toBeInTheDocument();
+      expect(screen.getByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
+    });
   });
 });

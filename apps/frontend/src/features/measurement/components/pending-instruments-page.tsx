@@ -19,6 +19,7 @@ import {
 import { ApiError } from '@/lib/api-error';
 import { formatDate } from '@/lib/date';
 import { usePendingInstruments } from '../hooks';
+import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 import { FlowTourButton, tourAnchor } from '@/features/onboarding';
 
@@ -99,7 +100,7 @@ export function PendingInstrumentsPage() {
                         {INTEGER_FORMATTER.format(item.criteriaCount)}
                       </TableCell>
                       <TableCell className="text-right">
-                        {INTEGER_FORMATTER.format(item.maxScore)}
+                        {formatInstrumentMaxScore(item.type, item.maxScore)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {formatDate(item.updatedAt)}

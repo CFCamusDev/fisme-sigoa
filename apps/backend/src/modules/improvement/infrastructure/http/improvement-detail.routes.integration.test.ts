@@ -13,6 +13,8 @@ import {
   createImprovementPlanFixture,
   createImprovementScenario,
 } from '../../../../test/factories/improvement-actions.js';
+import { createMinutesRow } from '../../../../test/factories/minutes.js';
+import { createSessionFixture } from '../../../../test/factories/sessions.js';
 import { createAuthenticatedActor } from '../../../../test/http/authenticated-actor.js';
 import { expectForbiddenWithoutPermission } from '../../../../test/http/expect-forbidden-without-permission.js';
 import { createTestEnv } from '../../../../test/test-env.js';
@@ -213,5 +215,133 @@ describe('GET /improvement-actions/:id (PostgreSQL real, HU-066, INC-2)', () => 
     const response = await detail(president.token, 'missing-action');
 
     expect(response.status).toBe(404);
+  }, 5_000);
+
+  it('returns signed and voided origin minutes without exposing personal data (INC-3)', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+    const scenario = await createImprovementScenario(prisma);
+    const { sessionId } = await createSessionFixture(prisma);
+    const signedMinutes = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 2,
+      status: 'SIGNED',
+    });
+    const voidedMinutes = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 1,
+      status: 'VOIDED',
+    });
+
+    const fromSignedId = await createImprovementActionFixture(prisma, scenario, 10, {
+      source: { type: 'MINUTES', minutesId: signedMinutes.id },
+    });
+    const fromVoidedId = await createImprovementActionFixture(prisma, scenario, 11, {
+      source: { type: 'MINUTES', minutesId: voidedMinutes.id },
+    });
+
+    const signedRes = await detail(president.token, fromSignedId);
+    const voidedRes = await detail(president.token, fromVoidedId);
+
+    expect(signedRes.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(signedRes.body).source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: signedMinutes.id,
+        sessionId,
+        number: expect.stringMatching(/-0?2\/2026$/),
+        status: 'SIGNED',
+        replacedByNumber: null,
+      },
+    });
+    expect(voidedRes.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(voidedRes.body).source).toEqual({
+      type: 'MINUTES',
+      attributeResult: null,
+      minutes: {
+        id: voidedMinutes.id,
+        sessionId,
+        number: expect.stringMatching(/-0?1\/2026$/),
+        status: 'VOIDED',
+        replacedByNumber: null,
+      },
+    });
+  }, 5_000);
+
+  it('returns the replacing minutes number only for a voided origin (INC-4)', async () => {
+    const president = await createActor(['COMMITTEE_PRESIDENT']);
+    const scenario = await createImprovementScenario(prisma);
+    const { sessionId } = await createSessionFixture(prisma);
+
+    const voidedWithActive = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 10,
+      status: 'VOIDED',
+    });
+    await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 11,
+      status: 'SIGNED',
+      correctedMinutesId: voidedWithActive.id,
+    });
+
+    const voidedWithVoidedReplacement = await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 12,
+      status: 'VOIDED',
+    });
+    await createMinutesRow(prisma, {
+      sessionId,
+      programId: scenario.programId,
+      year: 2026,
+      sequence: 13,
+      status: 'VOIDED',
+      correctedMinutesId: voidedWithVoidedReplacement.id,
+    });
+
+    const actionWithReplacementId = await createImprovementActionFixture(prisma, scenario, 20, {
+      source: { type: 'MINUTES', minutesId: voidedWithActive.id },
+    });
+    const actionWithVoidedReplacementId = await createImprovementActionFixture(
+      prisma,
+      scenario,
+      21,
+      {
+        source: { type: 'MINUTES', minutesId: voidedWithVoidedReplacement.id },
+      },
+    );
+
+    const withReplacementRes = await detail(president.token, actionWithReplacementId);
+    const withVoidedReplacementRes = await detail(president.token, actionWithVoidedReplacementId);
+
+    expect(withReplacementRes.status).toBe(200);
+    expect(improvementActionDetailSchema.parse(withReplacementRes.body).source.minutes).toEqual({
+      id: voidedWithActive.id,
+      sessionId,
+      number: expect.stringMatching(/-10\/2026$/),
+      status: 'VOIDED',
+      replacedByNumber: expect.stringMatching(/-11\/2026$/),
+    });
+
+    expect(withVoidedReplacementRes.status).toBe(200);
+    expect(
+      improvementActionDetailSchema.parse(withVoidedReplacementRes.body).source.minutes,
+    ).toEqual({
+      id: voidedWithVoidedReplacement.id,
+      sessionId,
+      number: expect.stringMatching(/-12\/2026$/),
+      status: 'VOIDED',
+      replacedByNumber: null,
+    });
   }, 5_000);
 });

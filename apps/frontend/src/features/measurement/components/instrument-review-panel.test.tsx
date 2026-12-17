@@ -179,4 +179,24 @@ describe('InstrumentReviewPanel (HU-057, T-057-19)', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
   });
+
+  it('names the noun of the type in the review description', async () => {
+    for (const [type, plural] of [
+      ['RUBRIC', 'criterios'],
+      ['CHECKLIST', 'ítems'],
+      ['OBSERVATION_GUIDE', 'aspectos'],
+    ] as const) {
+      const view = renderWithProviders(
+        <InstrumentReviewPanel instrument={makeInstrument({ type })} />,
+        { permissions: PRESIDENT_PERMISSIONS },
+      );
+
+      expect(
+        await screen.findByText(
+          `Evalúa los ${plural} e indicadores del instrumento para aprobarlo u observarlo.`,
+        ),
+      ).toBeInTheDocument();
+      view.unmount();
+    }
+  });
 });

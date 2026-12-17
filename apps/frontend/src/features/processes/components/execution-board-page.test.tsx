@@ -1,11 +1,13 @@
 import { StrictMode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import type { ExecutionBoardResponse } from '@sigoa/shared';
-import { screen, waitFor } from '@testing-library/react';
+import { renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
+import { useChangeScheduleActivityStatus } from '../hooks/use-change-schedule-activity-status';
 import { ExecutionBoardPage } from './execution-board-page';
 
 const BOARD_PERMS = [
@@ -484,5 +486,63 @@ describe('ExecutionBoardPage (HU-031, T-031-09)', () => {
     });
     expect(await screen.findByRole('tab', { name: 'Resumen' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Plan Assessment' })).not.toBeInTheDocument();
+  });
+
+  it('refreshes schedule summary in Resumen after changing activity status', async () => {
+    let boardCalls = 0;
+    server.use(
+      http.get('*/process-executions/exec-1/board', () => {
+        boardCalls += 1;
+        return HttpResponse.json(
+          buildBoardResponse(
+            boardCalls === 1
+              ? {}
+              : {
+                  schedule: {
+                    total: 4,
+                    completed: 3,
+                    inProgress: 0,
+                    pending: 1,
+                    overdue: 0,
+                    progressPercent: 75,
+                  },
+                },
+          ),
+        );
+      }),
+      http.patch('*/schedule-activities/act-1/status', () =>
+        HttpResponse.json({
+          id: 'act-1',
+          processExecutionId: 'exec-1',
+          number: 1,
+          activity: 'Actividad 1',
+          responsible: 'Presidente',
+          goal: null,
+          indicator: null,
+          startDate: null,
+          endDate: null,
+          status: 'COMPLETED',
+          actualEndDate: '2027-03-10',
+          isOverdue: false,
+          createdAt: '2027-03-01T10:00:00.000Z',
+          updatedAt: '2027-03-10T10:00:00.000Z',
+        }),
+      ),
+    );
+
+    const user = userEvent.setup({ delay: null });
+    const { queryClient } = renderWithProviders(<ExecutionBoardPage executionId="exec-1" />, {
+      permissions: BOARD_PERMS,
+    });
+    await user.click(await screen.findByRole('tab', { name: 'Cronograma' }));
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useChangeScheduleActivityStatus('exec-1'), { wrapper });
+    await result.current.mutateAsync({ activityId: 'act-1', body: { status: 'COMPLETED' } });
+
+    expect(await screen.findByText('75%')).toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import type {
 import type { ApiError } from '@/lib/api-error';
 import { shareInFlight } from '@/lib/shared-in-flight';
 import { changeScheduleActivityStatus } from '../api/change-schedule-activity-status';
+import { invalidateExecutionViews } from './invalidate-execution-views';
 import { scheduleKeys } from './schedule-keys';
 
 export interface ChangeScheduleActivityStatusVariables {
@@ -35,6 +36,7 @@ export function useChangeScheduleActivityStatus(
           items: prev.items.map((item) => (item.id === updated.id ? updated : item)),
         };
       });
+      return invalidateExecutionViews(queryClient, executionId);
     },
     onError: (error) => {
       if (error.status === 404 || error.status === 409) {

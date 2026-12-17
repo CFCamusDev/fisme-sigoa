@@ -1,4 +1,5 @@
 import type { DbProvider } from '../../../../shared/prisma/prisma-unit-of-work.js';
+import { computeParticipationCounts } from '../../domain/policies/participation-counts.js';
 import type {
   SurveyParticipationCounts,
   SurveyParticipationSummaryReader,
@@ -9,20 +10,22 @@ export class PrismaSurveyParticipationSummaryReader implements SurveyParticipati
 
   async getCounts(surveyId: string, now: Date): Promise<SurveyParticipationCounts> {
     const db = this.dbProvider.get();
-    const active = ['PENDING', 'SENT'] as const;
 
-    const [invited, answered, pending, expiredStored, expiredOverdue] = await Promise.all([
-      db.invitation.count({ where: { surveyId, status: { not: 'REVOKED' } } }),
-      db.surveyResponse.count({ where: { surveyId } }),
-      db.invitation.count({
-        where: { surveyId, status: { in: [...active] }, expiresAt: { gt: now } },
+    const [invitations, responses] = await Promise.all([
+      db.invitation.findMany({
+        where: { surveyId },
+        select: { listMemberId: true, status: true, expiresAt: true },
       }),
-      db.invitation.count({ where: { surveyId, status: 'EXPIRED' } }),
-      db.invitation.count({
-        where: { surveyId, status: { in: [...active] }, expiresAt: { lte: now } },
+      db.surveyResponse.findMany({
+        where: { surveyId },
+        select: { listMemberId: true },
       }),
     ]);
 
-    return { invited, answered, pending, expired: expiredStored + expiredOverdue };
+    return computeParticipationCounts({
+      invitations,
+      respondedMemberIds: new Set(responses.map((response) => response.listMemberId)),
+      now,
+    });
   }
 }

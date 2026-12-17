@@ -30,7 +30,9 @@ export class ListResolutionsUseCase {
 
     // Se valida contra el contrato antes de responder (B3).
     return listResolutionsResponseSchema.parse({
-      items: items.map(mapResolutionToDto),
+      items: items.map((entry) =>
+        mapResolutionToDto(entry.resolution, entry.hasLinkedImprovementPlan),
+      ),
       page: command.page,
       pageSize: command.pageSize,
       total,

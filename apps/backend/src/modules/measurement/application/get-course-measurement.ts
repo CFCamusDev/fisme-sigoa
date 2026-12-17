@@ -7,6 +7,7 @@ import {
   CourseMeasurementNotFoundError,
   MeasurementInstrumentMismatchError,
 } from '../domain/errors/measurement-errors.js';
+import { resolveDisabledRecord } from '../domain/policies/disabled-student-record.js';
 import { calculateIndicatorResults } from '../domain/policies/measurement-scoring.js';
 import type { CourseMeasurementRepository } from '../domain/ports/course-measurement-repository.js';
 import type { CriterionLevelRepository } from '../domain/ports/criterion-level-repository.js';
@@ -136,13 +137,16 @@ export class GetCourseMeasurementUseCase {
     const recordDtos = records
       .map((record) => {
         const student = studentById.get(record.studentId);
-        const recordScores = scoresByRecordId.get(record.id) ?? [];
+        const enrollmentStatus = enrollmentByStudentId.get(record.studentId) ?? null;
+        const effectiveRecord = resolveDisabledRecord(record, enrollmentStatus);
+        const recordScores =
+          effectiveRecord.status === 'NOT_EVALUATED' ? [] : (scoresByRecordId.get(record.id) ?? []);
         const scoresByCriterionId = new Map(
           recordScores.map((score) => [score.criterionId, score.score]),
         );
 
         const indicatorResults =
-          record.status === 'NOT_EVALUATED'
+          effectiveRecord.status === 'NOT_EVALUATED'
             ? []
             : calculateIndicatorResults({
                 indicators: indicatorInputs,
@@ -152,13 +156,13 @@ export class GetCourseMeasurementUseCase {
               });
 
         return {
-          id: record.id,
-          measurementId: record.measurementId,
-          studentId: record.studentId,
-          status: record.status,
-          notEvaluatedReason: record.notEvaluatedReason,
-          notEvaluatedDetail: record.notEvaluatedDetail,
-          teacherComment: record.teacherComment,
+          id: effectiveRecord.id,
+          measurementId: effectiveRecord.measurementId,
+          studentId: effectiveRecord.studentId,
+          status: effectiveRecord.status,
+          notEvaluatedReason: effectiveRecord.notEvaluatedReason,
+          notEvaluatedDetail: effectiveRecord.notEvaluatedDetail,
+          teacherComment: effectiveRecord.teacherComment,
           scores: recordScores.map((score) => ({
             criterionId: score.criterionId,
             levelId: score.levelId,
@@ -166,12 +170,12 @@ export class GetCourseMeasurementUseCase {
           })),
           indicatorResults,
           threshold,
-          updatedAt: record.updatedAt.toISOString(),
+          updatedAt: effectiveRecord.updatedAt.toISOString(),
           student: {
-            id: record.studentId,
+            id: effectiveRecord.studentId,
             code: student?.code ?? '',
             fullName: student?.fullName ?? '',
-            enrollmentStatus: enrollmentByStudentId.get(record.studentId) ?? null,
+            enrollmentStatus,
           },
         };
       })

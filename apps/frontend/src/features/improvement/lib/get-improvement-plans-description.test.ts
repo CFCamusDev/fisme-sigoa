@@ -26,7 +26,7 @@ describe('getImprovementPlansDescription', () => {
   it('registers the resolution and evaluates the impact with both permissions', () => {
     const text = getImprovementPlansDescription([
       grant('plan_mejora.editar'),
-      grant('resolucion.editar'),
+      grant('resolucion.registrar'),
     ]);
 
     expect(text).toContain('registra la resolución del Decano');

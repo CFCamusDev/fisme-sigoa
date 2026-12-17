@@ -1,3 +1,4 @@
+import { statusLabelEs } from '@sigoa/shared';
 import {
   ConflictError,
   NotFoundError,
@@ -76,7 +77,24 @@ export class ImprovementPlanActionsUnavailableError extends ConflictError {
 
 export class InvalidImprovementPlanTransitionError extends ConflictError {
   constructor(from: string, to: string) {
-    super(`No se puede cambiar el estado del plan de mejora de ${from} a ${to}.`);
+    const toLabel = statusLabelEs(to);
+    super(
+      from === to
+        ? `No se puede cambiar el estado del plan de mejora porque ya está ${toLabel}.`
+        : `No se puede cambiar el estado del plan de mejora de ${statusLabelEs(from)} a ${toLabel}.`,
+    );
+  }
+}
+
+export class ImprovementPlanNotClosableError extends ConflictError {
+  constructor(pendingCount: number) {
+    super(
+      pendingCount === 0
+        ? 'No se puede cerrar un plan de mejora sin acciones. Evalúa el impacto de cada acción antes de cerrar el plan.'
+        : pendingCount === 1
+          ? 'Falta 1 acción por evaluar. Evalúa el impacto de cada acción antes de cerrar el plan.'
+          : `Faltan ${pendingCount} acciones por evaluar. Evalúa el impacto de cada acción antes de cerrar el plan.`,
+    );
   }
 }
 
@@ -96,7 +114,12 @@ export class ImprovementActionNotFoundError extends NotFoundError {
 
 export class InvalidImprovementActionTransitionError extends ConflictError {
   constructor(from: string, to: string) {
-    super(`No se puede cambiar el estado de la acción de mejora de ${from} a ${to}.`);
+    const toLabel = statusLabelEs(to);
+    super(
+      from === to
+        ? `No se puede cambiar el estado de la acción de mejora porque ya está ${toLabel}.`
+        : `No se puede cambiar el estado de la acción de mejora de ${statusLabelEs(from)} a ${toLabel}.`,
+    );
   }
 }
 

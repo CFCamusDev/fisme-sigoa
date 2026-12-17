@@ -6,6 +6,7 @@ import { EvaluateActionImpactUseCase } from './application/evaluate-action-impac
 import { RegisterActionReportUseCase } from './application/register-action-report.js';
 import { AdvanceImprovementActionUseCase } from './application/advance-improvement-action.js';
 import { ApproveImprovementPlanUseCase } from './application/approve-improvement-plan.js';
+import { CloseImprovementPlanUseCase } from './application/close-improvement-plan.js';
 import { CreateImprovementPlanUseCase } from './application/create-improvement-plan.js';
 import { GetImprovementPlanUseCase } from './application/get-improvement-plan.js';
 import { GetImprovementActionUseCase } from './application/get-improvement-action.js';
@@ -24,6 +25,7 @@ import { PrismaActionReportRepository } from './infrastructure/prisma/prisma-act
 import { PrismaActionFollowUpRepository } from './infrastructure/prisma/prisma-action-follow-up-repository.js';
 import { PrismaImprovementAnnexReader } from './infrastructure/prisma/prisma-improvement-annex-reader.js';
 import type { ImprovementAnnexPdfGenerator } from './domain/ports/improvement-annex-pdf-generator.js';
+import { PrismaImprovementActionLabelReader } from './infrastructure/prisma/prisma-improvement-action-label-reader.js';
 import { PrismaImprovementActionRepository } from './infrastructure/prisma/prisma-improvement-action-repository.js';
 import { PrismaImprovementPlanRepository } from './infrastructure/prisma/prisma-improvement-plan-repository.js';
 import { PrismaImprovementReferenceReader } from './infrastructure/prisma/prisma-improvement-reference-reader.js';
@@ -48,6 +50,7 @@ export interface ImprovementModule {
   readonly evaluateActionImpact: EvaluateActionImpactUseCase;
   readonly createImprovementPlan: CreateImprovementPlanUseCase;
   readonly submitImprovementPlan: SubmitImprovementPlanForApprovalUseCase;
+  readonly closeImprovementPlan: CloseImprovementPlanUseCase;
   readonly listImprovementPlans: ListImprovementPlansUseCase;
   readonly getImprovementPlan: GetImprovementPlanUseCase;
   readonly resolutionApprovedSubscriber: (
@@ -100,6 +103,7 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       followUpRepository,
       reportRepository,
       evaluationRepository,
+      labelReader: new PrismaImprovementActionLabelReader(deps.dbProvider),
     }),
     registerActionFollowUp: new RegisterActionFollowUpUseCase({
       permissionChecker: deps.permissionChecker,
@@ -136,6 +140,13 @@ export function createImprovementModule(deps: ImprovementModuleDependencies): Im
       permissionChecker: deps.permissionChecker,
       repository: planRepository,
       resolutionReader,
+      unitOfWork: deps.unitOfWork,
+      auditLogger: deps.auditLogger,
+      ...(deps.clock ? { clock: deps.clock } : {}),
+    }),
+    closeImprovementPlan: new CloseImprovementPlanUseCase({
+      permissionChecker: deps.permissionChecker,
+      repository: planRepository,
       unitOfWork: deps.unitOfWork,
       auditLogger: deps.auditLogger,
       ...(deps.clock ? { clock: deps.clock } : {}),

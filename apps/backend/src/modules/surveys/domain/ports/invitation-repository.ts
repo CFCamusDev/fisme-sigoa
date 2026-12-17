@@ -31,6 +31,7 @@ export interface ListSurveyInvitationsInput {
 export interface InvitationListEntry {
   readonly invitation: Invitation;
   readonly fullName: string;
+  readonly responseSubmittedAt?: Date | null;
 }
 
 export interface ListSurveyInvitationsPage {
@@ -59,6 +60,7 @@ export interface InvitationRepository {
   findById(id: string): Promise<Invitation | null>;
   findByTokenHash(tokenHash: string): Promise<Invitation | null>;
   findBySurvey(surveyId: string): Promise<readonly Invitation[]>;
+  findRespondedMemberIds(surveyId: string): Promise<ReadonlySet<string>>;
   listPage(input: ListSurveyInvitationsInput): Promise<ListSurveyInvitationsPage>;
   rotateToken(input: RotateInvitationTokenInput): Promise<Invitation | null>;
   markSent(tokenHash: string, sentAt: Date): Promise<boolean>;

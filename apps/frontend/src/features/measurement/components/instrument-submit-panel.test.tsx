@@ -272,4 +272,39 @@ describe('InstrumentSubmitPanel (HU-057, INC-4)', () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('names the noun of the type in the incomplete mapping message', async () => {
+    server.use(
+      http.get('*/instruments/inst-1/indicators', () =>
+        HttpResponse.json({
+          attributeId: null,
+          indicators: [],
+          unmappedCriterionIds: ['crit-1'],
+          complete: false,
+          availableAttributes: [],
+        }),
+      ),
+    );
+
+    for (const [type, plural] of [
+      ['RUBRIC', 'criterios'],
+      ['CHECKLIST', 'ítems'],
+      ['OBSERVATION_GUIDE', 'aspectos'],
+    ] as const) {
+      const view = renderWithProviders(
+        <InstrumentSubmitPanel
+          instrument={makeInstrument({ type })}
+          hasUnsavedCriteriaChanges={false}
+        />,
+        { permissions: TEACHER_PERMISSIONS },
+      );
+
+      expect(
+        await screen.findByText(
+          `Completa todos los ${plural} e indicadores del AG antes de enviar a aprobación.`,
+        ),
+      ).toBeInTheDocument();
+      view.unmount();
+    }
+  });
 });

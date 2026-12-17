@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { StakeholderHistoryYear } from '@sigoa/shared';
 import { StatusBadge } from '@/components/common/status-badge';
 import { formatDate, formatDateTime } from '@/lib/date';
+import { formatMinutesNumberLabel } from '@/lib/document-labels';
 import {
   HISTORY_RESPONSE_CHANNEL_LABELS,
   HISTORY_SESSION_MODALITY_LABELS,
@@ -91,7 +92,9 @@ export function StakeholderHistoryYearSection({ group }: StakeholderHistoryYearS
       <HistoryBlock title="Actas" emptyText="Sin actas en este año." count={group.minutes.length}>
         {group.minutes.map((item) => (
           <li key={item.minutesId} className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-foreground">Acta {item.number}</span>
+            <span className="font-medium text-foreground">
+              {formatMinutesNumberLabel(item.number)}
+            </span>
             <StatusBadge status={item.status} />
             <span>Sesión del {formatDate(item.sessionDate)}</span>
           </li>

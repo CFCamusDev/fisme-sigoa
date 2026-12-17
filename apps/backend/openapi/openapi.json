@@ -3892,6 +3892,131 @@
         }
       }
     },
+    "/minutes/{id}/signed-pdf": {
+      "get": {
+        "tags": ["Actas"],
+        "summary": "Descargar archivo firmado del acta",
+        "description": "Entrega sin cambios el PDF escaneado y firmado que se subió al firmar el acta (HU-096, T-096-30, CA13, RF-045, RF-047, RS-063, RS-072). Verifica el SHA-256 contra la firma registrada y audita la descarga (DOWNLOAD) antes de entregar el archivo. Disponible en actas Firmadas y Anuladas; responde 409 en Borrador o En revisión. Requiere documento.descargar (GLOBAL).",
+        "operationId": "downloadMinutesSignedPdf",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Identificador del acta."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF firmado del acta entregado correctamente.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                },
+                "description": "Evita almacenar la descarga en caché."
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "example": "attachment; filename=\"acta-am-epis-01-2026-firmada.pdf\""
+                },
+                "description": "Nombre de descarga del acta firmada."
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador no válido o parámetros de consulta desconocidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso documento.descargar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Acta inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El acta todavía no tiene un archivo firmado (Borrador o En revisión).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "El archivo firmado no superó la verificación de integridad SHA-256.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "El archivo firmado no se encuentra disponible en el almacenamiento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/permissions": {
       "get": {
         "tags": ["Auth"],
@@ -6995,6 +7120,7 @@
                       "pdfFileId": "cm0storedfile000001",
                       "approvedAt": "2026-11-14T09:00:00.000Z",
                       "approvedBy": "cm0user0000000002",
+                      "hasLinkedImprovementPlan": false,
                       "createdAt": "2026-11-13T15:00:00.000Z",
                       "updatedAt": "2026-11-14T09:00:00.000Z"
                     },
@@ -7008,6 +7134,7 @@
                       "pdfFileId": null,
                       "approvedAt": null,
                       "approvedBy": null,
+                      "hasLinkedImprovementPlan": false,
                       "createdAt": "2026-11-13T15:00:00.000Z",
                       "updatedAt": "2026-11-13T15:00:00.000Z"
                     }
@@ -7132,6 +7259,7 @@
                   "pdfFileId": null,
                   "approvedAt": null,
                   "approvedBy": null,
+                  "hasLinkedImprovementPlan": false,
                   "createdAt": "2026-11-13T15:00:00.000Z",
                   "updatedAt": "2026-11-13T15:00:00.000Z"
                 }
@@ -7295,6 +7423,7 @@
                   "pdfFileId": "cm0storedfile000001",
                   "approvedAt": "2026-11-14T09:00:00.000Z",
                   "approvedBy": "cm0user0000000002",
+                  "hasLinkedImprovementPlan": false,
                   "createdAt": "2026-11-13T15:00:00.000Z",
                   "updatedAt": "2026-11-14T09:00:00.000Z"
                 }
@@ -21727,6 +21856,41 @@
                   "resources": "Laboratorio y horas docentes",
                   "goals": "Subir el logro combinado al 70 %",
                   "responsibleMemberId": "member-1",
+                  "responsible": {
+                    "id": "member-1",
+                    "fullName": "Elena Quispe Huamán",
+                    "degree": "Mg."
+                  },
+                  "objectives": [
+                    {
+                      "id": "oe-1",
+                      "code": "OEP1",
+                      "statement": "Formar profesionales competentes en sistemas de información."
+                    }
+                  ],
+                  "attributes": [
+                    {
+                      "id": "ag-1",
+                      "code": "AG-C01",
+                      "name": "Conocimientos de ingeniería"
+                    },
+                    {
+                      "id": "ag-2",
+                      "code": "AG-C02",
+                      "name": "Análisis de problemas"
+                    }
+                  ],
+                  "source": {
+                    "type": "ATTRIBUTE_RESULT",
+                    "attributeResult": {
+                      "attributeCode": "AG-C01",
+                      "attributeName": "Conocimientos de ingeniería",
+                      "semesterCode": "2026-II",
+                      "combinedAchievement": 64.5,
+                      "target": 70
+                    },
+                    "minutes": null
+                  },
                   "status": "IN_PROGRESS",
                   "planId": "plan-1",
                   "startedAt": "2027-04-05T14:00:00.000Z",
@@ -23308,6 +23472,123 @@
         }
       }
     },
+    "/improvement-plans/{id}/close": {
+      "post": {
+        "tags": ["Planes de mejora"],
+        "summary": "Cerrar un plan de mejora",
+        "description": "Cierra un plan de mejora En seguimiento cuando todas sus acciones están Evaluadas y registra la auditoría en la misma transacción (HU-096, T-096-12, LS 5.12, RF-065, RF-067, RS-003, RS-020).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan de mejora cerrado.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImprovementPlan"
+                },
+                "example": {
+                  "id": "plan-1",
+                  "programId": "prog-1",
+                  "year": 2027,
+                  "status": "CLOSED",
+                  "resolutionId": "res-1",
+                  "submittedAt": "2027-04-05T12:00:00.000Z",
+                  "approvedAt": "2027-04-06T12:00:00.000Z",
+                  "actionCount": 1,
+                  "createdAt": "2027-04-01T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o cuerpo con campos no permitidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso plan_mejora.editar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Plan de mejora no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El plan no está En seguimiento, ya está Cerrado o tiene acciones sin evaluar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/improvement-actions/{id}/report": {
       "post": {
         "tags": ["Acciones de mejora"],
@@ -24039,11 +24320,13 @@
                       "sequence": "2",
                       "occurredAt": "2026-12-10T15:00:00.000Z",
                       "actor": "user-a",
+                      "actorName": "Alba Prueba Ficticia",
                       "ip": "203.0.113.10",
                       "requestId": null,
                       "action": "UPDATE",
                       "entity": "Parameter",
                       "entityId": "param-1",
+                      "entityLabel": null,
                       "before": {
                         "value": 1
                       },
@@ -24091,6 +24374,79 @@
               }
             }
           }
+        }
+      }
+    },
+    "/auditoria/actores": {
+      "get": {
+        "tags": ["Auditoría"],
+        "summary": "Buscar actores de auditoría por nombre",
+        "description": "Lista hasta 50 usuarios que coinciden con la búsqueda (más «Sistema» si aplica), devolviendo solo identificador y nombre para los filtros de auditoría. Exige auditoria.ver con alcance Global (HU-096, INC-1).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Texto de búsqueda por nombre o apellidos (máximo 80 caracteres).",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Cantidad máxima de resultados (1 a 50, por defecto 20).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado acotado de actores (solo id y nombre).",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "no-store"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "name": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Parámetros inválidos." },
+          "401": { "description": "No autenticado." },
+          "403": { "description": "Sin permiso auditoria.ver." }
         }
       }
     },
@@ -25975,6 +26331,7 @@
           "pdfFileId",
           "approvedAt",
           "approvedBy",
+          "hasLinkedImprovementPlan",
           "createdAt",
           "updatedAt"
         ],
@@ -26018,6 +26375,10 @@
           "approvedBy": {
             "type": ["string", "null"],
             "minLength": 1
+          },
+          "hasLinkedImprovementPlan": {
+            "type": "boolean",
+            "description": "Indica si la resolución de plan de mejora ya está vinculada a un plan."
           },
           "createdAt": {
             "type": "string",
@@ -26911,6 +27272,7 @@
           "ruc",
           "sector",
           "representative",
+          "representativeDni",
           "activity",
           "email",
           "mobile",
@@ -26943,6 +27305,9 @@
             "type": ["string", "null"]
           },
           "representative": {
+            "type": ["string", "null"]
+          },
+          "representativeDni": {
             "type": ["string", "null"]
           },
           "activity": {
@@ -28317,6 +28682,20 @@
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/SurveyResultItem"
+                      }
+                    },
+                    "earlyClose": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["minRequired", "reason"],
+                      "properties": {
+                        "minRequired": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "type": ["string", "null"]
+                        }
                       }
                     }
                   }
@@ -32873,7 +33252,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP", "CLOSED"]
           },
           "resolutionId": {
             "type": ["string", "null"]
@@ -32924,7 +33303,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP"]
+            "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "IN_FOLLOW_UP", "CLOSED"]
           },
           "resolutionId": {
             "type": ["string", "null"]
@@ -33109,6 +33488,10 @@
           "startedAt",
           "createdAt",
           "planId",
+          "responsible",
+          "objectives",
+          "attributes",
+          "source",
           "followUps",
           "report",
           "impactEvaluation"
@@ -33183,6 +33566,93 @@
           },
           "planId": {
             "type": ["string", "null"]
+          },
+          "responsible": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "fullName", "degree"],
+            "properties": {
+              "id": { "type": "string" },
+              "fullName": { "type": "string" },
+              "degree": { "type": "string" }
+            }
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "statement"],
+              "properties": {
+                "id": { "type": "string" },
+                "code": { "type": "string" },
+                "statement": { "type": "string" }
+              }
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "code", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "code": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "attributeResult", "minutes"],
+            "properties": {
+              "type": { "type": "string", "enum": ["ATTRIBUTE_RESULT", "MINUTES"] },
+              "attributeResult": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "attributeCode",
+                      "attributeName",
+                      "semesterCode",
+                      "combinedAchievement",
+                      "target"
+                    ],
+                    "properties": {
+                      "attributeCode": { "type": "string" },
+                      "attributeName": { "type": "string" },
+                      "semesterCode": { "type": "string" },
+                      "combinedAchievement": { "type": "number" },
+                      "target": { "type": "integer" }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "minutes": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "sessionId", "number", "status", "replacedByNumber"],
+                    "properties": {
+                      "id": { "type": "string" },
+                      "sessionId": { "type": "string" },
+                      "number": { "type": "string" },
+                      "status": {
+                        "type": "string",
+                        "enum": ["DRAFT", "IN_REVIEW", "SIGNED", "VOIDED"]
+                      },
+                      "replacedByNumber": { "type": ["string", "null"] }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              }
+            }
           },
           "followUps": {
             "type": "array",
@@ -33421,7 +33891,16 @@
           },
           "failureReason": {
             "type": ["string", "null"],
-            "enum": ["DUMP_FAILED", "TIMEOUT", "INTERRUPTED", null]
+            "enum": [
+              "DUMP_FAILED",
+              "TIMEOUT",
+              "INTERRUPTED",
+              "TOOL_MISSING",
+              "STORAGE_NOT_WRITABLE",
+              "INSUFFICIENT_SPACE",
+              "DATABASE_UNREACHABLE",
+              null
+            ]
           },
           "fileAvailable": {
             "type": "boolean",
@@ -33470,11 +33949,13 @@
           "sequence",
           "occurredAt",
           "actor",
+          "actorName",
           "ip",
           "requestId",
           "action",
           "entity",
           "entityId",
+          "entityLabel",
           "before",
           "after",
           "previousHash",
@@ -33495,6 +33976,9 @@
           },
           "actor": {
             "type": "string"
+          },
+          "actorName": {
+            "type": ["string", "null"]
           },
           "ip": {
             "type": ["string", "null"]
@@ -33524,6 +34008,9 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "entityLabel": {
+            "type": ["string", "null"]
           },
           "before": {
             "description": "Estado anterior (JSON) o null en altas."

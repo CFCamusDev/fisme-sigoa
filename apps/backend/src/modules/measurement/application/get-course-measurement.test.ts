@@ -156,6 +156,10 @@ describe('GetCourseMeasurementUseCase (HU-058, INC-2)', () => {
   });
 
   it('returns enrolled students, scores and indicator results without personal contact fields', async () => {
+    rosterReader.listEnrollments.mockResolvedValueOnce([
+      { studentId: 'stu-1', enrollmentStatus: 'ACTIVE' },
+      { studentId: 'stu-2', enrollmentStatus: 'ACTIVE' },
+    ]);
     const records: StudentRecord[] = [
       {
         id: 'rec-1',
@@ -244,5 +248,42 @@ describe('GetCourseMeasurementUseCase (HU-058, INC-2)', () => {
       }),
     ).rejects.toThrow(ForbiddenError);
     expect(courseReader.findCourseOffering).not.toHaveBeenCalled();
+  });
+
+  it('derives NOT_EVALUATED with reason DISABLED for a disabled student with PENDING record', async () => {
+    criterionScoreRepository.listByRecords.mockResolvedValue([]);
+    rosterReader.listEnrollments.mockResolvedValue([
+      { studentId: 'stu-1', enrollmentStatus: 'DISABLED' },
+    ]);
+    studentRecordRepository.listByMeasurement.mockResolvedValue([
+      {
+        id: 'rec-1',
+        measurementId: 'meas-1',
+        studentId: 'stu-1',
+        status: 'PENDING',
+        notEvaluatedReason: null,
+        notEvaluatedDetail: null,
+        teacherComment: null,
+        createdBy: 'teacher-1',
+        updatedBy: null,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ]);
+
+    const result = await useCase.execute({
+      courseOfferingId: 'offering-1',
+      instrumentId: 'inst-1',
+      actorId: 'teacher-1',
+    });
+
+    expect(result.records[0]).toMatchObject({
+      studentId: 'stu-1',
+      status: 'NOT_EVALUATED',
+      notEvaluatedReason: 'DISABLED',
+      scores: [],
+      indicatorResults: [],
+      student: { enrollmentStatus: 'DISABLED' },
+    });
   });
 });

@@ -53,6 +53,7 @@ const RESOLUTION: ResolutionDto = {
   pdfFileId: null,
   approvedAt: null,
   approvedBy: null,
+  hasLinkedImprovementPlan: false,
   createdAt: '2027-04-02T10:00:00.000Z',
   updatedAt: '2027-04-02T10:00:00.000Z',
 };
@@ -110,6 +111,7 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
     });
 
     expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Acción de mejora' })).toBeInTheDocument();
     expect(screen.getByText('AM-EPIS-01/2027')).toBeInTheDocument();
 
     const select = await screen.findByLabelText('Resolución de Plan de mejora');
@@ -146,9 +148,28 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
 
     expect(
       await screen.findByText(
-        'Todas las acciones están evaluadas: el plan de mejora puede cerrarse.',
+        'Todas las acciones están evaluadas. Quien tenga permiso para editar planes ya puede cerrarlo.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('does not promise a button without permission', async () => {
+    server.use(
+      http.get('*/improvement-plans/plan-1', () =>
+        HttpResponse.json({ ...DETAIL, status: 'IN_FOLLOW_UP', canClose: true }),
+      ),
+    );
+
+    renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+      permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+    });
+
+    expect(
+      await screen.findByText(
+        'Todas las acciones están evaluadas. Quien tenga permiso para editar planes ya puede cerrarlo.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
   });
 
   it('does not say the plan can be closed while an action is pending', async () => {
@@ -261,6 +282,154 @@ describe('ImprovementPlanDetailPage (HU-065, T-065-19)', () => {
 
       expect(await screen.findByText('Plan de mejora 2027')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Descargar Anexo 4' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('close plan (HU-096, T-096-13)', () => {
+    const EDIT_PERMISSIONS = [
+      { code: 'plan_mejora.ver', scope: 'GLOBAL' as const },
+      { code: 'plan_mejora.editar', scope: 'GLOBAL' as const },
+    ];
+
+    it('shows the close button only with permission and in follow-up', async () => {
+      server.use(
+        http.get('*/improvement-plans/plan-1', () =>
+          HttpResponse.json({
+            ...DETAIL,
+            status: 'IN_FOLLOW_UP',
+            canClose: true,
+            actions: [{ ...DETAIL.actions[0]!, status: 'EVALUATED' }],
+          }),
+        ),
+      );
+
+      const first = renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [{ code: 'plan_mejora.ver', scope: 'GLOBAL' }],
+      });
+      await screen.findByText('Plan de mejora 2027');
+      expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
+      first.unmount();
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: EDIT_PERMISSIONS,
+      });
+      expect(await screen.findByRole('button', { name: 'Cerrar plan' })).toBeEnabled();
+    });
+
+    it('disables the button and says how many actions are missing', async () => {
+      server.use(
+        http.get('*/improvement-plans/plan-1', () =>
+          HttpResponse.json({
+            ...DETAIL,
+            status: 'IN_FOLLOW_UP',
+            canClose: false,
+            actions: [
+              { ...DETAIL.actions[0]!, id: 'a-1', status: 'EVALUATED' },
+              { ...DETAIL.actions[0]!, id: 'a-2', status: 'IN_PROGRESS' },
+              { ...DETAIL.actions[0]!, id: 'a-3', status: 'IMPLEMENTED' },
+            ],
+          }),
+        ),
+      );
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: EDIT_PERMISSIONS,
+      });
+
+      const button = await screen.findByRole('button', { name: 'Cerrar plan' });
+      expect(button).toBeDisabled();
+      expect(screen.getByText('Faltan 2 acciones por evaluar')).toBeInTheDocument();
+    });
+
+    it('closes after confirming and shows the closed state', async () => {
+      const user = userEvent.setup({ delay: null });
+      let currentStatus: 'IN_FOLLOW_UP' | 'CLOSED' = 'IN_FOLLOW_UP';
+      server.use(
+        http.get('*/improvement-plans/plan-1', () =>
+          HttpResponse.json({
+            ...DETAIL,
+            status: currentStatus,
+            canClose: currentStatus === 'IN_FOLLOW_UP',
+            actions: [{ ...DETAIL.actions[0]!, status: 'EVALUATED' }],
+          }),
+        ),
+        http.post('*/improvement-plans/plan-1/close', () => {
+          currentStatus = 'CLOSED';
+          return HttpResponse.json({
+            id: 'plan-1',
+            programId: 'prog-1',
+            year: 2027,
+            status: 'CLOSED',
+            resolutionId: 'res-1',
+            submittedAt: '2027-04-05T12:00:00.000Z',
+            approvedAt: '2027-04-06T12:00:00.000Z',
+            actionCount: 1,
+            createdAt: '2027-04-01T10:00:00.000Z',
+          });
+        }),
+      );
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: EDIT_PERMISSIONS,
+      });
+
+      await user.click(await screen.findByRole('button', { name: 'Cerrar plan' }));
+      expect(await screen.findByText(/Cerrar el plan de mejora 2027/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+      expect(await screen.findByText('Plan de mejora cerrado.')).toBeInTheDocument();
+      expect(await screen.findByText('Cerrado')).toBeInTheDocument();
+    });
+
+    it('renders a closed plan read-only', async () => {
+      server.use(
+        http.get('*/improvement-plans/plan-1', () =>
+          HttpResponse.json({
+            ...DETAIL,
+            status: 'CLOSED',
+            canClose: false,
+            actions: [{ ...DETAIL.actions[0]!, status: 'EVALUATED' }],
+          }),
+        ),
+      );
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: EDIT_PERMISSIONS,
+      });
+
+      expect(await screen.findByText('Cerrado')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cerrar plan' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Enviar a aprobación' })).not.toBeInTheDocument();
+    });
+
+    it('renders plain code for users without view permission', async () => {
+      server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [
+          { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+          { code: 'accion_mejora.ver', scope: 'OWN' },
+        ],
+      });
+
+      expect(await screen.findByText('AM-EPIS-01/2027')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'AM-EPIS-01/2027' })).not.toBeInTheDocument();
+    });
+
+    it('keeps the link for users with permission', async () => {
+      server.use(http.get('*/improvement-plans/plan-1', () => HttpResponse.json(DETAIL)));
+
+      renderWithProviders(<ImprovementPlanDetailPage planId="plan-1" />, {
+        permissions: [
+          { code: 'plan_mejora.ver', scope: 'GLOBAL' },
+          { code: 'accion_mejora.ver', scope: 'GLOBAL' },
+        ],
+      });
+
+      expect(await screen.findByRole('link', { name: 'AM-EPIS-01/2027' })).toHaveAttribute(
+        'href',
+        '/acciones-mejora/action-1',
+      );
     });
   });
 });

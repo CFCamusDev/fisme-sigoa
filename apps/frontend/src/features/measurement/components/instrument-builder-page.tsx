@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/use-permission';
 import { ApiError } from '@/lib/api-error';
 import { useInstrument, useSaveInstrumentCriteria } from '../hooks';
+import { getCriterionNoun } from '../lib/format-criteria-count';
+import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 import { IndicatorMappingPanel } from './indicator-mapping-panel';
 import { InstrumentCriteriaEditor } from './instrument-criteria-editor';
@@ -20,8 +22,6 @@ import { InstrumentSubmitPanel } from './instrument-submit-panel';
 export interface InstrumentBuilderPageProps {
   readonly instrumentId: string;
 }
-
-const INTEGER_FORMATTER = new Intl.NumberFormat('es-PE');
 
 export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPageProps) {
   const { allowed: canEdit } = usePermission('instrumento.editar', 'OWN');
@@ -72,8 +72,12 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
     try {
       await saveMutation.mutateAsync({ instrumentId: instrument.id, criteria });
     } catch (error) {
+      const noun = getCriterionNoun(instrument.type);
       setSaveError(
-        getInstrumentErrorMessage(error, 'No se pudieron guardar los criterios del instrumento.'),
+        getInstrumentErrorMessage(
+          error,
+          `No se pudieron guardar los ${noun.plural} del instrumento.`,
+        ),
       );
     } finally {
       saveInFlightRef.current = false;
@@ -113,11 +117,13 @@ export function InstrumentBuilderPage({ instrumentId }: InstrumentBuilderPagePro
         </div>
 
         <div className="text-right" aria-live="polite">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Puntaje máximo calculado
-          </p>
+          {instrument.maxScore > 0 ? (
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Puntaje máximo
+            </p>
+          ) : null}
           <p className="text-2xl font-bold" data-testid="instrument-max-score">
-            {INTEGER_FORMATTER.format(instrument.maxScore)}
+            {formatInstrumentMaxScore(instrument.type, instrument.maxScore)}
           </p>
           {hasUnsavedChanges && !readOnly ? (
             <p className="text-xs text-muted-foreground">Se calcula al guardar</p>

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import { ApiError } from '@/lib/api-error';
 import { useOfferingInstruments } from '../hooks';
+import { formatInstrumentMaxScore } from '../lib/format-instrument-max-score';
 import { formatInstrumentType, getInstrumentErrorMessage } from '../lib/instrument-error-message';
 import { INSTRUMENT_ROW_ACTIONS, instrumentRowActionLabel } from '../lib/instrument-row-actions';
 import { CreateInstrumentDialog } from './create-instrument-dialog';
@@ -146,7 +147,7 @@ export function OfferingInstrumentsPage({ offeringId }: OfferingInstrumentsPageP
                   <TableCell>
                     <StatusBadge status={item.status} />
                   </TableCell>
-                  <TableCell>{INTEGER_FORMATTER.format(item.maxScore)}</TableCell>
+                  <TableCell>{formatInstrumentMaxScore(item.type, item.maxScore)}</TableCell>
                   <TableCell>{INTEGER_FORMATTER.format(item.criteriaCount)}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">

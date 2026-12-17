@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/use-permission';
 import { formatDate } from '@/lib/date';
 import { useCopyInstrument, useIndicatorMapping, useSubmitInstrument } from '../hooks';
+import { getCriterionNoun } from '../lib/format-criteria-count';
 import { getInstrumentErrorMessage } from '../lib/instrument-error-message';
 
 export interface InstrumentSubmitPanelProps {
@@ -21,6 +22,7 @@ export function InstrumentSubmitPanel({
   const navigate = useNavigate();
   const { allowed: canSubmit } = usePermission('instrumento.enviar', 'OWN');
   const { allowed: canEdit } = usePermission('instrumento.editar', 'OWN');
+  const noun = getCriterionNoun(instrument.type);
 
   const isExample = instrument.courseOfferingId === null;
   const isEditable = instrument.status === 'DRAFT' || instrument.status === 'RETURNED';
@@ -110,7 +112,8 @@ export function InstrumentSubmitPanel({
                 </p>
               ) : !isMappingComplete ? (
                 <p className="text-sm text-muted-foreground">
-                  Completa todos los criterios e indicadores del AG antes de enviar a aprobación.
+                  Completa todos los {noun.plural} e indicadores del AG antes de enviar a
+                  aprobación.
                 </p>
               ) : (
                 <p className="text-sm text-muted-foreground">

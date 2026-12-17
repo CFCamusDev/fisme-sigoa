@@ -82,6 +82,7 @@ export const auditLogItemSchema = z
       .string()
       .min(1)
       .max(AUDIT_ACTOR_MAX_LENGTH + 64),
+    actorName: z.string().nullable(),
     ip: z.string().max(64).nullable(),
     requestId: z.string().max(128).nullable(),
     action: auditActionSchema,
@@ -90,6 +91,7 @@ export const auditLogItemSchema = z
       .min(1)
       .max(AUDIT_ENTITY_MAX_LENGTH + 64),
     entityId: z.string().min(1).max(128),
+    entityLabel: z.string().nullable(),
     before: jsonValueSchema.nullable(),
     after: jsonValueSchema.nullable(),
     previousHash: z.string().max(128).nullable(),
@@ -130,3 +132,42 @@ export const auditVerificationSchema = z
     message: 'firstInvalid debe existir si y solo si la cadena no es válida',
   });
 export type AuditVerificationDto = z.infer<typeof auditVerificationSchema>;
+
+export const AUDIT_ACTORS_LIMIT_DEFAULT = 20;
+export const AUDIT_ACTORS_LIMIT_MAX = 50;
+export const AUDIT_ACTORS_SEARCH_MAX_LENGTH = 80;
+
+export const auditActorsQuerySchema = z
+  .object({
+    search: z
+      .string()
+      .trim()
+      .max(
+        AUDIT_ACTORS_SEARCH_MAX_LENGTH,
+        `La búsqueda no puede superar ${AUDIT_ACTORS_SEARCH_MAX_LENGTH} caracteres`,
+      )
+      .optional(),
+    limit: z.coerce
+      .number()
+      .int('El límite debe ser un entero')
+      .min(1, 'El límite debe ser al menos 1')
+      .max(AUDIT_ACTORS_LIMIT_MAX, `El límite máximo es ${AUDIT_ACTORS_LIMIT_MAX}`)
+      .default(AUDIT_ACTORS_LIMIT_DEFAULT),
+  })
+  .strict();
+export type AuditActorsQueryDto = z.infer<typeof auditActorsQuerySchema>;
+
+export const auditActorOptionSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+  })
+  .strict();
+export type AuditActorOptionDto = z.infer<typeof auditActorOptionSchema>;
+
+export const auditActorsResponseSchema = z
+  .object({
+    items: z.array(auditActorOptionSchema).max(AUDIT_ACTORS_LIMIT_MAX),
+  })
+  .strict();
+export type AuditActorsResponseDto = z.infer<typeof auditActorsResponseSchema>;

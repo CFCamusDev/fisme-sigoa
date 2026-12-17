@@ -95,6 +95,7 @@ describe('stakeholder-lists shared schemas', () => {
       ruc: null,
       sector: null,
       representative: null,
+      representativeDni: null,
       activity: null,
       email: null,
       mobile: null,

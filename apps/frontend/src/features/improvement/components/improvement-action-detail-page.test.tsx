@@ -28,6 +28,36 @@ const BASE: ImprovementActionDetailDto = {
   resources: 'Laboratorio',
   goals: 'Subir al 70 %',
   responsibleMemberId: 'member-1',
+  responsible: {
+    id: 'member-1',
+    fullName: 'Elena Quispe Huamán',
+    degree: 'Mg.',
+  },
+  objectives: [
+    {
+      id: 'oe-1',
+      code: 'OEP1',
+      statement: 'Formar profesionales competentes en sistemas.',
+    },
+  ],
+  attributes: [
+    {
+      id: 'ag-1',
+      code: 'AG-C01',
+      name: 'Conocimientos de ingeniería',
+    },
+  ],
+  source: {
+    type: 'ATTRIBUTE_RESULT',
+    attributeResult: {
+      attributeCode: 'AG-C01',
+      attributeName: 'Conocimientos de ingeniería',
+      semesterCode: '2026-II',
+      combinedAchievement: 64.5,
+      target: 70,
+    },
+    minutes: null,
+  },
   status: 'APPROVED',
   planId: 'plan-1',
   startedAt: null,
@@ -288,6 +318,10 @@ const COMMITTEE_PERMISSIONS = [
 
 function withoutDetail(detail: ImprovementActionDetailDto) {
   const {
+    responsible: _responsible,
+    objectives: _objectives,
+    attributes: _attributes,
+    source: _source,
     followUps: _followUps,
     report: _report,
     impactEvaluation: _evaluation,
@@ -609,5 +643,148 @@ describe('ImprovementActionDetailPage report and impact evaluation (HU-067, T-06
 
     expect((await form.findAllByRole('alert')).length).toBeGreaterThan(0);
     expect(posts).toBe(0);
+  });
+
+  it('shows responsible, objectives, attributes and source result', async () => {
+    serveAction(BASE);
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Resultado de origen' });
+    expect(
+      within(sourceSection).getByText(/AG-C01 · Conocimientos de ingeniería/),
+    ).toBeInTheDocument();
+    expect(within(sourceSection).getByText(/Semestre 2026-II/)).toBeInTheDocument();
+
+    const detailsSection = screen.getByRole('region', { name: 'Datos de la acción' });
+    expect(within(detailsSection).getByText('Mg. Elena Quispe Huamán')).toBeInTheDocument();
+    expect(
+      within(detailsSection).getByText(/OEP1 · Formar profesionales competentes en sistemas/),
+    ).toBeInTheDocument();
+    expect(
+      within(detailsSection).getByText(/AG-C01 · Conocimientos de ingeniería/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the signed origin minutes with number, state and link', async () => {
+    servePermissions([...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }]);
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-2',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-2',
+          sessionId: 'sess-2',
+          number: 'AM-EPIS-02/2026',
+          status: 'SIGNED',
+          replacedByNumber: null,
+        },
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-02/2026')).toBeInTheDocument();
+    expect(within(sourceSection).getByText('Firmada')).toBeInTheDocument();
+    expect(within(sourceSection).getByRole('link', { name: 'Ver acta' })).toHaveAttribute(
+      'href',
+      '/sesiones/sess-2/acta',
+    );
+    expect(screen.queryByRole('region', { name: 'Resultado de origen' })).not.toBeInTheDocument();
+  });
+
+  it('shows an annulled origin minutes with a notice and keeps the data', async () => {
+    servePermissions([...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }]);
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-1',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-1',
+          sessionId: 'sess-1',
+          number: 'AM-EPIS-01/2026',
+          status: 'VOIDED',
+          replacedByNumber: null,
+        },
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [...OWN_PERMISSIONS, { code: 'acta.ver', scope: 'GLOBAL' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-01/2026')).toBeInTheDocument();
+    expect(within(sourceSection).getByText('Anulada')).toBeInTheDocument();
+    expect(
+      within(sourceSection).getByText(
+        'Esta acta está anulada; el origen se conserva como registro.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(sourceSection).getByRole('link', { name: 'Ver el acta vigente de la sesión' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the origin without a link when the user cannot view minutes', async () => {
+    servePermissions([{ code: 'accion_mejora.ver', scope: 'OWN' }]);
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-2',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: {
+          id: 'min-2',
+          sessionId: 'sess-2',
+          number: 'AM-EPIS-02/2026',
+          status: 'SIGNED',
+          replacedByNumber: null,
+        },
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(within(sourceSection).getByText('Acta AM-EPIS-02/2026')).toBeInTheDocument();
+    expect(within(sourceSection).queryByRole('link', { name: 'Ver acta' })).not.toBeInTheDocument();
+  });
+
+  it('shows a fallback notice when the origin minutes is missing', async () => {
+    serveAction({
+      ...BASE,
+      sourceType: 'MINUTES',
+      attributeResultId: null,
+      minutesId: 'min-missing',
+      source: {
+        type: 'MINUTES',
+        attributeResult: null,
+        minutes: null,
+      },
+    });
+    renderWithProviders(<ImprovementActionDetailPage actionId="action-1" />, {
+      permissions: [{ code: 'accion_mejora.ver', scope: 'OWN' }],
+    });
+
+    const sourceSection = await screen.findByRole('region', { name: 'Acta de origen' });
+    expect(
+      within(sourceSection).getByText(
+        'No se pudo mostrar el acta de origen, pero la acción sigue vinculada a ella.',
+      ),
+    ).toBeInTheDocument();
   });
 });

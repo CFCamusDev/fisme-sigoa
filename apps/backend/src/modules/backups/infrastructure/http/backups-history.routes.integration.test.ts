@@ -135,6 +135,35 @@ describe('GET /backups (PostgreSQL real, HU-072, T-072-20)', () => {
     expect(body.items[0]).toMatchObject({ status: 'COMPLETED', fileAvailable: false });
   }, 5000);
 
+  it('returns the new failure reasons', async () => {
+    const admin = await createActor(['ADMINISTRATOR']);
+    await createBackupRecordFixture(prisma, {
+      status: 'FAILED',
+      failureReason: 'TOOL_MISSING',
+      startedAt: new Date('2026-12-03T02:00:00.000Z'),
+    });
+    await createBackupRecordFixture(prisma, {
+      status: 'FAILED',
+      failureReason: 'STORAGE_NOT_WRITABLE',
+      startedAt: new Date('2026-12-02T02:00:00.000Z'),
+    });
+    await createBackupRecordFixture(prisma, {
+      status: 'FAILED',
+      failureReason: 'DATABASE_UNREACHABLE',
+      startedAt: new Date('2026-12-01T02:00:00.000Z'),
+    });
+
+    const response = await getBackups(admin.token);
+
+    expect(response.status).toBe(200);
+    const body = backupPageSchema.parse(response.body);
+    expect(body.items.map((item) => item.failureReason)).toEqual([
+      'TOOL_MISSING',
+      'STORAGE_NOT_WRITABLE',
+      'DATABASE_UNREACHABLE',
+    ]);
+  }, 5000);
+
   it('paginates within the limits', async () => {
     const admin = await createActor(['ADMINISTRATOR']);
     for (let index = 0; index < 3; index += 1) {

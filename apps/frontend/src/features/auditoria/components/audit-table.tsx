@@ -1,6 +1,7 @@
 import type { AuditLogItemDto, AuditLogPageDto } from '@sigoa/shared';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/date';
+import { labelEntityType } from '../lib/audit-labels';
 import { AUDIT_ACTION_LABELS } from '../types/audit-action-labels';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('es-PE');
@@ -70,13 +71,14 @@ export function AuditTable({
               >
                 <td className="py-3 pr-4 font-mono text-foreground">{item.sequence}</td>
                 <td className="py-3 pr-4 text-foreground">{formatDateTime(item.occurredAt)}</td>
-                <td className="py-3 pr-4 font-mono text-foreground">{item.actor}</td>
+                <td className="py-3 pr-4 text-foreground">
+                  {item.actorName ?? <span className="font-mono">{item.actor}</span>}
+                </td>
                 <td className="py-3 pr-4 text-foreground">{AUDIT_ACTION_LABELS[item.action]}</td>
                 <td className="py-3 pr-4 text-foreground">
-                  {item.entity}
-                  <span className="block font-mono text-small text-muted-foreground">
-                    {item.entityId}
-                  </span>
+                  {item.entityLabel
+                    ? `${labelEntityType(item.entity)} ${item.entityLabel}`
+                    : `${labelEntityType(item.entity)} · registro no disponible`}
                 </td>
                 <td className="py-3 text-right">
                   <Button

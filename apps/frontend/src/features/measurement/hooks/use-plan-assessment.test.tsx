@@ -83,4 +83,63 @@ describe('useSavePlanAssessmentItems', () => {
     await waitFor(() => expect(getCount).toBe(3));
     expect(putCount).toBe(2);
   });
+
+  it('resolves after the revalidation finishes', async () => {
+    let getCalls = 0;
+    let releaseRefetch!: () => void;
+    const refetchGate = new Promise<void>((resolve) => {
+      releaseRefetch = resolve;
+    });
+
+    server.use(
+      http.get('*/plan-assessments', async () => {
+        getCalls += 1;
+        if (getCalls === 2) {
+          await refetchGate;
+        }
+        return HttpResponse.json({ view: SAMPLE_VIEW });
+      }),
+      http.put('*/plan-assessments/pa-1/items', () =>
+        HttpResponse.json({ view: SAMPLE_VIEW, changed: true }),
+      ),
+    );
+
+    const queryClient = createTestQueryClient();
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(
+      () => ({
+        query: usePlanAssessment('exec-1'),
+        save: useSavePlanAssessmentItems('exec-1'),
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
+
+    let settled = false;
+    let pendingMutation!: Promise<unknown>;
+    act(() => {
+      pendingMutation = result.current.save
+        .mutateAsync({
+          planId: 'pa-1',
+          body: { attributeId: 'ag-1', items: [] },
+        })
+        .then((res) => {
+          settled = true;
+          return res;
+        });
+    });
+
+    await waitFor(() => expect(getCalls).toBe(2));
+    expect(settled).toBe(false);
+
+    releaseRefetch();
+    await act(async () => {
+      await pendingMutation;
+    });
+    expect(settled).toBe(true);
+  });
 });

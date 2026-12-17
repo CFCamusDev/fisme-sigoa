@@ -1,7 +1,8 @@
 import type { SurveyParticipationResponse } from '@sigoa/shared';
-import { CircleCheck, Clock, RefreshCw } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Clock, RefreshCw } from 'lucide-react';
 import { ErrorState } from '@/components/common/error-state';
 import { LoadingState } from '@/components/common/loading-state';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useSurveyParticipation } from '../hooks/use-survey-participation';
@@ -18,6 +19,8 @@ const numberFormatter = new Intl.NumberFormat('es-PE');
 export interface ParticipationPanelProps {
   readonly surveyId: string;
   readonly refetchIntervalMs?: number;
+  readonly status?: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+  readonly closeReason?: string | null;
 }
 
 interface CounterProps {
@@ -43,7 +46,12 @@ function progressPercent(data: SurveyParticipationResponse): number {
   return Math.min(100, Math.round((data.answered / data.minRequired) * 100));
 }
 
-export function ParticipationPanel({ surveyId, refetchIntervalMs }: ParticipationPanelProps) {
+export function ParticipationPanel({
+  surveyId,
+  refetchIntervalMs,
+  status,
+  closeReason,
+}: ParticipationPanelProps) {
   const query = useSurveyParticipation(surveyId, { refetchIntervalMs });
 
   if (query.isLoading) {
@@ -95,6 +103,10 @@ export function ParticipationPanel({ surveyId, refetchIntervalMs }: Participatio
         <Counter label="Vencidos" value={data.expired} />
       </dl>
 
+      <p className="text-xs text-muted-foreground">
+        Pendientes y vencidos cuentan únicamente a los invitados que aún no respondieron.
+      </p>
+
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className="font-medium">
@@ -106,13 +118,13 @@ export function ParticipationPanel({ surveyId, refetchIntervalMs }: Participatio
               <CircleCheck className="h-4 w-4" aria-hidden="true" />
               Mínimo alcanzado
             </span>
-          ) : (
+          ) : status !== 'CLOSED' ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-info-border bg-info-soft px-2.5 py-0.5 font-medium text-info">
               <Clock className="h-4 w-4" aria-hidden="true" />
               Faltan {numberFormatter.format(data.remainingToMinimum)}{' '}
               {data.remainingToMinimum === 1 ? 'respuesta' : 'respuestas'} para el mínimo
             </span>
-          )}
+          ) : null}
         </div>
         <div
           role="progressbar"
@@ -132,6 +144,17 @@ export function ParticipationPanel({ surveyId, refetchIntervalMs }: Participatio
 
       {isEmpty && (
         <p className="text-sm text-muted-foreground">Aún no hay invitaciones ni respuestas.</p>
+      )}
+
+      {status === 'CLOSED' && !data.minimumReached && (
+        <Alert variant="warning">
+          <AlertTriangle aria-hidden="true" />
+          <AlertDescription>
+            Cierre anticipado: {numberFormatter.format(data.answered)} de{' '}
+            {numberFormatter.format(data.minRequired)} respuestas mínimas.
+            {closeReason?.trim() ? ` Motivo: ${closeReason.trim()}` : ''}
+          </AlertDescription>
+        </Alert>
       )}
 
       <p aria-live="polite" className="sr-only">

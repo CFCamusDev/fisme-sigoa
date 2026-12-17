@@ -88,3 +88,17 @@ export async function createMinutesRow(
   });
   return { id: row.id, programId, templateVersionId };
 }
+
+export async function createMinutesEvidenceLinkRow(
+  prisma: PrismaClient,
+  options: { minutesId: string; evidenceId: string; order?: number },
+): Promise<string> {
+  const row = await prisma.minutesEvidence.create({
+    data: {
+      minutesId: options.minutesId,
+      evidenceId: options.evidenceId,
+      order: options.order ?? 1,
+    },
+  });
+  return row.id;
+}

@@ -57,7 +57,9 @@ describe('CreateImprovementPlanForm (HU-065, T-065-19)', () => {
       withRouter: false,
     });
 
-    const checkbox = await screen.findByRole('checkbox', { name: /AM-EPIS-01\/2027/i });
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Acción de mejora AM-EPIS-01\/2027/i,
+    });
     await user.click(screen.getByRole('button', { name: 'Crear plan' }));
     expect(await screen.findByText('Indica al menos una acción de mejora')).toBeInTheDocument();
 
@@ -88,7 +90,9 @@ describe('CreateImprovementPlanForm (HU-065, T-065-19)', () => {
       withRouter: false,
     });
 
-    const checkbox = await screen.findByRole('checkbox', { name: /AM-EPIS-01\/2027/i });
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Acción de mejora AM-EPIS-01\/2027/i,
+    });
     await user.click(checkbox);
     await user.click(screen.getByRole('button', { name: 'Crear plan' }));
 
@@ -119,7 +123,9 @@ describe('CreateImprovementPlanForm (HU-065, T-065-19)', () => {
       withRouter: false,
     });
 
-    const checkbox = await screen.findByRole('checkbox', { name: /AM-EPIS-01\/2027/i });
+    const checkbox = await screen.findByRole('checkbox', {
+      name: /Acción de mejora AM-EPIS-01\/2027/i,
+    });
     await user.click(checkbox);
 
     await user.dblClick(screen.getByRole('button', { name: 'Crear plan' }));

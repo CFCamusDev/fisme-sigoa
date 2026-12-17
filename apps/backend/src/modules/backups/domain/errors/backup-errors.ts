@@ -1,3 +1,4 @@
+import type { BackupFailureReason } from '../entities/backup-record.js';
 import {
   ConflictError,
   NotFoundError,
@@ -37,7 +38,7 @@ export class InvalidBackupFileNameError extends ValidationError {
 /** Fallo del volcado: lleva un motivo cerrado; el detalle técnico se registra, no se expone. */
 export class BackupRunFailedError extends Error {
   constructor(
-    readonly reason: 'DUMP_FAILED' | 'TIMEOUT',
+    readonly reason: BackupFailureReason,
     options?: { cause?: unknown },
   ) {
     super(`Backup run failed: ${reason}`, options);
