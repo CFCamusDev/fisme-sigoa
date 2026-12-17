@@ -1,6 +1,6 @@
-# Manual de usuario — FISME-SIGOA v0.4.0
+# Manual de usuario — FISME-SIGOA v1.0.0
 
-Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, encuestas, actas, resoluciones, generación de anexos en PDF, gestión académica, medición directa de AG y resultados por AG. La medición indirecta y los planes de mejora llegan en versiones posteriores.
+Alcance de esta versión: acceso al sistema, usuarios, roles y permisos, configuración base del programa, catálogo de OE y AG, plantillas oficiales, constituyentes y listas del Anexo 3, Comité de Calidad, ejecuciones de proceso y cronograma (Anexo 1), sesiones con constituyentes, encuestas, actas, resoluciones, generación de anexos en PDF, gestión académica, medición directa de AG y resultados por AG, planes de mejora, dashboard, auditoría, backups y tour guiado. La medición indirecta llega en versiones posteriores.
 
 ## 1. Acceso
 
@@ -103,10 +103,32 @@ Menú **Resultados por AG**. Muestra el resultado de cada AG, lo compara con la 
 
 Desde las pantallas de listas (Anexo 3), cronograma (Anexo 1) y reportes transversales puedes generar y descargar los anexos oficiales en formato PDF.
 
-## 15. Auditoría
+## 15. Plan de mejora
 
-Cada cambio queda registrado con quién, cuándo y qué. El registro no se puede modificar ni borrar.
+Menú **Gestión de calidad → Plan de mejora**.
 
-## 16. Ayuda
+- **Acciones:** desde un resultado de AG que no cumple la meta, el Comité registra una acción de mejora. El código se asigna solo (por ejemplo AM-EPIS-01/2027) y se indican AG y OE relacionados, plazo, recursos, metas y responsable.
+- **Plan:** el Presidente agrupa acciones Identificadas en un plan por periodo y lo envía a aprobación. Al aprobarse su resolución, el plan y sus acciones quedan Aprobados.
+- **Seguimiento:** el responsable pasa su acción a _En ejecución_ y agrega seguimientos con evidencia.
+- **Informe e impacto:** el responsable sube el informe (la acción pasa a _Implementada_) y el Comité registra la evaluación de impacto (_Evaluada_).
+- **Anexo 4:** descarga el plan de mejora en PDF.
+
+## 16. Dashboard
+
+Menú **Gestión de calidad → Dashboard**. Resume ejecuciones por estado, actividades vencidas y próximas, y el logro por AG frente a la meta. Cada persona ve lo que su permiso permite.
+
+## 17. Auditoría
+
+Menú **Gestión de calidad → Auditoría**. Cada cambio queda registrado con quién, cuándo y qué, y el registro no se puede modificar ni borrar. Puedes filtrar por usuario, entidad, acción y fecha, y ver el antes y el después. El botón **Verificar integridad** comprueba que la cadena de registros no fue alterada.
+
+## 18. Backups
+
+Menú **Administración → Backups** (Administrador). **Backup ahora** genera una copia y la agrega al historial; puedes descargar la última. Cada descarga se audita.
+
+## 19. Tour y ayuda
+
+Al ingresar por primera vez ves un recorrido guiado según tu rol, con una lista de primeros pasos que se marca sola. Desde el menú de ayuda puedes repetir el tour, y cada pantalla ofrece ayuda contextual.
+
+## 20. Ayuda
 
 Si no ves una opción, tu rol no tiene el permiso. Solicítalo a un administrador.
